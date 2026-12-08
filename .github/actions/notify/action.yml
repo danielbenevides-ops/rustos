@@ -1,0 +1,28 @@
+name: 'Notify'
+description: 'Send notifications on workflow failure'
+inputs:
+  status:
+    description: 'Status of the workflow'
+    required: true
+  workflow:
+    description: 'Name of the workflow'
+    required: true
+  job:
+    description: 'Job that failed'
+    required: true
+  message:
+    description: 'Custom message'
+    required: true
+runs:
+  using: 'composite'
+  steps:
+    - name: Print failure info
+      shell: bash
+      run: |
+        echo "::error::Workflow failed: ${{ inputs.workflow }}"
+        echo "Status: ${{ inputs.status }}"
+        echo "Job: ${{ inputs.job }}"
+        echo "Message: ${{ inputs.message }}"
+        echo ""
+        echo "Check the workflow run for details:"
+        echo "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
