@@ -388,7 +388,7 @@ jobs:
         with:
           status: failure
           workflow: Package Build (xbps-src)
-          job: ${{ needs.[build-packages, lint-templates, test-package-install, publish-repo].result }}
+          job: ${{ needs.build-packages.result }}
           message: "Package build failed for ${{ matrix.arch }}"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
