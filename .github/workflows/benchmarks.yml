@@ -1,0 +1,168 @@
+name: RUSTOS Performance Benchmarks
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'  # Weekly on Sunday at 3 AM UTC
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: 'Number of iterations per benchmark'
+        required: false
+        default: '5'
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  benchmarks:
+    name: Run Benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tests/integration/target
+            tests/integration/qemu/target
+            tests/integration/benchmarks/target
+          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-bench-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            qemu-utils \
+            libvirt-daemon-system \
+            libvirt-clients \
+            bridge-utils \
+            ovmf \
+            libssl-dev \
+            pkg-config \
+            libudev-dev
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger
+          sudo usermod -a -G kvm $USER
+
+      - name: Build benchmarks
+        working-directory: tests/integration/benchmarks
+        run: |
+          cargo build --release --locked
+
+      - name: Download ISO
+        run: |
+          # Replace with actual ISO artifact download
+          mkdir -p /tmp/rustos-iso
+          echo "ISO download placeholder" > /tmp/rustos-iso/placeholder.txt
+
+      - name: Check KVM availability
+        id: kvm
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "available=false" >> $GITHUB_OUTPUT
+          else
+            echo "available=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run benchmarks
+        env:
+          RUST_LOG: info
+        run: |
+          cd tests/integration/benchmarks
+          ./target/release/rustos-benchmarks \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/benchmark-results \
+            --memory-mb 4096 \
+            --cpus 4 \
+            --timeout-secs 300 \
+            --iterations ${{ github.event.inputs.iterations || '5' }} \
+            all
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results
+          path: /tmp/benchmark-results/
+          retention-days: 90
+
+      - name: Generate benchmark report
+        run: |
+          python3 << 'EOF'
+          import json
+          import glob
+          import os
+          from datetime import datetime
+
+          results = []
+          for json_file in glob.glob("/tmp/benchmark-results/*.json"):
+              with open(json_file) as f:
+                  results.append(json.load(f))
+
+          if not results:
+              print("No benchmark results found")
+              exit(1)
+
+          # Generate markdown report
+          report = f"# RUSTOS Benchmark Report\n\n"
+          report += f"Date: {datetime.utcnow().isoformat()}Z\n\n"
+          report += f"| Benchmark | Iterations | Mean | Min | Max | StdDev | Unit |\n"
+          report += f"|-----------|------------|------|-----|-----|--------|------|\n"
+
+          for r in results:
+              report += f"| {r['name']} | {r['iterations']} | {r['mean_ms']:.2f} | {r['min_ms']:.2f} | {r['max_ms']:.2f} | {r['std_dev_ms']:.2f} | {r['unit']} |\n"
+
+          report_path = "/tmp/benchmark-results/REPORT.md"
+          with open(report_path, "w") as f:
+              f.write(report)
+
+          print(report)
+          EOF
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-report
+          path: /tmp/benchmark-results/REPORT.md
+          retention-days: 90
+
+      - name: Compare with baseline
+        run: |
+          # Compare with previous benchmark run
+          # This would typically fetch the baseline from a previous run or artifact
+          echo "Baseline comparison placeholder - implement comparison logic"
+
+      - name: Comment on PR with results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = '/tmp/benchmark-results/REPORT.md';
+            if (fs.existsSync(reportPath)) {
+              const report = fs.readFileSync(reportPath, 'utf8');
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: report
+              });
+            }

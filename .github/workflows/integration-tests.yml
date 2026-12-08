@@ -1,0 +1,504 @@
+name: RUSTOS Integration Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'tests/integration/**'
+      - 'build/**'
+      - '.github/workflows/integration-tests.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'tests/integration/**'
+      - 'build/**'
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC
+  workflow_dispatch:
+    inputs:
+      test_suite:
+        description: 'Test suite to run'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - boot
+          - xbps
+          - desktop
+          - network
+          - persistence
+      parallel:
+        description: 'Run tests in parallel'
+        required: false
+        default: 'false'
+        type: boolean
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  build-test-runner:
+    name: Build Test Runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tests/integration/target
+            tests/integration/qemu/target
+            tests/integration/benchmarks/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            qemu-utils \
+            libvirt-daemon-system \
+            libvirt-clients \
+            bridge-utils \
+            ovmf \
+            libssl-dev \
+            pkg-config \
+            libudev-dev
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger
+          sudo usermod -a -G kvm $USER
+
+      - name: Build integration test runner
+        working-directory: tests/integration
+        run: |
+          cargo build --release --locked
+
+      - name: Build benchmarks
+        working-directory: tests/integration/benchmarks
+        run: |
+          cargo build --release --locked
+
+      - name: Upload test runner artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-runner
+          path: |
+            tests/integration/target/release/rustos-integration-tests
+            tests/integration/benchmarks/target/release/rustos-benchmarks
+          retention-days: 7
+
+  boot-tests:
+    name: Boot Tests
+    needs: build-test-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event.inputs.test_suite != 'xbps' && github.event.inputs.test_suite != 'desktop' && github.event.inputs.test_suite != 'network' && github.event.inputs.test_suite != 'persistence'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: test-runner
+          path: /tmp/test-runner
+
+      - name: Make test runner executable
+        run: chmod +x /tmp/test-runner/rustos-integration-tests
+
+      - name: Download ISO
+        run: |
+          # In real CI, this would download the built ISO from artifacts
+          # For now, create a minimal test ISO or skip if not available
+          mkdir -p /tmp/rustos-iso
+          echo "ISO download placeholder - replace with actual ISO artifact download" > /tmp/rustos-iso/placeholder.txt
+
+      - name: Check KVM availability
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM not available, tests will run with TCG (slower)"
+            export USE_KVM=false
+          else
+            export USE_KVM=true
+          fi
+
+      - name: Run boot tests
+        env:
+          RUST_LOG: info
+        run: |
+          cd /tmp/test-runner
+          ./rustos-integration-tests \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/test-results/boot \
+            --kvm ${{ env.USE_KVM == 'true' && 'true' || 'false' }} \
+            --memory-mb 2048 \
+            --cpus 2 \
+            --boot-timeout-secs 180 \
+            boot
+
+      - name: Upload boot test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-test-results
+          path: /tmp/test-results/boot/
+          retention-days: 14
+
+  xbps-tests:
+    name: XBPS Package Manager Tests
+    needs: build-test-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event.inputs.test_suite != 'boot' && github.event.inputs.test_suite != 'desktop' && github.event.inputs.test_suite != 'network' && github.event.inputs.test_suite != 'persistence'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: test-runner
+          path: /tmp/test-runner
+
+      - name: Make test runner executable
+        run: chmod +x /tmp/test-runner/rustos-integration-tests
+
+      - name: Check KVM availability
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            export USE_KVM=false
+          else
+            export USE_KVM=true
+          fi
+
+      - name: Run XBPS tests
+        env:
+          RUST_LOG: info
+        run: |
+          cd /tmp/test-runner
+          ./rustos-integration-tests \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/test-results/xbps \
+            --kvm ${{ env.USE_KVM == 'true' && 'true' || 'false' }} \
+            --memory-mb 4096 \
+            --cpus 4 \
+            --boot-timeout-secs 180 \
+            --test-timeout-secs 600 \
+            xbps
+
+      - name: Upload XBPS test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xbps-test-results
+          path: /tmp/test-results/xbps/
+          retention-days: 14
+
+  desktop-tests:
+    name: Desktop Environment Tests
+    needs: build-test-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event.inputs.test_suite != 'boot' && github.event.inputs.test_suite != 'xbps' && github.event.inputs.test_suite != 'network' && github.event.inputs.test_suite != 'persistence'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: test-runner
+          path: /tmp/test-runner
+
+      - name: Make test runner executable
+        run: chmod +x /tmp/test-runner/rustos-integration-tests
+
+      - name: Check KVM availability
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            export USE_KVM=false
+          else
+            export USE_KVM=true
+          fi
+
+      - name: Run desktop tests
+        env:
+          RUST_LOG: info
+        run: |
+          cd /tmp/test-runner
+          ./rustos-integration-tests \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/test-results/desktop \
+            --kvm ${{ env.USE_KVM == 'true' && 'true' || 'false' }} \
+            --memory-mb 4096 \
+            --cpus 4 \
+            --boot-timeout-secs 180 \
+            --test-timeout-secs 600 \
+            desktop
+
+      - name: Upload desktop test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-test-results
+          path: /tmp/test-results/desktop/
+          retention-days: 14
+
+  network-tests:
+    name: Network Tests
+    needs: build-test-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event.inputs.test_suite != 'boot' && github.event.inputs.test_suite != 'xbps' && github.event.inputs.test_suite != 'desktop' && github.event.inputs.test_suite != 'persistence'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: test-runner
+          path: /tmp/test-runner
+
+      - name: Make test runner executable
+        run: chmod +x /tmp/test-runner/rustos-integration-tests
+
+      - name: Check KVM availability
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            export USE_KVM=false
+          else
+            export USE_KVM=true
+          fi
+
+      - name: Run network tests
+        env:
+          RUST_LOG: info
+        run: |
+          cd /tmp/test-runner
+          ./rustos-integration-tests \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/test-results/network \
+            --kvm ${{ env.USE_KVM == 'true' && 'true' || 'false' }} \
+            --memory-mb 2048 \
+            --cpus 2 \
+            --boot-timeout-secs 180 \
+            --test-timeout-secs 300 \
+            network
+
+      - name: Upload network test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-test-results
+          path: /tmp/test-results/network/
+          retention-days: 14
+
+  persistence-tests:
+    name: Persistence Tests
+    needs: build-test-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event.inputs.test_suite != 'boot' && github.event.inputs.test_suite != 'xbps' && github.event.inputs.test_suite != 'desktop' && github.event.inputs.test_suite != 'network'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: test-runner
+          path: /tmp/test-runner
+
+      - name: Make test runner executable
+        run: chmod +x /tmp/test-runner/rustos-integration-tests
+
+      - name: Check KVM availability
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            export USE_KVM=false
+          else
+            export USE_KVM=true
+          fi
+
+      - name: Run persistence tests
+        env:
+          RUST_LOG: info
+        run: |
+          cd /tmp/test-runner
+          ./rustos-integration-tests \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/test-results/persistence \
+            --kvm ${{ env.USE_KVM == 'true' && 'true' || 'false' }} \
+            --memory-mb 2048 \
+            --cpus 2 \
+            --boot-timeout-secs 180 \
+            --test-timeout-secs 600 \
+            persistence
+
+      - name: Upload persistence test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: persistence-test-results
+          path: /tmp/test-results/persistence/
+          retention-days: 14
+
+  benchmarks:
+    name: Performance Benchmarks
+    needs: build-test-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    if: github.event_name == 'schedule' || github.event.inputs.test_suite == 'all'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: test-runner
+          path: /tmp/test-runner
+
+      - name: Make benchmark runner executable
+        run: chmod +x /tmp/test-runner/rustos-benchmarks
+
+      - name: Check KVM availability
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            export USE_KVM=false
+          else
+            export USE_KVM=true
+          fi
+
+      - name: Run benchmarks
+        env:
+          RUST_LOG: info
+        run: |
+          cd /tmp/test-runner
+          ./rustos-benchmarks \
+            --iso-path /path/to/rustos.iso \
+            --output-dir /tmp/test-results/benchmarks \
+            --memory-mb 4096 \
+            --cpus 4 \
+            --timeout-secs 300 \
+            --iterations 5 \
+            all
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results
+          path: /tmp/test-results/benchmarks/
+          retention-days: 30
+
+  aggregate-results:
+    name: Aggregate Results
+    needs: [boot-tests, xbps-tests, desktop-tests, network-tests, persistence-tests]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Download all test results
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/all-results
+          pattern: *-test-results
+          merge-multiple: true
+
+      - name: Find JUnit XML files
+        run: |
+          find /tmp/all-results -name "junit-results.xml" -type f
+
+      - name: Aggregate JUnit reports
+        run: |
+          # Combine all JUnit XML files into a single report
+          python3 << 'EOF'
+          import xml.etree.ElementTree as ET
+          import glob
+          import os
+
+          testsuites = ET.Element("testsuites")
+          testsuites.set("name", "RUSTOS Integration Tests")
+
+          total_tests = 0
+          total_failures = 0
+          total_time = 0.0
+
+          for xml_file in glob.glob("/tmp/all-results/**/junit-results.xml", recursive=True):
+              try:
+                  tree = ET.parse(xml_file)
+                  root = tree.getroot()
+                  for testsuite in root.findall(".//testsuite"):
+                      testsuites.append(testsuite)
+                      total_tests += int(testsuite.get("tests", 0))
+                      total_failures += int(testsuite.get("failures", 0))
+                      total_time += float(testsuite.get("time", 0))
+              except Exception as e:
+                  print(f"Error parsing {xml_file}: {e}")
+
+          testsuites.set("tests", str(total_tests))
+          testsuites.set("failures", str(total_failures))
+          testsuites.set("time", f"{total_time:.3f}")
+
+          output = ET.ElementTree(testsuites)
+          output.write("/tmp/all-results/junit-aggregated.xml", encoding="utf-8", xml_declaration=True)
+          print(f"Aggregated: {total_tests} tests, {total_failures} failures, {total_time:.3f}s")
+          EOF
+
+      - name: Upload aggregated JUnit report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-aggregated-report
+          path: /tmp/all-results/junit-aggregated.xml
+          retention-days: 30
+
+      - name: Publish test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: /tmp/all-results/junit-aggregated.xml
+
+      - name: Check for test failures
+        run: |
+          python3 << 'EOF'
+          import xml.etree.ElementTree as ET
+          tree = ET.parse("/tmp/all-results/junit-aggregated.xml")
+          root = tree.getroot()
+          failures = int(root.get("failures", 0))
+          if failures > 0:
+              print(f"::error::Found {failures} test failures")
+              exit(1)
+          else:
+              print("All tests passed!")
+          EOF
+
+  notify:
+    name: Notify on Failure
+    needs: aggregate-results
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send notification
+        run: |
+          echo "Integration tests failed!"
+          # Add Slack/Discord/email notification here
