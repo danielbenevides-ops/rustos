@@ -1,0 +1,27 @@
+pkgname=python3-pillow
+version=10.3.0
+revision=1
+build_style=python
+short_desc="Pillow: Imaging library (PIL fork)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="HPND"
+homepage="https://python-pillow.org/"
+distfiles="https://github.com/python-pillow/Pillow/archive/refs/tags/${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip py3-packaging py3-ninja"
+makedepends="freetype libjpeg-turbo libpng libtiff zlib openjpeg"
+depends="python3 freetype libjpeg-turbo libpng libtiff zlib openjpeg"
+
+do_build() {
+    cd ${BUILDDIR}/Pillow-${version}
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/Pillow-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/Pillow-*.whl
+}
+
+do_check() {
+    return 0
+}

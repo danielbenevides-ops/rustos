@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/etc</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/bin</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/doc</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/doc/foo</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/etc/foo.conf</string>
+			<key>sha256</key>
+			<string>841da697b245ba64ff3f1bb506496cac5e34a97d6f9f561d2b3e574e3380da35</string>
+			<key>size</key>
+			<integer>8</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/bin/foo</string>
+			<key>sha256</key>
+			<string>18eb0ba043d6fc5b06b6f785b4a411fa0d6d695c4a08d2497e8b07c4043048f7</string>
+			<key>size</key>
+			<integer>19</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/doc/foo/EMPTY</string>
+			<key>sha256</key>
+			<string>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/doc/foo/README</string>
+			<key>sha256</key>
+			<string>02746641673d0111102a4422486696fa37db1503da7d6bbc023bd56cf46ef2ef</string>
+			<key>size</key>
+			<integer>11</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

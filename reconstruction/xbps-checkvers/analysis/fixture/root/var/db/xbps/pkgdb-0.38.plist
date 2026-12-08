@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>foo</key><dict><key>pkgver</key><string>foo-0.8_1</string><key>architecture</key><string>x86_64</string></dict>
+<key>gone</key><dict><key>pkgver</key><string>gone-1.0_1</string><key>architecture</key><string>x86_64</string></dict>
+<key>_XBPS_ALTERNATIVES_</key><dict/></dict>
+</plist>

@@ -1,0 +1,50 @@
+pkgname=upower
+version=0.99.20
+revision=1
+build_style=meson
+short_desc="Power management daemon for enumerating power devices"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://upower.freedesktop.org/"
+depends="glib2 libudev systemd polkit"
+makedepends="meson pkg-config python3 gobject-introspection docbook-xsl-nonsystemd"
+
+do_install() {
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/upower.service << 'EOF'
+[Unit]
+Description=Daemon for power management
+Documentation=man:upowerd(8)
+After=systemd-udev-settle.service
+DefaultDependencies=no
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.UPower
+ExecStart=/usr/lib/upowerd
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/upower
+    cat > $DESTDIR/etc/runit/sv/upower/run << 'EOF'
+#!/bin/sh
+exec /usr/lib/upowerd
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/upower/run
+
+    # udev rules for UPower
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-upower.rules << 'EOF'
+# UPower udev rules
+SUBSYSTEM=="power_supply", TAG+="systemd"
+SUBSYSTEM=="power_supply", ATTR{type}=="Battery", ENV{UPPOWER_BATTERY}="1"
+SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ENV{UPPOWER_AC}="1"
+SUBSYSTEM=="power_supply", ATTR{type}=="UPS", ENV{UPPOWER_UPS}="1"
+EOF
+}

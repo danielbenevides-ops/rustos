@@ -1,0 +1,18 @@
+{
+  "architecture": "riscv64",
+  "endian": "little",
+  "bits": 64,
+  "libc": "musl",
+  "default_cflags": "-O2 -pipe -fno-plt -fexceptions -fstack-protector-strong -fstack-clash-protection -march=rv64gc -mabi=lp64d",
+  "default_cxxflags": "-O2 -pipe -fno-plt -fexceptions -fstack-protector-strong -fstack-clash-protection -march=rv64gc -mabi=lp64d",
+  "default_ldflags": "-Wl,-O1,--sort-common,--as-needed,-z,relro,-z,now",
+  "default_rustflags": "-C opt-level=2 -C target-cpu=generic-rv64 -C target-feature=+m,+a,+f,+d,+c -C linker=clang -C link-arg=-fuse-ld=lld",
+  "cross_compile_prefix": "riscv64-linux-musl",
+  "qemu_user": "qemu-riscv64",
+  "kernel_arch": "riscv",
+  "kernel_defconfig": "defconfig",
+  "bootloader": "u-boot",
+  "firmware": ["opensbi", "u-boot"],
+  "device_trees": ["qemu-virt.dtb", "sifive-hifive-unmatched.dtb", "sifive-hifive-unleashed.dtb", "starfive-jh7100.dtb"],
+  "packages_bootstrap": ["musl", "busybox", "linux", "base-files", "base-system", "u-boot", "linux-firmware"]
+}

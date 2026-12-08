@@ -1,0 +1,63 @@
+pkgname=fstrim
+version=2.40.2
+revision=1
+build_style=makefile
+short_desc="Discard unused blocks on mounted filesystems"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/pub/linux/utils/util-linux/"
+depends="util-linux"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    install -d -m 755 $DESTDIR/etc/cron.weekly
+
+    # systemd service
+    cat > $DESTDIR/usr/lib/systemd/system/fstrim.service << 'EOF'
+[Unit]
+Description=Discard unused blocks on filesystems
+Documentation=man:fstrim(8)
+DefaultDependencies=no
+After=local-fs.target
+Requires=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/fstrim --all --verbose
+Restart=on-failure
+RestartSec=5
+EOF
+
+    # systemd timer
+    cat > $DESTDIR/usr/lib/systemd/system/fstrim.timer << 'EOF'
+[Unit]
+Description=Weekly fstrim service
+
+[Timer]
+OnCalendar=weekly
+AccuracySec=1h
+Persistent=yes
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
+EOF
+
+    # cron weekly job (alternative to systemd timer)
+    cat > $DESTDIR/etc/cron.weekly/fstrim << 'EOF'
+#!/bin/sh
+# Weekly fstrim cron job
+# Runs fstrim on all mounted filesystems that support discard
+
+/sbin/fstrim --all --verbose 2>&1 | logger -t fstrim
+EOF
+    chmod 755 $DESTDIR/etc/cron.weekly/fstrim
+
+    # runit service (manual execution)
+    install -d -m 755 $DESTDIR/etc/runit/sv/fstrim
+    cat > $DESTDIR/etc/runit/sv/fstrim/run << 'EOF'
+#!/bin/sh
+exec fstrim --all --verbose
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/fstrim/run
+}

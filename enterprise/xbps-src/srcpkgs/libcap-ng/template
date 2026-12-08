@@ -1,0 +1,23 @@
+# Common Criteria - libcap-ng
+pkgname=libcap-ng
+version=0.8.5
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--with-python3
+"
+hostmakedepends="
+	pkgconf
+	python3
+	swig
+"
+makedepends="
+"
+depends="
+"
+short_desc="Library for handling POSIX capabilities"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://people.redhat.com/sgrubb/libcap-ng/"

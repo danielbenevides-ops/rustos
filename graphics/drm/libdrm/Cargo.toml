@@ -1,0 +1,37 @@
+[package]
+name = "drm-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Safe Rust bindings for libdrm"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-sys = { version = "0.2", features = ["amdgpu", "nouveau", "intel", "radeon", "tegra", "vc4", "etnaviv", "freenovo", "panfrost", "lima", "msm", "virtio"] }
+drm-fourcc = { workspace = true }
+gpu-alloc = { workspace = true }
+gpu-allocator = { workspace = true }
+thiserror = "1.0"
+bitflags = "2.5"
+futures = "0.3"
+tokio = { version = "1.40", features = ["fs", "io-util", "macros"], optional = true }
+serde = { version = "1.0", features = ["derive"] }
+tracing = "0.1"
+
+[features]
+default = ["sync"]
+sync = []
+async = ["tokio"]
+vendor-all = ["amdgpu", "nouveau", "intel", "radeon", "tegra", "vc4", "etnaviv", "freenovo", "panfrost", "lima", "msm", "virtio"]
+amdgpu = ["drm-sys/amdgpu"]
+nouveau = ["drm-sys/nouveau"]
+intel = ["drm-sys/intel"]
+radeon = ["drm-sys/radeon"]
+tegra = ["drm-sys/tegra"]
+vc4 = ["drm-sys/vc4"]
+etnaviv = ["drm-sys/etnaviv"]
+freenovo = ["drm-sys/freenovo"]
+panfrost = ["drm-sys/panfrost"]
+lima = ["drm-sys/lima"]
+msm = ["drm-sys/msm"]
+virtio = ["drm-sys/virtio"]

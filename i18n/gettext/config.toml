@@ -1,0 +1,74 @@
+# Gettext Integration Configuration for rustOS
+# Po/Mo files management and compilation
+
+[gettext]
+# Base directory for PO files
+po_dir = "/usr/share/locale"
+# Directory for compiled MO files
+mo_dir = "/usr/share/locale"
+# Default domain for translations
+default_domain = "rustos"
+# Source language for translation
+source_language = "en_US"
+# Supported target languages
+target_languages = [
+    "ar", "zh_CN", "zh_TW", "cs", "da", "nl", "en_GB", "fi", "fr", "de",
+    "el", "he", "hi", "hu", "id", "it", "ja", "ko", "nb", "pl", "pt",
+    "pt_BR", "ro", "ru", "sk", "sl", "es", "sv", "th", "tr", "uk", "vi"
+]
+
+[po_file_structure]
+# PO file naming convention: {domain}.{lang}.po
+naming = "{domain}.{lang}.po"
+# MO file naming convention: {domain}.{lang}.mo
+mo_naming = "{domain}.{lang}.mo"
+# Directory structure: {lang}/LC_MESSAGES/
+dir_structure = "{lang}/LC_MESSAGES/"
+
+[po_compilation]
+# msgfmt options
+options = ["--verbose", "--statistics", "--check"]
+# Enable strict compilation (fail on errors)
+strict = true
+# Generate .gmo files (GNU MO format)
+gnu_format = true
+
+[po_maintenance]
+# Extract strings from source
+extract_command = "xgettext"
+extract_options = [
+    "--language=Rust",
+    "--keyword=_",
+    "--keyword=N_",
+    "--keyword=Q_:1g,2",
+    "--keyword=Q_N_:1g,2",
+    "--keyword=dgettext:2",
+    "--keyword=dcgettext:2",
+    "--keyword=dcngettext:3",
+    "--keyword=dpgettext:2c,3",
+    "--keyword=dpcgettext:2c,3",
+    "--keyword=npgettext:2c,3",
+    "--keyword=npcgettext:2c,3",
+    "--output-dir={po_dir}",
+    "--default-domain={default_domain}",
+    "--copyright-holder=rustOS Project",
+    "--msgid-bugs-address=https://github.com/rustos/rustos/issues",
+    "--package-name=rustOS",
+    "--package-version=1.0.0"
+]
+
+[merge]
+# msgmerge options for updating PO files
+options = ["--update", "--backup=off", "--no-fuzzy-matching", "--previous"]
+# Automatically remove obsolete entries
+remove_obsolete = false
+
+[validation]
+# Validate PO files on commit
+validate_on_commit = true
+# Check for format string mismatches
+check_format_strings = true
+# Check for header validity
+check_header = true
+# Maximum line width for PO files
+max_line_width = 79

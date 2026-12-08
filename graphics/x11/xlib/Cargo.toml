@@ -1,0 +1,15 @@
+[package]
+name = "x11rb-xlib"
+version = "0.1.0"
+edition = "2024"
+description = "Xlib bindings (x11rb)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+x11rb = { workspace = true, features = ["xlib"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = []

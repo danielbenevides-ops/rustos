@@ -1,0 +1,59 @@
+# btrfs-progs meta-package template for xbps
+# This pulls in all btrfs components
+
+pkgname=btrfs-progs
+version=6.10
+revision=1
+build_style=meta
+depends="
+    btrfs-tools
+    btrfs-snapshot
+    btrfs-luks
+    btrfs-raid
+    btrfs-monitor
+    btrfs-grub
+"
+short_desc="Btrfs filesystem - complete suite (meta-package)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://btrfs.readthedocs.io/"
+
+post_install() {
+    # Enable and start runit services
+    for svc in btrfs-scrub btrfs-balance btrfs-defrag btrfs-snapshot btrfs-monitor; do
+        if [ -d /etc/runit/sv/$svc ]; then
+            ln -sf /etc/runit/sv/$svc /etc/runit/runsvdir/default/
+        fi
+    done
+
+    # Update initramfs
+    if command -v dracut >/dev/null 2>&1; then
+        dracut --force --add btrfs 2>/dev/null || true
+    elif command -v mkinitcpio >/dev/null 2>&1; then
+        mkinitcpio -P 2>/dev/null || true
+    fi
+
+    # Update GRUB
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}
+
+post_remove() {
+    # Disable runit services
+    for svc in btrfs-scrub btrfs-balance btrfs-defrag btrfs-snapshot btrfs-monitor; do
+        rm -f /etc/runit/runsvdir/default/$svc
+    done
+
+    # Update initramfs
+    if command -v dracut >/dev/null 2>&1; then
+        dracut --force --omit btrfs 2>/dev/null || true
+    elif command -v mkinitcpio >/dev/null 2>&1; then
+        mkinitcpio -P 2>/dev/null || true
+    fi
+
+    # Update GRUB
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}

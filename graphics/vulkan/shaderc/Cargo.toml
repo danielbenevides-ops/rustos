@@ -1,0 +1,21 @@
+[package]
+name = "shaderc-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Shader compiler (shaderc - glslang + SPIRV-Tools)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+shaderc = { workspace = true }
+spirv = "0.3"
+spirv-cross = { workspace = true }
+glam = "0.26"
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["compile", "reflect", "optimize"]
+compile = []
+reflect = []
+optimize = []

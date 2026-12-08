@@ -1,0 +1,68 @@
+pkgname=vhost-modules
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="VHOST kernel modules for virtio acceleration"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/doc/html/latest/virt/vhost.html"
+depends="linux"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/modules-load.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # Modules to load
+    cat > $DESTDIR/usr/lib/modules-load.d/vhost.conf << 'EOF'
+# VHOST kernel modules
+vhost
+vhost_net
+vhost_vsock
+vhost_scsi
+vhost_vdpa
+EOF
+
+    # modprobe configuration
+    cat > $DESTDIR/etc/modprobe.d/vhost.conf << 'EOF'
+# VHOST module options
+options vhost_net experimental_zcopytx=1 experimental_zerocopytx=1
+options vhost_vsock allow_unsafe_interrupts=1
+options vhost_scsi allow_unsafe_interrupts=1
+EOF
+
+    # udev rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-vhost.rules << 'EOF'
+# VHOST device udev rules
+KERNEL=="vhost-net", GROUP="kvm", MODE="0660"
+KERNEL=="vhost-vsock", GROUP="kvm", MODE="0660"
+KERNEL=="vhost-scsi", GROUP="kvm", MODE="0660"
+KERNEL=="vhost-vdpa", GROUP="kvm", MODE="0660"
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/vhost-modules.service << 'EOF'
+[Unit]
+Description=Load VHOST kernel modules
+DefaultDependencies=no
+After=systemd-modules-load.service virtio-modules.service
+Before=libvirtd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe -a vhost vhost_net vhost_vsock vhost_scsi vhost_vdpa
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/vhost-modules
+    cat > $DESTDIR/etc/runit/sv/vhost-modules/run << 'EOF'
+#!/bin/sh
+modprobe -a vhost vhost_net vhost_vsock vhost_scsi vhost_vdpa
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/vhost-modules/run
+}

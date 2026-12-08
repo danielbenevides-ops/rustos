@@ -1,0 +1,63 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "libvirt" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH libvirt
+.LP
+.UR https://libvirt.org/
+libvirt
+.UE
+is an API and daemon for managing platform
+virtualization, supporting virtualization technologies such as LXC, KVM, QEMU,
+Bhyve, Xen, VMWare, and Hyper-V.
+.PP
+To use libvirt, install the \f(CRlibvirt\fR package, ensure the \f(CRdbus\fR package is
+installed, and \c
+.UR ../services/index.md#enabling-services
+enable
+.UE
+the \f(CRdbus\fR,
+\f(CRlibvirtd\fR, \f(CRvirtlockd\fR and \f(CRvirtlogd\fR services. The \f(CRlibvirtd\fR daemon can be
+reconfigured at runtime via
+.UR https://man.voidlinux.org/virt-admin.1
+virt-admin(1)
+.UE \c
+\&.
+.PP
+The \f(CRlibvirt\fR package provides the \c
+.UR https://man.voidlinux.org/virsh.1
+virsh(1)
+.UE
+interface to libvirtd. \f(CRvirsh\fR is an interactive shell and batch-scriptable tool
+for performing management tasks, including creating, configuring and running
+virtual machines, and managing networks and storage. Note that \f(CRvirsh\fR usually
+needs to be run as root, as described in the \f(CRvirsh\fR man page:
+.RS
+.PP
+Most virsh commands require root privileges to run due to the communications
+channels used to talk to the hypervisor. Running as non root will return an
+error.
+.RE
+.PP
+However, if you have the \f(CRpolkit\fR and \f(CRdbus\fR packages installed and you enable
+the \f(CRdbus\fR service, \f(CRlibvirtd\fR will grant necessary privileges to any user added
+to the \f(CRlibvirt\fR group.
+.PP
+An alternative to \f(CRvirsh\fR is provided by the \f(CRvirt-manager\fR and
+\f(CRvirt-manager-tools\fR packages. The default QEMU/KVM system connection requires
+the \f(CRqemu\fR package.
+.PP
+For general information on libvirt, refer to \c
+.UR https://wiki.libvirt.org/page/Main_Page
+the libvirt
+wiki
+.UE
+and \c
+.UR https://wiki.libvirt.org/page/FAQ
+the wiki\(cqs
+FAQ
+.UE \c
+\&. For an introduction to libvirt usage,
+refer to \c
+.UR https://wiki.libvirt.org/page/VM_lifecycle
+the \(lqVM lifecycle\(rq page
+.UE \c
+\&.

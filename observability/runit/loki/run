@@ -1,0 +1,22 @@
+#!/bin/sh
+# Loki runit service
+
+exec 2>&1
+
+# Environment
+export LOKI_CONFIG_FILE=/etc/loki/config.yml
+export LOKI_DATA_DIR=/var/lib/loki
+
+# Create data directories
+mkdir -p "$LOKI_DATA_DIR"/{chunks,rules,compactor,wal}
+
+# Check config
+if [ ! -f "$LOKI_CONFIG_FILE" ]; then
+    echo "ERROR: Loki config not found at $LOKI_CONFIG_FILE"
+    exit 1
+fi
+
+# Run Loki
+exec loki \
+    -config.file="$LOKI_CONFIG_FILE" \
+    -target=all

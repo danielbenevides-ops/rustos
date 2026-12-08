@@ -1,0 +1,27 @@
+[package]
+name = "drm-nouveau"
+version = "0.1.0"
+edition = "2024"
+description = "NVIDIA GPU (nouveau) DRM extensions"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-rs = { path = "../libdrm", features = ["nouveau"] }
+drm-kms = { path = "../kms" }
+drm-atomic = { path = "../atomic" }
+drm-planes = { path = "../planes" }
+nouveau-sys = { version = "0.2", features = ["drm"] }
+dma-buf = { version = "0.2", features = ["sync"] }
+gsp = { version = "0.1", optional = true }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["bo", "vm", "sync", "gsp"]
+bo = []
+vm = []
+sync = []
+gsp = ["gsp"]
+video = []

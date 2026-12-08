@@ -1,0 +1,30 @@
+pkgname=udevd
+version=20240301
+revision=1
+build_style=meta
+short_desc="Rust udev device manager"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-2-Clause"
+homepage="https://rustos.org"
+depends="runit"
+
+do_install() {
+	vmkdir /usr/bin
+	vmkdir /usr/lib/udev
+	vmkdir /etc/udev/rules.d
+
+	# Install udevd binary
+	install -m 755 ${FILESDIR}/udevd /usr/bin/udevd
+
+	# Install udevadm binary
+	install -m 755 ${FILESDIR}/udevadm /usr/bin/udevadm
+
+	# Install udev rules
+	for f in ${FILESDIR}/rules/*.rules; do
+		install -m 644 "$f" /usr/lib/udev/rules.d/
+	done
+
+	# Create symlinks for compatibility
+	ln -sf udevd /usr/bin/udevd
+	ln -sf udevadm /usr/bin/udevadm
+}

@@ -1,0 +1,389 @@
+# Gitleaks Configuration for RUSTOS
+# Place this file at .gitleaks.toml in the repository root
+
+[allowlist]
+description = "Allowlisted patterns for RUSTOS"
+paths = [
+  "analysis/fixture/**",
+  "target/**",
+  "*.lock",
+  "Cargo.lock",
+  "*.md",
+  "documentation/**",
+  "*.txt",
+  "*.toml",
+  "renovate.json",
+  "dependabot.yml",
+  ".gitleaks.toml",
+  "deny.toml"
+]
+
+# Generic allowlisted patterns
+regexes = [
+  # Example/test keys
+  '''(?i)(example|test|dummy|fake|placeholder)['"]?\s*[:=]\s*['"][a-zA-Z0-9+/=]{20,}['"]''',
+  # UUIDs
+  '''[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
+  # Version numbers
+  '''^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$''',
+  # Cargo checksums
+  '''^[a-f0-9]{64}\s+''',
+  # GPG key IDs
+  '''[0-9A-F]{8,16}''',
+  # Common test values
+  '''(?i)(password|secret|key|token)['"]?\s*[:=]\s*['"](test|example|dummy|fake|placeholder|changeme|your.?key|your.?secret|your.?token)['"]''',
+]
+
+# Specific allowlisted strings
+strings = [
+  "changeme",
+  "your_api_key",
+  "your_secret_key",
+  "your_token_here",
+  "INSERT_KEY_HERE",
+  "INSERT_SECRET_HERE",
+  "REPLACE_WITH_ACTUAL_KEY",
+  "REPLACE_WITH_ACTUAL_SECRET",
+  "YOUR_GITHUB_TOKEN",
+  "YOUR_DISCORD_WEBHOOK",
+  "YOUR_NETLIFY_AUTH_TOKEN",
+  "YOUR_NETLIFY_SITE_ID",
+  "GPG_PRIVATE_KEY",
+  "GPG_PUBLIC_KEY",
+  "DISCORD_WEBHOOK_URL",
+]
+
+[rule]
+# Generic API Key patterns
+[[rule]]
+id = "generic-api-key"
+description = "Generic API Key pattern"
+regex = '''(?i)(api[_-]?key|apikey)['"]?\s*[:=]\s*['"][a-zA-Z0-9_\-]{20,}['"]'''
+tags = ["key", "api"]
+entropy = 3.5
+
+[[rule]]
+id = "generic-secret"
+description = "Generic Secret pattern"
+regex = '''(?i)(secret|secret[_-]?key)['"]?\s*[:=]\s*['"][a-zA-Z0-9_\-]{20,}['"]'''
+tags = ["secret"]
+entropy = 3.5
+
+# AWS
+[[rule]]
+id = "aws-access-key-id"
+description = "AWS Access Key ID"
+regex = '''(A3T|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}'''
+tags = ["key", "aws"]
+
+[[rule]]
+id = "aws-secret-access-key"
+description = "AWS Secret Access Key"
+regex = '''(?i)aws[_-]?secret[_-]?access[_-]?key['"]?\s*[:=]\s*['"][A-Za-z0-9/+=]{40}['"]'''
+tags = ["secret", "aws"]
+
+# GitHub
+[[rule]]
+id = "github-pat"
+description = "GitHub Personal Access Token"
+regex = '''gh[pousr]_[A-Za-z0-9_]{36,255}'''
+tags = ["key", "github"]
+
+[[rule]]
+id = "github-app-token"
+description = "GitHub App Token"
+regex = '''ghs_[A-Za-z0-9_]{36,255}'''
+tags = ["key", "github"]
+
+# Docker
+[[rule]]
+id = "docker-config"
+description = "Docker Config Auth"
+regex = '''"auth"\s*:\s*"[A-Za-z0-9+/=]{20,}"'''
+tags = ["key", "docker"]
+
+# NPM
+[[rule]]
+id = "npm-token"
+description = "NPM Token"
+regex = '''npm_[A-Za-z0-9]{36}'''
+tags = ["key", "npm"]
+
+# PyPI
+[[rule]]
+id = "pypi-token"
+description = "PyPI Token"
+regex = '''pypi-[A-Za-z0-9_-]{32,}'''
+tags = ["key", "pypi"]
+
+# Slack
+[[rule]]
+id = "slack-token"
+description = "Slack Token"
+regex = '''xox[baprs]-[A-Za-z0-9-]{10,}'''
+tags = ["key", "slack"]
+
+# Discord
+[[rule]]
+id = "discord-token"
+description = "Discord Bot Token"
+regex = '''[MN][A-Za-z\d]{23}\.[\w-]{6}\.[\w-]{27}'''
+tags = ["key", "discord"]
+
+# Google
+[[rule]]
+id = "google-api-key"
+description = "Google API Key"
+regex = '''AIza[0-9A-Za-z\\-_]{35}'''
+tags = ["key", "google"]
+
+# Stripe
+[[rule]]
+id = "stripe-secret-key"
+description = "Stripe Secret Key"
+regex = '''sk_live_[0-9a-zA-Z]{24,}'''
+tags = ["key", "stripe"]
+
+# OpenAI
+[[rule]]
+id = "openai-key"
+description = "OpenAI API Key"
+regex = '''sk-[A-Za-z0-9]{48}'''
+tags = ["key", "openai"]
+
+# Anthropic
+[[rule]]
+id = "anthropic-key"
+description = "Anthropic API Key"
+regex = '''sk-ant-[a-zA-Z0-9_-]{95}'''
+tags = ["key", "anthropic"]
+
+# Database URLs
+[[rule]]
+id = "database-url"
+description = "Database Connection String"
+regex = '''(?i)(postgres|mysql|mongodb|redis)://[^:]+:[^@]+@[^/]+/\w+'''
+tags = ["secret", "database"]
+
+# Private Keys
+[[rule]]
+id = "private-key"
+description = "Private Key (PEM format)"
+regex = '''-----BEGIN (RSA|DSA|EC|OPENSSH|PGP) PRIVATE KEY-----'''
+tags = ["key", "private"]
+
+# SSH Keys
+[[rule]]
+id = "ssh-private-key"
+description = "SSH Private Key"
+regex = '''-----BEGIN OPENSSH PRIVATE KEY-----'''
+tags = ["key", "ssh"]
+
+# JWT
+[[rule]]
+id = "jwt-token"
+description = "JWT Token"
+regex = '''eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'''
+tags = ["token", "jwt"]
+
+# Generic high entropy strings
+[[rule]]
+id = "high-entropy-string"
+description = "High entropy string (potential secret)"
+regex = '''[a-zA-Z0-9+/=]{40,}'''
+entropy = 4.5
+tags = ["secret", "high-entropy"]
+path-filter = '''
+(?x)
+(?!
+  (.*\.lock$)
+  |(.*\.md$)
+  |(.*\.txt$)
+  |(.*\.toml$)
+  |(.*\.json$)
+  |(.*\.yaml$)
+  |(.*\.yml$)
+  |(analysis/fixture/.*)
+  |(target/.*)
+  |(.*/Cargo\.lock)
+)
+'''
+
+# Rust-specific
+[[rule]]
+id = "cargo-registry-token"
+description = "Cargo Registry Token"
+regex = '''cargo[_-]?token['"]?\s*[:=]\s*['"][A-Za-z0-9_-]{32,}['"]'''
+tags = ["key", "cargo"]
+
+# Crates.io token
+[[rule]]
+id = "crates-io-token"
+description = "Crates.io Token"
+regex = '''cz_[A-Za-z0-9]{32,}'''
+tags = ["key", "crates.io"]
+
+# GPG
+[[rule]]
+id = "gpg-private-key"
+description = "GPG Private Key"
+regex = '''-----BEGIN PGP PRIVATE KEY BLOCK-----'''
+tags = ["key", "gpg", "private"]
+
+# SSH Authorized Keys
+[[rule]]
+id = "ssh-authorized-key"
+description = "SSH Authorized Key"
+regex = '''ssh-(rsa|dss|ed25519|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521) [A-Za-z0-9+/=]+'''
+tags = ["key", "ssh"]
+
+# Terraform
+[[rule]]
+id = "terraform-token"
+description = "Terraform Cloud/Enterprise Token"
+regex = '''\.tfvars.*["']?[A-Za-z0-9_-]{32,}["']?'''
+tags = ["key", "terraform"]
+
+# Kubernetes
+[[rule]]
+id = "kubeconfig"
+description = "Kubeconfig with credentials"
+regex = '''(?i)(client-certificate-data|client-key-data|token)['"]?\s*:\s*['"][A-Za-z0-9+/=]{20,}['"]'''
+tags = ["key", "kubernetes"]
+
+# Heroku
+[[rule]]
+id = "heroku-api-key"
+description = "Heroku API Key"
+regex = '''[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'''
+tags = ["key", "heroku"]
+
+# Vault
+[[rule]]
+id = "vault-token"
+description = "HashiCorp Vault Token"
+regex = '''s\.[A-Za-z0-9]{20,}'''
+tags = ["key", "vault"]
+
+# Artifactory
+[[rule]]
+id = "artifactory-token"
+description = "JFrog Artifactory Token"
+regex = '''AKCp[A-Za-z0-9]{50,}'''
+tags = ["key", "artifactory"]
+
+# Cloudflare
+[[rule]]
+id = "cloudflare-api-token"
+description = "Cloudflare API Token"
+regex = '''[A-Za-z0-9]{40}'''
+tags = ["key", "cloudflare"]
+
+# Datadog
+[[rule]]
+id = "datadog-api-key"
+description = "Datadog API Key"
+regex = '''[a-f0-9]{32}'''
+tags = ["key", "datadog"]
+
+# New Relic
+[[rule]]
+id = "newrelic-api-key"
+description = "New Relic API Key"
+regex = '''NRAK-[A-Z0-9]{27}'''
+tags = ["key", "newrelic"]
+
+# SendGrid
+[[rule]]
+id = "sendgrid-api-key"
+description = "SendGrid API Key"
+regex = '''SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}'''
+tags = ["key", "sendgrid"]
+
+# Twilio
+[[rule]]
+id = "twilio-auth-token"
+description = "Twilio Auth Token"
+regex = '''[a-f0-9]{32}'''
+tags = ["key", "twilio"]
+
+# Mailgun
+[[rule]]
+id = "mailgun-api-key"
+description = "Mailgun API Key"
+regex = '''key-[a-f0-9]{32}'''
+tags = ["key", "mailgun"]
+
+# GitLab
+[[rule]]
+id = "gitlab-pat"
+description = "GitLab Personal Access Token"
+regex = '''glpat-[A-Za-z0-9_-]{20,}'''
+tags = ["key", "gitlab"]
+
+# Bitbucket
+[[rule]]
+id = "bitbucket-app-password"
+description = "Bitbucket App Password"
+regex = '''[A-Za-z0-9]{16,}'''
+tags = ["key", "bitbucket"]
+
+# Azure
+[[rule]]
+id = "azure-client-secret"
+description = "Azure Client Secret"
+regex = '''(?i)azure[_-]?client[_-]?secret['"]?\s*[:=]\s*['"][A-Za-z0-9_\-]{20,}['"]'''
+tags = ["secret", "azure"]
+
+# DigitalOcean
+[[rule]]
+id = "digitalocean-token"
+description = "DigitalOcean Personal Access Token"
+regex = '''dop_v1_[A-Za-z0-9]{64}'''
+tags = ["key", "digitalocean"]
+
+# Vercel
+[[rule]]
+id = "vercel-token"
+description = "Vercel Access Token"
+regex = '''[A-Za-z0-9]{32,}'''
+tags = ["key", "vercel"]
+
+# Netlify
+[[rule]]
+id = "netlify-auth-token"
+description = "Netlify Auth Token"
+regex = '''(?i)netlify[_-]?auth[_-]?token['"]?\s*[:=]\s*['"][A-Za-z0-9_\-]{20,}['"]'''
+tags = ["secret", "netlify"]
+
+# Generic password in config
+[[rule]]
+id = "config-password"
+description = "Password in config file"
+regex = '''(?i)(password|passwd|pwd)['"]?\s*[:=]\s*['"][^'"]{8,}['"]'''
+tags = ["secret", "password"]
+path-filter = '''
+(?x)
+(?!
+  (.*\.md$)
+  |(.*\.txt$)
+  |(analysis/fixture/.*)
+  |(target/.*)
+)
+'''
+
+# Generic token in config
+[[rule]]
+id = "config-token"
+description = "Token in config file"
+regex = '''(?i)(token|access[_-]?token|auth[_-]?token)['"]?\s*[:=]\s*['"][A-Za-z0-9_\-]{20,}['"]'''
+tags = ["secret", "token"]
+path-filter = '''
+(?x)
+(?!
+  (.*\.md$)
+  |(.*\.txt$)
+  |(analysis/fixture/.*)
+  |(target/.*)
+)
+'''

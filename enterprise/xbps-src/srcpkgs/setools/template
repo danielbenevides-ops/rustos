@@ -1,0 +1,38 @@
+# SELinux - setools
+pkgname=setools
+version=4.4.2
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-python3
+	--with-swig
+	--with-tcl=no
+	--with-gtk=no
+"
+hostmakedepends="
+	pkgconf
+	swig
+	python3
+"
+makedepends="
+	libselinux-devel
+	libsepol-devel
+	pcre2-devel
+	sqlite-devel
+	qt5-qtbase-devel
+"
+depends="
+	libselinux
+	libsepol
+	pcre2
+	sqlite
+	qt5-qtbase
+	python3
+"
+short_desc="SELinux policy analysis tools"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/SELinuxProject/selinux"

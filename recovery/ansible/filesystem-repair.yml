@@ -1,0 +1,61 @@
+---
+- name: Filesystem Repair
+  hosts: recovery_targets
+  become: yes
+  vars:
+    recovery_target: "/mnt/target"
+    partitions_to_check:
+      - "{{ target_root_partition }}"
+      - "{{ target_efi_partition }}"
+
+  tasks:
+    - name: Check target system connectivity
+      ping:
+
+    - name: Detect filesystems on target partitions
+      command: blkid -s TYPE -o value {{ item }}
+      register: fstype_results
+      loop: "{{ partitions_to_check }}"
+      changed_when: false
+
+    - name: Set facts for each partition
+      set_fact:
+        partition_filesystems: "{{ partition_filesystems | default({}) | combine({item.item: item.stdout}) }}"
+      loop: "{{ fstype_results.results }}"
+
+    - name: Repair ext4 filesystems
+      command: fs-repair --type ext4 {{ item.key }}
+      register: ext4_repair
+      loop: "{{ partition_filesystems | dict2items }}"
+      when: item.value == "ext4"
+      changed_when: ext4_repair.rc == 0
+
+    - name: Repair btrfs filesystems
+      command: fs-repair --type btrfs {{ item.key }}
+      register: btrfs_repair
+      loop: "{{ partition_filesystems | dict2items }}"
+      when: item.value == "btrfs"
+      changed_when: btrfs_repair.rc == 0
+
+    - name: Repair xfs filesystems
+      command: fs-repair --type xfs {{ item.key }}
+      register: xfs_repair
+      loop: "{{ partition_filesystems | dict2items }}"
+      when: item.value == "xfs"
+      changed_when: xfs_repair.rc == 0
+
+    - name: Repair f2fs filesystems
+      command: fs-repair --type f2fs {{ item.key }}
+      register: f2fs_repair
+      loop: "{{ partition_filesystems | dict2items }}"
+      when: item.value == "f2fs"
+      changed_when: f2fs_repair.rc == 0
+
+    - name: Display filesystem repair results
+      debug:
+        msg:
+          - "Partition filesystems: {{ partition_filesystems }}"
+          - "ext4 repairs: {{ ext4_repair.results | default([]) | map(attribute='stdout') | list }}"
+          - "btrfs repairs: {{ btrfs_repair.results | default([]) | map(attribute='stdout') | list }}"
+          - "xfs repairs: {{ xfs_repair.results | default([]) | map(attribute='stdout') | list }}"
+          - "f2fs repairs: {{ f2fs_repair.results | default([]) | map(attribute='stdout') | list }}"

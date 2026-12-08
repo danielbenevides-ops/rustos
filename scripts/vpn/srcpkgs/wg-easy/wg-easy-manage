@@ -1,0 +1,325 @@
+#!/bin/sh
+# wg-easy-manage - Management script for WG-Easy
+
+set -e
+
+CONFIG_FILE="/etc/wg-easy/wg-easy.env"
+WG_CONF_DIR="/etc/wireguard"
+DB_PATH="/var/lib/wg-easy/db.sqlite"
+
+usage() {
+  cat <<EOF
+Usage: wg-easy-manage COMMAND [OPTIONS]
+
+Commands:
+  init-db              Initialize the database
+  hash-password PASSWORD  Generate bcrypt hash for password
+  add-client NAME [OPTIONS]  Add a new client
+  remove-client NAME   Remove a client
+  enable-client NAME   Enable a client
+  disable-client NAME  Disable a client
+  list-clients         List all clients
+  show-config NAME     Show client configuration
+  qrcode NAME          Generate QR code for client
+  export-config NAME [FILE]  Export client config
+  backup BACKUP_FILE   Backup database and configs
+  restore BACKUP_FILE  Restore from backup
+  status               Show service status
+
+Options for add-client:
+  --ip IP/NETMASK       Client IP (auto-assigned if not specified)
+  --dns DNS             DNS servers (default: 1.1.1.1)
+  --keepalive SECONDS   Persistent keepalive (default: 25)
+  --allowed-ips IPS     Allowed IPs (default: 0.0.0.0/0, ::/0)
+  --mtu MTU             MTU (default: 1420)
+  --expire-days DAYS    Expiration days (default: 0 = never)
+
+Examples:
+  wg-easy-manage init-db
+  wg-easy-manage hash-password "mysecretpassword"
+  wg-easy-manage add-client phone --ip 10.0.0.2/32 --dns 1.1.1.1
+  wg-easy-manage qrcode phone
+  wg-easy-manage backup /tmp/wg-easy-backup.tar.gz
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+cmd_init_db() {
+  echo "Initializing database..."
+  mkdir -p "$WG_CONF_DIR" /var/lib/wg-easy
+  touch "$DB_PATH"
+  chmod 600 "$DB_PATH"
+  echo "Database initialized"
+}
+
+cmd_hash_password() {
+  local password="$1"
+  [ -n "$password" ] || die "Usage: hash-password PASSWORD"
+
+  python3 -c "
+import bcrypt
+import sys
+password = sys.argv[1].encode()
+hash = bcrypt.hashpw(password, bcrypt.gensalt())
+print(hash.decode())
+" "$password"
+}
+
+cmd_add_client() {
+  local name="$1"
+  shift
+
+  [ -n "$name" ] || die "Usage: add-client NAME [OPTIONS]"
+
+  local ip=""
+  local dns="1.1.1.1"
+  local keepalive="25"
+  local allowed_ips="0.0.0.0/0, ::/0"
+  local mtu="1420"
+  local expire_days="0"
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --ip) ip="$2"; shift 2 ;;
+      --dns) dns="$2"; shift 2 ;;
+      --keepalive) keepalive="$2"; shift 2 ;;
+      --allowed-ips) allowed_ips="$2"; shift 2 ;;
+      --mtu) mtu="$2"; shift 2 ;;
+      --expire-days) expire_days="$2"; shift 2 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  # Generate keys
+  local private_key=$(wg genkey)
+  local public_key=$(echo "$private_key" | wg pubkey)
+  local preshared_key=$(wg genpsk)
+
+  # Auto-assign IP if not provided
+  if [ -z "$ip" ]; then
+    local last_ip=$(grep -h "Address" "$WG_CONF_DIR"/*.conf 2>/dev/null | \
+      sed 's/.*Address *= *//' | cut -d'/' -f1 | cut -d'.' -f4 | sort -n | tail -1)
+    local next_ip=$((last_ip + 1))
+    [ "$next_ip" -lt 255 ] || die "No available IPs"
+    ip="10.0.0.$next_ip/32"
+  fi
+
+  # Get server public key
+  local server_public_key=$(grep -h "PublicKey" "$WG_CONF_DIR"/*.conf 2>/dev/null | head -1 | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$server_public_key" ] || die "No server config found"
+
+  # Get server endpoint
+  local server_endpoint=$(grep -h "ListenPort" "$WG_CONF_DIR"/*.conf 2>/dev/null | head -1 | cut -d'=' -f2 | tr -d ' ')
+  server_endpoint="YOUR_SERVER_IP:$server_endpoint"
+
+  # Create client config
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  mkdir -p "$(dirname "$client_conf")"
+  cat > "$client_conf" <<EOFCONF
+[Interface]
+PrivateKey = $private_key
+Address = $ip
+DNS = $dns
+MTU = $mtu
+
+[Peer]
+PublicKey = $server_public_key
+PresharedKey = $preshared_key
+AllowedIPs = $allowed_ips
+Endpoint = $server_endpoint
+PersistentKeepalive = $keepalive
+EOFCONF
+  chmod 600 "$client_conf"
+
+  # Add peer to server config
+  local server_conf=$(ls "$WG_CONF_DIR"/*.conf 2>/dev/null | head -1)
+  if [ -n "$server_conf" ]; then
+    cat >> "$server_conf" <<EOFSERVER
+
+[Peer]
+# Client: $name
+PublicKey = $public_key
+PresharedKey = $preshared_key
+AllowedIPs = $ip
+EOFSERVER
+  fi
+
+  echo "Client $name added"
+  echo "Config: $client_conf"
+}
+
+cmd_remove_client() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: remove-client NAME"
+
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  [ -f "$client_conf" ] || die "Client not found: $name"
+
+  local public_key=$(grep "PublicKey" "$client_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  # Remove from server config
+  local server_conf=$(ls "$WG_CONF_DIR"/*.conf 2>/dev/null | head -1)
+  if [ -n "$server_conf" ]; then
+    # Create temp file without this peer
+    awk -v pk="$public_key" '
+      /^\[Peer\]/ { in_peer=1; peer_block=""; next }
+      in_peer { peer_block = peer_block $0 "\n"; next }
+      /^PublicKey = / && $3 == pk { skip=1; next }
+      skip && /^$/ { skip=0; next }
+      !skip { print }
+    ' "$server_conf" > "${server_conf}.tmp" && mv "${server_conf}.tmp" "$server_conf"
+  fi
+
+  rm -f "$client_conf"
+  wg syncconf "$(basename "$server_conf" .conf)" <(wg-quick strip "$server_conf") 2>/dev/null || true
+
+  echo "Client $name removed"
+}
+
+cmd_enable_client() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: enable-client NAME"
+
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  [ -f "$client_conf" ] || die "Client not found: $name"
+
+  local public_key=$(grep "PublicKey" "$client_conf" | cut -d'=' -f2 | tr -d ' ')
+  local server_conf=$(ls "$WG_CONF_DIR"/*.conf 2>/dev/null | head -1)
+
+  if [ -n "$server_conf" ]; then
+    wg set "$(basename "$server_conf" .conf)" peer "$public_key" allowed-ips "$(grep "AllowedIPs" "$client_conf" | cut -d'=' -f2 | tr -d ' ')"
+  fi
+
+  echo "Client $name enabled"
+}
+
+cmd_disable_client() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: disable-client NAME"
+
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  [ -f "$client_conf" ] || die "Client not found: $name"
+
+  local public_key=$(grep "PublicKey" "$client_conf" | cut -d'=' -f2 | tr -d ' ')
+  local server_conf=$(ls "$WG_CONF_DIR"/*.conf 2>/dev/null | head -1)
+
+  if [ -n "$server_conf" ]; then
+    wg set "$(basename "$server_conf" .conf)" peer "$public_key" remove
+  fi
+
+  echo "Client $name disabled"
+}
+
+cmd_list_clients() {
+  echo "Clients:"
+  for conf in "$WG_CONF_DIR"/clients/*.conf 2>/dev/null; do
+    [ -f "$conf" ] || continue
+    local name=$(basename "$conf" .conf)
+    local ip=$(grep "Address" "$conf" | cut -d'=' -f2 | tr -d ' ')
+    local public_key=$(grep "PrivateKey" "$conf" | cut -d'=' -f2 | tr -d ' ' | wg pubkey)
+    echo "  $name  $ip  $public_key"
+  done
+}
+
+cmd_show_config() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: show-config NAME"
+
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  [ -f "$client_conf" ] || die "Client not found: $name"
+
+  cat "$client_conf"
+}
+
+cmd_qrcode() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: qrcode NAME"
+
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  [ -f "$client_conf" ] || die "Client not found: $name"
+
+  cat "$client_conf" | qrencode -t ansiutf8
+}
+
+cmd_export_config() {
+  local name="$1"
+  local output_file="${2:-/dev/stdout}"
+
+  [ -n "$name" ] || die "Usage: export-config NAME [FILE]"
+
+  local client_conf="$WG_CONF_DIR/clients/$name.conf"
+  [ -f "$client_conf" ] || die "Client not found: $name"
+
+  if [ "$output_file" = "/dev/stdout" ]; then
+    cat "$client_conf"
+  else
+    cp "$client_conf" "$output_file"
+    echo "Exported to $output_file"
+  fi
+}
+
+cmd_backup() {
+  local backup_file="$1"
+  [ -n "$backup_file" ] || die "Usage: backup BACKUP_FILE"
+
+  echo "Creating backup..."
+  tar -czf "$backup_file" -C /etc wg-easy wireguard -C /var/lib wg-easy 2>/dev/null
+  echo "Backup created: $backup_file"
+}
+
+cmd_restore() {
+  local backup_file="$1"
+  [ -n "$backup_file" ] || die "Usage: restore BACKUP_FILE"
+  [ -f "$backup_file" ] || die "Backup file not found: $backup_file"
+
+  echo "Restoring from backup..."
+  tar -xzf "$backup_file" -C /
+  echo "Restore completed"
+}
+
+cmd_status() {
+  echo "=== WG-Easy Status ==="
+  echo "Config: $CONFIG_FILE"
+  echo "Database: $DB_PATH"
+  echo "WireGuard Config Dir: $WG_CONF_DIR"
+  echo ""
+  echo "Clients:"
+  cmd_list_clients
+  echo ""
+  echo "Service status:"
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl status wg-easy --no-pager 2>/dev/null | head -10
+  elif command -v sv >/dev/null 2>&1; then
+    sv status wg-easy 2>/dev/null
+  fi
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    init-db) cmd_init_db ;;
+    hash-password) cmd_hash_password "$1" ;;
+    add-client) cmd_add_client "$1" "$@" ;;
+    remove-client) cmd_remove_client "$1" ;;
+    enable-client) cmd_enable_client "$1" ;;
+    disable-client) cmd_disable_client "$1" ;;
+    list-clients) cmd_list_clients ;;
+    show-config) cmd_show_config "$1" ;;
+    qrcode) cmd_qrcode "$1" ;;
+    export-config) cmd_export_config "$1" "$2" ;;
+    backup) cmd_backup "$1" ;;
+    restore) cmd_restore "$1" ;;
+    status) cmd_status ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

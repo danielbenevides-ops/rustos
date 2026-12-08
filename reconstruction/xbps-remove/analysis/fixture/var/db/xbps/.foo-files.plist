@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>files</key><array>
+<dict><key>file</key><string>/usr/bin/foo</string><key>sha256</key><string>16b332d07fb8c6a6387b4007f4a35c8cb92439a9d8790de7b9e7ac9208e4cc30</string></dict>
+<dict><key>file</key><string>/usr/share/foo/data.txt</string><key>sha256</key><string>015d55862c46849c286cab1f66b0519b0bc58e03b316439e2ea1bcae78201c9b</string></dict>
+</array><key>conf_files</key><array>
+<dict><key>file</key><string>/etc/foo.conf</string><key>sha256</key><string>0521ccd26b587a9bb0205035100e35482f10a82a51fea5e0db951bead4dcfa57</string></dict>
+</array><key>dirs</key><array>
+<dict><key>file</key><string>/usr/share/foo</string></dict>
+</array></dict></plist>

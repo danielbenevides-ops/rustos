@@ -1,0 +1,24 @@
+#!/bin/sh
+# cAdvisor runit service
+
+exec 2>&1
+
+# Environment
+export CADVISOR_CONTAINERD_ENDPOINT=unix:///run/containerd/containerd.sock
+export CADVISOR_DOCKER_ENDPOINT=unix:///var/run/docker.sock
+export CADVISOR_INFLUX_PASSWORD=${CADVISOR_INFLUX_PASSWORD:-}
+
+# Run cAdvisor
+exec cadvisor \
+    --docker_only=false \
+    --containerd="$CADVISOR_CONTAINERD_ENDPOINT" \
+    --docker="$CADVISOR_DOCKER_ENDPOINT" \
+    --port=8080 \
+    --housekeeping_interval=10s \
+    --event_storage_event_limit=1000 \
+    --event_storage_age_limit=30m \
+    --prometheus_endpoint=/metrics \
+    --log_level=info \
+    --log_format=json \
+    --docker_labels_as_tags=com.docker.compose.service,com.docker.compose.project,io.kubernetes.pod.name,io.kubernetes.pod.namespace,io.kubernetes.container.name \
+    --container_name_regex=.*

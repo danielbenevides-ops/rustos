@@ -1,0 +1,460 @@
+# ML-Based Anomaly Detection Configuration
+# Uses statistical models and ML for automated anomaly detection
+
+# =============================================================================
+# DETECTION ENGINES
+# =============================================================================
+engines:
+  # Statistical Threshold Engine (Rule-based)
+  - name: "statistical-threshold"
+    type: "statistical"
+    enabled: true
+    description: "Static and dynamic threshold-based detection"
+    config:
+      # Static thresholds
+      static_rules:
+        - metric: "system_cpu_utilization"
+          condition: "> 90"
+          severity: "warning"
+          description: "High CPU utilization"
+
+        - metric: "system_memory_utilization"
+          condition: "> 85"
+          severity: "warning"
+          description: "High memory utilization"
+
+        - metric: "app_http_request_duration_seconds"
+          condition: "p95 > 1"
+          severity: "warning"
+          description: "High API latency (P95)"
+
+        - metric: "business_orders_total{status='failed'}"
+          condition: "rate > 0.05"
+          severity: "critical"
+          description: "High order failure rate"
+
+      # Dynamic thresholds (seasonal/trend-aware)
+      dynamic_rules:
+        - metric: "business_revenue_total"
+          algorithm: "holt-winters"
+          seasonality: "daily"
+          sensitivity: 3.0  # Standard deviations
+          min_history: "7d"
+          severity: "warning"
+          description: "Revenue anomaly detected"
+
+        - metric: "app_http_requests_total"
+          algorithm: "prophet"
+          seasonality: ["hourly", "daily", "weekly"]
+          sensitivity: 2.5
+          min_history: "14d"
+          severity: "info"
+          description: "Traffic anomaly detected"
+
+        - metric: "system_network_throughput_bytes"
+          algorithm: "ewma"
+          alpha: 0.3
+          sensitivity: 3.0
+          severity: "warning"
+          description: "Network throughput anomaly"
+
+  # Isolation Forest (Unsupervised ML)
+  - name: "isolation-forest"
+    type: "ml"
+    enabled: true
+    description: "Isolation Forest for multivariate anomaly detection"
+    config:
+      model_path: "/models/isolation_forest.pkl"
+      retrain_interval: "24h"
+      training_window: "30d"
+      contamination: 0.01  # Expected anomaly ratio
+      n_estimators: 100
+      max_samples: "auto"
+      max_features: 1.0
+      bootstrap: false
+      n_jobs: -1
+      random_state: 42
+
+      # Feature groups for different anomaly types
+      feature_groups:
+        - name: "system_health"
+          metrics:
+            - "system_cpu_utilization"
+            - "system_memory_utilization"
+            - "system_disk_utilization"
+            - "system_load_average"
+            - "system_network_throughput_bytes"
+          aggregation: "mean"
+          window: "5m"
+
+        - name: "application_performance"
+          metrics:
+            - "app_http_request_duration_seconds_p50"
+            - "app_http_request_duration_seconds_p95"
+            - "app_http_request_duration_seconds_p99"
+            - "app_http_requests_total_rate"
+            - "app_http_requests_total_error_rate"
+          aggregation: "mean"
+          window: "5m"
+
+        - name: "business_kpis"
+          metrics:
+            - "business_revenue_total_rate"
+            - "business_orders_total_rate"
+            - "business_conversion_rate"
+            - "business_customers_active"
+          aggregation: "sum"
+          window: "1h"
+
+        - name: "container_health"
+          metrics:
+            - "system_container_cpu_usage_seconds_total_rate"
+            - "system_container_memory_usage_bytes"
+            - "system_container_network_bytes_total_rate"
+            - "system_container_fs_usage_bytes"
+          aggregation: "max"
+          window: "5m"
+
+      # Alerting on anomalies
+      alerting:
+        anomaly_score_threshold: 0.7
+        min_anomaly_duration: "5m"
+        cooldown: "30m"
+        severity_mapping:
+          - threshold: 0.9
+            severity: "critical"
+          - threshold: 0.7
+            severity: "warning"
+          - threshold: 0.5
+            severity: "info"
+
+  # LSTM Autoencoder (Deep Learning)
+  - name: "lstm-autoencoder"
+    type: "ml"
+    enabled: false  # Requires GPU, enable if available
+    description: "LSTM Autoencoder for time series anomaly detection"
+    config:
+      model_path: "/models/lstm_autoencoder.h5"
+      retrain_interval: "168h"  # Weekly
+      training_window: "90d"
+      sequence_length: 144  # 24h at 10min intervals
+      encoding_dim: 32
+      lstm_units: [128, 64, 32, 64, 128]
+      dropout: 0.2
+      learning_rate: 0.001
+      batch_size: 256
+      epochs: 50
+      early_stopping_patience: 10
+      validation_split: 0.1
+
+      metrics:
+        - "business_revenue_total"
+        - "app_http_requests_total"
+        - "system_cpu_utilization"
+
+      threshold_method: "percentile"
+      threshold_percentile: 99.5
+      min_anomaly_length: 3
+
+  # Prophet Forecasting (Facebook Prophet)
+  - name: "prophet-forecasting"
+    type: "ml"
+    enabled: true
+    description: "Prophet for trend and seasonality-aware forecasting"
+    config:
+      model_path: "/models/prophet/"
+      retrain_interval: "24h"
+      training_window: "90d"
+
+      metrics:
+        - name: "business_revenue_total"
+          seasonality_mode: "multiplicative"
+          yearly_seasonality: true
+          weekly_seasonality: true
+          daily_seasonality: true
+          holidays: ["US", "EU", "BR"]
+          changepoint_prior_scale: 0.05
+          seasonality_prior_scale: 10.0
+
+        - name: "app_http_requests_total"
+          seasonality_mode: "additive"
+          yearly_seasonality: false
+          weekly_seasonality: true
+          daily_seasonality: true
+          changepoint_prior_scale: 0.1
+
+        - name: "system_cpu_utilization"
+          seasonality_mode: "additive"
+          yearly_seasonality: false
+          weekly_seasonality: true
+          daily_seasonality: true
+
+      # Anomaly detection from forecast
+      detection:
+        interval_width: 0.99  # 99% prediction interval
+        anomaly_threshold: 1.5  # Multiplier for interval width
+        min_consecutive_anomalies: 3
+
+  # Statistical Process Control (SPC)
+  - name: "statistical-process-control"
+    type: "statistical"
+    enabled: true
+    description: "Control charts for process monitoring"
+    config:
+      chart_types:
+        - "xbar"      # X-bar chart for means
+        - "r"         # Range chart
+        - "s"         # Standard deviation chart
+        - "p"         # Proportion chart (for error rates)
+        - "c"         # Count chart (for event counts)
+        - "u"         # Unit chart (for rates)
+
+      rules:
+        - name: "western_electric"
+          enabled: true
+          rules:
+            - "1 point beyond 3 sigma"
+            - "2 of 3 points beyond 2 sigma"
+            - "4 of 5 points beyond 1 sigma"
+            - "8 consecutive points on one side of center"
+            - "6 points steadily increasing/decreasing"
+            - "15 points within 1 sigma of center"
+            - "8 points alternating up/down"
+
+      metrics:
+        - name: "app_http_request_duration_seconds_p95"
+          chart: "xbar"
+          sample_size: 5
+          interval: "5m"
+          control_limits: "auto"
+
+        - name: "app_http_requests_total_error_rate"
+          chart: "p"
+          sample_size: 1000
+          interval: "5m"
+
+        - name: "system_container_restarts_total"
+          chart: "c"
+          interval: "1h"
+
+# =============================================================================
+# FEATURE STORE
+# =============================================================================
+feature_store:
+  enabled: true
+  backend: "redis"
+  redis_url: "redis://redis:6379/0"
+  ttl: "30d"
+
+  features:
+    # System features
+    - name: "cpu_utilization_5m_avg"
+      source: "system_cpu_utilization"
+      aggregation: "avg"
+      window: "5m"
+
+    - name: "cpu_utilization_1h_trend"
+      source: "system_cpu_utilization"
+      aggregation: "linear_regression_slope"
+      window: "1h"
+
+    - name: "memory_utilization_5m_max"
+      source: "system_memory_utilization"
+      aggregation: "max"
+      window: "5m"
+
+    # Application features
+    - name: "request_rate_5m"
+      source: "app_http_requests_total"
+      aggregation: "rate"
+      window: "5m"
+
+    - name: "error_rate_5m"
+      source: "app_http_requests_total{status=~\"5..\"}"
+      aggregation: "rate"
+      window: "5m"
+
+    - name: "latency_p95_5m"
+      source: "app_http_request_duration_seconds"
+      aggregation: "quantile:0.95"
+      window: "5m"
+
+    - name: "latency_p99_5m"
+      source: "app_http_request_duration_seconds"
+      aggregation: "quantile:0.99"
+      window: "5m"
+
+    # Business features
+    - name: "revenue_rate_1h"
+      source: "business_revenue_total"
+      aggregation: "rate"
+      window: "1h"
+
+    - name: "order_rate_1h"
+      source: "business_orders_total"
+      aggregation: "rate"
+      window: "1h"
+
+    - name: "conversion_rate_1h"
+      source: "business_conversion_rate"
+      aggregation: "avg"
+      window: "1h"
+
+    # Derived features
+    - name: "error_budget_burn_rate"
+      expression: "error_rate_5m / (1 - slo_target_availability)"
+      dependencies: ["error_rate_5m"]
+
+    - name: "latency_slo_violation"
+      expression: "latency_p95_5m > slo_target_latency"
+      dependencies: ["latency_p95_5m"]
+
+# =============================================================================
+# ANOMALY CORRELATION & ROOT CAUSE
+# =============================================================================
+correlation:
+  enabled: true
+  description: "Correlate anomalies across metrics and find root causes"
+
+  # Correlation engine
+  engine:
+    method: "pearson"  # or "spearman", "mutual_info"
+    min_correlation: 0.7
+    max_lag: "15m"
+    window: "1h"
+
+  # Topology-aware correlation
+  topology:
+    enabled: true
+    service_graph: "tempo"  # Get from Tempo service graph
+    max_hops: 3
+
+  # Root cause analysis
+  root_cause:
+    enabled: true
+    method: "causal_inference"
+    algorithms:
+      - "pc_algorithm"
+      - "ges_algorithm"
+    max_depth: 3
+    confidence_threshold: 0.8
+
+  # Anomaly grouping
+  grouping:
+    enabled: true
+    time_window: "10m"
+    similarity_threshold: 0.8
+    min_group_size: 2
+
+# =============================================================================
+# ALERTING & NOTIFICATION
+# =============================================================================
+alerting:
+  # Deduplication
+  deduplication:
+    enabled: true
+    window: "15m"
+    similarity: 0.9
+
+  # Grouping
+  grouping:
+    enabled: true
+    by: ["service", "severity", "anomaly_type"]
+    max_group_size: 10
+
+  # Routing
+  routing:
+    - match:
+        severity: "critical"
+        anomaly_type: "system"
+      receiver: "pagerduty"
+      continue: false
+
+    - match:
+        severity: "critical"
+        anomaly_type: "business"
+      receiver: "slack-critical"
+      continue: false
+
+    - match:
+        severity: "warning"
+      receiver: "slack-warning"
+      continue: false
+
+    - match:
+        severity: "info"
+      receiver: "slack-info"
+      continue: false
+
+  # Enrichment
+  enrichment:
+    enabled: true
+    enrichers:
+      - "related_traces"
+      - "related_logs"
+      - "deployment_info"
+      - "recent_changes"
+      - "runbook_links"
+      - "dependency_graph"
+
+# =============================================================================
+# MODEL MANAGEMENT
+# =============================================================================
+model_management:
+  registry:
+    backend: "mlflow"
+    tracking_uri: "http://mlflow:5000"
+    artifact_store: "s3://models/anomaly-detection/"
+
+  versioning:
+    enabled: true
+    retention: "10"
+    auto_promote: false
+
+  monitoring:
+    enabled: true
+    metrics:
+      - "prediction_latency"
+      - "prediction_throughput"
+      - "anomaly_precision"
+      - "anomaly_recall"
+      - "false_positive_rate"
+      - "model_drift"
+
+  drift_detection:
+    enabled: true
+    method: "ks_test"
+    threshold: 0.05
+    window: "7d"
+    reference_window: "30d"
+
+  ab_testing:
+    enabled: false
+    traffic_split: 0.1
+    duration: "7d"
+
+# =============================================================================
+# EXPLAINABILITY
+# =============================================================================
+explainability:
+  enabled: true
+  methods:
+    - "shap"
+    - "lime"
+    - "feature_importance"
+
+  # For tree-based models (Isolation Forest)
+  tree_explainer:
+    enabled: true
+    max_features: 10
+
+  # For deep learning models
+  deep_explainer:
+    enabled: false
+    background_samples: 100
+
+  # Output format
+  output:
+    format: "json"
+    include_feature_contributions: true
+    include_counterfactuals: false

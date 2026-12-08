@@ -1,0 +1,74 @@
+# RustOS Cross-Compilation Toolchain - Single Stage Build
+# Faster for development, builds everything in one container
+
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install all build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    wget \
+    curl \
+    python3 \
+    python3-distutils \
+    cmake \
+    ninja-build \
+    pkg-config \
+    libssl-dev \
+    zlib1g-dev \
+    libgmp-dev \
+    libmpfr-dev \
+    libmpc-dev \
+    libisl-dev \
+    texinfo \
+    bison \
+    flex \
+    gperf \
+    qemu-user-static \
+    binfmt-support \
+    ca-certificates \
+    xz-utils \
+    file \
+    patch \
+    autoconf \
+    automake \
+    libtool \
+    m4 \
+    make \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Rust
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Add all Rust targets
+RUN rustup target add \
+    x86_64-unknown-linux-musl \
+    aarch64-unknown-linux-musl \
+    riscv64gc-unknown-linux-musl \
+    powerpc64le-unknown-linux-musl \
+    s390x-unknown-linux-musl
+
+# Set up working directory
+WORKDIR /rustos/toolchain
+
+# Copy toolchain configuration and scripts
+COPY config.toml .
+COPY scripts/ scripts/
+COPY targets/ targets/
+COPY cargo/ cargo/
+COPY cmake/ cmake/
+COPY pkgconfig/ pkgconfig/
+
+# Make scripts executable
+RUN chmod +x scripts/*.sh
+
+# Default build command (can be overridden)
+ENV TARGET=all
+ENV STAGE=all
+ENV JOBS=4
+
+ENTRYPOINT ["./scripts/build-toolchain.sh"]
+CMD ["${TARGET}", "${STAGE}"]

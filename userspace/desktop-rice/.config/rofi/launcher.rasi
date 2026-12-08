@@ -1,0 +1,148 @@
+/* Rofi launcher theme - yamiwall inspired glassmorphism */
+/* Colors from yamiwall:
+ *   Accent (sakura):     #d9577c
+ *   Background:          #07060c
+ *   Surface:             #0d0b18
+ *   Overlay:             #161229
+ *   Text:                #ece6ff
+ *   Subtle:              #56304f
+ */
+
+* {
+    /* Fonts */
+    font: "JetBrains Mono Nerd Font 12";
+
+    /* Colors */
+    bg:       #07060cee;
+    bg-alt:   #0d0b18cc;
+    fg:       #ece6ff;
+    fg-alt:   #ece6ff88;
+    accent:   #d9577c;
+    accent-dim: #d9577c88;
+    accent-bright: #f2c35a;
+    subtle:   #56304f;
+    urgent:   #f38ba8;
+    success:  #a6e3a1;
+
+    /* Transparency & Blur */
+    background-color: @bg;
+    /* Blur handled by compositor (niri window rules) */
+
+    /* Window */
+    border: 2;
+    border-radius: 20;
+    border-color: @accent;
+    padding: 24;
+    spacing: 16;
+
+    /* Shadow */
+    shadow: true;
+    shadow-color: #07060c;
+    shadow-radius: 24;
+    shadow-offset: 0 8;
+}
+
+/* Main window */
+window {
+    background-color: @bg;
+    border: @border;
+    border-radius: @border-radius;
+    border-color: @border-color;
+    padding: @padding;
+    spacing: @spacing;
+}
+
+/* Input field */
+#input {
+    background-color: @bg-alt;
+    border: 1px solid @overlay;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin: 0;
+    text-color: @fg;
+    placeholder-color: @subtle;
+    caret-color: @accent;
+}
+
+#input:focus {
+    border-color: @accent;
+    box-shadow: 0 0 16px @accent-dim;
+}
+
+/* List container */
+#list {
+    background-color: transparent;
+    spacing: 4px;
+    margin: 0;
+    padding: 8px;
+}
+
+/* Entry */
+element {
+    background-color: transparent;
+    border-radius: 10px;
+    padding: 10px 16px;
+    text-color: @fg;
+}
+
+element:hover {
+    background-color: @overlay;
+}
+
+element.selected {
+    background: linear-gradient(135deg, @accent 0%, @accent-bright 100%);
+    text-color: #07060c;
+    box-shadow: 0 2px 12px -2px @accent;
+}
+
+element-text {
+    vertical-align: 0.5;
+}
+
+element-icon {
+    size: 24px;
+    margin: 0 12px 0 0;
+}
+
+element selected element-icon {
+    color: #07060c;
+}
+
+/* Match highlighting */
+element-text:selected {
+    color: #07060c;
+}
+
+/* Scrollbar */
+scrollbar {
+    width: 8px;
+    border-radius: 4px;
+    background-color: transparent;
+}
+
+scrollbar slider {
+    background-color: @accent-dim;
+    border-radius: 4px;
+    min-height: 40px;
+}
+
+scrollbar slider:hover {
+    background-color: @accent;
+}
+
+/* Categories (if enabled) */
+#category {
+    color: @subtle;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 8px 16px 4px;
+}
+
+/* Message */
+#message {
+    color: @fg-alt;
+    font-size: 11px;
+    padding: 8px;
+}

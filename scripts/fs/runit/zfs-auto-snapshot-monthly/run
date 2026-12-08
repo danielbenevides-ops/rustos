@@ -1,0 +1,11 @@
+#!/bin/sh
+# ZFS monthly auto-snapshot
+
+exec 2>&1
+
+echo "Running ZFS monthly snapshot..."
+
+/usr/bin/zfs-auto-snapshot --label=monthly --keep=12 --recursive --quiet //
+
+echo "ZFS monthly snapshot complete."
+exit 0

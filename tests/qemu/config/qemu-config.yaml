@@ -1,0 +1,179 @@
+# QEMU Test Automation Configuration
+# Works on Windows host with QEMU
+
+qemu:
+  # QEMU executable paths (Windows)
+  executable:
+    x86_64: "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+    i386: "C:\\Program Files\\qemu\\qemu-system-i386.exe"
+    aarch64: "C:\\Program Files\\qemu\\qemu-system-aarch64.exe"
+
+  # Default VM settings
+  defaults:
+    memory: "2G"
+    cpus: 2
+    machine: "q35"
+    accelerator: "whpx"  # Windows Hypervisor Platform
+    display: "none"      # Headless for CI
+    serial: "stdio"
+    monitor: "tcp:127.0.0.1:4444,server,nowait"
+
+  # BIOS/UEFI firmware paths
+  firmware:
+    bios: "C:\\Program Files\\qemu\\share\\qemu\\bios.bin"
+    uefi_code: "C:\\Program Files\\qemu\\share\\qemu\\OVMF_CODE.fd"
+    uefi_vars: "C:\\Program Files\\qemu\\share\\qemu\\OVMF_VARS.fd"
+
+  # Network configuration
+  network:
+    backend: "user"  # user, tap, bridge
+    hostfwd:
+      - "tcp::2222-:22"    # SSH
+      - "tcp::8080-:80"    # HTTP
+      - "tcp::8443-:443"   # HTTPS
+
+  # Disk images
+  disks:
+    root_image: "H:\\rustos\\images\\rustos-root.qcow2"
+    seed_image: "H:\\rustos\\images\\seed.img"
+    format: "qcow2"
+    size: "10G"
+
+  # Boot options
+  boot:
+    timeout: 120  # seconds
+    kernel_cmdline: "console=ttyS0 root=/dev/vda1 rw init=/sbin/init loglevel=7"
+    uefi_kernel_cmdline: "console=ttyS0 root=/dev/vda1 rw init=/sbin/init loglevel=7"
+
+# Test configuration
+test:
+  # Parallel execution
+  parallel:
+    enabled: true
+    max_vms: 4
+    per_vm_memory: "2G"
+
+  # Timeouts
+  timeouts:
+    boot: 120
+    login: 30
+    service_check: 60
+    network: 30
+    package_op: 120
+    benchmark: 300
+
+  # Retry settings
+  retries:
+    max_attempts: 3
+    delay: 5
+
+  # Artifacts
+  artifacts:
+    base_dir: "H:\\rustos\\tests\\qemu\\artifacts"
+    screenshots_on_failure: true
+    video_on_failure: true
+    logs_always: true
+    benchmarks_always: true
+
+  # Regression detection
+  regression:
+    enabled: true
+    baseline_file: "H:\\rustos\\tests\\qemu\\config\\baseline.json"
+    thresholds:
+      boot_time_pct: 15      # Alert if boot time increases > 15%
+      memory_pct: 10         # Alert if memory increases > 10%
+      disk_pct: 5            # Alert if disk usage increases > 5%
+
+# Service expectations
+services:
+  required:
+    - name: "runit"
+      check_cmd: "sv status /etc/service/*"
+      expected_state: "run"
+      timeout: 30
+    - name: "udevd"
+      check_cmd: "ps aux | grep udevd | grep -v grep"
+      expected_state: "running"
+      timeout: 20
+    - name: "dhcpcd"
+      check_cmd: "ps aux | grep dhcpcd | grep -v grep"
+      expected_state: "running"
+      timeout: 20
+      network_dependent: true
+
+  optional:
+    - name: "sshd"
+      check_cmd: "ps aux | grep sshd | grep -v grep"
+      expected_state: "running"
+      timeout: 20
+    - name: "ntpd"
+      check_cmd: "ps aux | grep ntpd | grep -v grep"
+      expected_state: "running"
+      timeout: 20
+
+# Network tests
+network:
+  connectivity:
+    - target: "8.8.8.8"
+      type: "ping"
+      count: 3
+      timeout: 10
+    - target: "github.com"
+      type: "dns"
+      timeout: 10
+    - target: "https://github.com"
+      type: "http"
+      timeout: 15
+      expected_status: 200
+
+  interfaces:
+    - name: "eth0"
+      expect_ip: true
+      dhcp: true
+
+# Package tests (xbps)
+packages:
+  repository: "https://repo-default.voidlinux.org/current"
+  test_packages:
+    - "hello"
+    - "curl"
+    - "vim"
+  operations:
+    - "install"
+    - "update"
+    - "query"
+    - "remove"
+  verify_install: true
+
+# Benchmark configuration
+benchmark:
+  iterations: 5
+  warmup: 1
+  metrics:
+    - "boot_time"
+    - "memory_usage"
+    - "disk_usage"
+    - "cpu_usage"
+    - "network_throughput"
+  output_format: "json"
+
+# CI/CD integration
+ci:
+  github_actions:
+    enabled: true
+    workflow_file: ".github/workflows/qemu-tests.yml"
+    matrix:
+      - arch: "x86_64"
+        firmware: ["bios", "uefi"]
+      - arch: "aarch64"
+        firmware: ["uefi"]
+    artifact_retention_days: 30
+    timeout_minutes: 60
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARN, ERROR
+  format: "json"
+  output:
+    - "console"
+    - "file:H:\\rustos\\tests\\qemu\\artifacts\\logs\\test_run_{{timestamp}}.log"

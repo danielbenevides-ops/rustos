@@ -1,0 +1,35 @@
+# Rclone Configuration Template
+# Copy to /etc/rclone/rclone.conf and fill in your credentials
+
+[rustos-backup]
+type = s3
+provider = AWS
+env_auth = false
+access_key_id = YOUR_ACCESS_KEY
+secret_access_key = YOUR_SECRET_KEY
+region = us-east-1
+location_constraint = us-east-1
+acl = private
+storage_class = STANDARD_IA
+
+# Alternative providers (uncomment and configure):
+# type = b2
+# account = YOUR_ACCOUNT_ID
+# key = YOUR_APPLICATION_KEY
+# 
+# type = google cloud storage
+# project_number = YOUR_PROJECT_NUMBER
+# service_account_file = /etc/rclone/gcs-service-account.json
+
+[rustos-crypt]
+type = crypt
+remote = rustos-backup:rustos-backup-crypt
+filename_encryption = standard
+directory_name_encryption = true
+password = YOUR_ENCRYPTION_PASSWORD
+password2 = YOUR_SALT_PASSWORD
+
+# Local backup remote
+[rustos-local]
+type = local
+nounc = true

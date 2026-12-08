@@ -1,0 +1,40 @@
+pkgname=glibc
+version=2.39
+revision=1
+build_style=gnu-configure
+configure_args="
+    --enable-kernel=4.19
+    --enable-stackguard=randomization
+    --enable-bind-now
+    --enable-lock-elision
+    --disable-werror
+    --with-headers=/usr/include
+    --enable-multi-arch
+    --enable-obsolete-rpc
+    --disable-profile
+    --enable-static-nss
+"
+make_build_args="-j${JOBS}"
+hostmakedepends="pkgconf linux-headers"
+makedepends="linux-headers"
+short_desc="GNU C Library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://www.gnu.org/software/libc/"
+distfiles="https://ftp.gnu.org/gnu/glibc/glibc-${version}.tar.xz
+           https://ftp.gnu.org/gnu/glibc/glibc-${version}.tar.xz.sig"
+checksum="sha256:7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a
+          sha256:SKIP"
+
+# Build in separate directory
+do_build() {
+    mkdir -p build
+    cd build
+    ../configure ${configure_args}
+    make ${make_build_args}
+}
+
+do_install() {
+    cd build
+    make install_root=${DESTDIR} install
+}

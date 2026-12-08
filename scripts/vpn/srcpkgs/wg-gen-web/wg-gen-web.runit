@@ -1,0 +1,7 @@
+#!/bin/sh
+# runit service for wg-gen-web
+
+export WG_GEN_WEB_CONFIG=/etc/wg-gen-web/wg-gen-web.yaml
+
+exec 2>&1
+exec chpst -u wg-gen-web:wg-gen-web /usr/bin/wg-gen-web

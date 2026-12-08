@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=cpupower
+Name=org.freedesktop.Platform.CPUPOWER
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.CPUPOWER.flatpakref
+Homepage=https://www.kernel.org/doc/html/latest/admin-guide/pm/cpupower.html
+Comment=CPU frequency and power management tools
+Icon=https://www.kernel.org/theme/images/logos/favicon.png
+Categories=System;Runtime;
+Keywords=cpupower;cpu;frequency;power;management;governor;performance;powersave;schedutil;thermal;
+License=GPL-2.0-only
+LicenseUrl=https://www.kernel.org/doc/html/latest/license-rules.html
+Size=50MB
+DownloadSize=20MB
+InstalledSize=100MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

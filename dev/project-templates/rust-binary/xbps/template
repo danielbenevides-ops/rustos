@@ -1,0 +1,18 @@
+# XBPS Template for {{name}}
+pkgname={{name}}
+version={{version}}
+revision=1
+archs="x86_64 aarch64"
+build_style="cargo"
+configure_args=""
+make_build_args="--release"
+make_install_args=""
+hostmakedepends="pkgconf"
+makedepends="openssl-devel"
+depends="glibc"
+short_desc="{{description}}"
+maintainer="rustOS Team <team@rustos.org>"
+license="MIT OR Apache-2.0"
+homepage="https://github.com/rustos/{{name}}"
+distfiles="https://github.com/rustos/{{name}}/archive/refs/tags/v{{version}}.tar.gz"
+checksum="sha256:SKIP"

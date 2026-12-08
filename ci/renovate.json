@@ -1,0 +1,176 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:base",
+    ":dependencyDashboard",
+    ":automergePatch",
+    ":automergeMinor",
+    ":label(dependencies)",
+    ":prHourlyLimit2"
+  ],
+  "packageRules": [
+    {
+      "description": "Group all Cargo patch updates",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "cargo-patch-updates",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "labels": ["dependencies", "cargo", "patch"]
+    },
+    {
+      "description": "Group Cargo minor updates by package",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "cargo-minor-updates",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "labels": ["dependencies", "cargo", "minor"]
+    },
+    {
+      "description": "Major updates for core dependencies need manual review",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["tokio", "serde", "clap", "anyhow", "thiserror", "axum", "sqlx", "tracing"],
+      "automerge": false,
+      "labels": ["dependencies", "cargo", "major", "needs-review"]
+    },
+    {
+      "description": "Kernel workspace - separate grouping",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["kernel/Cargo.toml", "kernel/**/Cargo.toml"],
+      "groupName": "kernel-dependencies",
+      "labels": ["dependencies", "cargo", "kernel"]
+    },
+    {
+      "description": "Initramfs workspace - separate grouping",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["initramfs-rust/Cargo.toml", "initramfs-rust/**/Cargo.toml"],
+      "groupName": "initramfs-dependencies",
+      "labels": ["dependencies", "cargo", "initramfs"]
+    },
+    {
+      "description": "XBPS workspace - separate grouping",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["xbps-src/**/Cargo.toml"],
+      "groupName": "xbps-dependencies",
+      "labels": ["dependencies", "cargo", "xbps"]
+    },
+    {
+      "description": "ISO builder workspace - separate grouping",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["mkiso-rust/**/Cargo.toml"],
+      "groupName": "mkiso-dependencies",
+      "labels": ["dependencies", "cargo", "iso"]
+    },
+    {
+      "description": "Repo server workspace - separate grouping",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["repo/**/Cargo.toml"],
+      "groupName": "repo-dependencies",
+      "labels": ["dependencies", "cargo", "repo"]
+    },
+    {
+      "description": "Benchmarks workspace - separate grouping",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["benchmarks/Cargo.toml"],
+      "groupName": "benchmarks-dependencies",
+      "labels": ["dependencies", "cargo", "benchmarks"]
+    },
+    {
+      "description": "GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions-updates",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "labels": ["dependencies", "github-actions", "ci"]
+    },
+    {
+      "description": "Docker base image updates",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "groupName": "docker-base-images",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "labels": ["dependencies", "docker", "container"]
+    },
+    {
+      "description": "Rust toolchain updates",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["rust"],
+      "matchFileNames": ["rust-toolchain.toml", "rust-toolchain"],
+      "groupName": "rust-toolchain",
+      "automerge": false,
+      "labels": ["dependencies", "rust", "toolchain", "needs-review"]
+    }
+  ],
+  "cargo": {
+    "fileMatch": [
+      "**/Cargo.toml",
+      "**/Cargo.lock"
+    ]
+  },
+  "github-actions": {
+    "fileMatch": [
+      ".github/workflows/**/*.yml",
+      ".github/workflows/**/*.yaml"
+    ]
+  },
+  "dockerfile": {
+    "fileMatch": [
+      "**/Dockerfile",
+      "**/Dockerfile.*",
+      "**/docker/Dockerfile*"
+    ]
+  },
+  "schedule": [
+    "at 4am on monday",
+    "at 4am on wednesday",
+    "at 4am on friday"
+  ],
+  "timezone": "UTC",
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 2,
+  "branchPrefix": "renovate/",
+  "commitMessagePrefix": "deps",
+  "commitMessageAction": "upgrade",
+  "commitBody": "This PR updates the following dependencies:\n\n{{#each updates}}\n- {{depName}}: {{currentVersion}} → {{newVersion}}\n{{/each}}",
+  "prTitle": "{{commitMessagePrefix}}: {{depName}} {{currentVersion}} → {{newVersion}}",
+  "prBodyNotes": [
+    "{{#if isMajor}}⚠️ **Major version update** - Breaking changes may be present. Please review carefully.{{/if}}",
+    "{{#if isUnstable}}🔬 **Unstable version** - This is a pre-release version.{{/if}}"
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security", "vulnerability"],
+    "branchPrefix": "security/",
+    "commitMessagePrefix": "security",
+    "prTitle": "Security: {{depName}} {{currentVersion}} → {{newVersion}}",
+    "automerge": true
+  },
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "Renovate Dependency Dashboard",
+  "dependencyDashboardHeader": "This issue tracks all dependency updates for RUSTOS.",
+  "dependencyDashboardFooter": "Managed by [Renovate](https://github.com/renovatebot/renovate).",
+  "reviewers": ["@rustos/maintainers"],
+  "assignees": ["@rustos/maintainers"],
+  "ignoreDeps": [],
+  "ignorePaths": [
+    "analysis/**",
+    "sources/**",
+    "target/**"
+  ],
+  "separateMajorMinor": false,
+  "separateMinorPatch": false,
+  "osvVulnerabilityAlerts": true,
+  "enablePrivateForks": true,
+  "prCreation": "not-pending",
+  "rangeStrategy": "auto",
+  "registryUrls": [
+    "https://github.com/rustos/rustos-registry"
+  ]
+}

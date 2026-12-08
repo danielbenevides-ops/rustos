@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * 0'
+
+env:
+  RUSTFLAGS: "-Dwarnings"
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --workspace --all-targets
+      - name: Run benchmarks
+        run: cargo bench --workspace --no-run
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Build release
+        run: cargo build --workspace --release
+      - name: Build debug
+        run: cargo build --workspace
+
+  xbps-build:
+    name: Build XBPS Package
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Void Linux tools
+        run: |
+          sudo xbps-install -Sy xbps xbps-src
+          git clone https://github.com/void-linux/void-packages.git /tmp/void-packages
+          cd /tmp/void-packages
+          ./xbps-src binary-bootstrap
+      - name: Copy template
+        run: |
+          mkdir -p /tmp/void-packages/srcpkgs/{{name}}
+          cp xbps/{{name}}.template /tmp/void-packages/srcpkgs/{{name}}/template
+      - name: Build package
+        run: |
+          cd /tmp/void-packages
+          ./xbps-src pkg {{name}}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-package
+          path: /tmp/void-packages/hostdir/binpkgs/**/*.xbps
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: [lint, test, build, xbps-build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download XBPS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xbps-package
+          path: dist/
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/**/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

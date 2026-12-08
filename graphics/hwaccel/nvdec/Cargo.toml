@@ -1,0 +1,24 @@
+[package]
+name = "hwaccel-nvdec"
+version = "0.1.0"
+edition = "2024"
+description = "NVIDIA NVDEC video decode"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-nouveau = { workspace = true, package = "drm-nouveau" }
+ash = { workspace = true }
+drm-fourcc = { workspace = true }
+dma-buf = { version = "0.2", features = ["sync"] }
+cuda = { version = "0.3", optional = true }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["h264", "hevc", "vp9", "av1"]
+h264 = []
+hevc = []
+vp9 = []
+av1 = []
+cuda-interop = ["cuda"]

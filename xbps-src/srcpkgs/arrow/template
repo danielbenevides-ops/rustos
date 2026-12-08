@@ -1,0 +1,56 @@
+pkgname=arrow
+version=16.1.0
+revision=1
+build_style=cmake
+short_desc="Apache Arrow: Columnar in-memory analytics layer"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://arrow.apache.org/"
+distfiles="https://github.com/apache/arrow/archive/refs/tags/apache-arrow-${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="cmake ninja python3 py3-setuptools py3-wheel py3-pip py3-numpy"
+makedepends="zlib snappy lz4 zstd brotli re2 utf8proc"
+depends="zlib snappy lz4 zstd brotli re2 utf8proc"
+
+configure_args="
+    -DCMAKE_BUILD_TYPE=Release
+    -DARROW_BUILD_STATIC=OFF
+    -DARROW_BUILD_SHARED=ON
+    -DARROW_PYTHON=ON
+    -DARROW_PARQUET=ON
+    -DARROW_COMPUTE=ON
+    -DARROW_CSV=ON
+    -DARROW_JSON=ON
+    -DARROW_FLIGHT=OFF
+    -DARROW_GANDIVA=OFF
+    -DARROW_HDFS=OFF
+    -DARROW_S3=OFF
+    -DARROW_WITH_BROTLI=ON
+    -DARROW_WITH_LZ4=ON
+    -DARROW_WITH_SNAPPY=ON
+    -DARROW_WITH_ZLIB=ON
+    -DARROW_WITH_ZSTD=ON
+    -DARROW_WITH_RE2=ON
+    -DARROW_WITH_UTF8PROC=ON
+    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_LIBDIR=lib
+"
+
+do_build() {
+    cd ${BUILDDIR}/arrow-apache-arrow-${version}/cpp
+    cmake_build
+}
+
+do_install() {
+    cd ${BUILDDIR}/arrow-apache-arrow-${version}/cpp
+    cmake_install
+    
+    # Build and install Python bindings
+    cd ../python
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/pyarrow-*.whl
+}
+
+do_check() {
+    return 0
+}

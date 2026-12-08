@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/libSM</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libSM.so.6.0.1</string>
+			<key>mtime</key>
+			<integer>1688473430</integer>
+			<key>sha256</key>
+			<string>5e9a7369de6ec4461cec81ceec2f1c107620075ea91e93084e30c48defb7f130</string>
+			<key>size</key>
+			<integer>38824</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/libSM/COPYING</string>
+			<key>mtime</key>
+			<integer>1688473430</integer>
+			<key>sha256</key>
+			<string>af7926a14d85ad367622688636e8c9c6f7807c8a6867536af1c530b5c262bfba</string>
+			<key>size</key>
+			<integer>2265</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libSM.so.6</string>
+			<key>mtime</key>
+			<integer>1688473430</integer>
+			<key>target</key>
+			<string>/usr/lib/libSM.so.6.0.1</string>
+		</dict>
+	</array>
+</dict>
+</plist>

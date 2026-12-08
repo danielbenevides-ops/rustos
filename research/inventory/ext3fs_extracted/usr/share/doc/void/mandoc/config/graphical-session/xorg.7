@@ -1,0 +1,174 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "xorg" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Xorg
+.LP
+This section details the manual installation and configuration of the Xorg
+display server and common related services and utilities. If you would just like
+to install a full desktop environment, it is recommended to try the \c
+.UR ../../installation/live-images/index.md#xfce-image
+xfce
+image
+.UE \c
+\&.
+.SS
+Installation
+.LP
+Void provides a comprehensive \f(CRxorg\fR package which installs the server and all
+of the free video drivers, input drivers, fonts, and base applications. This
+package is a safe option, and should be adequate for most systems which don\(cqt
+require proprietary video drivers.
+.PP
+If you would like to select only the packages you need, the \f(CRxorg-minimal\fR
+package contains the base xorg server \fIonly\fR. If you install only
+\f(CRxorg-minimal\fR, you will likely need to install a font package (like
+\f(CRxorg-fonts\fR), a terminal emulator (like \f(CRxterm\fR), and a window manager to have
+a usable graphics system.
+.SS
+Video Drivers
+.LP
+Void provides both open-source and proprietary (non-free) video drivers.
+.SS
+Open Source Drivers
+.LP
+Xorg can use two categories of open source drivers: DDX or modesetting.
+.SS
+DDX
+.LP
+The DDX drivers are installed with the \f(CRxorg\fR package by default, or may be
+installed individually if the \f(CRxorg-minimal\fR package was installed. They are
+provided by the \f(CRxf86-video-*\fR packages.
+.PP
+For advanced configuration, see the man page corresponding to the vendor name,
+like \c
+.UR https://man.voidlinux.org/intel.4
+intel(4)
+.UE \c
+\&.
+.SS
+Modesetting
+.LP
+Modesetting requires the \f(CRmesa-dri\fR package, and no additional vendor-specific
+driver package.
+.PP
+Xorg defaults to DDX drivers if they are present, so in this case modesetting
+must be explicitly selected: see \c
+.UR #forcing-the-modesetting-driver
+Forcing the modesetting
+driver
+.UE \c
+\&.
+.PP
+For advanced configuration, see
+.UR https://man.voidlinux.org/modesetting.4
+modesetting(4)
+.UE \c
+\&.
+.SS
+Proprietary Drivers
+.LP
+Void also provides \c
+.UR ./graphics-drivers/nvidia.md
+proprietary NVIDIA drivers
+.UE \c
+,
+which are available in the \c
+.UR ../../xbps/repositories/index.md#nonfree
+nonfree
+repository
+.UE \c
+\&.
+.SS
+Input Drivers
+.LP
+A number of input drivers are available for Xorg. If \f(CRxorg-minimal\fR was
+installed and a device is not responding, or behaving unexpectedly, a different
+driver may correct the issue. These drivers can grab everything from power
+buttons to mice and keyboards. They are provided by the \f(CRxf86-input-*\fR packages.
+.SS
+Xorg Configuration
+.LP
+Although Xorg normally auto-detects drivers and configuration is not needed, a
+config for a specific keyboard driver may look something like a file
+\f(CR/etc/X11/xorg.conf.d/30-keyboard.conf\fR with the contents:
+.LP
+.EX
+Section \(dqInputClass\(dq
+  Identifier \(dqkeyboard-all\(dq
+  Driver \(dqevdev\(dq
+  MatchIsKeyboard \(dqon\(dq
+EndSection
+.EE
+.SS
+Forcing the modesetting driver
+.LP
+Create the file \f(CR/etc/X11/xorg.conf.d/10-modesetting.conf\fR:
+.LP
+.EX
+Section \(dqDevice\(dq
+    Identifier \(dqGPU0\(dq
+    Driver \(dqmodesetting\(dq
+EndSection
+.EE
+.PP
+and restart Xorg. Verify that the configuration has been picked up with:
+.LP
+.EX
+$ grep -E -m1 '\e(II\e) modeset\e([0-9]+\e):' /var/log/Xorg.0.log
+.EE
+.PP
+If there is a match, modesetting is being used.
+.SS
+Starting X Sessions
+.SS
+startx
+.LP
+The \f(CRxinit\fR package provides the \c
+.UR https://man.voidlinux.org/startx.1
+startx(1)
+.UE
+script as a frontend to \c
+.UR https://man.voidlinux.org/xinit.1
+xinit(1)
+.UE \c
+, which can
+be used to start X sessions from the console. For example, to start
+.UR https://man.voidlinux.org/i3.1
+i3(1)
+.UE \c
+, edit \f(CR\(ti/.xinitrc\fR to contain \f(CRexec
+/bin/i3\fR on the last line.
+.PP
+To start arbitrary programs together with an X session, add them in \f(CR\(ti/.xinitrc\fR
+before the last line. For example, to start
+.UR https://man.voidlinux.org/xscreensaver.1
+xscreensaver(1)
+.UE
+before starting i3,
+add \f(CRxscreensaver &\fR before the last line.
+.PP
+A \f(CR\(ti/.xinitrc\fR file which starts \f(CRxscreensaver\fR and \f(CRi3\fR is shown below:
+.LP
+.EX
+xscreensaver &
+exec /bin/i3
+.EE
+.PP
+Then call \f(CRstartx\fR to start a session.
+.PP
+If a D-Bus session bus is required, you can \c
+.UR ../session-management.md#d-bus
+manually start
+one
+.UE \c
+\&.
+.SS
+Display Managers
+.LP
+Display managers (DMs) provide a graphical login UI. A number of DMs are
+available in the Void repositories, including \f(CRgdm\fR (the GNOME DM), \f(CRsddm\fR (the
+KDE DM) and \f(CRlightdm\fR. When setting up a display manager, be sure to \c
+.UR ../services/index.md#testing-services
+test the
+service
+.UE
+before enabling it.

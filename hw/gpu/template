@@ -1,0 +1,14 @@
+pkgname=rustos-gpu-drivers
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="GPU drivers meta-package (amdgpu, nouveau, i915, virtio-gpu)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org"
+depends="linux-firmware mesa-dri mesa-vulkan-drivers xf86-video-amdgpu xf86-video-nouveau xf86-video-intel xf86-video-virtio"
+
+do_install() {
+    # Meta-package - no files to install
+    :
+}

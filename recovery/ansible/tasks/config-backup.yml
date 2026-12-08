@@ -1,0 +1,27 @@
+- name: Create backup directory
+  file:
+    path: "{{ backup_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Backup /etc with etckeeper
+  command: config-backup backup {{ backup_dir }}/etc-{{ ansible_date_time.iso8601 }}
+  register: etc_backup
+  changed_when: etc_backup.rc == 0
+
+- name: Backup package database
+  command: pkgdb-recovery backup {{ backup_dir }}
+  register: pkgdb_backup
+  changed_when: pkgdb_backup.rc == 0
+
+- name: Create timeshift snapshot
+  command: config-backup timeshift-create
+  register: timeshift_snapshot
+  changed_when: timeshift_snapshot.rc == 0
+
+- name: Display config backup results
+  debug:
+    msg:
+      - "Etc backup: {{ etc_backup.stdout }}"
+      - "Package DB backup: {{ pkgdb_backup.stdout }}"
+      - "Timeshift: {{ timeshift_snapshot.stdout }}"

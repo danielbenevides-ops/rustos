@@ -1,0 +1,17 @@
+[package]
+name = "rustos-runc-cgroup"
+version = "0.1.0"
+edition = "2021"
+description = "Cgroups v2 management for rustos-runc (unified hierarchy, controllers, delegation)"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+cgroups = { version = "0.3", features = ["v2"] }
+nix = { version = "0.28", features = ["cgroup", "sys", "unistd", "fcntl"] }
+libc = "0.2"
+thiserror = "1.0"
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tracing = { version = "0.1", features = ["std"] }
+rustos-runc-spec = { path = "../spec" }
+rustos-runc-namespace = { path = "../namespace" }

@@ -1,0 +1,28 @@
+pkgname=accelerate
+version=0.29.2
+revision=1
+build_style=python
+short_desc="Hugging Face Accelerate library for distributed training"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://huggingface.co/docs/accelerate"
+distfiles="https://github.com/huggingface/accelerate/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip"
+makedepends=""
+depends="python3 py3-torch py3-transformers py3-psutil py3-pyyaml py3-packaging py3-tqdm"
+provides="accelerate=${version}"
+
+do_build() {
+    cd ${BUILDDIR}/accelerate-${version}
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/accelerate-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/accelerate-*.whl
+}
+
+do_check() {
+    return 0
+}

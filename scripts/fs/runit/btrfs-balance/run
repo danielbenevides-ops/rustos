@@ -1,0 +1,22 @@
+#!/bin/sh
+# btrfs balance service
+
+exec 2>&1
+
+echo "Starting btrfs balance service..."
+
+# Wait for btrfs module
+while ! grep -q "^btrfs " /proc/filesystems; do
+    echo "Waiting for btrfs module..."
+    sleep 2
+done
+
+# Run balance on all mounted btrfs filesystems
+# This is typically run manually or via cron, not as a daemon
+for mp in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+    echo "Checking balance status on $mp..."
+    btrfs balance status "$mp" 2>/dev/null || true
+done
+
+echo "btrfs balance service complete (status check only)."
+exit 0

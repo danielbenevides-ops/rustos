@@ -1,0 +1,22 @@
+#!/bin/sh
+# OpenTelemetry Collector runit service
+
+exec 2>&1
+
+# Environment
+export OTEL_CONFIG_FILE=/etc/otel-collector/config.yml
+export OTEL_LOG_DIR=/var/log/otel-collector
+
+# Create log directory
+mkdir -p "$OTEL_LOG_DIR"
+
+# Check config
+if [ ! -f "$OTEL_CONFIG_FILE" ]; then
+    echo "ERROR: OpenTelemetry Collector config not found at $OTEL_CONFIG_FILE"
+    exit 1
+fi
+
+# Run OpenTelemetry Collector
+exec otelcol-contrib \
+    --config="$OTEL_CONFIG_FILE" \
+    --log-level=info

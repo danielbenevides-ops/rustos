@@ -1,0 +1,93 @@
+# Centralized logging - systemd-journald (standalone)
+pkgname=systemd-journald
+version=255
+revision=1
+build_style=meson
+configure_args="
+	-Dmode=release
+	-Ddefault-dnssec=no
+	-Dfirstboot=false
+	-Dinstall-tests=false
+	-Dldconfig=false
+	-Dsysusers=false
+	-Drpmmacrosdir=no
+	-Dhomed=false
+	-Duserdb=false
+	-Dselinux=disabled
+	-Dapparmor=disabled
+	-Daudit=disabled
+	-Dkmod=disabled
+	-Dlibcryptsetup=disabled
+	-Dlibidn2=disabled
+	-Dlibiptc=disabled
+	-Dlibbpf=disabled
+	-Dlz4=enabled
+	-Dzstd=enabled
+	-Dxz=enabled
+	-Dzlib=enabled
+	-Dbzip2=enabled
+	-Dlibcurl=disabled
+	-Dgcrypt=enabled
+	-Dgnutls=disabled
+	-Dlibfido2=disabled
+	-Dtpm=disabled
+	-Dqrencode=disabled
+	-Dmicrohttpd=disabled
+	-Dman=disabled
+	-Dhtml=disabled
+	-Dkernel-install=disabled
+	-Dukify=disabled
+	-Dsysvinit-path=
+	-Dsysvrcnd-path=
+	-Ddefault-kernel-commandline=
+	-Dfallback-hostname=rustos
+	-Dnobody-user=nobody
+	-Dnobody-group=nobody
+	-Dversion-tag=rustos
+	-Dversion-tag-url=https://rustos.org
+"
+hostmakedepends="
+	meson
+	pkgconf
+	gettext-tiny
+	xsltproc
+	docbook-xsl-nonsvg
+	python3
+"
+makedepends="
+	libcap-devel
+	libcap-ng-devel
+	libmount-devel
+	libblkid-devel
+	kmod-devel
+	liblz4-devel
+	libzstd-devel
+	lzma-devel
+	zlib-devel
+	bzip2-devel
+	libgcrypt-devel
+	libacl-devel
+"
+depends="
+	libcap
+	libcap-ng
+	libmount
+	libblkid
+	kmod
+	lz4
+	zstd
+	xz
+	zlib
+	bzip2
+	libgcrypt
+	libacl
+"
+short_desc="systemd-journald logging daemon (standalone)"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://systemd.io/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/systemd-journald.run ${DESTDIR}/etc/sv/systemd-journald/run
+	install -Dm644 ${FILESDIR}/journald.conf ${DESTDIR}/etc/systemd/journald.conf
+}

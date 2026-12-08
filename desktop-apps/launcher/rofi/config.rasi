@@ -1,0 +1,392 @@
+/* Rofi - X11/Wayland application launcher */
+/* yamiwall theme (Catppuccin Mocha) */
+
+configuration {
+    font: "JetBrainsMono Nerd Font 10";
+    dpi: 0;
+    terminal: "foot";
+    ssh-client: "ssh";
+    sudo-command: "pkexec";
+    run-command: "{cmd}";
+    run-list-command: "";
+    run-shell-command: "{terminal} -e {cmd}";
+    window-command: "xkill -id {window}";
+    theme: "catppuccin-mocha";
+    modi: "drun,run,window,ssh,calc,clipboard,emoji,filebrowser,pass";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    icon-size: 24;
+    sidebar-mode: false;
+    disable-history: false;
+    sort: true;
+    sort-method: "fzf";
+    case-sensitive: false;
+    case-smart: true;
+    fuzzy: true;
+    regex: false;
+    glob: false;
+    prefix: " ";
+    suffix: " ";
+    input-enabled: true;
+    auto-select: false;
+    parse-hosts: true;
+    parse-known-hosts: true;
+    parse-ssh-config: true;
+    ssh-command: "ssh {host}";
+    ssh-client: "ssh";
+    window-format: "{w} · {t} · {c}";
+    window-match-fields: "all";
+    window-thumbnail: false;
+    window-thumbnail-size: 25%;
+    drun-display-format: "{name} [{generic}]";
+    drun-match-fields: "all";
+    drun-categories: true;
+    drun-show-actions: true;
+    drun-print-desktop-file: false;
+    run-match-fields: "all";
+    run-shell-match-fields: "all";
+    run-command-match-fields: "all";
+    calc-command: "qalc -t {calc}";
+    calc-match-fields: "all";
+    clipboard-command: "wl-copy {clipboard}";
+    clipboard-match-fields: "all";
+    emoji-command: "wl-copy {emoji}";
+    emoji-match-fields: "all";
+    filebrowser-command: "xdg-open {filebrowser}";
+    filebrowser-match-fields: "all";
+    filebrowser-dirs-first: true;
+    filebrowser-show-hidden: false;
+    filebrowser-follow-symlinks: true;
+    filebrowser-cwd: "~";
+    pass-command: "pass show -c {pass}";
+    pass-match-fields: "all";
+}
+
+@theme "catppuccin-mocha"
+
+* {
+    /* Catppuccin Mocha colors */
+    bg: #1e1e2eff;
+    bg-alt: #181825ff;
+    fg: #cdd6f4ff;
+    fg-alt: #bac2deff;
+    red: #f38ba8ff;
+    green: #a6e3a1ff;
+    yellow: #f9e2afff;
+    blue: #89b4faff;
+    magenta: #f5c2e7ff;
+    cyan: #94e2d5ff;
+    pink: #f5c2e7ff;
+    teal: #94e2d5ff;
+    lavender: #b4befeff;
+    maroon: #eba0acff;
+    peach: #fab387ff;
+    rosewater: #f5e0dcff;
+    flamingo: #f2cdcdff;
+    mauve: #cba6f7ff;
+    overlay0: #6c7086ff;
+    overlay1: #7f849cff;
+    overlay2: #9399b2ff;
+    surface0: #313244ff;
+    surface1: #45475aff;
+    surface2: #585b70ff;
+    base: #1e1e2eff;
+    mantle: #181825ff;
+    crust: #11111bff;
+    text: #cdd6f4ff;
+    subtext0: #a6adc8ff;
+    subtext1: #bac2deff;
+
+    /* Borders */
+    border: 2;
+    border-radius: 12;
+    border-color: @surface0;
+
+    /* Padding */
+    padding: 16;
+    spacing: 8;
+    margin: 0;
+
+    /* Fonts */
+    font: "JetBrainsMono Nerd Font 10";
+    text-color: @fg;
+    text-color-alt: @fg-alt;
+
+    /* Selection */
+    selected-normal-background: @blue;
+    selected-normal-foreground: @base;
+    selected-urgent-background: @red;
+    selected-urgent-foreground: @base;
+    selected-active-background: @green;
+    selected-active-foreground: @base;
+
+    /* Icons */
+    icon-size: 24;
+    icon-theme: "Papirus-Dark";
+    icon-enabled: true;
+}
+
+/* Main window */
+window {
+    background-color: @bg;
+    border: @border;
+    border-color: @border-color;
+    border-radius: @border-radius;
+    padding: @padding;
+    margin: @margin;
+    width: 600;
+    height: 400;
+    location: center;
+    anchor: center;
+    fullscreen: false;
+    transparency: "real";
+    opacity: 95;
+}
+
+/* Input bar */
+#inputbar {
+    background-color: @bg-alt;
+    border: 1;
+    border-color: @surface1;
+    border-radius: 8;
+    padding: 12;
+    margin: 0 0 12 0;
+    spacing: 8;
+    children: [prompt, entry, case-indicator];
+}
+
+#prompt {
+    background-color: @blue;
+    foreground-color: @base;
+    padding: 4 12;
+    border-radius: 6;
+    font: "JetBrainsMono Nerd Font Bold 10";
+    text-color: @base;
+    str: "  ";
+}
+
+#entry {
+    background-color: transparent;
+    foreground-color: @fg;
+    placeholder-color: @overlay0;
+    padding: 4 8;
+    font: "JetBrainsMono Nerd Font 10";
+    text-color: @fg;
+    placeholder: "Search applications, files, commands...";
+}
+
+#case-indicator {
+    background-color: @surface0;
+    foreground-color: @overlay1;
+    padding: 4 8;
+    border-radius: 6;
+    font: "JetBrainsMono Nerd Font 9";
+    enabled: false;
+}
+
+/* List view */
+#listview {
+    background-color: transparent;
+    spacing: 4;
+    margin: 0;
+    padding: 0;
+    columns: 1;
+    lines: 10;
+    fixed-height: true;
+    scrollbar: true;
+    scrollbar-width: 8;
+    scrollbar-color: @surface1;
+    scrollbar-handle-color: @surface2;
+    scrollbar-handle-radius: 4;
+    dynamic: true;
+    require-input: false;
+}
+
+/* Elements */
+element {
+    background-color: transparent;
+    text-color: @fg;
+    padding: 8 12;
+    border-radius: 8;
+    margin: 0;
+    spacing: 12;
+    children: [element-icon, element-text];
+}
+
+element normal.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element normal.urgent {
+    background-color: @red;
+    text-color: @base;
+}
+
+element normal.active {
+    background-color: @green;
+    text-color: @base;
+}
+
+element selected.normal {
+    background-color: @surface1;
+    text-color: @fg;
+}
+
+element selected.urgent {
+    background-color: @red;
+    text-color: @base;
+}
+
+element selected.active {
+    background-color: @blue;
+    text-color: @base;
+}
+
+element alternate.normal {
+    background-color: @bg-alt;
+    text-color: @fg;
+}
+
+element alternate.urgent {
+    background-color: @red;
+    text-color: @base;
+}
+
+element alternate.active {
+    background-color: @green;
+    text-color: @base;
+}
+
+/* Element icon */
+element-icon {
+    background-color: transparent;
+    text-color: @fg;
+    size: 24;
+    margin: 0 8 0 0;
+}
+
+/* Element text */
+element-text {
+    background-color: transparent;
+    text-color: @fg;
+    vertical-align: 0.5;
+    horizontal-align: 0;
+}
+
+/* Scrollbar */
+scrollbar {
+    background-color: @bg;
+    handle-color: @surface2;
+    handle-width: 8;
+    border-radius: 4;
+    width: 8;
+}
+
+/* Sidebar */
+#sidebar {
+    background-color: @bg-alt;
+    border: 1;
+    border-color: @surface1;
+    border-radius: 8;
+    padding: 12;
+    margin: 0;
+    spacing: 8;
+    width: 120;
+    children: [sidebar-button];
+}
+
+sidebar-button {
+    background-color: transparent;
+    text-color: @fg;
+    padding: 8 12;
+    border-radius: 6;
+    font: "JetBrainsMono Nerd Font 10";
+    horizontal-align: 0.5;
+}
+
+sidebar-button normal.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+sidebar-button selected.normal {
+    background-color: @surface1;
+    text-color: @fg;
+}
+
+sidebar-button alternate.normal {
+    background-color: @surface0;
+    text-color: @fg;
+}
+
+/* Mode switcher */
+#mode-switcher {
+    background-color: transparent;
+    spacing: 4;
+    margin: 0 0 12 0;
+    children: [mode-button];
+}
+
+mode-button {
+    background-color: @bg-alt;
+    text-color: @fg;
+    padding: 8 16;
+    border-radius: 6;
+    font: "JetBrainsMono Nerd Font 10";
+    horizontal-align: 0.5;
+}
+
+mode-button normal.normal {
+    background-color: @bg-alt;
+    text-color: @fg;
+}
+
+mode-button selected.normal {
+    background-color: @blue;
+    text-color: @base;
+}
+
+mode-button alternate.normal {
+    background-color: @surface0;
+    text-color: @fg;
+}
+
+/* Message */
+#message {
+    background-color: @bg-alt;
+    border: 1;
+    border-color: @surface1;
+    border-radius: 8;
+    padding: 12;
+    margin: 12 0 0 0;
+    text-color: @fg;
+    font: "JetBrainsMono Nerd Font 10";
+}
+
+/* Entry placeholder */
+entry {
+    background-color: transparent;
+    text-color: @fg;
+    placeholder-color: @overlay0;
+    padding: 4 8;
+    font: "JetBrainsMono Nerd Font 10";
+}
+
+/* Separator */
+separator {
+    background-color: @surface1;
+    height: 1;
+    margin: 4 0;
+}
+
+/* Tooltip */
+tooltip {
+    background-color: @bg-alt;
+    border: 1;
+    border-color: @surface1;
+    border-radius: 6;
+    padding: 8 12;
+    text-color: @fg;
+    font: "JetBrainsMono Nerd Font 9";
+}

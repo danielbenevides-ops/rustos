@@ -1,0 +1,15 @@
+#!/bin/sh
+# runit service for Podman Docker-compatible socket
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000/podman
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+
+# Start podman system service (Docker-compatible)
+exec podman system service \
+    --time=0 \
+    unix:///run/user/1000/podman/docker.sock

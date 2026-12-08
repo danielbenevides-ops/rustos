@@ -1,0 +1,22 @@
+[package]
+name = "service-manager"
+version = "0.1.0"
+edition = "2021"
+description = "Service manager for runit (GUI/TUI)"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+egui = { workspace = true }
+eframe = { workspace = true }
+nix = { workspace = true }
+chrono = { workspace = true }
+dirs = { workspace = true }
+which = { workspace = true }

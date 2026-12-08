@@ -1,0 +1,113 @@
+pkgname=hidraw
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="HID raw device support and udev rules"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/doc/html/latest/hid/hidraw.html"
+depends="linux udev"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/hidraw
+
+    # udev rules for HID raw devices
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-hidraw.rules << 'EOF'
+# HID raw device udev rules
+SUBSYSTEM=="hidraw", GROUP="input", MODE="0660"
+KERNEL=="hidraw*", GROUP="input", MODE="0660"
+
+# Specific device rules for common HID devices
+# Keyboards
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Keyboard*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*keyboard*", GROUP="input", MODE="0660"
+
+# Mice
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Mouse*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*mouse*", GROUP="input", MODE="0660"
+
+# Gamepads/Joysticks
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Gamepad*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*gamepad*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Joystick*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*joystick*", GROUP="input", MODE="0660"
+
+# Tablets
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Tablet*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*tablet*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Pen*", GROUP="input", MODE="0660"
+
+# Consumer control
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Consumer*", GROUP="input", MODE="0660"
+EOF
+
+    # HID raw configuration
+    cat > $DESTDIR/etc/hidraw/hidraw.conf << 'EOF'
+# HID raw configuration for RUSTOS
+
+# Default permissions for HID raw devices
+# These can be overridden by specific udev rules above
+
+# Enable HID raw for all HID devices
+enable_hidraw=1
+
+# Allow users in 'input' group to access HID raw devices
+hidraw_group=input
+hidraw_mode=0660
+
+# Device-specific overrides
+# [device "Logitech G502"]
+#     hidraw_mode=0660
+#     hidraw_group=input
+
+# [device "Sony DualSense"]
+#     hidraw_mode=0660
+#     hidraw_group=input
+EOF
+
+    # systemd service for HID raw device monitoring
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/hidraw-monitor.service << 'EOF'
+[Unit]
+Description=HID Raw Device Monitor
+Documentation=man:hidraw(7)
+After=systemd-udev-settle.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/hidraw-monitor
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/hidraw-monitor
+    cat > $DESTDIR/etc/runit/sv/hidraw-monitor/run << 'EOF'
+#!/bin/sh
+exec hidraw-monitor
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/hidraw-monitor/run
+
+    # HID raw monitor script
+    install -d -m 755 $DESTDIR/usr/bin
+    cat > $DESTDIR/usr/bin/hidraw-monitor << 'EOF'
+#!/bin/sh
+# HID raw device monitoring script
+
+log() {
+    logger -t hidraw "$@"
+}
+
+log "HID raw monitor started"
+
+# Monitor for new HID raw devices
+udevadm monitor --subsystem=hidraw --udev | while read -r line; do
+    log "HID raw event: $line"
+done
+EOF
+    chmod 755 $DESTDIR/usr/bin/hidraw-monitor
+}

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/keylime_agent --config /etc/keylime.conf

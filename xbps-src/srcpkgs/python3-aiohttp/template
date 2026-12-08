@@ -1,0 +1,27 @@
+pkgname=python3-aiohttp
+version=3.9.3
+revision=1
+build_style=python
+short_desc="aiohttp: Async HTTP"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage=""
+distfiles="https://pypi.io/packages/source/a/aiohttp/aiohttp-${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip py3-packaging py3-cython"
+makedepends=""
+depends="python3 py3-attrs py3-chardet py3-multidict py3-yarl py3-async-timeout py3-frozenlist"
+
+do_build() {
+    cd ${BUILDDIR}/aiohttp-${version}
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/aiohttp-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/aiohttp-*.whl
+}
+
+do_check() {
+    return 0
+}

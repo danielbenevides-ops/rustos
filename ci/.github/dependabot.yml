@@ -1,0 +1,202 @@
+# Dependabot Configuration for RUSTOS
+# Place this file at .github/dependabot.yml in the repository root
+
+version: 2
+updates:
+  # Cargo dependencies (Rust)
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    allow:
+      - dependency-type: "direct"
+      - dependency-type: "indirect"
+    ignore:
+      # Ignore major version updates for core dependencies that need manual review
+      - dependency-name: "tokio"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "serde"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "clap"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "anyhow"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "thiserror"
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+    commit-message:
+      prefix: "deps(cargo)"
+      include: "scope"
+    pull-request-branch-name:
+      separator: "-"
+
+  # Cargo dependencies (kernel workspace)
+  - package-ecosystem: "cargo"
+    directory: "/kernel"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:30"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    allow:
+      - dependency-type: "direct"
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+      - "kernel"
+    commit-message:
+      prefix: "deps(kernel)"
+      include: "scope"
+
+  # Cargo dependencies (initramfs-rust)
+  - package-ecosystem: "cargo"
+    directory: "/initramfs-rust"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+      - "initramfs"
+    commit-message:
+      prefix: "deps(initramfs)"
+      include: "scope"
+
+  # Cargo dependencies (xbps-src)
+  - package-ecosystem: "cargo"
+    directory: "/xbps-src/build"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:30"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+      - "xbps"
+    commit-message:
+      prefix: "deps(xbps)"
+      include: "scope"
+
+  # Cargo dependencies (mkiso-rust)
+  - package-ecosystem: "cargo"
+    directory: "/mkiso-rust/rust_faithful"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+      - "iso"
+    commit-message:
+      prefix: "deps(mkiso)"
+      include: "scope"
+
+  # Cargo dependencies (repo server)
+  - package-ecosystem: "cargo"
+    directory: "/repo/server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:30"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+      - "repo"
+    commit-message:
+      prefix: "deps(repo)"
+      include: "scope"
+
+  # Cargo dependencies (benchmarks)
+  - package-ecosystem: "cargo"
+    directory: "/benchmarks"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "rust"
+      - "cargo"
+      - "benchmarks"
+    commit-message:
+      prefix: "deps(bench)"
+      include: "scope"
+
+  # GitHub Actions dependencies
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "ci"
+    commit-message:
+      prefix: "deps(actions)"
+      include: "scope"
+
+  # Docker dependencies
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:30"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "docker"
+      - "container"
+    commit-message:
+      prefix: "deps(docker)"
+      include: "scope"
+
+  # Rust toolchain updates (via rust-toolchain.toml or rustup)
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      day: "first monday"
+      time: "04:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 2
+    allow:
+      - dependency-type: "direct"
+        dependency-name: "rust"
+    labels:
+      - "dependencies"
+      - "rust"
+      - "toolchain"
+    commit-message:
+      prefix: "deps(toolchain)"
+      include: "scope"

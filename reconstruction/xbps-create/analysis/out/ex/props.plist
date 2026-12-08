@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>alternatives</key>
+	<dict>
+		<key>vi</key>
+		<array>
+			<string>/usr/bin/vi:/usr/bin/foo</string>
+		</array>
+	</dict>
+	<key>architecture</key>
+	<string>noarch</string>
+	<key>conf_files</key>
+	<array>
+		<string>C:/Program</string>
+		<string>Files/Git/etc/foo.conf</string>
+	</array>
+	<key>homepage</key>
+	<string>https://x.org</string>
+	<key>install-msg</key>
+	<data>VGhhbmtzIGZvciBpbnN0YWxsaW5nIGZvbwo=</data>
+	<key>installed_size</key>
+	<integer>38</integer>
+	<key>license</key>
+	<string>MIT</string>
+	<key>pkgname</key>
+	<string>foo</string>
+	<key>pkgver</key>
+	<string>foo-1.0_1</string>
+	<key>preserve</key>
+	<true/>
+	<key>provides</key>
+	<array>
+		<string>foo-alias-1.0_1</string>
+	</array>
+	<key>run_depends</key>
+	<array>
+		<string>bar&gt;=1.0_1</string>
+		<string>baz</string>
+	</array>
+	<key>short_desc</key>
+	<string>foo pkg</string>
+	<key>version</key>
+	<string>1.0_1</string>
+</dict>
+</plist>

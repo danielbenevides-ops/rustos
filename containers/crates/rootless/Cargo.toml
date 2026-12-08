@@ -1,0 +1,32 @@
+[package]
+name = "rustos-rootless"
+version = "0.1.0"
+edition = "2021"
+description = "Rootless container support for Podman/containerd"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-runc = { workspace = true }
+rustos-runc-rootless = { workspace = true }
+rustos-runc-namespace = { workspace = true }
+rustos-runc-cgroup = { workspace = true }
+rustos-podman = { path = "../../podman" }
+rustos-containerd = { path = "../../containerd" }
+# System
+nix = { workspace = true }
+# Config
+config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }

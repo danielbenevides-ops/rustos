@@ -1,0 +1,48 @@
+# Kerberos - MIT Kerberos V5
+pkgname=krb5
+version=1.21.3
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-system-verto=no
+	--enable-dns-for-realm
+	--with-ldap
+	--without-system-db
+	--with-keyutils
+	--with-tcl=no
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+	perl
+"
+makedepends="
+	openssl-devel
+	libedit-devel
+	keyutils-devel
+	openldap-devel
+	e2fsprogs-devel
+	libverto-devel
+"
+depends="
+	openssl
+	libedit
+	keyutils
+	openldap
+	e2fsprogs
+	libverto
+"
+short_desc="MIT Kerberos V5 implementation"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="MIT"
+homepage="https://web.mit.edu/kerberos/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/krb5kdc.run ${DESTDIR}/etc/sv/krb5kdc/run
+	install -Dm755 ${FILESDIR}/kadmind.run ${DESTDIR}/etc/sv/kadmind/run
+	install -Dm644 ${FILESDIR}/krb5.conf ${DESTDIR}/etc/krb5.conf
+}

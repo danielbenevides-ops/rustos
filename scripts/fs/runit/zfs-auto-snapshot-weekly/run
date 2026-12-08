@@ -1,0 +1,11 @@
+#!/bin/sh
+# ZFS weekly auto-snapshot
+
+exec 2>&1
+
+echo "Running ZFS weekly snapshot..."
+
+/usr/bin/zfs-auto-snapshot --label=weekly --keep=8 --recursive --quiet //
+
+echo "ZFS weekly snapshot complete."
+exit 0

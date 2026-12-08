@@ -1,0 +1,232 @@
+#!/bin/bash
+# rustos-qemu-test - Test RUSTOS ISO in QEMU with GPU passthrough
+# Supports: virtio-gpu, virgl, host GPU passthrough (VFIO)
+# Installed to /usr/local/bin/rustos-qemu-test
+
+set -euo pipefail
+
+# Default values
+ISO_PATH="${1:-}"
+DISK_IMG="${2:-/tmp/rustos-test.qcow2}"
+GPU_MODE="${GPU_MODE:-virtio-gpu}"
+GPU_PCI="${GPU_PCI:-}"
+RAM="${RAM:-4G}"
+CPU_CORES="${CPU_CORES:-4}"
+UEFI="${UEFI:-auto}"
+DISPLAY="${DISPLAY:-gtk}"
+SSH_PORT="${SSH_PORT:-2222}"
+SERIAL="${SERIAL:-stdio}"
+
+# Colors
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+log_info() { echo -e "${BLUE}[INFO]${NC} $*"; }
+log_success() { echo -e "${GREEN}[OK]${NC} $*"; }
+log_warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
+log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
+
+usage() {
+    cat << 'USAGE_EOF'
+Usage: rustos-qemu-test <iso-path> [disk-image-path]
+
+Test RUSTOS ISO in QEMU with various GPU configurations.
+
+Environment Variables:
+  GPU_MODE        GPU mode: virtio-gpu, virtio-gpu-native, host-passthrough, none (default: virtio-gpu)
+  GPU_PCI         PCI address for host-passthrough (e.g., 0000:01:00.0)
+  RAM             VM RAM (default: 4G)
+  CPU_CORES       VM CPU cores (default: 4)
+  UEFI            UEFI mode: auto, on, off (default: auto)
+  DISPLAY         Display backend: gtk, sdl, curses, none (default: gtk)
+  SSH_PORT        Host port forwarded to guest SSH (default: 2222)
+  SERIAL          Serial output: stdio, file:/path, none (default: stdio)
+
+GPU Modes:
+  virtio-gpu          VirtIO GPU with VirGL 3D acceleration (recommended)
+  virtio-gpu-native   VirtIO GPU native contexts (no VirGL)
+  host-passthrough    VFIO GPU passthrough (requires IOMMU, root, GPU bound to vfio-pci)
+  none                Headless (serial console only)
+
+Examples:
+  # Basic test with virtio-gpu + VirGL
+  rustos-qemu-test rustos-desktop.iso
+
+  # With custom disk and more RAM
+  RAM=8G CPU_CORES=6 rustos-qemu-test rustos-desktop.iso /var/lib/libvirt/images/rustos.qcow2
+
+  # Host GPU passthrough (requires VFIO setup)
+  GPU_MODE=host-passthrough GPU_PCI=0000:01:00.0 rustos-qemu-test rustos-desktop.iso
+
+  # Headless CI test
+  GPU_MODE=none DISPLAY=none SERIAL=file:/tmp/qemu.log rustos-qemu-test rustos-desktop.iso
+
+  # UEFI boot with OVMF
+  UEFI=on rustos-qemu-test rustos-desktop.iso
+
+SSH Access:
+  After boot: ssh -p 2222 rustos@localhost
+  Default password: rustos
+
+USAGE_EOF
+}
+
+# Validate inputs
+if [[ -z "${ISO_PATH}" ]] || [[ ! -f "${ISO_PATH}" ]]; then
+    log_error "ISO path required and must exist: ${ISO_PATH}"
+    usage
+    exit 1
+fi
+
+# Create disk image if needed
+if [[ ! -f "${DISK_IMG}" ]]; then
+    log_info "Creating disk image: ${DISK_IMG} (20G)"
+    qemu-img create -f qcow2 "${DISK_IMG}" 20G
+fi
+
+# Check KVM
+if [[ ! -r /dev/kvm ]] || [[ ! -w /dev/kvm ]]; then
+    log_warn "KVM not available, performance will be poor"
+    KVM_ENABLED=false
+else
+    KVM_ENABLED=true
+fi
+
+# Build QEMU command
+QEMU_CMD=(qemu-system-x86_64)
+
+# Acceleration
+if [[ "${KVM_ENABLED}" == "true" ]]; then
+    QEMU_CMD+=(-enable-kvm -cpu host,migratable=on)
+else
+    QEMU_CMD+=(-cpu qemu64)
+fi
+
+# Memory and CPU
+QEMU_CMD+=(-m "${RAM}" -smp "${CPU_CORES}")
+
+# Disk
+QEMU_CMD+=(-drive "file=${DISK_IMG},format=qcow2,if=virtio,discard=unmap,detect-zeroes=unmap")
+
+# CDROM (ISO)
+QEMU_CMD+=(-cdrom "${ISO_PATH}" -boot d)
+
+# Network
+QEMU_CMD+=(-netdev "user,id=net0,hostfwd=tcp::${SSH_PORT}-:22" -device virtio-net-pci,netdev=net0)
+
+# RNG
+QEMU_CMD+=(-device virtio-rng-pci)
+
+# Input
+QEMU_CMD+=(-device virtio-keyboard-pci -device virtio-mouse-pci)
+
+# Serial/console
+case "${SERIAL}" in
+    stdio)
+        QEMU_CMD+=(-serial stdio)
+        ;;
+    file:*)
+        QEMU_CMD+=(-serial "file:${SERIAL#file:}")
+        ;;
+    none)
+        QEMU_CMD+=(-serial none)
+        ;;
+esac
+
+# GPU Configuration
+case "${GPU_MODE}" in
+    virtio-gpu)
+        log_info "GPU: virtio-gpu with VirGL 3D acceleration"
+        QEMU_CMD+=(
+            -device virtio-gpu-pci,virgl=on,xres=1920,yres=1080
+        )
+        export MESA_GL_VERSION_OVERRIDE=4.5
+        export MESA_GLSL_VERSION_OVERRIDE=450
+        ;;
+    virtio-gpu-native)
+        log_info "GPU: virtio-gpu with native contexts"
+        QEMU_CMD+=(
+            -device virtio-gpu-pci,virgl=off,xres=1920,yres=1080
+        )
+        ;;
+    host-passthrough)
+        if [[ -z "${GPU_PCI}" ]]; then
+            log_error "GPU_PCI required for host-passthrough mode (e.g., GPU_PCI=0000:01:00.0)"
+            exit 1
+        fi
+        log_info "GPU: Host passthrough (${GPU_PCI})"
+        QEMU_CMD+=(
+            -device vfio-pci,host="${GPU_PCI}",multifunction=on,x-igd-opregion=on
+            -vga none
+        )
+        DISPLAY="none"
+        ;;
+    none)
+        log_info "GPU: None (headless)"
+        QEMU_CMD+=(-vga none)
+        DISPLAY="none"
+        ;;
+    *)
+        log_error "Unknown GPU_MODE: ${GPU_MODE}"
+        usage
+        exit 1
+        ;;
+esac
+
+# Display backend
+case "${DISPLAY}" in
+    gtk)
+        QEMU_CMD+=(-display gtk,gl=on,grab-on-hover=on)
+        ;;
+    sdl)
+        QEMU_CMD+=(-display sdl,gl=on)
+        ;;
+    curses)
+        QEMU_CMD+=(-display curses)
+        ;;
+    none)
+        QEMU_CMD+=(-display none)
+        ;;
+    *)
+        log_error "Unknown DISPLAY: ${DISPLAY}"
+        exit 1
+        ;;
+esac
+
+# UEFI Firmware
+if [[ "${UEFI}" == "on" ]] || [[ "${UEFI}" == "auto" && -f "/usr/share/edk2/x64/OVMF_CODE.fd" ]]; then
+    log_info "Using UEFI firmware (OVMF)"
+    QEMU_CMD+=(
+        -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.fd
+        -drive if=pflash,format=raw,file=/tmp/OVMF_VARS_$$.fd
+    )
+    # Copy OVMF_VARS if not exists
+    [[ -f "/tmp/OVMF_VARS_$$.fd" ]] || cp /usr/share/edk2/x64/OVMF_VARS.fd /tmp/OVMF_VARS_$$.fd 2>/dev/null || \
+        log_warn "OVMF_VARS.fd not found, UEFI variables may not persist"
+fi
+
+# Audio (for PipeWire testing)
+QEMU_CMD+=(-audiodev pa,id=audio0 -device ich9-intel-hda -device hda-output,audiodev=audio0)
+
+# USB (for testing device passthrough)
+QEMU_CMD+=(-device qemu-xhci -device usb-tablet)
+
+# Machine type
+QEMU_CMD+=(-machine q35,accel=kvm:tcg)
+
+# Print command for debugging
+log_info "Starting QEMU with:"
+log_info "  ISO: ${ISO_PATH}"
+log_info "  Disk: ${DISK_IMG}"
+log_info "  GPU: ${GPU_MODE}"
+log_info "  RAM: ${RAM}"
+log_info "  CPU: ${CPU_CORES} cores"
+log_info "  SSH: ssh -p ${SSH_PORT} rustos@localhost"
+log_info "  Display: ${DISPLAY}"
+echo ""
+
+# Run QEMU
+exec "${QEMU_CMD[@]}"

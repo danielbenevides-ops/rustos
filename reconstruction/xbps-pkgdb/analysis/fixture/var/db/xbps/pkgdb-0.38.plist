@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>_XBPS_ALTERNATIVES_</key>
+	<dict>
+		<key>vi</key>
+		<array>
+			<string>foo</string>
+		</array>
+	</dict>
+	<key>bar</key>
+	<dict>
+		<key>automatic-install</key>
+		<true/>
+		<key>metafile-sha256</key>
+		<string>6ee378046250cb2b0435ef66d452bff2c7c57285a6f56e42bcc9aff5537c8e30</string>
+		<key>pkgname</key>
+		<string>bar</string>
+		<key>pkgver</key>
+		<string>bar-1.2_1</string>
+		<key>provides</key>
+		<array>
+			<string>libbar-1.0_1</string>
+		</array>
+		<key>state</key>
+		<string>installed</string>
+	</dict>
+	<key>foo</key>
+	<dict>
+		<key>alternatives</key>
+		<dict>
+			<key>vi</key>
+			<array>
+				<string>vi:/usr/bin/foo</string>
+			</array>
+		</dict>
+		<key>download</key>
+		<true/>
+		<key>metafile-sha256</key>
+		<string>93707f59c1a54d3be78db43ef67878e8cb46ab3cae14ac848c9c9b60710a04d1</string>
+		<key>pkgname</key>
+		<string>foo</string>
+		<key>pkgver</key>
+		<string>foo-1.0_1</string>
+		<key>replaces</key>
+		<array>
+			<string>foo&gt;=0</string>
+		</array>
+		<key>repository-origin</key>
+		<string>https://repo.example/current</string>
+		<key>run_depends</key>
+		<array>
+			<string>bar&gt;=1.0</string>
+			<string>libbar&gt;=1.0</string>
+			<string>missing&gt;=2.0</string>
+		</array>
+		<key>state</key>
+		<string>installed</string>
+	</dict>
+</dict>
+</plist>

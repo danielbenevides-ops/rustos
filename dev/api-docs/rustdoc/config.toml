@@ -1,0 +1,93 @@
+# rustOS rustdoc Configuration
+# API documentation generation for Rust crates
+
+[doc]
+# Output directory
+output = "target/doc"
+
+# Include private items
+document-private-items = true
+
+# Include hidden items
+document-hidden-items = false
+
+# Compile fail mode
+compile-fail-mode = "build-fail"
+
+# Show warnings
+show-warnings = true
+
+# Generate JSON output for tooling
+json = true
+
+# Custom HTML settings
+html-in-header = "custom-header.html"
+html-before-content = "custom-before.html"
+html-after-content = "custom-after.html"
+
+# CSS
+html-playground-url = "https://play.rust-lang.org/"
+
+# Source code
+html-source-links = true
+
+# Search
+search = { enable = true, limit-results = 10 }
+
+# Features
+features = ["all"]
+
+# Targets
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu"
+]
+
+# External docs
+[doc.external-docs]
+std = "https://doc.rust-lang.org/std/"
+alloc = "https://doc.rust-lang.org/alloc/"
+core = "https://doc.rust-lang.org/core/"
+
+# Rustdoc flags
+[doc.args]
+# --enable-common-docs
+# --generate-link-to-definition
+# --document-private-items
+# --document-hidden-items
+
+# Scrap examples
+[doc.scrape-examples]
+enable = true
+crate-root = "src/lib.rs"
+
+# Themes
+[doc.theme]
+name = "rustos"
+path = "theme"
+
+# Sidebar
+[doc.sidebar]
+enable = true
+collapsed = false
+
+# Navigation
+[doc.navigation]
+enable = true
+prev-next = true
+breadcrumbs = true
+
+# Code blocks
+[doc.code]
+copy-button = true
+line-numbers = true
+highlight-lines = true
+
+# Footer
+[doc.footer]
+copyright = "© 2026 rustOS Team. Licensed under MIT OR Apache-2.0."
+links = [
+    { name = "GitHub", url = "https://github.com/rustos" },
+    { name = "Documentation", url = "https://docs.rustos.org" },
+    { name = "API Reference", url = "https://docs.rustos.org/api" }
+]

@@ -1,0 +1,23 @@
+[package]
+name = "hwaccel-vaapi"
+version = "0.1.0"
+edition = "2024"
+description = "VA-API video acceleration"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+libva = { workspace = true }
+drm-fourcc = { workspace = true }
+drm-kms = { workspace = true, package = "drm-kms" }
+drm-atomic = { workspace = true, package = "drm-atomic" }
+dma-buf = { version = "0.2", features = ["sync"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["encode", "decode", "dmabuf"]
+encode = []
+decode = []
+dmabuf = ["dma-buf"]
+vpp = []  # Video post-processing

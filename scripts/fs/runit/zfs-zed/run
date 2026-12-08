@@ -1,0 +1,15 @@
+#!/bin/sh
+# ZFS Event Daemon (zed)
+
+exec 2>&1
+
+echo "Starting ZFS Event Daemon (zed)..."
+
+# Wait for ZFS module
+while ! grep -q "^zfs " /proc/filesystems; do
+    echo "Waiting for ZFS module..."
+    sleep 2
+done
+
+# Start zed in foreground
+exec /usr/sbin/zed -F

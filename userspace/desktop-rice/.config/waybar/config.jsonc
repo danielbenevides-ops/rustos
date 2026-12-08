@@ -1,0 +1,318 @@
+// Waybar Configuration - Glassmorphism with Audio Visualizer & Workspace Indicators
+// Catppuccin Mocha theme with glass/blur effects
+
+{
+    // =============================================================================
+    // LAYER & POSITIONING
+    // =============================================================================
+    "layer": "top",
+    "position": "top",
+    "height": 42,
+    "spacing": 8,
+    "margin-top": 8,
+    "margin-bottom": 0,
+    "margin-left": 12,
+    "margin-right": 12,
+
+    // =============================================================================
+    // MODULES - LEFT
+    // =============================================================================
+    "modules-left": [
+        "niri/workspaces",
+        "niri/mode",
+        "custom/separator_left",
+        "window",
+        "custom/separator_left2"
+    ],
+
+    // =============================================================================
+    // MODULES - CENTER
+    // =============================================================================
+    "modules-center": [
+        "clock",
+        "custom/separator_center",
+        "custom/audio_visualizer"
+    ],
+
+    // =============================================================================
+    // MODULES - RIGHT
+    // =============================================================================
+    "modules-right": [
+        "custom/separator_right",
+        "custom/updates",
+        "custom/separator_right2",
+        "network",
+        "custom/separator_right3",
+        "pulseaudio",
+        "custom/separator_right4",
+        "battery",
+        "custom/separator_right5",
+        "tray",
+        "custom/separator_right6",
+        "power-profiles-daemon",
+        "custom/separator_right7",
+        "custom/powermenu"
+    ],
+
+    // =============================================================================
+    // Niri WORKSPACES
+    // =============================================================================
+    "niri/workspaces": {
+        "format": "{icon}",
+        "format-icons": {
+            "1": "①",
+            "2": "②",
+            "3": "③",
+            "4": "④",
+            "5": "⑤",
+            "6": "⑥",
+            "7": "⑦",
+            "8": "⑧",
+            "9": "⑨",
+            "10": "⑩"
+        },
+        "on-click": "activate",
+        "persistent-workspaces": {
+            "*": true
+        },
+        "disable-workspace-buttons": false,
+        "tooltip-format": "Workspace {index}: {name}",
+        "max-length": 0
+    },
+
+    // =============================================================================
+    // Niri MODE INDICATOR
+    // =============================================================================
+    "niri/mode": {
+        "format": "  <span color='#f5c2e7' weight='bold'>{}</span>  ",
+        "format-icons": {
+            "default": "NORMAL",
+            "resize": "RESIZE",
+            "move": "MOVE"
+        },
+        "tooltip": false
+    },
+
+    // =============================================================================
+    // WINDOW TITLE
+    // =============================================================================
+    "window": {
+        "format": "{}",
+        "format-icons": {
+            "focused": "",
+            "unfocused": ""
+        },
+        "max-length": 60,
+        "tooltip-format": "{}",
+        "on-click": "focus"
+    },
+
+    // =============================================================================
+    // CLOCK
+    // =============================================================================
+    "clock": {
+        "format": "<span font_family='JetBrains Mono Nerd Font' size='11000' weight='bold'>{:%H:%M}</span>",
+        "format-alt": "<span font_family='JetBrains Mono Nerd Font' size='11000' weight='bold'>{:%Y-%m-%d %H:%M:%S}</span>",
+        "tooltip-format": "<big>{:%A, %B %d, %Y}</big>\n{:%H:%M:%S}",
+        "interval": 1,
+        "on-click": "toggle-format"
+    },
+
+    // =============================================================================
+    // NETWORK
+    // =============================================================================
+    "network": {
+        "format-wifi": "{icon} {essid} ({signalStrength}%)",
+        "format-ethernet": "{icon} Wired",
+        "format-disconnected": "{icon} Disconnected",
+        "format-linked": "{icon} Connecting...",
+        "tooltip-format": "{ifname}: {ipaddr}/{cidr}",
+        "icon-eth": "󰈀",
+        "icon-wifi": "󰖩",
+        "icon-wifi-off": "󰖪",
+        "on-click": "nm-connection-editor"
+    },
+
+    // =============================================================================
+    // PULSEAUDIO / PIPEWIRE
+    // =============================================================================
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "{icon} Muted",
+        "format-icons": {
+            "headphone": "󰋋",
+            "hands-free": "󰋋",
+            "headset": "󰋋",
+            "phone": "󰋋",
+            "portable": "󰋋",
+            "car": "󰋋",
+            "default": "󰕾"
+        },
+        "format-icons-overamplified": {
+            "headphone": "󰕾",
+            "hands-free": "󰕾",
+            "headset": "󰕾",
+            "phone": "󰕾",
+            "portable": "󰕾",
+            "car": "󰕾",
+            "default": "󰕾"
+        },
+        "on-click": "pavucontrol",
+        "scroll-step": 5,
+        "tooltip": true
+    },
+
+    // =============================================================================
+    // BATTERY
+    // =============================================================================
+    "battery": {
+        "format": "{icon} {capacity}%",
+        "format-charging": "{icon} {capacity}%",
+        "format-plugged": "{icon} {capacity}%",
+        "format-alt": "{icon} {time}",
+        "format-icons": [
+            "󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"
+        ],
+        "format-icons-charging": [
+            "󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰂉", "󰂊", "󰂋", "󰂄", "󰂅", "󰂅"
+        ],
+        "format-icons-plugged": [
+            "󰂄", "󰂄", "󰂄", "󰂄", "󰂄", "󰂄", "󰂄", "󰂄", "󰂄", "󰂄", "󰂄"
+        ],
+        "on-click": "toggle-format",
+        "threshold": 15,
+        "tooltip-format": "{capacity}% ({time})"
+    },
+
+    // =============================================================================
+    // TRAY
+    // =============================================================================
+    "tray": {
+        "icon-size": 20,
+        "spacing": 6,
+        "reverse-direction": false
+    },
+
+    // =============================================================================
+    // POWER PROFILES DAEMON
+    // =============================================================================
+    "power-profiles-daemon": {
+        "format": "{icon}",
+        "format-icons": {
+            "performance": "󰓅",
+            "balanced": "󰾅",
+            "power-saver": "󰾆"
+        },
+        "tooltip-format": "{profile}",
+        "on-click": "cycle"
+    },
+
+    // =============================================================================
+    // CUSTOM MODULES
+    // =============================================================================
+
+    // Separators - Left
+    "custom/separator_left": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_left2": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+
+    // Separators - Center
+    "custom/separator_center": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+
+    // Separators - Right
+    "custom/separator_right": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_right2": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_right3": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_right4": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_right5": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_right6": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+    "custom/separator_right7": {
+        "format": "",
+        "format-icons": {},
+        "return-type": "json",
+        "exec": "echo '{\"text\":\"\",\"class\":\"separator\",\"tooltip\":\"\"}'"
+    },
+
+    // Audio Visualizer - Uses cava or custom script
+    "custom/audio_visualizer": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/audio_visualizer.sh",
+        "interval": 0.1,
+        "signal": 10,
+        "tooltip": false,
+        "max-length": 80
+    },
+
+    // System Updates (pacman/flatpak)
+    "custom/updates": {
+        "format": "{}",
+        "format-icons": {
+            "pacman": "󰮯",
+            "flatpak": "󰏓",
+            "aur": "󰣇"
+        },
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/updates.sh",
+        "interval": 300,
+        "signal": 11,
+        "on-click": "foot -e yay -Syu",
+        "tooltip": true
+    },
+
+    // Power Menu
+    "custom/powermenu": {
+        "format": "  ⏻  ",
+        "return-type": "json",
+        "on-click": "wlogout",
+        "tooltip": "Power Menu"
+    }
+
+    // =============================================================================
+    // STYLING NOTE: All styling is in style.css
+    // =============================================================================
+}

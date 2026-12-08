@@ -1,0 +1,92 @@
+[workspace]
+members = [
+    "runc",
+    "podman",
+    "containerd",
+    "cni",
+    "buildkit",
+    "crates/oci-builder",
+    "crates/distroless",
+    "crates/buildah",
+    "crates/registry",
+    "crates/cosign",
+    "crates/wasmtime",
+    "crates/rootless",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[workspace.dependencies]
+# Container runtime
+rustos-runc = { path = "runc/crates/cli" }
+rustos-runc-runtime = { path = "runc/crates/runtime" }
+rustos-runc-spec = { path = "runc/crates/spec" }
+rustos-runc-namespace = { path = "runc/crates/namespace" }
+rustos-runc-cgroup = { path = "runc/crates/cgroup" }
+rustos-runc-rootless = { path = "runc/crates/rootless" }
+# Containerd client
+rustos-containerd-images = { path = "containerd/crates/images" }
+rustos-containerd-snapshots = { path = "containerd/crates/snapshots" }
+rustos-containerd-content = { path = "containerd/crates/content" }
+rustos-containerd-metadata = { path = "containerd/crates/metadata" }
+# CNI
+rustos-containerd-cni = { path = "containerd/crates/cni" }
+rustos-cni-plugins = { path = "cni/crates/plugins" }
+# Buildkit
+rustos-buildkit-frontend = { path = "buildkit/crates/frontend" }
+rustos-buildkit-backend = { path = "buildkit/crates/backend" }
+rustos-buildkit-executor = { path = "buildkit/crates/executor" }
+# Systemd/runit
+systemd = { version = "0.1", features = ["journald"] }
+nix = { version = "0.28", features = ["process", "sys", "unistd", "mount", "cgroup"] }
+# Logging
+tracing = { version = "0.1", features = ["std"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+# Config
+config = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+# CLI
+clap = { version = "4.5", features = ["derive", "env"] }
+# Async
+tokio = { version = "1.38", features = ["full", "signal", "rt-multi-thread"] }
+# Utils
+anyhow = "1.0"
+thiserror = "1.0"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+# YAML for kube
+serde_yaml = "0.9"
+# File system
+tempfile = "3.8"
+walkdir = "2.5"
+# OCI
+oci-spec = { version = "0.17", features = ["image", "runtime"] }
+oci-distribution = { version = "0.7", features = ["client", "async"] }
+# Crypto for signing
+ring = "0.17"
+rsa = "0.9"
+p256 = "0.13"
+x509-parser = "0.13"
+# WASM
+wasmtime = { version = "25", features = ["component-model-async", "wasi", "cranelift"] }
+wasmparser = "0.237"
+# HTTP
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream"] }
+axum = { version = "0.7", features = ["json", "ws"] }
+tower = "0.4"
+# Compression
+flate2 = "1.0"
+zstd = "0.13"
+# Metrics
+prometheus = { version = "0.13", features = ["process", "tokio"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

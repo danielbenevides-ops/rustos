@@ -1,0 +1,30 @@
+#!/bin/sh
+# runit service for CRI-O (Kubernetes container runtime)
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000/crio
+mkdir -p /home/user/.local/share/crio
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+export CRIO_CONFIG="/etc/crio/crio.conf"
+export CRIO_ROOT="/run/user/1000/crio"
+export CRIO_RUNROOT="/run/user/1000/crio"
+
+# Wait for containerd if needed
+if [ ! -S /run/user/1000/containerd/containerd.sock ]; then
+    echo "Waiting for containerd..."
+    while [ ! -S /run/user/1000/containerd/containerd.sock ]; do
+        sleep 1
+    done
+fi
+
+# Start CRI-O
+exec crio \
+    --config /etc/crio/crio.conf \
+    --root /run/user/1000/crio \
+    --runroot /run/user/1000/crio \
+    --listen /run/user/1000/crio/crio.sock \
+    --log-level info

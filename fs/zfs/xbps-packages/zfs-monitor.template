@@ -1,0 +1,25 @@
+# ZFS Monitoring Package
+pkgname=zfs-monitor
+version=2.2.6
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash"
+depends="zfs-tools"
+optdepends="prometheus-node-exporter: for Prometheus metrics"
+short_desc="ZFS pool health and performance monitoring"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+
+post_install() {
+    install -Dm755 ${FILESDIR}/zfs-monitor.sh ${DESTDIR}/usr/bin/zfs-monitor.sh
+    install -Dm644 ${FILESDIR}/monitor.conf ${DESTDIR}/etc/zfs/monitor.conf
+    install -Dm755 ${FILESDIR}/zfs-monitor.run ${DESTDIR}/etc/runit/sv/zfs-monitor/run
+    ln -sf /etc/runit/sv/zfs-monitor ${DESTDIR}/etc/runit/runsvdir/default/
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/usr/bin/zfs-monitor.sh
+    rm -rf ${DESTDIR}/etc/runit/sv/zfs-monitor
+}

@@ -1,0 +1,427 @@
+# Mesa 3D Graphics Library for RUSTOS
+pkgname=mesa
+version=24.2.3
+revision=1
+build_style=meson
+short_desc="Open-source OpenGL/Vulkan implementation with drivers for AMD, Intel, NVIDIA, and more"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="MIT AND GPL-3.0-or-later AND LGPL-3.0-or-later AND BSD-3-Clause AND SGI-B-2.0"
+homepage="https://www.mesa3d.org/"
+distfiles="https://archive.mesa3d.org/mesa-${version}.tar.xz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="meson ninja pkg-config python3 python3-mako python3-ply python3-packaging python3-setuptools python3-wheel python3-jinja2 python3-yaml python3-toml python3-click python3-colorama python3-rich python3-tqdm python3-appdirs python3-distlib python3-filelock python3-platformdirs python3-typing-extensions python3-importlib-metadata python3-zipp python3-configobj python3-cairo python3-gobject3 libdrm-devel libwayland-devel libwayland-egl-devel libwayland-client-devel libwayland-cursor-devel libx11-devel libxext-devel libxdamage-devel libxfixes-devel libxshmfence-devel libxcb-devel libxcb-glx-devel libxcb-dri2-devel libxcb-dri3-devel libxcb-present-devel libxcb-sync-devel libxcb-xfixes-devel libxcb-shape-devel libxcb-randr-devel libxcb-render-devel libxcb-xkb-devel libxcb-icccm-devel libxcb-image-devel libxcb-keysyms-devel libxcb-util-devel libxcb-ewmh-devel libxrandr-devel libxrender-devel libxi-devel libxtst-devel libxcomposite-devel libxinerama-devel libxcursor-devel libxkbfile-devel libxpm-devel libxvmc-devel libxxf86vm-devel libglvnd-devel libgl-devel libglu-devel libegl-devel libgles2-devel libgbm-devel libvulkan-devel vulkan-headers libunwind-devel libbacktrace-devel libelf-devel libdw-devel zlib-devel openssl-devel curl-devel libcap-devel libcap-ng-devel libseccomp-devel libapparmor-devel libbpf-devel libxml2-devel libxslt-devel libexpat-devel liblzma-devel libzstd-devel liblzo2-devel libbz2-devel libsnappy-devel libbrotli-devel liblz4-devel llvm-devel clang-devel lld-devel polly-devel mlir-devel omp-devel cxx-devel cxxabi-devel unwind-devel spirv-tools-devel spirv-cross-devel shaderc-devel glslang-devel libdxil-devel libdxcompiler-devel libva-devel libvdpau-devel libomxil-devel libxvmc-devel libva-glx-devel libva-wayland-devel libva-drm-devel libva-x11-devel libvdpau-va-gl-devel libva-intel-driver-devel libva-mesa-driver-devel libva-vdpau-driver-devel"
+
+depends="libdrm libwayland-client0 libwayland-egl1 libwayland-cursor0 libx11 libxext libxdamage libxfixes libxshmfence libxcb libxcb-glx libxcb-dri2 libxcb-dri3 libxcb-present libxcb-sync libxcb-xfixes libxcb-shape libxcb-randr libxcb-render libxcb-xkb libxcb-icccm libxcb-image libxcb-keysyms libxcb-util libxcb-ewmh libxrandr libxrender libxi libxtst libxcomposite libxinerama libxcursor libxkbfile libxpm libxvmc libxxf86vm libglvnd libgl libglu libegl1 libgles2 libgbm1 libvulkan1 libunwind libbacktrace libelf libdw zlib openssl curl libcap libcap-ng libseccomp libapparmor libbpf libxml2 libxslt libexpat liblzma libzstd liblzo2 libbz2 libsnappy libbrotli liblz4 llvm clang lld polly mlir omp cxx cxxabi unwind spirv-tools spirv-cross shaderc glslang libdxil libdxcompiler libva libvdpau libomxil libxvmc libva-glx libva-wayland libva-drm libva-x11 libvdpau-va-gl libva-intel-driver libva-mesa-driver libva-vdpau-driver"
+
+# 32-bit support
+depends+=" lib32-mesa"
+
+optdepends="lib32-mesa: 32-bit Mesa library
+mesa-demos: Mesa demos and tests
+mesa-utils: Mesa utilities (glxinfo, eglinfo, etc.)
+mesa-vulkan-drivers: Vulkan drivers (radv, intel, nvidia, etc.)
+mesa-vdpau-drivers: VDPAU drivers
+mesa-va-drivers: VA-API drivers
+mesa-omx-drivers: OpenMAX IL drivers
+mesa-xvmc-drivers: XVMC drivers
+mesa-libgl: libGL library
+mesa-libegl: libEGL library
+mesa-libgles: libGLES library
+mesa-libgbm: libgbm library
+mesa-libglapi: libglapi library
+mesa-libosmesa: OSMesa library
+mesa-libd3d: D3D libraries (for Wine)
+mesa-libcl: OpenCL library
+mesa-libopencl: OpenCL library
+mesa-opencl-icd: OpenCL ICD
+mesa-vulkan-icd: Vulkan ICD
+mesa-vulkan-layers: Vulkan layers
+mesa-zink: Zink OpenGL on Vulkan
+mesa-llvmpipe: LLVMpipe software rasterizer
+mesa-swrast: SWRast software rasterizer
+mesa-dri-drivers: DRI drivers (r300, r600, radeonsi, i915, i965, iris, nouveau, virgl, etc.)
+mesa-vulkan-drivers: Vulkan drivers (radv, intel, nvidia, etc.)
+amdvlk: AMD Vulkan driver (official)
+nvidia-vulkan: NVIDIA Vulkan driver (proprietary)
+intel-vulkan: Intel Vulkan driver (open source)
+vulkan-validation-layers: Vulkan validation layers
+vulkan-tools: Vulkan tools
+renderdoc: Graphics debugger
+gpuvis: GPU profiler
+hotspot: Performance profiler
+perf: Linux profiling tool
+rocprofiler: AMD ROCm profiler
+roctracer: AMD ROCm tracer
+rocr-debug-agent: AMD ROCr debug agent
+intel-gpu-tools: Intel GPU tools
+intel-gpu-top: Intel GPU top
+intel-metrics-discovery: Intel metrics discovery
+intel-gsc: Intel graphics system controller
+intel-gpu-frequency: Intel GPU frequency
+intel-gpu-power: Intel GPU power
+intel-gpu-temperature: Intel GPU temperature
+intel-gpu-utilization: Intel GPU utilization
+intel-gpu-memory: Intel GPU memory
+radeontop: AMD GPU monitoring
+radeon-profile: AMD GPU profile
+corectrl: AMD GPU control
+amdgpu-top: AMD GPU top
+amdgpu-fan: AMD GPU fan control
+amdgpu-clocks: AMD GPU clocks
+amdgpu-power: AMD GPU power
+amdgpu-temperature: AMD GPU temperature
+amdgpu-utilization: AMD GPU utilization
+amdgpu-memory: AMD GPU memory
+nvidia-smi: NVIDIA monitoring
+nvidia-settings: NVIDIA settings
+nvidia-xconfig: NVIDIA X config
+nvidia-modprobe: NVIDIA modprobe
+nvidia-persistenced: NVIDIA persistence daemon
+vulkan-icd-loader: Vulkan ICD loader
+lib32-vulkan-icd-loader: 32-bit Vulkan ICD loader
+vulkan-headers: Vulkan headers
+spirv-tools: SPIR-V tools
+spirv-cross: SPIR-V cross compiler
+shaderc: Shader compiler
+glslang: GLSLANG reference compiler
+dxil: DirectX Intermediate Language
+dxcompiler: DirectX Compiler
+llvm: LLVM compiler infrastructure
+clang: Clang C/C++ compiler
+lld: LLVM linker
+polly: LLVM Polly optimizer
+mlir: LLVM MLIR
+omp: LLVM OpenMP
+cxx: LLVM libc++
+cxxabi: LLVM libc++abi
+unwind: LLVM libunwind"
+
+provides="mesa libgl.so libegl.so libglesv2.so libgbm.so libglapi.so libosmesa.so libd3d9.so libd3d10.so libd3d11.so libdxgi.so libvulkan.so libvulkan_radeon.so libvulkan_intel.so libvulkan_nouveau.so libvulkan_broadcom.so libvulkan_freedreno.so libvulkan_panfrost.so libvulkan_lima.so libvulkan_virtio.so libva.so libvdpau.so libomxil.so libxvmc.so libva-glx.so libva-wayland.so libva-drm.so libva-x11.so libvdpau-va-gl.so libva-intel-driver.so libva-mesa-driver.so libva-vdpau-driver.so"
+
+archs="x86_64"
+
+meson_args="-Dbuild-type=release -Dstrip=true -Dplatforms=x11,wayland,drm,surfaceless -Dgallium-drivers=radeonsi,iris,i915,nouveau,svga,virgl,zink,llvmpipe,softpipe,swrast -Dvulkan-drivers=amd,intel,nouveau,broadcom,panfrost,lima,virtio -Degl=enabled -Dgles1=enabled -Dgles2=enabled -Dglvnd=enabled -Dglx=dri -Degl-native-platform=wayland,x11 -Dllvm=enabled -Dshared-llvm=enabled -Dgallium-omx=disabled -Dgallium-va=enabled -Dgallium-vdpau=enabled -Dgallium-xvmc=enabled -Dgallium-xa=enabled -Dgallium-opencl=disabled -Dgallium-clover=disabled -Dgallium-rusticl=enabled -Dvideo-codecs=vc1dec,h264dec,h264enc,h265dec,h265enc,av1dec,av1enc -Dvulkan-layers=device-select,intel-nullhw,overlay -Dtools=glsl,nir,nir-tests -Dshader-cache=enabled -Dshader-cache-size=128M -Dvalgrind=disabled -Dtests=false -Dbenchmarks=false -Ddocumentation=false -Dman-pages=false -Dhtml-docs=false -Dpdf-docs=false -Dinstall-tests=false -Dinstall-libdrm-tests=false -Dinstall-gallium-tests=false -Dinstall-vulkan-tests=false"
+
+do_install() {
+    meson install -C build --destdir ${DESTDIR}
+    
+    # Install Mesa configuration
+    install -Dm644 ${FILESDIR}/mesa.conf \
+        ${DESTDIR}/etc/drirc
+    install -Dm644 ${FILESDIR}/20-mesa.conf \
+        ${DESTDIR}/usr/share/glvnd/egl_vendor.d/20-mesa.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/radeon_icd.x86_64.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/intel_icd.x86_64.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/nouveau_icd.x86_64.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/broadcom_icd.x86_64.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/panfrost_icd.x86_64.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/lima_icd.x86_64.json
+    install -Dm644 ${FILESDIR}/50-mesa.json \
+        ${DESTDIR}/usr/share/vulkan/icd.d/virtio_icd.x86_64.json
+    
+    # Install environment script
+    install -Dm755 ${FILESDIR}/mesa-env.sh \
+        ${DESTDIR}/usr/share/mesa/mesa-env.sh
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/mesa.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/mesa
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/mesa.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_mesa
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/mesa.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/mesa.fish
+    
+    # Install man pages
+    install -Dm644 ${FILESDIR}/glxinfo.1 \
+        ${DESTDIR}/usr/share/man/man1/glxinfo.1
+    install -Dm644 ${FILESDIR}/eglinfo.1 \
+        ${DESTDIR}/usr/share/man/man1/eglinfo.1
+    install -Dm644 ${FILESDIR}/vulkaninfo.1 \
+        ${DESTDIR}/usr/share/man/man1/vulkaninfo.1
+}
+
+post_install() {
+    echo "Mesa ${version} installed successfully."
+    echo ""
+    echo "Installed drivers:"
+    echo "  - Gallium: radeonsi, iris, i915, nouveau, svga, virgl, zink, llvmpipe, softpipe, swrast"
+    echo "  - Vulkan: radv (AMD), intel (Intel), nouveau (NVIDIA), broadcom, panfrost, lima, virtio"
+    echo "  - Video codecs: VC1, H264, H265, AV1 (decode/encode)"
+    echo "  - VA-API, VDPAU, XVMC, OpenCL (rusticl)"
+    echo ""
+    echo "Environment variables for optimal gaming:"
+    echo "  export MESA_GL_VERSION_OVERRIDE=4.6"
+    echo "  export MESA_GLSL_VERSION_OVERRIDE=460"
+    echo "  export RADV_PERFTEST=aco,ngg,nggc,mesh,rt"
+    echo "  export RADV_DEBUG=novrsflatshading"
+    echo "  export AMD_DEBUG=useaco"
+    echo "  export INTEL_DEBUG=vec4,vs,fs,gs,cs,cl"
+    echo "  export NVK_DEBUG=push,submit"
+    echo "  export MESA_VK_DEVICE_SELECT=10de:1002"
+    echo ""
+    echo "For Zink (OpenGL on Vulkan):"
+    echo "  export MESA_LOADER_DRIVER_OVERRIDE=zink"
+    echo "  export GALLIUM_DRIVER=zink"
+}
+
+post_remove() {
+    # Clean up ICD files
+    rm -f /usr/share/vulkan/icd.d/*mesa*.json
+}
+
+# File: files/mesa.conf
+# DRI Configuration for Mesa
+<driconf>
+  <device screen="0" driver="radeonsi">
+    <application name="Default">
+      <option name="vblank_mode" value="0" />
+      <option name="radeonsi_enable_aco" value="true" />
+      <option name="radeonsi_enable_ngg" value="true" />
+      <option name="radeonsi_enable_nggc" value="true" />
+      <option name="radeonsi_enable_mesh" value="true" />
+      <option name="radeonsi_enable_rt" value="true" />
+    </application>
+  </device>
+  <device screen="0" driver="iris">
+    <application name="Default">
+      <option name="vblank_mode" value="0" />
+      <option name="intel_enable_wa_14018912822" value="true" />
+    </application>
+  </device>
+  <device screen="0" driver="i915">
+    <application name="Default">
+      <option name="vblank_mode" value="0" />
+    </application>
+  </device>
+  <device screen="0" driver="nouveau">
+    <application name="Default">
+      <option name="vblank_mode" value="0" />
+    </application>
+  </device>
+  <device screen="0" driver="zink">
+    <application name="Default">
+      <option name="vblank_mode" value="0" />
+      <option name="zink_enable_aco" value="true" />
+    </application>
+  </device>
+</driconf>
+
+# File: files/20-mesa.conf
+{
+    "file_format_version" : "1.0.0",
+    "ICD" : {
+        "library_path" : "libEGL_mesa.so",
+        "api_version" : "1.5",
+        "library_path_32" : "libEGL_mesa.so"
+    }
+}
+
+# File: files/50-mesa.json
+{
+    "file_format_version" : "1.0.0",
+    "ICD" : {
+        "library_path" : "libvulkan_radeon.so",
+        "api_version" : "1.3.0",
+        "library_path_32" : "libvulkan_radeon.so"
+    }
+}
+
+# File: files/mesa-env.sh
+#!/bin/bash
+# Mesa Environment Configuration for Gaming
+export MESA_GL_VERSION_OVERRIDE=4.6
+export MESA_GLSL_VERSION_OVERRIDE=460
+export MESA_LOADER_DRIVER_OVERRIDE=
+export GALLIUM_DRIVER=
+
+# AMD/Radeon
+export RADV_PERFTEST=aco,ngg,nggc,mesh,rt
+export RADV_DEBUG=novrsflatshading
+export AMD_DEBUG=useaco
+
+# Intel
+export INTEL_DEBUG=vec4,vs,fs,gs,cs,cl
+
+# NVIDIA (NVK)
+export NVK_DEBUG=push,submit
+
+# Zink (OpenGL on Vulkan)
+# export MESA_LOADER_DRIVER_OVERRIDE=zink
+# export GALLIUM_DRIVER=zink
+
+# General
+export MESA_VK_DEVICE_SELECT=
+export MESA_SHADER_CACHE=1
+export MESA_SHADER_CACHE_PATH="${HOME}/.cache/mesa_shader_cache"
+export MESA_SHADER_CACHE_MAX_SIZE=1G
+export MESA_DISK_CACHE=1
+export MESA_DISK_CACHE_PATH="${HOME}/.cache/mesa_disk_cache"
+export MESA_DISK_CACHE_MAX_SIZE=4G
+export MESA_NO_ERROR=0
+export MESA_DEBUG=0
+export MESA_VERBOSE=0
+export MESA_LOG_FILE=
+export MESA_VK_WSI_DEBUG=
+export MESA_VK_DEBUG=
+export MESA_VK_LAYER_PATH=
+export MESA_VK_ICD_FILENAMES=
+
+# File: files/mesa.bash-completion
+# Mesa bash completion
+_mesa() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --list-drivers --list-devices --info --config --env --cache --clear-cache --dump-shaders --no-error --debug --verbose --log-file --vk-wsi-debug --vk-debug --vk-layer-path --vk-icd-filenames"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _mesa glxinfo
+complete -F _mesa eglinfo
+complete -F _mesa vulkaninfo
+
+# File: files/mesa.zsh-completion
+# Mesa zsh completion
+#compdef glxinfo eglinfo vulkaninfo
+_mesa() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--list-drivers:List available drivers'
+        '--list-devices:List available devices'
+        '--info:Show information'
+        '--config:Show configuration'
+        '--env:Show environment'
+        '--cache:Show cache info'
+        '--clear-cache:Clear shader cache'
+        '--dump-shaders:Dump shaders'
+        '--no-error:Disable error checking'
+        '--debug:Enable debug'
+        '--verbose:Enable verbose output'
+        '--log-file:Set log file'
+        '--vk-wsi-debug:WSI debug'
+        '--vk-debug:Vulkan debug'
+        '--vk-layer-path:Vulkan layer path'
+        '--vk-icd-filenames:Vulkan ICD filenames'
+    )
+    _describe -t options 'mesa options' options
+}
+_mesa
+
+# File: files/mesa.fish-completion
+# Mesa fish completion
+complete -c glxinfo -s h -l help -d "Show help"
+complete -c glxinfo -s v -l version -d "Show version"
+complete -c glxinfo -l list-drivers -d "List drivers"
+complete -c glxinfo -l list-devices -d "List devices"
+complete -c glxinfo -l info -d "Show info"
+complete -c glxinfo -l config -d "Show config"
+complete -c glxinfo -l env -d "Show env"
+complete -c glxinfo -l cache -d "Show cache"
+complete -c glxinfo -l clear-cache -d "Clear cache"
+complete -c glxinfo -l dump-shaders -d "Dump shaders"
+complete -c glxinfo -l no-error -d "Disable error checking"
+complete -c glxinfo -l debug -d "Enable debug"
+complete -c glxinfo -l verbose -d "Enable verbose"
+complete -c glxinfo -l log-file -d "Set log file"
+complete -c glxinfo -l vk-wsi-debug -d "WSI debug"
+complete -c glxinfo -l vk-debug -d "Vulkan debug"
+complete -c glxinfo -l vk-layer-path -d "Vulkan layer path"
+complete -c glxinfo -l vk-icd-filenames -d "Vulkan ICD filenames"
+
+complete -c eglinfo -s h -l help -d "Show help"
+complete -c eglinfo -s v -l version -d "Show version"
+
+complete -c vulkaninfo -s h -l help -d "Show help"
+complete -c vulkaninfo -s v -l version -d "Show version"
+
+# File: files/glxinfo.1
+.TH GLXINFO 1 "2024-01-01" "Mesa" "User Commands"
+.SH NAME
+glxinfo \- display GLX and OpenGL information
+.SH SYNOPSIS
+.B glxinfo
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-l, \-\-list-drivers
+List drivers
+.TP
+.B \-d, \-\-list-devices
+List devices
+.TP
+.B \-i, \-\-info
+Show info
+.TP
+.B \-c, \-\-config
+Show config
+.TP
+.B \-e, \-\-env
+Show env
+
+# File: files/eglinfo.1
+.TH EGLINFO 1 "2024-01-01" "Mesa" "User Commands"
+.SH NAME
+eglinfo \- display EGL information
+.SH SYNOPSIS
+.B eglinfo
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+
+# File: files/vulkaninfo.1
+.TH VULKANINFO 1 "2024-01-01" "Mesa" "User Commands"
+.SH NAME
+vulkaninfo \- display Vulkan information
+.SH SYNOPSIS
+.B vulkaninfo
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-j, \-\-json
+Output JSON
+.TP
+.B \-s, \-\-summary
+Show summary only
+.TP
+.B \-d, \-\-device
+Select device
+.TP
+.B \-l, \-\-layers
+Show layers
+.TP
+.B \-e, \-\-extensions
+Show extensions

@@ -1,0 +1,44 @@
+# FIPS 140-2 - dracut initramfs generator
+pkgname=dracut
+version=060
+revision=1
+build_style=gnu-configure
+configure_args="
+	--prefix=/usr
+	--libdir=/usr/lib
+	--sysconfdir=/etc
+	--systemdsystemunitdir=no
+	--bashcompletiondir=/usr/share/bash-completion/completions
+"
+hostmakedepends="
+	pkgconf
+	asciidoc
+	xmlto
+"
+makedepends="
+	libselinux-devel
+	libattr-devel
+	libblkid-devel
+	kmod-devel
+	liblzma-devel
+	libzstd-devel
+	pkgconf
+	cpio
+	gzip
+	util-linux
+"
+depends="
+	cpio
+	gzip
+	util-linux
+	kmod
+	libselinux
+	libattr
+	libblkid
+	xz
+	zstd
+"
+short_desc="Initramfs generator"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/dracutdevs/dracut"

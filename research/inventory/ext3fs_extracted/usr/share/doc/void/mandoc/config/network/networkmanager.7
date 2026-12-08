@@ -1,0 +1,78 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "networkmanager" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH NetworkManager
+.LP
+.UR https://man.voidlinux.org/NetworkManager.8
+NetworkManager(8)
+.UE
+is a daemon that
+manages Ethernet, Wi-Fi, and mobile broadband network connections. Install the
+\f(CRNetworkManager\fR package for the basic NetworkManager utilities.
+.SS
+Starting NetworkManager
+.LP
+Before enabling the NetworkManager daemon, \c
+.UR ../services/index.md
+disable
+.UE
+any
+other network management services, such as \c
+.UR ./index.md#dhcpcd
+dhcpcd
+.UE \c
+,
+.UR ./wpa_supplicant.md
+wpa_supplicant
+.UE \c
+, or \f(CRwicd\fR. These services all control
+network interface configuration, and will interfere with NetworkManager.
+.PP
+Also ensure that the \f(CRdbus\fR service is \c
+.UR ../services/index.md
+enabled
+.UE
+and
+running. NetworkManager uses \f(CRdbus\fR to expose networking information and a
+control interface to clients, and will fail to start without it.
+.PP
+Finally, enable the \f(CRNetworkManager\fR service.
+.SS
+Configuring NetworkManager
+.LP
+Users of NetworkManager must belong to the \f(CRnetwork\fR group.
+.PP
+The \f(CRNetworkManager\fR package includes a command line tool,
+.UR https://man.voidlinux.org/nmcli.1
+nmcli(1)
+.UE \c
+, and a text-based user interface,
+.UR https://man.voidlinux.org/nmtui.1
+nmtui(1)
+.UE \c
+, to control network settings.
+.PP
+There are many other front-ends to NetworkManager, including \f(CRnm-applet\fR (from
+\f(CRnetwork-manager-applet\fR) or \f(CRnm-tray\fR for system trays, \f(CRplasma-nm\fR for KDE
+Plasma, and a built-in network configuration tool in GNOME.
+.SS
+Eduroam with NetworkManager
+.LP
+Eduroam is a roaming service providing international, secure Internet access at
+universities and other academic institutions. More information can be found
+.UR https://eduroam.org/
+here
+.UE \c
+\&.
+.SS
+Dependencies
+.LP
+Install the \f(CRpython3-dbus\fR package.
+.SS
+Installation
+.LP
+Download the correct eduroam_cat installer for your institution from
+.UR https://cat.eduroam.org/
+here
+.UE
+and execute it. It will provide a user
+interface guiding you through the process.

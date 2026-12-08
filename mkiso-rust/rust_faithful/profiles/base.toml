@@ -1,0 +1,92 @@
+# RUSTOS Base Profile
+# Minimal RUSTOS system with runit init system
+
+[profile]
+name = "base"
+description = "Base RUSTOS system with runit"
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = false
+include_dev = false
+iso_label = "RUSTOS_BASE"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Base Live"
+
+# Base packages from void-packages
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+]
+
+extra_packages = []
+exclude_packages = []
+
+[profile.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profile.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profile.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profile.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+[profile.services]
+enabled = ["dhcpcd", "sshd", "udevd"]
+disabled = []
+
+[profile.users]
+# No users in base profile
+
+[profile.groups]
+# No additional groups in base profile
+
+[profile.overlays]
+# No overlays in base profile

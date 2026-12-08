@@ -1,0 +1,35 @@
+# Monitoring - Grafana
+pkgname=grafana
+version=10.1.5
+revision=1
+build_style=go
+go_build_args="
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/grafana-server
+	./cmd/grafana-server
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/grafana-cli
+	./cmd/grafana-cli
+"
+go_mod_vendor="no"
+hostmakedepends="
+	go
+	nodejs
+"
+makedepends="
+"
+depends="
+"
+short_desc="Grafana observability platform"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="AGPL-3.0-only"
+homepage="https://grafana.com/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/grafana-server.run ${DESTDIR}/etc/sv/grafana-server/run
+	install -Dm644 ${FILESDIR}/grafana.ini ${DESTDIR}/etc/grafana/grafana.ini
+	install -Dm644 ${FILESDIR}/datasources.yaml ${DESTDIR}/etc/grafana/provisioning/datasources/datasources.yaml
+	install -Dm644 ${FILESDIR}/dashboards.yaml ${DESTDIR}/etc/grafana/provisioning/dashboards/dashboards.yaml
+}

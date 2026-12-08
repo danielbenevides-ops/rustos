@@ -1,0 +1,174 @@
+.\" Man page for wg-quick
+.\" Copyright (C) 2015-2020 Jason A. Donenfeld <Jason@zx2c4.com>
+.\" SPDX-License-Identifier: GPL-2.0-only
+.TH WG-QUICK 8 "2024-06-17" "wireguard-tools" "System Administration"
+.SH NAME
+wg-quick \- Quick WireGuard interface configuration
+.SH SYNOPSIS
+.B wg-quick
+.RI [ up | down | save | strip ]
+.RI [ CONFIG_FILE | INTERFACE ]
+.SH DESCRIPTION
+.B wg-quick
+is a helper script for quickly bringing up and down WireGuard interfaces
+using configuration files in
+.BR /etc/wireguard/ .
+
+It reads a simple INI-style configuration file and applies the settings
+using
+.BR wg (8)
+and
+.BR ip (8).
+
+.SH COMMANDS
+.TP
+.B up CONFIG_FILE
+Bring up a WireGuard interface from a configuration file. The interface
+name is derived from the configuration file name (without the
+.B .conf
+extension).
+.TP
+.B down INTERFACE
+Bring down a WireGuard interface and clean up associated resources.
+.TP
+.B save INTERFACE
+Output the current configuration of a running interface to stdout in
+the configuration file format.
+.TP
+.B strip CONFIG_FILE
+Output a configuration file with private keys removed, suitable for
+sharing publicly.
+.SH CONFIGURATION FILE FORMAT
+The configuration file uses INI-style format with two sections:
+.B [Interface]
+and
+.B [Peer]
+.
+
+.SS [Interface] Section
+.TP
+.B Address
+Comma-separated list of IP addresses (v4 or v6) with CIDR masks to assign
+to the interface. Example:
+.RS
+Address = 10.0.0.1/24, fd00::1/64
+.RE
+.TP
+.B ListenPort
+Port to listen on for incoming connections. Default: 51820.
+.TP
+.B PrivateKey
+Base64-encoded private key for this interface. Generated with
+.BR wg genkey .
+.TP
+.B MTU
+MTU for the interface. Default: auto-calculated.
+.TP
+.B DNS
+Comma-separated list of DNS servers to use when the interface is up.
+Integrates with
+.BR resolvconf (8)
+or
+.BR systemd-resolved (8).
+.TP
+.B PostUp
+Commands to run after bringing the interface up. Multiple commands
+separated by semicolons. Useful for firewall rules or routing.
+.TP
+.B PreDown
+Commands to run before bringing the interface down. Multiple commands
+separated by semicolons. Useful for cleaning up firewall rules.
+.TP
+.B Table
+Routing table to add routes to. Default: auto. Set to
+.B off
+to disable automatic route creation.
+
+.SS [Peer] Section (can be repeated)
+.TP
+.B PublicKey
+Base64-encoded public key of the peer. Required.
+.TP
+.B PresharedKey
+Base64-encoded preshared key for additional symmetric encryption. Optional.
+.TP
+.B AllowedIPs
+Comma-separated list of IP ranges (v4 or v6 with CIDR) that this peer
+is allowed to send/receive. Required.
+.TP
+.B Endpoint
+Endpoint of the peer in
+.I host:port
+format. Optional; if omitted, the peer must initiate the connection.
+.TP
+.B PersistentKeepalive
+Seconds between keepalive packets to maintain NAT traversal. Optional.
+Default: off (0).
+
+.SH EXAMPLES
+Basic client configuration:
+.IP
+.EX
+[Interface]
+PrivateKey = <private-key>
+Address = 10.0.0.2/24
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = <server-public-key>
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = vpn.example.com:51820
+PersistentKeepalive = 25
+.EE
+
+Split tunneling configuration (only route specific networks):
+.IP
+.EX
+[Interface]
+PrivateKey = <private-key>
+Address = 10.0.0.2/24
+
+[Peer]
+PublicKey = <server-public-key>
+AllowedIPs = 10.0.0.0/24, 192.168.1.0/24
+Endpoint = vpn.example.com:51820
+.EE
+
+Server configuration with multiple peers:
+.IP
+.EX
+[Interface]
+PrivateKey = <server-private-key>
+Address = 10.0.0.1/24
+ListenPort = 51820
+PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+PreDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+
+[Peer]
+PublicKey = <client1-public-key>
+AllowedIPs = 10.0.0.2/32
+
+[Peer]
+PublicKey = <client2-public-key>
+AllowedIPs = 10.0.0.3/32
+.EE
+
+.SH FILES
+.TP
+.B /etc/wireguard/
+Directory containing configuration files (
+.B *.conf
+).
+.TP
+.B /run/wireguard/wg-quick/
+Runtime directory tracking active interfaces.
+
+.SH SEE ALSO
+.BR wg (8),
+.BR wg-addconf (8),
+.BR ip (8),
+.BR resolvconf (8),
+.BR systemd-resolved (8)
+
+.SH AUTHORS
+Jason A. Donenfeld <Jason@zx2c4.com>

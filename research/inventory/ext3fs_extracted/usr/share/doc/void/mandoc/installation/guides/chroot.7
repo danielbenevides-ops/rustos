@@ -1,0 +1,412 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "chroot" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Installation via chroot (x86/x86_64/aarch64)
+.LP
+This guide details the process of manually installing Void via a chroot on an
+x86, x86_64 or aarch64 architecture. It is assumed that you have a familiarity
+with Linux, but not necessarily with installing a Linux system via a chroot.
+This guide can be used to create a \(lqtypical\(rq setup, using a single partition on
+a single SATA/IDE/USB disk. Each step may be modified to create less typical
+setups, such as \c
+.UR ./fde.md
+full disk encryption
+.UE \c
+\&.
+.PP
+Void provides two options for bootstrapping the new installation. The \fBXBPS
+method\fR uses the \c
+.UR ../../xbps/index.md
+XBPS Package Manager
+.UE
+running on a host
+operating system to install the base system. The \fBROOTFS method\fR installs the
+base system by unpacking a ROOTFS tarball.
+.PP
+The \fBXBPS method\fR requires that the host operating system have XBPS installed.
+This may be an existing installation of Void, an official \c
+.UR ../live-images/prep.md
+live
+image
+.UE \c
+, or any Linux installation running a \c
+.UR ../../xbps/troubleshooting/static.md
+statically
+linked XBPS
+.UE \c
+\&.
+.PP
+The \fBROOTFS method\fR requires only a host operating system that can enter a
+Linux chroot and that has both \c
+.UR https://man.voidlinux.org/tar.1
+tar(1)
+.UE
+and
+.UR https://man.voidlinux.org/xz.1
+xz(1)
+.UE
+installed. This method may be preferable
+if you wish to install Void using a different Linux distribution.
+.SS
+Prepare Filesystems
+.LP
+.UR ../live-images/partitions.md
+Partition your disks
+.UE
+and format them using
+.UR https://man.voidlinux.org/mke2fs.8
+mke2fs(8)
+.UE \c
+,
+.UR https://man.voidlinux.org/mkfs.xfs.8
+mkfs.xfs(8)
+.UE \c
+,
+.UR https://man.voidlinux.org/mkfs.btrfs.8
+mkfs.btrfs(8)
+.UE
+or whatever tools are
+necessary for your filesystem(s) of choice.
+.PP
+.UR https://man.voidlinux.org/mkfs.vfat.8
+mkfs.vfat(8)
+.UE
+is also available to
+create FAT32 partitions. However, due to restrictions associated with FAT
+filesystems, it should only be used when no other filesystem is suitable (such
+as for the EFI System Partition).
+.PP
+.UR https://man.voidlinux.org/cfdisk.8
+cfdisk(8)
+.UE
+and
+.UR https://man.voidlinux.org/fdisk.8
+fdisk(8)
+.UE
+are available on the live images
+for partitioning, but you may wish to use
+.UR https://man.voidlinux.org/gdisk.8
+gdisk(8)
+.UE
+(from the package \f(CRgptfdisk\fR) or
+.UR https://man.voidlinux.org/parted.8
+parted(8)
+.UE
+instead.
+.PP
+For a UEFI booting system, make sure to create an EFI System Partition (ESP).
+The ESP should have the partition type \(lqEFI System\(rq (code \f(CREF00\fR) and be
+formatted as FAT32 using \c
+.UR https://man.voidlinux.org/mkfs.vfat.8
+mkfs.vfat(8)
+.UE \c
+\&.
+.PP
+If you\(cqre unsure what partitions to create, create a 1GB partition of type \(lqEFI
+System\(rq (code \f(CREF00\fR), then create a second partition of type \(lqLinux Filesystem\(rq
+(code \f(CR8300\fR) using the remainder of the drive.
+.PP
+Format these partitions as FAT32 and ext4, respectively:
+.LP
+.EX
+# mkfs.vfat /dev/sda1
+# mkfs.ext4 /dev/sda2
+.EE
+.SS
+Create a New Root and Mount Filesystems
+.LP
+This guide will assume the new root filesystem is mounted on \f(CR/mnt\fR. You may
+wish to mount it elsewhere.
+.PP
+If using UEFI, mount the EFI System Partition as \f(CR/mnt/boot/efi\fR.
+.PP
+For example, if \f(CR/dev/sda2\fR is to be mounted as \f(CR/\fR and \f(CRdev/sda1\fR is the EFI
+System Partition:
+.LP
+.EX
+# mount /dev/sda2 /mnt/
+# mkdir -p /mnt/boot/efi/
+# mount /dev/sda1 /mnt/boot/efi/
+.EE
+.PP
+Initialize swap space, if desired, using
+.UR https://man.voidlinux.org/mkswap.8
+mkswap(8)
+.UE \c
+, and enable it with
+.UR https://man.voidlinux.org/swapon.8
+swapon(8)
+.UE \c
+\&.
+.SS
+Base Installation
+.LP
+Follow only one of the two following subsections.
+.PP
+If on aarch64, it will be necessary to install a kernel package in addition to
+\f(CRbase-system\fR. For example, \f(CRlinux\fR is a kernel package that points to the
+latest stable kernel packaged by Void.
+.SS
+The XBPS Method
+.LP
+Select a \c
+.UR ../../xbps/repositories/mirrors/index.md
+mirror
+.UE
+and \fBuse the\fR
+.UR ../../xbps/repositories/index.md#the-main-repository
+\fBappropriate URL\fR
+.UE
+for
+the type of system you wish to install. For simplicity, save this URL to a shell
+variable. A glibc installation, for example, would use:
+.LP
+.EX
+# REPO=https://repo-default.voidlinux.org/current
+.EE
+.PP
+XBPS also needs to know what architecture is being installed. Available options
+are \f(CRx86_64\fR, \f(CRx86_64-musl\fR, \f(CRi686\fR for PC architecture computers and \f(CRaarch64\fR.
+For example:
+.LP
+.EX
+# ARCH=x86_64
+.EE
+.PP
+This architecture must be compatible with your current operating system, but
+does not need to be the same. If your host is running an x86_64 operating
+system, any of the three architectures can be installed (whether the host is
+musl or glibc), but an i686 host can only install i686 distributions.
+.PP
+Copy the RSA keys from the installation medium to the target root directory:
+.LP
+.EX
+# mkdir -p /mnt/var/db/xbps/keys
+# cp /var/db/xbps/keys/* /mnt/var/db/xbps/keys/
+.EE
+.PP
+Use \c
+.UR https://man.voidlinux.org/xbps-install.1
+xbps-install(1)
+.UE
+to bootstrap the
+installation by installing the \f(CRbase-system\fR metapackage:
+.LP
+.EX
+# XBPS_ARCH=$ARCH xbps-install -S -r /mnt -R \(dq$REPO\(dq base-system
+.EE
+.SS
+The ROOTFS Method
+.LP
+.UR https://voidlinux.org/download/#download-installable-base-live-images-and-rootfs-tarballs
+Download a ROOTFS
+tarball
+.UE
+matching your architecture.
+.PP
+Unpack the tarball into the newly configured filesystems:
+.LP
+.EX
+# tar xvf void-<...>-ROOTFS.tar.xz -C /mnt
+.EE
+.PP
+ROOTFS images generally contain out of date software, due to being a snapshot of
+the time when they were built, and do not come with a complete \f(CRbase-system\fR.
+Update the package manager and install \f(CRbase-system\fR:
+.LP
+.EX
+# xbps-install -r /mnt -Su xbps
+# xbps-install -r /mnt -u
+# xbps-install -r /mnt base-system
+# xbps-remove -r /mnt -R base-container-full
+.EE
+.SS
+Configuration
+.LP
+The remainder of this guide is common to both the XBPS and ROOTFS installation
+methods.
+.SS
+Configure Filesystems
+.LP
+The \c
+.UR https://man.voidlinux.org/fstab.5
+fstab(5)
+.UE
+file can be automatically
+generated from currently mounted filesystems using
+.UR https://man.voidlinux.org/xgenfstab.1
+xgenfstab(1)
+.UE
+(from \f(CRxtools\fR).
+.LP
+.EX
+# xgenfstab -U /mnt > /mnt/etc/fstab
+.EE
+.SS
+Entering the Chroot
+.LP
+.UR https://man.voidlinux.org/xchroot.1
+xchroot(1)
+.UE
+(from \f(CRxtools\fR) can be used to
+set up and enter the chroot. Alternatively, this can be \c
+.UR ../../config/containers-and-vms/chroot.md#manual-method
+done
+manually
+.UE \c
+\&.
+.LP
+.EX
+# xchroot /mnt /bin/bash
+.EE
+.SS
+Installation Configuration
+.LP
+Specify the hostname in \f(CR/etc/hostname\fR. Go through the options in
+.UR ../../config/rc-files.md#rcconf
+\f(CR/etc/rc.conf\fR
+.UE \c
+\&. If installing a glibc
+distribution, edit \f(CR/etc/default/libc-locales\fR, uncommenting desired
+.UR ../../config/locales.md
+locales
+.UE \c
+\&.
+.PP
+.UR https://man.voidlinux.org/nvi.1
+nvi(1)
+.UE
+is available in the chroot, but you
+may wish to install your preferred text editor at this time.
+.PP
+For glibc builds, generate locale files with:
+.LP
+.EX
+[xchroot /mnt] # xbps-reconfigure -f glibc-locales
+.EE
+.SS
+Set a Root Password
+.LP
+.UR ../../config/users-and-groups.md
+Configure at least one super user account
+.UE \c
+\&.
+Other user accounts can be configured later, but there should either be a root
+password, or a new user account with \c
+.UR https://man.voidlinux.org/sudo.8
+sudo(8)
+.UE
+privileges.
+.PP
+To set a root password, run:
+.LP
+.EX
+[xchroot /mnt] # passwd
+.EE
+.SS
+Enable services
+.LP
+Services can be \c
+.UR ../../config/services/index.md#enabling-services
+enabled
+.UE
+after booting the new system, but you may need to enable some of them (e.g.:
+\f(CRdhcpcd\fR, \f(CRsshd\fR) now in order to access it.
+.SS
+Installing GRUB
+.LP
+Use
+.UR https://www.gnu.org/software/grub/manual/grub/html_node/Installing-GRUB-using-grub_002dinstall.html
+grub-install
+.UE
+to install GRUB onto your boot disk.
+.PP
+\fBOn a BIOS computer\fR, install the package \f(CRgrub\fR, then run \f(CRgrub-install
+/dev/sdX\fR, where \f(CR/dev/sdX\fR is the drive (not partition) that you wish to
+install GRUB to. For example:
+.LP
+.EX
+[xchroot /mnt] # xbps-install -S grub
+[xchroot /mnt] # grub-install /dev/sda
+.EE
+.PP
+\fBOn a UEFI computer\fR, install either \f(CRgrub-x86_64-efi\fR, \f(CRgrub-i386-efi\fR or
+\f(CRgrub-arm64-efi\fR, depending on your architecture, then run \f(CRgrub-install\fR,
+optionally specifying a bootloader label (this label may be used by your
+computer\(cqs firmware when manually selecting a boot device):
+.LP
+.EX
+[xchroot /mnt] # xbps-install -S grub-x86_64-efi
+[xchroot /mnt] # grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=\(dqVoid\(dq
+.EE
+.SS
+Troubleshooting GRUB installation
+.LP
+It may be necessary to mount the \f(CRefivarfs\fR filesystem.
+.LP
+.EX
+[xchroot /mnt] # mount -t efivarfs none /sys/firmware/efi/efivars
+.EE
+.PP
+If EFI variables are still not available, add the option \f(CR--no-nvram\fR to the
+\f(CRgrub-install\fR command.
+.SS
+Installing on removable media or non-compliant UEFI systems
+.LP
+Unfortunately, not all systems have a fully standards compliant UEFI
+implementation. In some cases, it is necessary to \(lqtrick\(rq the firmware into
+booting by using the default fallback location for the bootloader instead of a
+custom one. In that case, or if installing onto a removable disk (such as USB),
+add the option \f(CR--removable\fR to the \f(CRgrub-install\fR command.
+.PP
+Alternatively, use \c
+.UR https://man.voidlinux.org/mkdir.1
+mkdir(1)
+.UE
+to create the
+\f(CR/boot/efi/EFI/boot\fR directory and copy the installed GRUB executable, usually
+located in \f(CR/boot/efi/EFI/Void/grubx64.efi\fR (its location can be found using
+.UR https://man.voidlinux.org/efibootmgr.8
+efibootmgr(8)
+.UE \c
+), into the new folder:
+.LP
+.EX
+[xchroot /mnt] # mkdir -p /boot/efi/EFI/boot
+[xchroot /mnt] # cp /boot/efi/EFI/Void/grubx64.efi /boot/efi/EFI/boot/bootx64.efi
+.EE
+.SS
+Finalization
+.LP
+Use \c
+.UR https://man.voidlinux.org/xbps-reconfigure.1
+xbps-reconfigure(1)
+.UE
+to
+ensure all installed packages are configured properly:
+.LP
+.EX
+[xchroot /mnt] # xbps-reconfigure -fa
+.EE
+.PP
+This will make \c
+.UR https://man.voidlinux.org/dracut.8
+dracut(8)
+.UE
+generate an
+initramfs, and will make GRUB generate a working configuration.
+.PP
+At this point, the installation is complete. Exit the chroot and reboot your
+computer:
+.LP
+.EX
+[xchroot /mnt] # exit
+# umount -R /mnt
+# shutdown -r now
+.EE
+.PP
+After booting into your Void installation for the first time, \c
+.UR ../../xbps/index.md#updating
+perform a system
+update
+.UE \c
+\&.

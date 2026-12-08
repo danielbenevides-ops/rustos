@@ -1,0 +1,38 @@
+pkgname=runit-void
+version=20240301
+revision=1
+build_style=meta
+short_desc="Void Linux runit service scripts"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://voidlinux.org"
+depends="runit"
+
+do_install() {
+    # Install service directories for common services
+    for svc in \
+        dhcpcd udevd sshd dbus seatd pipewire wireplumber \
+        NetworkManager elogind acpid cron ntpd
+    ; do
+        install -d -m 755 ${DESTDIR}/etc/sv/${svc}
+        cat > ${DESTDIR}/etc/sv/${svc}/run << 'EOF'
+#!/bin/sh
+exec 2>&1
+exec ${svc} -f
+EOF
+        chmod +x ${DESTDIR}/etc/sv/${svc}/run
+
+        # Create log service
+        install -d -m 755 ${DESTDIR}/etc/sv/${svc}/log
+        cat > ${DESTDIR}/etc/sv/${svc}/log/run << 'EOF'
+#!/bin/sh
+exec svlogd -tt /var/log/${svc}
+EOF
+        chmod +x ${DESTDIR}/etc/sv/${svc}/log/run
+    done
+
+    # Enable essential services by default
+    for svc in dhcpcd udevd; do
+        ln -sf /etc/sv/${svc} ${DESTDIR}/etc/runit/runsvdir/default/${svc}
+    done
+}

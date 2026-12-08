@@ -1,0 +1,18 @@
+# QEMU Test Artifacts - Ignore all generated files
+*
+!.gitignore
+
+# Keep directory structure
+!screenshots/
+!videos/
+!logs/
+!benchmarks/
+
+# But ignore their contents
+screenshots/*
+videos/*
+logs/*
+benchmarks/*
+
+# Exception for baseline
+!../config/baseline.json

@@ -1,0 +1,5 @@
+#!/bin/sh
+# ZFS Monitoring Daemon
+# Runs zfs-monitor.sh in daemon mode
+
+exec /usr/bin/zfs-monitor.sh daemon 2>&1

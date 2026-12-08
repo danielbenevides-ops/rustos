@@ -1,0 +1,36 @@
+[Unit]
+Description=Yamiwall Audio Visualizer Wallpaper
+Documentation=https://github.com/rustos/desktop-rice
+After=graphical-session.target pipewire.service wireplumber.service
+Wants=graphical-session.target pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/yamiwall --output-format=json --bars=60 --framerate=60
+Restart=on-failure
+RestartSec=2
+RestartPreventExitStatus=1
+Environment=WAYLAND_DISPLAY=%w
+Environment=XDG_RUNTIME_DIR=%t
+StandardOutput=journal
+StandardError=journal
+
+# Resource limits
+MemoryLimit=50M
+CPUQuota=10%
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=graphical-session.target

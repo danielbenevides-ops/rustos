@@ -1,0 +1,24 @@
+#!/bin/sh
+# btrfs scrub service
+
+exec 2>&1
+
+echo "Starting btrfs scrub service..."
+
+# Wait for btrfs module
+while ! grep -q "^btrfs " /proc/filesystems; do
+    echo "Waiting for btrfs module..."
+    sleep 2
+done
+
+# Run scrub on all mounted btrfs filesystems
+for mp in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+    echo "Starting scrub on $mp..."
+    btrfs scrub start -B "$mp" &
+done
+
+# Wait for all scrubs to complete
+wait
+
+echo "btrfs scrub service complete."
+exit 0

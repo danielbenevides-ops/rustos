@@ -1,0 +1,336 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH ARM Devices
+.LP
+Void Linux provides packages and images for several ARM devices. Installing Void
+on such devices can be done in several ways:
+.IP "\(bu" 3
+.UR #pre-built-images
+Pre-built images
+.UE \c
+: images that can be flashed directly
+onto an SD card or other storage medium, but which give you a limited
+partition layout, and require manual expansion if you wish to increase the
+size of the partitions;
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR #tarball-installation
+Tarball installation
+.UE \c
+: PLATFORMFS and ROOTFS tarballs
+that can be extracted to a previously prepared partition scheme; and
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR #chroot-installation
+Chroot installation
+.UE \c
+: follows most of the steps
+outlined in \c
+.UR ../chroot.md
+the chroot guide
+.UE \c
+\&.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ../../live-images/index.md
+Live images
+.UE
+(for aarch64 UEFI devices only).
+.LP
+This guide also outlines \c
+.UR #configuration
+configuration steps
+.UE
+that are mostly
+specific to such devices.
+.PP
+Platform-specific documentation is available for:
+.IP "\(bu" 3
+.UR ./apple-silicon.md
+Apple Silicon
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./thinkpad-x13s.md
+Lenovo ThinkPad X13s
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./pinebook-pro.md
+Pinebook Pro
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./raspberry-pi.md
+Raspberry Pi
+.UE
+.LP
+Since most of the commands in this guide will be run on external storage, it is
+important to run \c
+.UR https://man.voidlinux.org/sync.1
+sync(1)
+.UE
+before removing the
+device.
+.SS
+Installation
+.LP
+If you are installing Void Linux on one of the officially supported ARM devices,
+make sure to read its page thoroughly.
+.SS
+Pre-built images
+.LP
+The pre-built images provided are prepared for 1GB storage devices. After
+.UR ../../index.md#downloading-installation-media
+downloading and verifying
+.UE
+an
+image, it can be uncompressed with \c
+.UR https://man.voidlinux.org/unxz.1
+unxz(1)
+.UE
+and written to the relevant media with
+.UR https://man.voidlinux.org/cat.1
+cat(1)
+.UE \c
+,
+.UR https://man.voidlinux.org/pv.1
+pv(1)
+.UE \c
+, or
+.UR https://man.voidlinux.org/dd.1
+dd(1)
+.UE \c
+\&. For example, to flash it onto an SD
+card located at \f(CR/dev/mmcblk0\fR:
+.LP
+.EX
+$ unxz -k <image>.img.xz
+# dd if=<image>.img of=/dev/mmcblk0 bs=4M status=progress
+.EE
+.PP
+On first boot, the root partition and filesystem will automatically expand to
+fill available contiguous space in the storage device using
+.UR https://man.voidlinux.org/man1/growpart.1
+growpart(1)
+.UE \c
+\&. This can be disabled
+by commenting out \f(CRENABLE_ROOT_GROWPART=yes\fR in \f(CR/etc/default/growpart\fR.
+.PP
+This can also be done manually after flashing with
+.UR https://man.voidlinux.org/cfdisk.8
+cfdisk(8)
+.UE \c
+,
+.UR https://man.voidlinux.org/fdisk.8
+fdisk(8)
+.UE \c
+, or another partitioning tool, and
+the filesystem can be resized to fit the expanded partition with
+.UR https://man.voidlinux.org/resize2fs.8
+resize2fs(8)
+.UE \c
+\&.
+.SS
+Custom partition layout
+.LP
+Customizing an installation - for example, with a custom partition layout -
+requires a more involved process. Two available options are:
+.IP "\(bu" 3
+.UR #tarball-installation
+Tarball installation
+.UE \c
+; and
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR #chroot-installation
+Chroot installation
+.UE \c
+\&.
+.LP
+To prepare the storage for these installation methods, it is necessary to
+partition the storage medium and then mount the partitions at the correct mount
+points.
+.PP
+The usual partitioning scheme for ARM devices requires at least two partitions,
+on a drive formatted with an MS-DOS partition table:
+.IP "\(bu" 3
+one formatted as FAT32 with partition type \f(CR0c\fR, which will be mounted on
+\f(CR/boot\fR;
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+one that can be formatted as any file system that Linux can boot from, such as
+ext4, which will be mounted on \f(CR/\fR. If you\(cqre using an SD card, you can
+create the ext4 file system with the \f(CR\(hahas_journal\fR option - this disables
+journaling, which might increase the drive\(cqs life, at the cost of a higher
+chance of data loss.
+.LP
+There are a variety of tools available for partitioning, e.g.
+.UR https://man.voidlinux.org/cfdisk.8
+cfdisk(8)
+.UE \c
+\&.
+.PP
+To access the newly created file systems, it is necessary to mount them. This
+guide will assume that the second partition will be mounted on \f(CR/mnt\fR, but you
+may mount it elsewhere. To mount these filesystems, you can use the commands
+below, replacing the device names with the appropriate ones for your setup:
+.LP
+.EX
+# mount /dev/mmcblk0p2 /mnt
+# mkdir /mnt/boot
+# mount /dev/mmcblk0p1 /mnt/boot
+.EE
+.SS
+Tarball installation
+.LP
+First, \c
+.UR ../../index.md#downloading-installation-media
+download and verify
+.UE
+a
+PLATFORMFS or ROOTFS tarball for your desired platform and \c
+.UR #custom-partition-layout
+prepare your storage
+medium
+.UE \c
+\&. Then, unpack the tarball onto the file system
+using \c
+.UR https://man.voidlinux.org/tar.1
+tar(1)
+.UE \c
+:
+.LP
+.EX
+# tar xvfp <image>.tar.xz -C /mnt
+.EE
+.SS
+Chroot installation
+.LP
+It is also possible to perform a \c
+.UR ../chroot.md
+chroot installation
+.UE
+using the
+appropriate architecture and base packages. Make sure to \c
+.UR #custom-partition-layout
+prepare your storage
+medium
+.UE
+properly for the device.
+.PP
+If doing this from a computer with an incompatible archtecture (such as x86_64),
+install \f(CRbinfmt-support\fR, enable the \f(CRbinfmt-support\fR service, and install the
+relevant QEMU user emulator (like \f(CRqemu-user-aarch64\fR for aarch64 or
+\f(CRqemu-user-arm\fR for 32-bit ARM) before installing. If \f(CRbinfmt-support\fR was
+installed after the QEMU user emulator, use \f(CRxbps-reconfigure -f
+qemu-user-<arch>\fR to enable the relevant binfmts.
+.SS
+Configuration
+.LP
+Some additional configuration steps need to be followed to guarantee a working
+system. Configuring a \c
+.UR ../../../config/graphical-session/index.md
+graphical
+session
+.UE
+should work as normal.
+.SS
+Logging in
+.LP
+For the pre-built images and tarball installations, the \f(CRroot\fR user password is
+\f(CRvoidlinux\fR.
+.SS
+fstab
+.LP
+The \f(CR/boot\fR partition should be added to \f(CR/etc/fstab\fR, with an entry similar to
+the one below. It is possible to boot without that entry, but updating the
+kernel package in that situation can lead to breakage, such as being unable to
+find kernel modules, which are essential for functionality such as wireless
+connectivity. If you aren\(cqt using an SD card, replace \f(CR/dev/mmcblk0p1\fR with the
+appropriate device path.
+.LP
+.EX
+/dev/mmcblk0p1 /boot vfat defaults 0 0
+.EE
+.SS
+System time
+.LP
+Several of the ARM devices supported by Void Linux don\(cqt have battery powered
+real time clocks (RTCs), which means they won\(cqt keep track of time once powered
+off. This issue can present itself as HTTPS errors when browsing the Web or
+using the package manager. It is possible to set the time manually using the
+.UR https://man.voidlinux.org/date.1
+date(1)
+.UE
+utility. In order to fix this issue
+for subsequent boots, install and enable \c
+.UR ../../../config/date-time.md#ntp
+an NTP
+client
+.UE \c
+\&. Furthermore, it is possible to
+install the \f(CRfake-hwclock\fR package, which provides the \f(CRfake-hwclock\fR service.
+.UR https://man.voidlinux.org/fake-hwclock.8
+fake-hwclock(8)
+.UE
+periodically stores
+the current time in a configuration file and restores it at boot, leading to a
+better initial approximation of the current time, even without a network
+connection.
+.PP
+\fBWarning\fR: Images from before 2020-03-16 might have an issue where the
+installation of the \f(CRchrony\fR package, the default NTP daemon, is incomplete, and
+the system will be missing the \f(CRchrony\fR user. This can be checked in the output
+of the \c
+.UR https://man.voidlinux.org/getent.1
+getent(1)
+.UE
+command, which will be
+empty if it doesn\(cqt exist:
+.LP
+.EX
+$ getent group chrony
+chrony:x:997
+.EE
+.PP
+In order to fix this, it is necessary to reconfigure the \f(CRchrony\fR package using
+.UR https://man.voidlinux.org/xbps-reconfigure
+xbps-reconfigure(1)
+.UE \c
+\&.
+.SS
+Graphical session
+.LP
+The \f(CRxf86-video-fbturbo\fR package ships a modified version of the \c
+.UR ../../../config/graphical-session/xorg.md#ddx
+DDX Xorg
+driver
+.UE
+found in the
+\f(CRxf86-video-fbdev\fR package, which is optimized for ARM devices. This can be used
+for devices which lack more specific drivers.

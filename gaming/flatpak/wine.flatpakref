@@ -1,0 +1,24 @@
+[Flatpak Ref]
+Title=Wine
+Name=org.winehq.Wine
+Branch=stable
+IsRuntime=false
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.winehq.Wine.flatpakref
+Homepage=https://www.winehq.org/
+Comment=Windows compatibility layer for running Windows applications on Linux
+Icon=https://www.winehq.org/favicon.ico
+Categories=System;Emulator;
+Keywords=wine;windows;compatibility;emulator;directx;vulkan;
+License=LGPL-2.1-or-later
+LicenseUrl=https://www.winehq.org/license
+Size=1GB
+DownloadSize=400MB
+InstalledSize=1.5GB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08
+Command=wine
+DesktopFileNamePrefix=org.winehq.Wine

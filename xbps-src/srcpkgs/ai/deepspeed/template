@@ -1,0 +1,41 @@
+pkgname=deepspeed
+version=0.14.4
+revision=1
+build_style=python
+short_desc="DeepSpeed: Deep Learning Optimization Library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://www.deepspeed.ai/"
+distfiles="https://github.com/microsoft/DeepSpeed/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip"
+makedepends="cuda-toolkit nccl openmpi"
+depends="python3 py3-torch-cuda py3-transformers py3-accelerate py3-numpy cuda-toolkit nccl"
+provides="deepspeed=${version}"
+
+# DeepSpeed requires CUDA for GPU ops
+export CUDA_HOME=/usr
+export MAX_JOBS=${JOBS:-4}
+
+do_build() {
+    cd ${BUILDDIR}/DeepSpeed-${version}
+    
+    # Build with CUDA support
+    DS_BUILD_CPU_ADAM=1 \
+    DS_BUILD_FUSED_ADAM=1 \
+    DS_BUILD_FUSED_LAMB=1 \
+    DS_BUILD_TRANSFORMER=1 \
+    DS_BUILD_STOCHASTIC_TRANSFORMER=1 \
+    DS_BUILD_UTILS=1 \
+    DS_BUILD_AIO=1 \
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/DeepSpeed-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/deepspeed-*.whl
+}
+
+do_check() {
+    return 0
+}

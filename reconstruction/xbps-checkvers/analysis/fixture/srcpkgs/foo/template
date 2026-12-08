@@ -1,0 +1,5 @@
+# Template file for 'foo'
+pkgname=foo
+version=1.0
+revision=1
+short_desc="Foo thing"

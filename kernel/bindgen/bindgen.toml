@@ -1,0 +1,379 @@
+# Bindgen configuration for Rust-for-Linux kernel modules
+# This file configures bindgen for generating Rust bindings from kernel headers
+
+[bindgen]
+# Target Rust version
+rust-target = "nightly"
+
+# C types prefix
+ctypes-prefix = "kernel::ffi::c_types"
+
+# Generate debug derives
+derive-debug = true
+derive-default = true
+
+# No layout tests (kernel headers may have incomplete types)
+no-layout-tests = true
+
+# Generate block instead of module
+generate-block = true
+
+# Blocklist problematic types
+blocklist-type = [
+    "IPV6_FLOWLABEL_MGR",
+    "FPU",
+    "__kernel_.*",
+    "_.*_t",
+]
+
+# Blocklist init/exit functions
+blocklist-function = [
+    ".*_init$",
+    ".*_exit$",
+]
+
+# Blocklist init/exit variables
+blocklist-var = [
+    ".*_init$",
+    ".*_exit$",
+]
+
+# Allowlist kernel header files (driver)
+allowlist-file-driver = [
+    "linux/module.h",
+    "linux/kernel.h",
+    "linux/init.h",
+    "linux/slab.h",
+    "linux/fs.h",
+    "linux/cdev.h",
+    "linux/device.h",
+    "linux/pci.h",
+    "linux/platform_device.h",
+    "linux/interrupt.h",
+    "linux/dma-mapping.h",
+    "linux/io.h",
+    "linux/mm.h",
+    "linux/vmalloc.h",
+    "linux/bitops.h",
+    "linux/string.h",
+    "linux/errno.h",
+    "linux/types.h",
+    "linux/compiler.h",
+    "linux/printk.h",
+    "linux/spinlock.h",
+    "linux/mutex.h",
+    "linux/wait.h",
+    "linux/workqueue.h",
+    "linux/timer.h",
+    "linux/jiffies.h",
+    "linux/delay.h",
+    "linux/kthread.h",
+    "linux/completion.h",
+    "linux/atomic.h",
+    "linux/refcount.h",
+    "linux/rcupdate.h",
+    "linux/list.h",
+    "linux/rbtree.h",
+    "linux/hashtable.h",
+    "linux/idr.h",
+    "linux/xarray.h",
+    "linux/percpu.h",
+    "linux/cpumask.h",
+    "linux/smp.h",
+    "linux/preempt.h",
+    "linux/sched.h",
+    "linux/cred.h",
+    "linux/capability.h",
+    "linux/security.h",
+    "linux/lsm_hooks.h",
+    "linux/kobject.h",
+    "linux/sysfs.h",
+    "linux/kref.h",
+    "linux/property.h",
+    "linux/of.h",
+    "linux/of_device.h",
+    "linux/of_platform.h",
+    "linux/acpi.h",
+    "linux/firmware.h",
+    "linux/regulator.h",
+    "linux/clk.h",
+    "linux/reset.h",
+    "linux/pinctrl.h",
+    "linux/gpio.h",
+    "linux/irq.h",
+    "linux/irqdomain.h",
+    "linux/msi.h",
+    "linux/dmaengine.h",
+    "linux/dma-buf.h",
+    "linux/dma-heap.h",
+    "linux/videodev2.h",
+    "linux/media-bus-format.h",
+    "linux/i2c.h",
+    "linux/spi.h",
+    "linux/mtd.h",
+    "linux/nvmem.h",
+    "linux/hwmon.h",
+    "linux/thermal.h",
+    "linux/pwm.h",
+    "linux/leds.h",
+    "linux/input.h",
+    "linux/hid.h",
+    "linux/usb.h",
+    "linux/usb/ch9.h",
+    "linux/mmc/host.h",
+    "linux/mmc/card.h",
+    "linux/mmc/sdio.h",
+    "linux/mmc/sd.h",
+    "linux/scsi.h",
+    "linux/scsi/scsi_host.h",
+    "linux/blkdev.h",
+    "linux/blk-mq.h",
+    "linux/elevator.h",
+    "linux/genhd.h",
+    "linux/hdreg.h",
+    "linux/ata.h",
+    "linux/libata.h",
+    "linux/nvme.h",
+]
+
+# Allowlist kernel header files (filesystem)
+allowlist-file-fs = [
+    "linux/fs.h",
+    "linux/fs_struct.h",
+    "linux/fcntl.h",
+    "linux/file.h",
+    "linux/dcache.h",
+    "linux/inode.h",
+    "linux/mount.h",
+    "linux/namei.h",
+    "linux/namespace.h",
+    "linux/fsnotify.h",
+    "linux/quota.h",
+    "linux/buffer_head.h",
+    "linux/page-flags.h",
+    "linux/writeback.h",
+    "linux/mpage.h",
+    "linux/fs_context.h",
+    "linux/fscrypt.h",
+    "linux/fsverity.h",
+    "linux/fs_parser.h",
+    "linux/vfs.h",
+    "linux/seq_file.h",
+    "linux/poll.h",
+    "linux/aio.h",
+    "linux/falloc.h",
+    "linux/splice.h",
+    "linux/magic.h",
+    "linux/stat.h",
+    "linux/statfs.h",
+    "linux/fs_types.h",
+    "linux/bio.h",
+    "linux/blkdev.h",
+    "linux/blk_types.h",
+    "linux/blk-mq.h",
+]
+
+# Allowlist kernel header files (network)
+allowlist-file-net = [
+    "linux/netdevice.h",
+    "linux/etherdevice.h",
+    "linux/skbuff.h",
+    "linux/if_ether.h",
+    "linux/if_vlan.h",
+    "linux/if_bridge.h",
+    "linux/if_tunnel.h",
+    "linux/if_pppox.h",
+    "linux/ip.h",
+    "linux/tcp.h",
+    "linux/udp.h",
+    "linux/icmp.h",
+    "linux/igmp.h",
+    "linux/inet.h",
+    "linux/inetdevice.h",
+    "linux/route.h",
+    "linux/netfilter.h",
+    "linux/netfilter_ipv4.h",
+    "linux/netfilter_ipv6.h",
+    "linux/netfilter/nf_tables.h",
+    "linux/netfilter/nf_conntrack.h",
+    "linux/netfilter/nf_nat.h",
+    "linux/netfilter/x_tables.h",
+    "linux/ipv6.h",
+    "linux/ipv6_route.h",
+    "linux/ip6_fib.h",
+    "linux/tcp_ipv6.h",
+    "linux/udp_ipv6.h",
+    "linux/raw.h",
+    "linux/inet_diag.h",
+    "linux/tcp_diag.h",
+    "linux/udp_diag.h",
+    "linux/sockios.h",
+    "linux/socket.h",
+    "linux/net.h",
+    "linux/netlink.h",
+    "linux/rtnetlink.h",
+    "linux/genetlink.h",
+    "linux/pkt_sched.h",
+    "linux/pkt_cls.h",
+    "linux/tc_act.h",
+    "linux/tc_ematch.h",
+    "linux/flow_dissector.h",
+    "linux/flow_offload.h",
+    "linux/flow.h",
+    "linux/xdp.h",
+    "linux/bpf.h",
+    "linux/filter.h",
+    "linux/if_link.h",
+]
+
+# Allowlist kernel header files (char)
+allowlist-file-char = [
+    "linux/cdev.h",
+    "linux/device.h",
+    "linux/fs.h",
+    "linux/uaccess.h",
+    "linux/ioctl.h",
+    "linux/poll.h",
+    "linux/sched.h",
+    "linux/wait.h",
+    "linux/mutex.h",
+    "linux/spinlock.h",
+    "linux/slab.h",
+    "linux/kref.h",
+    "linux/idr.h",
+    "linux/errno.h",
+    "linux/types.h",
+]
+
+# Include paths
+include-paths = [
+    "${KERNEL_HEADERS}",
+    "${UAPI_HEADERS}",
+]
+
+# Defines
+defines = [
+    "__KERNEL__",
+    "MODULE",
+    "CONFIG_MODULES",
+    "CONFIG_MODVERSIONS",
+]
+
+# Output configuration
+output = {
+    # Driver bindings
+    driver = "src/driver/bindings.rs",
+    # Filesystem bindings
+    fs = "src/fs/bindings.rs",
+    # Network bindings
+    net = "src/net/bindings.rs",
+    # Char bindings
+    char = "src/char/bindings.rs",
+}
+
+# Advanced options
+[bindgen.advanced]
+# Treat all enums as integers
+enum-as-int = true
+
+# Generate constified enum variants
+constified-enum-variants = true
+
+# Use core::ffi::c_types
+ctypes = "core::ffi::c_types"
+
+# No documentation comments
+no-doc-comments = true
+
+# No prepend enum name
+no-prepend-enum-name = true
+
+# Generate inline functions
+generate-inline-functions = true
+
+# Opaque types (types we don't need full definition for)
+opaque-types = [
+    "struct file",
+    "struct inode",
+    "struct dentry",
+    "struct super_block",
+    "struct page",
+    "struct bio",
+    "struct request",
+    "struct scsi_cmnd",
+    "struct net_device",
+    "struct sk_buff",
+    "struct napi_struct",
+    "struct pci_dev",
+    "struct platform_device",
+    "struct device",
+    "struct kobject",
+    "struct mutex",
+    "struct rw_semaphore",
+    "struct completion",
+    "struct work_struct",
+    "struct timer_list",
+    "struct task_struct",
+    "struct mm_struct",
+    "struct vm_area_struct",
+    "struct address_space",
+    "struct backing_dev_info",
+    "struct block_device",
+    "struct gendisk",
+    "struct request_queue",
+    "struct elevator_queue",
+    "struct blk_mq_ctx",
+    "struct blk_mq_hw_ctx",
+]
+
+# Replace types with kernel crate equivalents
+replace-types = {
+    "struct list_head" = "kernel::list::ListHead",
+    "struct hlist_head" = "kernel::list::HListHead",
+    "struct rb_root" = "kernel::rbtree::RbRoot",
+    "struct ida" = "kernel::idr::Ida",
+    "struct xarray" = "kernel::xarray::XArray",
+    "atomic_t" = "kernel::atomic::AtomicU32",
+    "atomic64_t" = "kernel::atomic::AtomicU64",
+    "refcount_t" = "kernel::refcount::RefCount",
+    "spinlock_t" = "kernel::sync::SpinLock<()>",
+    "mutex" = "kernel::sync::Mutex<()>",
+    "rw_semaphore" = "kernel::sync::RWLock<()>",
+    "completion" = "kernel::completion::Completion",
+    "work_struct" = "kernel::workqueue::Work",
+    "timer_list" = "kernel::timer::Timer",
+    "task_struct" = "kernel::task::Task",
+    "mm_struct" = "kernel::mm::MmStruct",
+    "vm_area_struct" = "kernel::mm::VmArea",
+    "page" = "kernel::mm::Page",
+    "bio" = "kernel::bio::Bio",
+    "request" = "kernel::blk::Request",
+    "scsi_cmnd" = "kernel::scsi::ScsiCmd",
+    "net_device" = "kernel::netdevice::NetDevice",
+    "sk_buff" = "kernel::skbuff::SkBuff",
+    "napi_struct" = "kernel::netdevice::NapiContext",
+    "pci_dev" = "kernel::pci::PciDevice",
+    "platform_device" = "kernel::platform_device::PlatformDevice",
+    "device" = "kernel::device::Device",
+    "kobject" = "kernel::kobject::KObject",
+    "file" = "kernel::file::File",
+    "inode" = "kernel::inode::Inode",
+    "dentry" = "kernel::dcache::Dentry",
+    "super_block" = "kernel::fs::SuperBlock",
+    "address_space" = "kernel::fs::AddressSpace",
+    "backing_dev_info" = "kernel::fs::BackingDevInfo",
+    "block_device" = "kernel::block::BlockDevice",
+    "gendisk" = "kernel::block::GenDisk",
+    "request_queue" = "kernel::blk::RequestQueue",
+}
+
+# Callback configuration
+[bindgen.callback]
+# Custom type resolver
+type-resolver = "bindgen::callbacks::TypeResolver"
+
+# Custom macro parser
+macro-parser = "bindgen::callbacks::MacroParser"
+
+# Custom enum variant parser
+enum-variant-parser = "bindgen::callbacks::EnumVariantParser"

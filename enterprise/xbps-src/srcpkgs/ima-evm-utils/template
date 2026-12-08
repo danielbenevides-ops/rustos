@@ -1,0 +1,35 @@
+# Common Criteria - IMA/EVM utilities
+pkgname=ima-evm-utils
+version=1.5
+revision=1
+build_style=makefile
+make_build_args="
+	PREFIX=/usr
+	SBINDIR=/usr/sbin
+"
+make_install_args="
+	PREFIX=/usr
+	SBINDIR=/usr/sbin
+	DESTDIR=${DESTDIR}
+"
+hostmakedepends="
+	pkgconf
+"
+makedepends="
+	openssl-devel
+	keyutils-devel
+	libattr-devel
+"
+depends="
+	openssl
+	keyutils
+	libattr
+"
+short_desc="IMA/EVM utilities for file integrity"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/louisrong/ima-evm-utils"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/ima-evm.run ${DESTDIR}/etc/sv/ima-evm/run
+}

@@ -1,0 +1,118 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "firewalls" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Firewalls
+.SS
+iptables
+.LP
+By default, the \f(CRiptables\fR package is installed on the base system. It provides
+.UR https://man.voidlinux.org/iptables.8
+iptables(8)/ip6tables(8)
+.UE \c
+\&. The related
+services use the \f(CR/etc/iptables/iptables.rules\fR and
+\f(CR/etc/iptables/ip6tables.rules\fR ruleset files, which must be created by the
+system administrator.
+.PP
+Two example rulesets are provided in the \f(CR/etc/iptables\fR directory:
+\f(CRempty.rules\fR and \f(CRsimple_firewall.rules\fR.
+.SS
+Applying the rules at boot
+.LP
+To apply iptables rules at runit stage 1, install the \f(CRrunit-iptables\fR package.
+This adds a core-service which restores the \f(CRiptables.rules\fR and
+\f(CRip6tables.rules\fR rulesets.
+.PP
+Alternatively, to apply these rules at stage 2, add the following to
+\f(CR/etc/rc.local\fR:
+.LP
+.EX
+if [ -e /etc/iptables/iptables.rules ]; then
+  iptables-restore /etc/iptables/iptables.rules
+fi
+
+if [ -e /etc/iptables/ip6tables.rules ]; then
+  ip6tables-restore /etc/iptables/ip6tables.rules
+fi
+.EE
+.PP
+After rebooting, check the active firewall rules:
+.LP
+.EX
+# iptables -L
+# ip6tables -L
+.EE
+.SS
+Applying the rules at runtime
+.LP
+\f(CRiptables\fR comes with two runit services, \f(CRiptables\fR and \f(CRip6tables\fR, to quickly
+flush or restore the \f(CRiptables.rules\fR and \f(CRip6tables.rules\fR rulesets. Once these
+services are \c
+.UR ../services/index.md#enabling-services
+enabled
+.UE \c
+, you can flush
+the rulesets by downing the relevant service, e.g.:
+.LP
+.EX
+# sv down iptables
+.EE
+.PP
+and restore them by upping the relevant service, e.g.:
+.LP
+.EX
+# sv up ip6tables
+.EE
+.SS
+nftables
+.LP
+\f(CRnftables\fR replaces \f(CRiptables\fR, \f(CRip6tables\fR, \f(CRarptables\fR and \f(CRebtables\fR
+(collectively referred to as \f(CRxtables\fR). The \c
+.UR https://wiki.nftables.org/wiki-nftables/index.php/Main_Page
+nftables
+wiki
+.UE
+describes
+.UR https://wiki.nftables.org/wiki-nftables/index.php/Main_differences_with_iptables
+the main
+differences
+.UE
+from the \f(CRiptables\fR toolset.
+.PP
+To use \f(CRnftables\fR, install the \f(CRnftables\fR package, which provides
+.UR https://man.voidlinux.org/nft.8
+nft(8)
+.UE \c
+\&. It also provides
+.UR https://man.voidlinux.org/iptables-translate.8
+iptables-translate(8)/ip6tables-translate(8)
+.UE
+and
+.UR https://man.voidlinux.org/iptables-restore-translate.8
+iptables-restore-translate(8)/ip6tables-restore-translate(8)
+.UE \c
+,
+which convert \f(CRiptables\fR rules to \f(CRnftables\fR rules.
+.SS
+Applying the rules at boot
+.LP
+To apply nftables rules at runit stage 1, install the \f(CRrunit-nftables\fR package.
+This adds a core-service which restores the ruleset in \f(CR/etc/nftables.conf\fR.
+.SS
+Applying the rules at runtime
+.LP
+The \f(CRnftables\fR package provides the \f(CRnftables\fR service, which uses rules from
+\f(CR/etc/nftables.conf\fR. Once you \c
+.UR ../services/index.md#enabling-service
+enable
+.UE
+the \f(CRnftables\fR service, to load the rules, run:
+.LP
+.EX
+# sv up nftables
+.EE
+.PP
+To flush the rules, run:
+.LP
+.EX
+# sv down nftables
+.EE

@@ -1,0 +1,358 @@
+# RUSTOS riscv64 mkiso Profiles
+# ISO build profiles for RISC-V UEFI
+
+[global]
+arch = "riscv64"
+default_profile = "riscv64-uefi"
+output_dir = "."
+temp_dir = "/tmp/rustos-mkiso"
+jobs = 4
+verbose = false
+dry_run = false
+keep_temp = false
+kernel_path = "/h/rustos/kernel/rust"
+initramfs_path = "/h/rustos/initramfs-rust"
+yamiwall_path = "/h/rustos/userspace/desktop-rice/yamiwall_port"
+desktop_config_path = "/h/rustos/userspace/desktop-rice/.config"
+
+repositories = [
+    { url = "https://repo-default.voidlinux.org/current/riscv64-musl", name = "void-repo", enabled = true, signed = true },
+]
+
+[profiles.riscv64-uefi]
+name = "riscv64-uefi"
+description = "RUSTOS RISC-V UEFI Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "u-boot",
+    "opensbi",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyS0,115200", "earlycon=sbi"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = false, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = []
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd"]
+disabled_services = []
+users = []
+groups = []
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_RISCV64_UEFI"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS RISC-V UEFI Live"
+include_desktop = false
+include_dev = false
+repositories = []
+
+[profiles.riscv64-uefi-desktop]
+name = "riscv64-uefi-desktop"
+description = "RUSTOS RISC-V UEFI Desktop Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "u-boot",
+    "opensbi",
+    "niri",
+    "waybar",
+    "foot",
+    "wlroots",
+    "libseat",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "libpipewire",
+    "gtk4",
+    "gtk3",
+    "adwaita-icon-theme",
+    "fontconfig",
+    "noto-fonts",
+    "noto-fonts-emoji",
+    "polkit",
+    "dbus",
+    "elogind",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "curl",
+    "wget",
+    "git",
+    "htop",
+    "btop",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyS0,115200", "earlycon=sbi"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = false, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = [
+    { source = "/h/rustos/userspace/desktop-rice/.config", destination = "/etc/skel/.config", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+    { source = "/h/rustos/userspace/desktop-rice/yamiwall_port", destination = "/opt/yamiwall", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+]
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd", "dbus", "seatd", "pipewire", "wireplumber", "NetworkManager", "elogind"]
+disabled_services = []
+users = [
+    { name = "rustos", uid = null, group = "users", groups = ["wheel", "video", "audio", "seat"], home = null, shell = "/bin/bash", password = null, password_algo = "sha512", ssh_keys = [], sudo = true },
+]
+groups = [
+    { name = "autologin", gid = null, members = ["rustos"] },
+]
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_RISCV64_UEFI_DESKTOP"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS RISC-V UEFI Desktop Live"
+include_desktop = true
+include_dev = false
+repositories = []
+
+[profiles.riscv64-uefi-dev]
+name = "riscv64-uefi-dev"
+description = "RUSTOS RISC-V UEFI Development Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "u-boot",
+    "opensbi",
+    "niri",
+    "waybar",
+    "foot",
+    "wlroots",
+    "libseat",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "libpipewire",
+    "gtk4",
+    "gtk3",
+    "adwaita-icon-theme",
+    "fontconfig",
+    "noto-fonts",
+    "noto-fonts-emoji",
+    "polkit",
+    "dbus",
+    "elogind",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "curl",
+    "wget",
+    "git",
+    "htop",
+    "btop",
+    "rust",
+    "cargo",
+    "rustfmt",
+    "clippy",
+    "rust-analyzer",
+    "gcc",
+    "make",
+    "cmake",
+    "pkg-config",
+    "llvm",
+    "lldb",
+    "gdb",
+    "valgrind",
+    "strace",
+    "ltrace",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyS0,115200", "earlycon=sbi"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = false, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = [
+    { source = "/h/rustos/userspace/desktop-rice/.config", destination = "/etc/skel/.config", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+    { source = "/h/rustos/userspace/desktop-rice/yamiwall_port", destination = "/opt/yamiwall", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+]
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd", "dbus", "seatd", "pipewire", "wireplumber", "NetworkManager", "elogind"]
+disabled_services = []
+users = [
+    { name = "rustos", uid = null, group = "users", groups = ["wheel", "video", "audio", "seat"], home = null, shell = "/bin/bash", password = null, password_algo = "sha512", ssh_keys = [], sudo = true },
+]
+groups = [
+    { name = "autologin", gid = null, members = ["rustos"] },
+]
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_RISCV64_UEFI_DEV"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS RISC-V UEFI Dev Live"
+include_desktop = true
+include_dev = true
+repositories = []
+
+[profiles.sifive-hifive-unmatched]
+name = "sifive-hifive-unmatched"
+description = "RUSTOS SiFive HiFive Unmatched Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "u-boot",
+    "opensbi",
+    "sifive-hifive-unmatched-firmware",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyS0,115200", "earlycon=sbi", "root=/dev/mmcblk0p2", "rootfstype=ext4", "rootwait"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = false, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = []
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd"]
+disabled_services = []
+users = []
+groups = []
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_SIFIVE_UNMATCHED"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS SiFive HiFive Unmatched Live"
+include_desktop = false
+include_dev = false
+repositories = []
+
+[profiles.starfive-jh7100]
+name = "starfive-jh7100"
+description = "RUSTOS StarFive JH7100 (VisionFive 2) Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "u-boot",
+    "opensbi",
+    "starfive-jh7100-firmware",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyS0,115200", "earlycon=sbi", "root=/dev/mmcblk0p2", "rootfstype=ext4", "rootwait"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = false, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = []
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd"]
+disabled_services = []
+users = []
+groups = []
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_STARFIVE_JH7100"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS StarFive JH7100 Live"
+include_desktop = false
+include_dev = false
+repositories = []

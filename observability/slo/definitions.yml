@@ -1,0 +1,334 @@
+# SLO/SLI Definitions for RustOS Observability Stack
+# Based on Google SRE Workbook and OpenSLO specification
+
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: api-availability
+  displayName: "API Availability"
+  description: "API endpoints return successful responses (2xx, 3xx)"
+  labels:
+    service: api-gateway
+    team: backend
+    tier: 1
+spec:
+  service: api-gateway
+  indicator:
+    name: availability
+    description: "Ratio of successful HTTP requests to total requests"
+    sliexpr:
+      ratio:
+        numerator: "sum(rate(http_requests_total{status=~\"[23]..\"}[5m]))"
+        denominator: "sum(rate(http_requests_total[5m]))"
+  objectives:
+    - displayName: "99.9% Availability"
+      target: 0.999
+      timeWindow:
+        rolling:
+          period: "30d"
+    - displayName: "99.95% Availability (7d)"
+      target: 0.9995
+      timeWindow:
+        rolling:
+          period: "7d"
+  alerting:
+    - name: "Availability Burn Rate (2%)"
+      burnRate: 2
+      severity: "page"
+    - name: "Availability Burn Rate (10%)"
+      burnRate: 10
+      severity: "ticket"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: api-latency
+  displayName: "API Latency (P95)"
+  description: "95th percentile of API request latency"
+  labels:
+    service: api-gateway
+    team: backend
+    tier: 1
+spec:
+  service: api-gateway
+  indicator:
+    name: latency-p95
+    description: "P95 latency of HTTP requests"
+    sliexpr:
+      threshold:
+        metric: "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, service))"
+        threshold: 0.5
+        comparison: "lte"
+  objectives:
+    - displayName: "P95 < 500ms"
+      target: 0.99
+      timeWindow:
+        rolling:
+          period: "30d"
+    - displayName: "P95 < 500ms (7d)"
+      target: 0.995
+      timeWindow:
+        rolling:
+          period: "7d"
+  alerting:
+    - name: "Latency Burn Rate (2%)"
+      burnRate: 2
+      severity: "page"
+    - name: "Latency Burn Rate (10%)"
+      burnRate: 10
+      severity: "ticket"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: api-throughput
+  displayName: "API Throughput"
+  description: "Minimum request throughput during business hours"
+  labels:
+    service: api-gateway
+    team: backend
+    tier: 2
+spec:
+  service: api-gateway
+  indicator:
+    name: throughput
+    description: "Requests per second"
+    sliexpr:
+      threshold:
+        metric: "sum(rate(http_requests_total[5m]))"
+        threshold: 10
+        comparison: "gte"
+  objectives:
+    - displayName: "Throughput > 10 req/s (business hours)"
+      target: 0.95
+      timeWindow:
+        calendar:
+          period: "30d"
+          start: "2024-01-01T09:00:00Z"
+          end: "2024-01-31T18:00:00Z"
+          timezone: "UTC"
+  alerting:
+    - name: "Throughput Drop"
+      burnRate: 5
+      severity: "ticket"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: database-availability
+  displayName: "Database Availability"
+  description: "Database accepts connections and executes queries"
+  labels:
+    service: postgresql
+    team: platform
+    tier: 1
+spec:
+  service: postgresql
+  indicator:
+    name: availability
+    description: "Database uptime and query success rate"
+    sliexpr:
+      ratio:
+        numerator: "sum(rate(pg_stat_database_xact_commit[5m]))"
+        denominator: "sum(rate(pg_stat_database_xact_commit[5m]) + rate(pg_stat_database_xact_rollback[5m]))"
+  objectives:
+    - displayName: "99.99% Availability"
+      target: 0.9999
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "DB Availability Burn Rate (2%)"
+      burnRate: 2
+      severity: "page"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: database-latency
+  displayName: "Database Query Latency (P95)"
+  description: "95th percentile of database query duration"
+  labels:
+    service: postgresql
+    team: platform
+    tier: 1
+spec:
+  service: postgresql
+  indicator:
+    name: latency-p95
+    description: "P95 query latency"
+    sliexpr:
+      threshold:
+        metric: "histogram_quantile(0.95, sum(rate(pg_stat_statements_duration_seconds_bucket[5m])) by (le, queryid))"
+        threshold: 0.1
+        comparison: "lte"
+  objectives:
+    - displayName: "P95 < 100ms"
+      target: 0.99
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "DB Latency Burn Rate (2%)"
+      burnRate: 2
+      severity: "page"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: cache-hit-rate
+  displayName: "Cache Hit Rate"
+  description: "Redis/Memcached cache hit ratio"
+  labels:
+    service: redis
+    team: platform
+    tier: 2
+spec:
+  service: redis
+  indicator:
+    name: hit-rate
+    description: "Cache hit ratio"
+    sliexpr:
+      ratio:
+        numerator: "sum(rate(redis_keyspace_hits_total[5m]))"
+        denominator: "sum(rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m]))"
+  objectives:
+    - displayName: "95% Hit Rate"
+      target: 0.95
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "Cache Hit Rate Burn Rate (5%)"
+      burnRate: 5
+      severity: "ticket"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: message-queue-latency
+  displayName: "Message Queue Latency"
+  description: "End-to-end message processing latency"
+  labels:
+    service: kafka
+    team: platform
+    tier: 2
+spec:
+  service: kafka
+  indicator:
+    name: latency-p95
+    description: "P95 message processing latency"
+    sliexpr:
+      threshold:
+        metric: "histogram_quantile(0.95, sum(rate(kafka_consumer_fetch_latency_seconds_bucket[5m])) by (le, topic))"
+        threshold: 1
+        comparison: "lte"
+  objectives:
+    - displayName: "P95 < 1s"
+      target: 0.99
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "Queue Latency Burn Rate (2%)"
+      burnRate: 2
+      severity: "page"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: trace-ingestion
+  displayName: "Trace Ingestion Availability"
+  description: "Tempo trace ingestion success rate"
+  labels:
+    service: tempo
+    team: platform
+    tier: 2
+spec:
+  service: tempo
+  indicator:
+    name: availability
+    description: "Trace ingestion success rate"
+    sliexpr:
+      ratio:
+        numerator: "sum(rate(tempo_distributor_spans_received_total[5m]))"
+        denominator: "sum(rate(tempo_distributor_spans_received_total[5m]) + rate(tempo_distributor_spans_dropped_total[5m]))"
+  objectives:
+    - displayName: "99.9% Ingestion Success"
+      target: 0.999
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "Trace Ingestion Burn Rate (5%)"
+      burnRate: 5
+      severity: "ticket"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: log-ingestion
+  displayName: "Log Ingestion Availability"
+  description: "Loki log ingestion success rate"
+  labels:
+    service: loki
+    team: platform
+    tier: 2
+spec:
+  service: loki
+  indicator:
+    name: availability
+    description: "Log ingestion success rate"
+    sliexpr:
+      ratio:
+        numerator: "sum(rate(loki_ingester_received_lines_total[5m]))"
+        denominator: "sum(rate(loki_ingester_received_lines_total[5m]) + rate(loki_ingester_rejected_lines_total[5m]))"
+  objectives:
+    - displayName: "99.9% Ingestion Success"
+      target: 0.999
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "Log Ingestion Burn Rate (5%)"
+      burnRate: 5
+      severity: "ticket"
+
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: alert-delivery
+  displayName: "Alert Delivery Reliability"
+  description: "Alertmanager notification delivery success rate"
+  labels:
+    service: alertmanager
+    team: platform
+    tier: 1
+spec:
+  service: alertmanager
+  indicator:
+    name: delivery-success
+    description: "Alert notification delivery success rate"
+    sliexpr:
+      ratio:
+        numerator: "sum(rate(alertmanager_notifications_sent_total[5m]))"
+        denominator: "sum(rate(alertmanager_notifications_sent_total[5m]) + rate(alertmanager_notifications_failed_total[5m]))"
+  objectives:
+    - displayName: "99.9% Delivery Success"
+      target: 0.999
+      timeWindow:
+        rolling:
+          period: "30d"
+  alerting:
+    - name: "Alert Delivery Burn Rate (2%)"
+      burnRate: 2
+      severity: "page"

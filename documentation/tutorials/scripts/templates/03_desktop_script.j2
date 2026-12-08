@@ -1,0 +1,251 @@
+{# Desktop Customization Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "03-desktop",
+  title: "RustOS Desktop Customization",
+  category: "desktop",
+  estimated_duration: "25:00",
+  difficulty: "intermediate",
+  tags: ["desktop", "themes", "window-manager", "customization", "wayland", "cosmic", "ricing"],
+  playlist: "RustOS Desktop Experience"
+} %}
+
+{% set chapters = [
+  {
+    id: "desktop-overview",
+    title: "Desktop Environment Overview",
+    duration: "3:00",
+    type: "concept",
+    description: "Understand RustOS desktop options and architecture",
+    steps: [
+      {
+        action: "Show default desktop (COSMIC)",
+        command: "",
+        explanation: "COSMIC is RustOS's flagship Wayland desktop, written in Rust",
+        visual_cue: "Tour of COSMIC desktop: panel, dock, app launcher, workspaces",
+        narration: "RustOS ships with COSMIC as the default desktop. It's a modern Wayland compositor written entirely in Rust, featuring a customizable panel, dock, app launcher, and dynamic workspaces.",
+        duration: "1:30"
+      },
+      {
+        action: "List alternative DEs",
+        command: "rustos-pkg search 'desktop-environment'",
+        explanation: "KDE Plasma, GNOME, Hyprland, Sway, River, and more available",
+        visual_cue: "Terminal showing available desktop packages",
+        narration: "You're not locked into COSMIC. Install KDE Plasma, GNOME, or tiling window managers like Hyprland, Sway, or River. All are packaged and integrated.",
+        duration: "1:00",
+        code_example: "$ rustos-pkg search desktop-environment\ncosmic-desktop      1.0.0      core     RustOS default (Wayland)\nplasma-desktop      6.1        extra    KDE Plasma 6\ngnome-desktop       46.0       extra    GNOME 46\nhyprland            0.45       community Dynamic tiling WM\nsway                1.9        community i3-compatible Wayland WM\nriver               0.3        community Dynamic layout WM"
+      },
+      {
+        action: "Explain Wayland vs X11",
+        command: "",
+        explanation: "RustOS is Wayland-first; X11 via XWayland for compatibility",
+        visual_cue: "Diagram: Wayland compositor -> clients, XWayland bridge",
+        narration: "RustOS is Wayland-native. X11 apps run through XWayland seamlessly. This means better security, smoother rendering, and proper fractional scaling out of the box.",
+        duration: "0:30"
+      }
+    ]
+  },
+  {
+    id: "cosmic-customization",
+    title: "COSMIC Deep Customization",
+    duration: "8:00",
+    type: "demo",
+    description: "Configure COSMIC panel, dock, workspaces, and theming",
+    steps: [
+      {
+        action: "Open COSMIC Settings",
+        command: "cosmic-settings",
+        explanation: "Central configuration for all COSMIC components",
+        visual_cue: "COSMIC Settings window with sidebar navigation",
+        narration: "COSMIC Settings is your control center. Access it from the app launcher or run cosmic-settings. It covers panel, dock, workspaces, themes, keyboard shortcuts, and more.",
+        duration: "0:30"
+      },
+      {
+        action: "Configure panel",
+        command: "",
+        explanation: "Position, size, widgets, and auto-hide behavior",
+        visual_cue: "Panel settings: position dropdown, height slider, widget list",
+        narration: "The panel can be top, bottom, left, or right. Adjust height, enable auto-hide, and add/remove widgets like system tray, clock, workspace switcher, and custom scripts.",
+        duration: "1:00",
+        tips: ["Add custom script widgets for system monitoring", "Use 'spacer' widget to center elements"]
+      },
+      {
+        action: "Customize dock",
+        command: "",
+        explanation: "Position, size, animation, pinned apps, and behavior",
+        visual_cue: "Dock settings with live preview",
+        narration: "The dock supports bottom, left, right positions. Configure icon size, zoom animation on hover, auto-hide, and whether to show running apps only or pinned apps.",
+        duration: "1:00"
+      },
+      {
+        action: "Configure workspaces",
+        command: "",
+        explanation: "Dynamic vs static, naming, shortcuts, and multi-monitor",
+        visual_cue: "Workspace settings showing dynamic mode and shortcut config",
+        narration: "COSMIC uses dynamic workspaces by default - they're created as needed. Switch to static for fixed count. Set custom names, keyboard shortcuts (Super+1-9), and per-monitor workspace behavior.",
+        duration: "1:30"
+      },
+      {
+        action: "Keyboard shortcuts",
+        command: "",
+        explanation: "Customize or add shortcuts for all actions",
+        visual_cue: "Shortcuts editor with search and conflict detection",
+        narration: "Every action in COSMIC can have a custom shortcut. Search by action name, detect conflicts, and export/import your shortcut profile.",
+        duration: "1:00"
+      },
+      {
+        action: "Theming - built-in themes",
+        command: "",
+        explanation: "Light, dark, high contrast, and auto (follows system)",
+        visual_cue: "Theme selector with live preview",
+        narration: "COSMIC includes several built-in themes. Auto mode follows your system preference. High contrast meets accessibility standards.",
+        duration: "0:30"
+      },
+      {
+        action: "Custom themes with cosmic-theme-builder",
+        command: "cargo install cosmic-theme-builder && cosmic-theme-builder",
+        explanation: "Create custom color schemes from a base color",
+        visual_cue: "Theme builder UI: pick base color -> generates full palette",
+        narration: "The cosmic-theme-builder tool generates a complete theme from a single base color. It creates harmonious palettes for all UI elements. Export as .ron file and install.",
+        duration: "1:30",
+        code_example: "$ cosmic-theme-builder\n# Pick base color: #DEA584 (RustOS orange)\n# Generates: background, surface, primary, secondary, accent, text colors\n# Export: rustos-orange.ron\n# Install: cp rustos-orange.ron ~/.local/share/cosmic/themes/"
+      }
+    ]
+  },
+  {
+    id: "tiling-wms",
+    title: "Tiling Window Managers",
+    duration: "6:00",
+    type: "demo",
+    description: "Set up Hyprland, Sway, or River with RustOS integration",
+    steps: [
+      {
+        action: "Install Hyprland",
+        command: "sudo rustos-pkg install hyprland hyprland-plugins waybar rofi-wayland",
+        explanation: "Hyprland + plugins + Waybar status bar + Rofi launcher",
+        visual_cue: "Terminal installing Hyprland stack",
+        narration: "Hyprland is a dynamic tiling Wayland compositor with animations and plugins. Install hyprland, community plugins, Waybar for status, and Rofi for app launching.",
+        duration: "1:00"
+      },
+      {
+        action: "Configure Hyprland",
+        command: "cp /usr/share/hyprland/hyprland.conf ~/.config/hypr/ && $EDITOR ~/.config/hypr/hyprland.conf",
+        explanation: "Main config: monitors, keybinds, window rules, animations, decorations",
+        visual_cue: "Show key sections of hyprland.conf with comments",
+        narration: "Hyprland config is a single file with sections for monitors, input, keybinds, window rules, animations, and decorations. RustOS provides a sane default config at /usr/share/hyprland/hyprland.conf.",
+        duration: "2:00",
+        code_example: "# ~/.config/hypr/hyprland.conf\nmonitor=,preferred,auto,1\n\ninput {\n    kb_layout = us\n    kb_variant = \n    sensitivity = 0\n}\n\nbind = SUPER, RETURN, exec, foot\nbind = SUPER, Q, killactive\nbind = SUPER, M, exit\nbind = SUPER, E, exec, rofi-wayland -show drun\n\nwindowrulev2 = float, class:^(pavucontrol)$\nwindowrulev2 = opacity 0.9 0.9, class:^(foot)$\n\nanimations {\n    enabled = yes\n    bezier = myBezier, 0.05, 0.9, 0.1, 1.05\n    window = 1 7 5 12, myBezier\n}",
+        tips: ["Use 'hyprctl monitors' to get monitor names", "Test config with 'hyprland --validate'"]
+      },
+      {
+        action: "Configure Waybar",
+        command: "cp -r /usr/share/waybar ~/.config/ && $EDITOR ~/.config/waybar/config.jsonc",
+        explanation: "JSONC config with modules: workspaces, clock, battery, network, custom",
+        visual_cue: "Waybar config showing modules-left/center/right",
+        narration: "Waybar uses JSONC (JSON with comments). Configure modules for workspaces, window title, clock, battery, network, audio, and custom scripts. Style with CSS.",
+        duration: "1:30"
+      },
+      {
+        action: "Session management",
+        command: "",
+        explanation: "Launch Hyprland via greetd, SDDM, or startx equivalent",
+        visual_cue: "Show /etc/greetd/config.toml or SDDM session file",
+        narration: "RustOS uses greetd by default. Add a [initial_session] for Hyprland. Or use SDDM with a .desktop file. For manual start, use 'Hyprland' command (not startx).",
+        duration: "1:00",
+        code_example: "# /etc/greetd/config.toml\n[terminal]\nvt = 7\n\n[default_session]\ncommand = \"Hyprland\"\nuser = \"youruser\"\n\n# Or for SDDM:\n# /usr/share/wayland-sessions/hyprland.desktop\n[Desktop Entry]\nName=Hyprland\nExec=Hyprland\nType=Application"
+      }
+    ]
+  },
+  {
+    id: "system-theming",
+    title: "System-Wide Theming",
+    duration: "4:00",
+    type: "demo",
+    description: "GTK, Qt, icon themes, cursors, and fonts",
+    steps: [
+      {
+        action: "Install theme packages",
+        command: "sudo rustos-pkg install adw-gtk3-theme papirus-icon-theme bibata-cursor-theme",
+        explanation: "GTK themes, icon themes, and cursor themes",
+        visual_cue: "Terminal installing theme packages",
+        narration: "For consistent theming across GTK3, GTK4, and Qt apps, install matching theme packages. adw-gtk3 provides libadwaita-compatible GTK3 theme. Papirus is a comprehensive icon set. Bibata for cursors.",
+        duration: "1:00"
+      },
+      {
+        action: "Configure GTK themes",
+        command: "nwg-look",
+        explanation: "GUI tool for GTK3/4 theme, icons, cursors, fonts",
+        visual_cue: "nwg-look interface showing all theme settings",
+        narration: "nwg-look is a Rust-based GUI for GTK theming. It sets GTK_THEME, ICON_THEME, CURSOR_THEME, and font settings globally. Works for both GTK3 and GTK4/libadwaita apps.",
+        duration: "1:00"
+      },
+      {
+        action: "Configure Qt themes",
+        command: "sudo rustos-pkg install qt6ct kvantum && qt6ct",
+        explanation: "qt6ct for Qt6, kvantum for advanced theming",
+        visual_cue: "qt6ct interface and Kvantum manager",
+        narration: "Qt apps need separate configuration. qt6ct sets the style (kvantum, fusion, etc.). Kvantum provides beautiful SVG-based themes that match your GTK theme.",
+        duration: "1:00"
+      },
+      {
+        action: "Font configuration",
+        command: "sudo rustos-pkg install noto-fonts noto-fonts-emoji noto-fonts-cjk && fc-cache -fv",
+        explanation: "Install comprehensive font families and rebuild cache",
+        visual_cue: "Terminal installing fonts and fc-cache",
+        narration: "Install Noto fonts for universal language coverage. Run fc-cache to rebuild the font cache. Configure default fonts in nwg-look or COSMIC settings.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "productivity-tools",
+    title: "Productivity & Workflow Tools",
+    duration: "4:00",
+    type: "demo",
+    description: "Launchers, notifications, clipboard, and automation",
+    steps: [
+      {
+        action: "Application launchers",
+        command: "sudo rustos-pkg install rofi-wayland fuzzel",
+        explanation: "Rofi (feature-rich) or Fuzzel (minimal) for app launching",
+        visual_cue: "Demo both launchers",
+        narration: "Rofi-wayland supports drun (desktop files), run (commands), window switching, and ssh. Fuzzel is minimal and fast. Bind to Super+Space.",
+        duration: "1:00"
+      },
+      {
+        action: "Notification daemon",
+        command: "sudo rustos-pkg install swaync && swaync-client -t",
+        explanation: "swaync for Wayland notifications with center and widgets",
+        visual_cue: "Show notification center and config",
+        narration: "swaync provides a notification center (Super+N), inline replies, and widgets. Configure position, timeout, and actions in ~/.config/swaync/config.json.",
+        duration: "1:00"
+      },
+      {
+        action: "Clipboard manager",
+        command: "sudo rustos-pkg install cliphist wl-clipboard && cliphist store",
+        explanation: "cliphist for history, wl-clipboard for Wayland clipboard access",
+        visual_cue: "Demo cliphist with rofi integration",
+        narration: "cliphist stores clipboard history. Integrate with Rofi: 'cliphist list | rofi -dmenu | cliphist decode | wl-copy'. Bind to Super+V.",
+        duration: "1:00"
+      },
+      {
+        action: "Automation with kanata",
+        command: "sudo rustos-pkg install kanata && systemctl --user enable kanata",
+        explanation: "Advanced keyboard remapping at kernel level",
+        visual_cue: "Show kanata config for caps->esc, layers, macros",
+        narration: "kanata remaps keys at the kernel level via uinput. Works everywhere - TTY, Wayland, X11. Create layers, macros, and complex remaps. Run as systemd user service.",
+        duration: "1:00"
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record COSMIC customization in real-time
+- Show Hyprland config with live reload (hyprctl reload)
+- Demonstrate theme switching with instant preview
+- Include multi-monitor workspace demo
+- Show kanata remap in action (caps->esc, layer demo)
+- Record Waybar CSS styling live
+" %}

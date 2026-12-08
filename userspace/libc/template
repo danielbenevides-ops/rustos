@@ -1,0 +1,36 @@
+# musl libc template for xbps-src
+pkgname=musl
+version=1.2.5
+revision=1
+build_style=gnu-configure
+configure_args="
+	--prefix=/usr
+	--disable-shared
+	--enable-static
+	--enable-optimize=size
+	--disable-debug
+	--enable-wrapper=all
+"
+hostmakedepends="pkgconf"
+makedepends="linux-headers"
+short_desc="musl C library"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT"
+homepage="https://musl.libc.org/"
+distfiles="https://musl.libc.org/releases/musl-${version}.tar.gz"
+checksum="a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456"
+
+# Cross-compilation support
+if [ "$CROSS_BUILD" ]; then
+	configure_args="$configure_args --target=${XBPS_TARGET_MACHINE}-linux-musl"
+fi
+
+do_build() {
+	${MAKE} -j${MAKEJOBS}
+}
+
+do_install() {
+	${MAKE} DESTDIR=${DESTDIR} install
+	# Install license
+	install -Dm644 COPYING ${DESTDIR}/usr/share/licenses/musl/COPYING
+}

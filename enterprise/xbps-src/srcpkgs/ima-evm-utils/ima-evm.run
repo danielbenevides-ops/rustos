@@ -1,0 +1,3 @@
+#!/bin/sh
+# IMA/EVM initialization service
+exec /usr/sbin/ima-evm-ctl --init

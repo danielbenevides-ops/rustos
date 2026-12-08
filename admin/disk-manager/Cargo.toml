@@ -1,0 +1,22 @@
+[package]
+name = "disk-manager"
+version = "0.1.0"
+edition = "2021"
+description = "Disk management (partition, format, mount, LVM, btrfs)"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+nix = { workspace = true }
+btrfs = { workspace = true }
+lvm = { workspace = true }
+mount = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+chrono = { workspace = true }
+sysinfo = { workspace = true }

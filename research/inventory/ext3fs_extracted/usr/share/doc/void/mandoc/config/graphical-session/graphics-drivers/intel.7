@@ -1,0 +1,90 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "intel" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Intel
+.LP
+Intel GPU support requires the \f(CRlinux-firmware-intel\fR package. If you have
+installed the \f(CRlinux\fR or \f(CRlinux-lts\fR packages, it will be installed as a
+dependency. If you installed a version-specific kernel package (e.g.,
+\f(CRlinux5.4\fR), it may be necessary to manually install \f(CRlinux-firmware-intel\fR.
+.SS
+OpenGL
+.LP
+OpenGL requires the Mesa DRI package, \f(CRmesa-dri\fR. This is provided by the \f(CRxorg\fR
+meta-package, but will need to be installed manually when using the
+\f(CRxorg-minimal\fR package or running a Wayland compositor.
+.SS
+Vulkan
+.LP
+Install the Khronos Vulkan Loader and the Mesa Intel Vulkan driver packages,
+respectively \f(CRvulkan-loader\fR and \f(CRmesa-vulkan-intel\fR.
+.SS
+Video acceleration
+.LP
+Install the \f(CRintel-video-accel\fR meta-package:
+.PP
+This will install all the Intel VA-API drivers. \f(CRintel-media-driver\fR will be
+used by default, but this choice can be overridden at runtime via the
+environment variable \f(CRLIBVA_DRIVER_NAME\fR:
+.TS
+tab(|) expand allbox;
+lb lb lb
+l l l.
+T{
+Driver Package
+T}|T{
+Supported GPU Gen
+T}|T{
+Explicit selection
+T}
+T{
+\f(CRlibva-intel-driver\fR
+T}|T{
+up to Coffee Lake
+T}|T{
+\f(CRLIBVA_DRIVER_NAME=i965\fR
+T}
+T{
+\f(CRintel-media-driver\fR
+T}|T{
+from Broadwell
+T}|T{
+\f(CRLIBVA_DRIVER_NAME=iHD\fR
+T}
+.TE
+.SS
+Troubleshooting
+.LP
+The kernels packaged by Void are configured with
+\f(CRCONFIG_INTEL_IOMMU_DEFAULT_ON=y\fR, which can lead to issues with their graphics
+drivers, as reported by the \c
+.UR https://www.kernel.org/doc/html/latest/arch/x86/iommu.html#graphics-problems
+kernel
+documentation
+.UE \c
+\&.
+To fix this, it is necessary to disable IOMMU for the integrated GPU. This can
+be done by adding \f(CRintel_iommu=igfx_off\fR to your \c
+.UR ../../kernel.md#cmdline
+kernel
+cmdline
+.UE \c
+\&. This problem is expected to happen on the
+Broadwell generation of internal GPUs. If you have another internal GPU and your
+issues are fixed by this kernel option, you should file a bug reporting the
+problem to kernel developers.
+.PP
+For newer Intel chipsets, the \c
+.UR ../xorg.md#ddx
+DDX
+.UE
+drivers may interfere with
+correct operation. This is characterized by graphical acceleration not working
+and general graphical instability. If this is the case, try removing all
+\f(CRxf86-video-*\fR packages.
+.PP
+On some Intel chipsets, the \c
+.UR ../xorg.md#ddx
+DDX
+.UE
+drivers may be required. If
+this is the case, install \f(CRxf86-video-intel\fR.

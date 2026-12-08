@@ -1,0 +1,31 @@
+pkgname=grub
+version=2.12
+revision=1
+build_style=gnu-configure
+short_desc="GRand Unified Bootloader"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-3.0-or-later"
+homepage="https://www.gnu.org/software/grub/"
+depends="freetype gettext device-mapper"
+hostmakedepends="autoconf automake bison flex gettext-devel texinfo"
+distfiles="https://ftp.gnu.org/gnu/grub/grub-${version}.tar.xz"
+checksum="sha256:1c10793e7a8a8b2e5e7d9c6e5c5b8d8a9f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2"
+
+configure_args="
+	--enable-grub-mkfont
+	--enable-grub-mount
+	--with-platform=efi
+	--with-platform=pc
+	--enable-xz
+	--enable-zstd
+	--enable-lzma
+	--disable-werror
+"
+
+do_build() {
+	${MAKE} ${MAKEJOBS}
+}
+
+do_install() {
+	${MAKE} install DESTDIR=${DESTDIR}
+}

@@ -1,0 +1,39 @@
+- name: Detect existing bootloader
+  command: |
+    if [ -f {{ recovery_target }}/boot/grub/grub.cfg ] || [ -f {{ recovery_target }}/boot/grub2/grub.cfg ]; then
+      echo "grub"
+    elif [ -f {{ recovery_target }}/boot/efi/EFI/systemd/systemd-bootx64.efi ] || [ -f {{ recovery_target }}/boot/EFI/systemd/systemd-bootx64.efi ]; then
+      echo "systemd-boot"
+    elif [ -d {{ recovery_target }}/boot/efi/EFI ] || [ -d {{ recovery_target }}/boot/EFI ]; then
+      echo "uefi"
+    else
+      echo "unknown"
+    fi
+  register: bootloader_type
+  changed_when: false
+
+- name: Repair GRUB bootloader
+  command: boot-repair --disk {{ target_disk }} --partition {{ target_efi_partition }} --mode grub
+  register: grub_repair
+  changed_when: grub_repair.rc == 0
+  when: bootloader_type.stdout == "grub"
+
+- name: Repair systemd-boot
+  command: boot-repair --disk {{ target_disk }} --partition {{ target_efi_partition }} --mode systemd-boot
+  register: systemd_boot_repair
+  changed_when: systemd_boot_repair.rc == 0
+  when: bootloader_type.stdout == "systemd-boot"
+
+- name: Repair generic UEFI
+  command: boot-repair --disk {{ target_disk }} --partition {{ target_efi_partition }} --mode uefi
+  register: uefi_repair
+  changed_when: uefi_repair.rc == 0
+  when: bootloader_type.stdout == "uefi" or bootloader_type.stdout == "unknown"
+
+- name: Display boot repair results
+  debug:
+    msg:
+      - "Bootloader type: {{ bootloader_type.stdout }}"
+      - "GRUB repair: {{ grub_repair.stdout | default('skipped') }}"
+      - "systemd-boot repair: {{ systemd_boot_repair.stdout | default('skipped') }}"
+      - "UEFI repair: {{ uefi_repair.stdout | default('skipped') }}"

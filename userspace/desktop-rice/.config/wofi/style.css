@@ -1,0 +1,281 @@
+/* Wofi Style - Glassmorphism Catppuccin Mocha */
+/* Advanced styling beyond config file */
+
+/* =============================================================================
+ * ROOT VARIABLES
+ * ============================================================================= */
+:root {
+    --bg: #1e1e2ee6;
+    --fg: #cdd6f4;
+    --selection-bg: #cba6f7;
+    --selection-fg: #1e1e2e;
+    --input-bg: #1e1e2ee6;
+    --input-fg: #cdd6f4;
+    --prompt-fg: #f5c2e7;
+    --border: #cba6f7;
+    --scrollbar: #cba6f7;
+    --match-fg: #f5c2e7;
+    --description-fg: #a6adc8;
+    --action-fg: #89dceb;
+    --glass-border: rgba(203, 166, 247, 0.3);
+    --glass-highlight: rgba(255, 255, 255, 0.05);
+    --glass-shadow: rgba(0, 0, 0, 0.4);
+    --blur-radius: 20px;
+    --corner-radius: 16px;
+}
+
+/* =============================================================================
+ * MAIN WINDOW
+ * ============================================================================= */
+window {
+    background-color: var(--bg);
+    border: 2px solid var(--glass-border);
+    border-radius: var(--corner-radius);
+    box-shadow:
+        0 16px 48px var(--glass-shadow),
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(var(--blur-radius)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--blur-radius)) saturate(180%);
+    margin: 20px;
+    padding: 0;
+}
+
+/* =============================================================================
+ * INPUT FIELD
+ * ============================================================================= */
+#input {
+    background-color: var(--input-bg);
+    color: var(--input-fg);
+    border: none;
+    border-bottom: 1px solid var(--glass-border);
+    border-radius: var(--corner-radius) var(--corner-radius) 0 0;
+    padding: 16px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    margin: 0;
+}
+
+#input:focus {
+    background-color: rgba(30, 30, 46, 0.95);
+    box-shadow: inset 0 -1px 0 var(--border);
+}
+
+/* Prompt text */
+#prompt {
+    color: var(--prompt-fg);
+    font-weight: 600;
+    margin-right: 12px;
+    font-size: 13px;
+}
+
+/* =============================================================================
+ * SCROLL AREA
+ * ============================================================================= */
+#scroll {
+    background-color: transparent;
+    margin: 0;
+    padding: 8px 4px;
+}
+
+/* Scrollbar */
+scrollbar {
+    background-color: transparent;
+    min-width: 6px;
+    max-width: 6px;
+    border-radius: 3px;
+    margin: 4px 8px 4px 0;
+}
+
+scrollbar slider {
+    background-color: var(--scrollbar);
+    border-radius: 3px;
+    min-height: 40px;
+    transition: background-color 150ms ease;
+}
+
+scrollbar slider:hover {
+    background-color: #f5c2e7;
+}
+
+/* =============================================================================
+ * ENTRIES / ITEMS
+ * ============================================================================= */
+#entry {
+    background-color: transparent;
+    color: var(--fg);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin: 4px 8px;
+    transition: all 120ms ease;
+    outline: none;
+}
+
+#entry:selected {
+    background: linear-gradient(135deg,
+        rgba(203, 166, 247, 0.25) 0%,
+        rgba(137, 180, 250, 0.15) 100%);
+    color: var(--selection-fg);
+    box-shadow:
+        inset 0 0 0 1px rgba(203, 166, 247, 0.4),
+        0 0 20px rgba(203, 166, 247, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transform: translateX(4px);
+}
+
+#entry:hover:not(:selected) {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Entry text */
+#entry > box > label:first-child {
+    font-weight: 500;
+    font-size: 13px;
+}
+
+/* Icon */
+#entry image {
+    margin-right: 12px;
+    min-width: 24px;
+    min-height: 24px;
+}
+
+/* Description text */
+#entry > box > box > label:last-child {
+    color: var(--description-fg);
+    font-size: 11px;
+    font-style: italic;
+    margin-top: 2px;
+}
+
+/* Action text */
+#entry > box > box > label.action {
+    color: var(--action-fg);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* Match highlighting */
+#entry label:match {
+    color: var(--match-fg);
+    font-weight: 600;
+}
+
+/* =============================================================================
+ * CATEGORIES / GROUPS
+ * ============================================================================= */
+#category {
+    background-color: transparent;
+    color: var(--overlay1);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 8px 16px 4px;
+    margin: 8px 8px 0;
+    border-top: 1px solid var(--glass-border);
+}
+
+#category:first-child {
+    border-top: none;
+    margin-top: 0;
+}
+
+/* =============================================================================
+ * EXTERNAL COMMANDS / SCRIPTS
+ * ============================================================================= */
+#extern {
+    border-left: 3px solid var(--peach);
+    background: rgba(250, 179, 135, 0.05);
+}
+
+#extern:selected {
+    background: linear-gradient(135deg,
+        rgba(250, 179, 135, 0.25) 0%,
+        rgba(249, 226, 175, 0.15) 100%);
+    box-shadow:
+        inset 0 0 0 1px rgba(250, 179, 135, 0.4),
+        0 0 20px rgba(250, 179, 135, 0.15);
+}
+
+/* =============================================================================
+ * NO MATCHES
+ * ============================================================================= */
+#no-matches {
+    color: var(--overlay0);
+    font-style: italic;
+    padding: 20px;
+    text-align: center;
+}
+
+/* =============================================================================
+ * ANIMATIONS
+ * ============================================================================= */
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes slide-in {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+window {
+    animation: fade-in 200ms ease-out;
+}
+
+#entry {
+    animation: slide-in 150ms ease-out;
+}
+
+/* Staggered entry animation */
+#entry:nth-child(1) { animation-delay: 0ms; }
+#entry:nth-child(2) { animation-delay: 20ms; }
+#entry:nth-child(3) { animation-delay: 40ms; }
+#entry:nth-child(4) { animation-delay: 60ms; }
+#entry:nth-child(5) { animation-delay: 80ms; }
+#entry:nth-child(6) { animation-delay: 100ms; }
+#entry:nth-child(7) { animation-delay: 120ms; }
+#entry:nth-child(8) { animation-delay: 140ms; }
+#entry:nth-child(9) { animation-delay: 160ms; }
+#entry:nth-child(10) { animation-delay: 180ms; }
+
+/* =============================================================================
+ * REDUCED MOTION
+ * ============================================================================= */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =============================================================================
+ * HIGH CONTRAST
+ * ============================================================================= */
+@media (prefers-contrast: high) {
+    :root {
+        --bg: #1e1e2e;
+        --glass-border: #cba6f7;
+        --glass-highlight: transparent;
+        --glass-shadow: transparent;
+    }
+
+    window {
+        background: var(--bg);
+        border: 3px solid var(--glass-border);
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+
+    #entry:selected {
+        background: var(--selection-bg);
+        color: var(--selection-fg);
+        box-shadow: none;
+    }
+}

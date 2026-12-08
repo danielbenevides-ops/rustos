@@ -1,0 +1,368 @@
+receivers:
+  # OTLP receiver for standard OTLP protocol
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+  # Jaeger receiver for Jaeger protocol
+  jaeger:
+    protocols:
+      thrift_http:
+        endpoint: 0.0.0.0:14268
+      grpc:
+        endpoint: 0.0.0.0:14250
+      thrift_binary:
+        endpoint: 0.0.0.0:6831
+      thrift_compact:
+        endpoint: 0.0.0.0:6832
+
+  # Zipkin receiver
+  zipkin:
+    endpoint: 0.0.0.0:9411
+
+  # Prometheus receiver for scraping metrics
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: 'otel-collector'
+          scrape_interval: 15s
+          static_configs:
+            - targets: ['0.0.0.0:8888']
+
+  # Host metrics receiver
+  hostmetrics:
+    collection_interval: 30s
+    scrapers:
+      cpu:
+        metrics:
+          system.cpu.utilization:
+            enabled: true
+          system.cpu.time:
+            enabled: true
+      memory:
+        metrics:
+          system.memory.utilization:
+            enabled: true
+          system.memory.usage:
+            enabled: true
+      disk:
+        metrics:
+          system.disk.io:
+            enabled: true
+          system.disk.operations:
+            enabled: true
+      filesystem:
+        metrics:
+          system.filesystem.utilization:
+            enabled: true
+          system.filesystem.usage:
+            enabled: true
+      network:
+        metrics:
+          system.network.io:
+            enabled: true
+          system.network.packets:
+            enabled: true
+      process:
+        metrics:
+          process.cpu.utilization:
+            enabled: true
+          process.memory.usage:
+            enabled: true
+      paging:
+        metrics:
+          system.paging.utilization:
+            enabled: true
+          system.paging.usage:
+            enabled: true
+      load:
+        metrics:
+          system.cpu.load_average.1m:
+            enabled: true
+          system.cpu.load_average.5m:
+            enabled: true
+          system.cpu.load_average.15m:
+            enabled: true
+
+  # Docker stats receiver
+  docker_stats:
+    collection_interval: 15s
+    endpoint: unix:///var/run/docker.sock
+    timeout: 20s
+    api_version: v1.24
+
+  # Filelog receiver for application logs
+  filelog:
+    include:
+      - /var/log/app/*.log
+      - /var/log/*/*.log
+    exclude:
+      - /var/log/old/*
+    start_at: beginning
+    operators:
+      - type: json_parser
+        id: parser-json
+        timestamp:
+          parse_from: timestamp
+          layout_type: gotime
+          layout: '2006-01-02T15:04:05.000Z'
+      - type: regex_parser
+        id: parser-regex
+        regex: '^(?P<timestamp>\S+) (?P<level>\S+) (?P<message>.*)$'
+        parse_from: body
+        timestamp:
+          parse_from: timestamp
+          layout_type: gotime
+          layout: '2006-01-02T15:04:05.000Z'
+      - type: move
+        from: attributes.message
+        to: body
+      - type: add
+        field: resource.service.name
+        value: "app-service"
+
+  # Syslog receiver
+  syslog:
+    tcp:
+      listen_address: 0.0.0.0:5140
+    udp:
+      listen_address: 0.0.0.0:5141
+    protocol: rfc3164
+
+processors:
+  # Batch processor for efficiency
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+  # Memory limiter to prevent OOM
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+
+  # Resource detection processor
+  resourcedetection:
+    detectors: [env, system, docker, kubernetes]
+    timeout: 5s
+    override: false
+
+  # Attributes processor for enrichment
+  attributes:
+    actions:
+      - key: cluster
+        value: rustos
+        action: upsert
+      - key: environment
+        value: production
+        action: upsert
+      - key: hostname
+        value: ${HOSTNAME}
+        action: upsert
+      - key: deployment.environment
+        value: production
+        action: upsert
+
+  # Transform processor for custom transformations
+  transform:
+    log_statements:
+      - context: log
+        statements:
+          - set(body, Concat([body, " [processed by otel-collector]"]))
+          - set(attributes["level"], "info")
+          - set(attributes["source"], "otel-collector")
+
+  # Filter processor for dropping unwanted data
+  filter:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'attributes["level"] == "debug" and resource.attributes["environment"] == "production"'
+    traces:
+      span:
+        - 'attributes["http.method"] == "OPTIONS"'
+    metrics:
+      metric:
+        - 'name == "go_gc_duration_seconds"'
+
+  # Sampling processor
+  probabilistic_sampler:
+    sampling_percentage: 10
+
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100
+    expected_new_traces_per_sec: 10
+    policies:
+      [
+        {
+          name: latency-policy,
+          type: latency,
+          latency: {threshold_ms: 1000}
+        },
+        {
+          name: error-policy,
+          type: status_code,
+          status_code: {status_codes: [ERROR]}
+        },
+        {
+          name: service-policy,
+          type: string_attribute,
+          string_attribute: {key: service.name, values: [critical-service]}
+        },
+        {
+          name: composite-policy,
+          type: composite,
+          composite:
+            max_total_spans_per_second: 1000
+            policy_order: [latency-policy, error-policy, service-policy]
+        }
+      ]
+
+  # Group by trace processor
+  groupbytrace:
+    wait_duration: 10s
+    num_traces: 1000
+    discard_orphans: true
+
+  # Span metrics processor
+  spanmetrics:
+    metrics_exporter: prometheus
+    latency_histogram_buckets: [100us, 1ms, 2ms, 6ms, 10ms, 100ms, 250ms]
+    dimensions:
+      - name: service.name
+      - name: span.kind
+      - name: status.code
+    dimensions_cache_size: 1000
+    aggregation_temporality: AGGREGATION_TEMPORALITY_CUMULATIVE
+    metrics_flush_interval: 15s
+
+  # Service graph processor
+  servicegraph:
+    latency_histogram_buckets: [100us, 1ms, 2ms, 6ms, 10ms, 100ms, 250ms]
+    dimensions:
+      - service.namespace
+      - service.name
+    store:
+      ttl: 2s
+      max_items: 10000
+
+exporters:
+  # OTLP exporter to Tempo
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # OTLP HTTP exporter to Tempo
+  otlphttp/tempo:
+    endpoint: http://tempo:4318
+    tls:
+      insecure: true
+
+  # Jaeger exporter
+  jaeger:
+    endpoint: jaeger:14250
+    tls:
+      insecure: true
+
+  # Prometheus exporter for metrics
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: otel
+    const_labels:
+      cluster: rustos
+      environment: production
+
+  # Loki exporter for logs
+  loki:
+    endpoint: http://loki:3100/loki/api/v1/push
+    labels:
+      resource:
+        service.name: service
+        service.namespace: namespace
+      record:
+        level: level
+        severity: severity
+        trace_id: trace_id
+        span_id: span_id
+
+  # Logging exporter for debugging
+  logging:
+    loglevel: debug
+    sampling_initial: 5
+    sampling_thereafter: 200
+
+  # File exporter for local storage
+  file:
+    path: /var/lib/otel-collector/exports
+    rotation:
+      max_megabytes: 100
+      max_days: 7
+      max_backups: 10
+
+extensions:
+  # Health check extension
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+  # pprof extension for profiling
+  pprof:
+    endpoint: 0.0.0.0:1777
+    block:
+      enabled: true
+    mutex:
+      enabled: true
+
+  # zPages extension for debugging
+  zpages:
+    endpoint: 0.0.0.0:55679
+
+service:
+  extensions: [health_check, pprof, zpages]
+
+  pipelines:
+    # Traces pipeline
+    traces:
+      receivers: [otlp, jaeger, zipkin]
+      processors: [memory_limiter, batch, resourcedetection, attributes, tail_sampling]
+      exporters: [otlp/tempo, jaeger, logging]
+
+    # Metrics pipeline
+    metrics:
+      receivers: [otlp, prometheus, hostmetrics, docker_stats]
+      processors: [memory_limiter, batch, resourcedetection, attributes]
+      exporters: [prometheus, logging]
+
+    # Logs pipeline
+    logs:
+      receivers: [otlp, filelog, syslog]
+      processors: [memory_limiter, batch, resourcedetection, attributes, filter]
+      exporters: [loki, logging]
+
+    # Traces with sampling
+    traces/sampled:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, probabilistic_sampler, tail_sampling]
+      exporters: [otlp/tempo, logging]
+
+    # Metrics from traces
+    metrics/spanmetrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, spanmetrics]
+      exporters: [prometheus]
+
+  telemetry:
+    logs:
+      level: info
+      development: false
+      encoding: json
+      output_paths: [stdout, /var/log/otel-collector/otel.log]
+      error_output_paths: [stderr]
+    metrics:
+      level: detailed
+      address: 0.0.0.0:8888

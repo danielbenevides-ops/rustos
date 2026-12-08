@@ -1,0 +1,32 @@
+[package]
+name = "rust_driver_template"
+version = "0.1.0"
+edition = "2021"
+description = "Rust kernel driver template for Rust-for-Linux"
+license = "GPL-2.0-only"
+repository = "https://github.com/Rust-for-Linux/linux"
+
+[package.metadata.kernel]
+module_name = "rust_driver_template"
+license = "GPL"
+author = "Rust for Linux Developers"
+description = "Example Rust kernel driver"
+
+[dependencies]
+kernel = { workspace = true }
+kernel-sync = { workspace = true }
+kernel-types = { workspace = true }
+kernel-macros = { workspace = true }
+
+[build-dependencies]
+bindgen = { workspace = true }
+cc = { workspace = true }
+
+[features]
+default = []
+alloc = ["kernel/alloc"]
+test = ["kernel/test"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "rust_driver_template"

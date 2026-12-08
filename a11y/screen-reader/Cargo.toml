@@ -1,0 +1,18 @@
+[package]
+name = "screen-reader"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Screen reader service for RustOS (Orca, Speech Dispatcher)"
+
+[dependencies]
+a11y-core = { path = "../a11y-core" }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+clap = { workspace = true }
+config = { workspace = true }

@@ -1,0 +1,52 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "pinebook-pro" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Pinebook Pro
+.LP
+The Pinebook Pro is a Rockchip RK3399-based laptop.
+.PP
+See Pine64\(cqs \c
+.UR https://pine64.org/documentation/Pinebook_Pro
+documentation
+.UE
+for
+more information.
+.SS
+Installation
+.LP
+The live ISO provided by Void is generic and does not have U-Boot integrated.
+You need to provide your own firmware installed on the internal SPI flash, eMMC,
+or an SD card, such as
+.UR https://tow-boot.org/devices/pine64-pinebookPro.html
+Tow-Boot
+.UE
+or
+.UR https://xnux.eu/rk2aw/
+rk2aw
+.UE \c
+\&.
+.PP
+Boot an aarch64 Void Linux live ISO using one of the \(lqVoid Linux for Pinebook
+Pro\(rq menu entries in GRUB.
+.PP
+To install, follow the \c
+.UR ../chroot.md
+chroot install guide
+.UE \c
+, using the \(lqXBPS
+method\(rq, observing the following modifications:
+.PP
+For the base installation, install both \f(CRbase-system\fR and \f(CRpinebookpro-base\fR.
+This package provides important configurations and installs the necessary
+dependencies.
+.PP
+Before running \f(CRgrub-install\fR, append the following to \f(CR/etc/default/grub\fR:
+.LP
+.EX
+GRUB_CMDLINE_LINUX_DEFAULT=\(dq$GRUB_CMDLINE_LINUX_DEFAULT console=ttyS2,115200 video=eDP-1:1920x1080x60\(dq
+GRUB_DEFAULT_DTB=\(dqrockchip/rk3399-pinebook-pro.dtb\(dq
+.EE
+.RS
+.PP
+Note: if using another bootloader, ensure the kernel cmdline arguments
+\f(CRconsole=ttyS2,115200 video=eDP-1:1920x1080x60\fR are used.
+.RE

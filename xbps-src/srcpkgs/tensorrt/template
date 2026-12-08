@@ -1,0 +1,22 @@
+pkgname=tensorrt
+version=9.1.0
+revision=1
+build_style=meta
+short_desc="NVIDIA TensorRT 9.x"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:NVIDIA"
+homepage="https://developer.nvidia.com/tensorrt"
+
+depends="cuda-toolkit cudnn"
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

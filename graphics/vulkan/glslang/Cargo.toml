@@ -1,0 +1,19 @@
+[package]
+name = "glslang-rs"
+version = "0.1.0"
+edition = "2024"
+description = "GLSL/HLSL to SPIR-V compiler (glslang)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+glslang = { version = "0.3", features = ["spv-remapper"] }
+spirv = "0.3"
+spirv-cross = { workspace = true }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["hlsl", "spv-remapper"]
+hlsl = []
+spv-remapper = []

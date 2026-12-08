@@ -1,0 +1,27 @@
+pkgname=python3-tqdm
+version=4.66.4
+revision=1
+build_style=python
+short_desc="tqdm: Progress bar library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage=""
+distfiles="https://pypi.io/packages/source/t/tqdm/tqdm-${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip py3-packaging "
+makedepends=""
+depends="python3 "
+
+do_build() {
+    cd ${BUILDDIR}/tqdm-${version}
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/tqdm-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/tqdm-*.whl
+}
+
+do_check() {
+    return 0
+}

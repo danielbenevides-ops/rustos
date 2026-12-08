@@ -1,0 +1,18 @@
+[package]
+name = "rustos-buildkit-backend"
+version = "0.1.0"
+edition = "2021"
+description = "BuildKit backend - LLB solver, vertex execution, parallelism"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+llb = { version = "0.1", features = ["serde"] }
+tokio = { version = "1.38", features = ["full", "sync"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+petgraph = "0.6"
+rustos-buildkit-frontend = { path = "../frontend" }
+rustos-buildkit-cache = { path = "../cache" }
+rustos-buildkit-executor = { path = "../executor" }
+rustos-buildkit-session = { path = "../session" }

@@ -1,0 +1,19 @@
+#!/bin/bash
+# runit service: borg-backup
+
+exec 2>&1
+
+# Wait for backup storage to be mounted
+while ! mountpoint -q /mnt/backup; do
+    echo "Waiting for /mnt/backup to be mounted..."
+    sleep 5
+done
+
+# Source configuration
+source /etc/backup/backup.conf
+
+# Ensure log directory exists
+mkdir -p /var/log/backup
+
+# Run backup
+exec /usr/local/bin/borg-backup.sh

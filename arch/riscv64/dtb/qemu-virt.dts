@@ -1,0 +1,246 @@
+/*
+ * RUSTOS riscv64 QEMU virt Device Tree
+ * For QEMU virt machine with RISC-V
+ */
+
+/dts-v1/;
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    compatible = "riscv-virtio", "qemu,virt";
+    model = "riscv-virtio,qemu";
+    interrupt-parent = <&plic>;
+
+    chosen {
+        bootargs = "console=ttyS0,115200 earlycon=sbi root=/dev/vda rw";
+        stdout-path = "/soc/serial@10000000";
+    };
+
+    memory {
+        device_type = "memory";
+        reg = <0x0 0x80000000 0x0 0x80000000>;
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        timebase-frequency = <10000000>;
+
+        cpu0: cpu@0 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x0>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+        };
+
+        cpu1: cpu@1 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x1>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+        };
+
+        cpu2: cpu@2 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x2>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+        };
+
+        cpu3: cpu@3 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x3>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+        };
+    };
+
+    plic: interrupt-controller@c000000 {
+        compatible = "riscv,plic0";
+        reg = <0x0 0xc000000 0x0 0x4000000>;
+        interrupt-controller;
+        #interrupt-cells = <1>;
+        riscv,ndev = <127>;
+        riscv,max-priority = <7>;
+        phandle = <1>;
+    };
+
+    clint: interrupt-controller@2000000 {
+        compatible = "riscv,clint0";
+        reg = <0x0 0x2000000 0x0 0x10000>;
+        interrupts-extended = <&plic 3>, <&plic 7>;
+        interrupt-controller;
+        #interrupt-cells = <1>;
+    };
+
+    pci-host-ecam-generic {
+        compatible = "pci-host-ecam-generic";
+        #address-cells = <3>;
+        #size-cells = <2>;
+        #interrupt-cells = <1>;
+        device_type = "pci";
+        bus-range = <0x0 0xff>;
+        reg = <0x0 0x30000000 0x0 0x1000000>;
+        ranges = <0x82000000 0x0 0x30000000 0x0 0x30000000 0x0 0x1000000>;
+        dma-ranges = <0x42000000 0x0 0x80000000 0x0 0x80000000 0x0 0x80000000>;
+        reg-names = "mcfg", "ecam";
+        linux,pci-domain = <0>;
+        interrupts-extended = <&plic 41>, <&plic 42>, <&plic 43>, <&plic 44>;
+        interrupt-map-mask = <0 0 0 0x7>;
+        interrupt-map = <0 0 0 1 &plic 41 1>,
+                        <0 0 0 2 &plic 42 1>,
+                        <0 0 0 3 &plic 43 1>,
+                        <0 0 0 4 &plic 44 1>;
+    };
+
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        compatible = "simple-bus";
+        ranges;
+
+        serial@10000000 {
+            compatible = "ns16550a";
+            reg = <0x0 0x10000000 0x0 0x100>;
+            reg-shift = <2>;
+            reg-io-width = <1>;
+            interrupts-extended = <&plic 10>;
+            clock-frequency = <18432000>;
+            status = "okay";
+        };
+
+        serial@10000100 {
+            compatible = "ns16550a";
+            reg = <0x0 0x10000100 0x0 0x100>;
+            reg-shift = <2>;
+            reg-io-width = <1>;
+            interrupts-extended = <&plic 11>;
+            clock-frequency = <18432000>;
+            status = "okay";
+        };
+
+        rtc@10001000 {
+            compatible = "rv8803";
+            reg = <0x0 0x10001000 0x0 0x100>;
+            interrupts-extended = <&plic 12>;
+            status = "okay";
+        };
+
+        virtio_mmio@10001000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10001000 0x0 0x1000>;
+            interrupts-extended = <&plic 13>;
+            status = "okay";
+        };
+
+        virtio_mmio@10002000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10002000 0x0 0x1000>;
+            interrupts-extended = <&plic 14>;
+            status = "okay";
+        };
+
+        virtio_mmio@10003000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10003000 0x0 0x1000>;
+            interrupts-extended = <&plic 15>;
+            status = "okay";
+        };
+
+        virtio_mmio@10004000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10004000 0x0 0x1000>;
+            interrupts-extended = <&plic 16>;
+            status = "okay";
+        };
+
+        virtio_mmio@10005000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10005000 0x0 0x1000>;
+            interrupts-extended = <&plic 17>;
+            status = "okay";
+        };
+
+        virtio_mmio@10006000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10006000 0x0 0x1000>;
+            interrupts-extended = <&plic 18>;
+            status = "okay";
+        };
+
+        virtio_mmio@10007000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10007000 0x0 0x1000>;
+            interrupts-extended = <&plic 19>;
+            status = "okay";
+        };
+
+        virtio_mmio@10008000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10008000 0x0 0x1000>;
+            interrupts-extended = <&plic 20>;
+            status = "okay";
+        };
+
+        ethernet@10009000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x10009000 0x0 0x1000>;
+            interrupts-extended = <&plic 21>;
+            status = "okay";
+        };
+
+        gpu@1000a000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x1000a000 0x0 0x1000>;
+            interrupts-extended = <&plic 22>;
+            status = "okay";
+        };
+
+        input@1000b000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x1000b000 0x0 0x1000>;
+            interrupts-extended = <&plic 23>;
+            status = "okay";
+        };
+
+        balloon@1000c000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x1000c000 0x0 0x1000>;
+            interrupts-extended = <&plic 24>;
+            status = "okay";
+        };
+
+        rng@1000d000 {
+            compatible = "virtio,mmio";
+            reg = <0x0 0x1000d000 0x0 0x1000>;
+            interrupts-extended = <&plic 25>;
+            status = "okay";
+        };
+    };
+
+    pmu {
+        compatible = "riscv,pmu";
+        interrupts-extended = <&plic 26>, <&plic 27>, <&plic 28>, <&plic 29>;
+    };
+};

@@ -1,0 +1,36 @@
+[package]
+name = "smithay-renderer"
+version = "0.1.0"
+edition = "2024"
+description = "Smithay renderer (OpenGL/Vulkan)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+wayland-server-rs = { path = "../../../server" }
+wayland-client-rs = { path = "../../../client" }
+wayland-protocols-rs = { path = "../../../protocols" }
+drm-kms = { workspace = true, package = "drm-kms" }
+drm-atomic = { workspace = true, package = "drm-atomic" }
+drm-planes = { workspace = true, package = "drm-planes" }
+drm-fourcc = { workspace = true }
+gbm = { version = "0.2", features = ["drm"] }
+gl = { version = "0.15", features = ["egl", "wayland"] }
+egl = { version = "0.15", features = ["wayland"] }
+ash = { workspace = true, optional = true }
+vulkan-renderer = { version = "0.5", optional = true }
+shaderc = { workspace = true }
+spirv-cross = { workspace = true }
+glam = "0.26"
+dma-buf = { version = "0.2", features = ["sync"] }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["opengl", "gbm"]
+opengl = ["gl", "egl"]
+vulkan = ["ash", "vulkan-renderer"]
+gbm = ["gbm"]
+dma-buf = ["dma-buf"]
+dmabuf-feedback = []

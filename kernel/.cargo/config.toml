@@ -1,0 +1,118 @@
+# Cargo Configuration for Rust Kernel Development
+
+[build]
+# Target directory for all build artifacts
+target-dir = "target"
+
+# Rustflags for kernel module compilation
+rustflags = [
+    "-C", "panic=abort",
+    "-C", "opt-level=1",
+    "-C", "debuginfo=2",
+    "-Z", "panic_abort_tests",
+]
+
+# Build std with panic_immediate_abort for no_std
+[unstable]
+build-std = ["core", "alloc"]
+build-std-features = ["panic_immediate_abort"]
+
+# Target specifications
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = [
+    "-C", "link-arg=-Tkernel.ld",
+    "-C", "link-arg=-nostdlib",
+    "-C", "target-feature=+crt-static",
+]
+
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"
+rustflags = [
+    "-C", "link-arg=-Tkernel_aarch64.ld",
+    "-C", "link-arg=-nostdlib",
+    "-C", "target-feature=+crt-static",
+]
+
+[target.riscv64gc-unknown-linux-gnu]
+linker = "riscv64-linux-gnu-gcc"
+rustflags = [
+    "-C", "link-arg=-Tkernel_riscv64.ld",
+    "-C", "link-arg=-nostdlib",
+    "-C", "target-feature=+crt-static",
+]
+
+# Profile overrides for kernel modules
+[profile.dev]
+opt-level = 1
+debug = true
+debug-assertions = true
+overflow-checks = true
+lto = false
+panic = "abort"
+codegen-units = 1
+rpath = false
+
+[profile.release]
+opt-level = 2
+debug = false
+debug-assertions = false
+overflow-checks = false
+lto = "thin"
+panic = "abort"
+codegen-units = 1
+strip = "symbols"
+
+# Test profile
+[profile.test]
+opt-level = 1
+debug = true
+debug-assertions = true
+overflow-checks = true
+lto = false
+panic = "abort"
+
+# Bench profile
+[profile.bench]
+opt-level = 2
+debug = false
+debug-assertions = false
+overflow-checks = false
+lto = "thin"
+panic = "abort"
+
+# Cargo aliases
+[alias]
+check-all = "check --all-targets --all-features"
+test-all = "test --all-targets --all-features"
+build-all = "build --all-targets --all-features"
+clippy-all = "clippy --all-targets --all-features -- -D warnings"
+fmt-check = "fmt --all -- --check"
+doc-all = "doc --all-features --no-deps --document-private-items"
+
+# Kernel-specific environment variables
+[env]
+KERNEL_SRC = "/lib/modules/$(uname -r)/build"
+KERNEL_OUT = "/lib/modules/$(uname -r)/build"
+RUSTFLAGS = "-C panic=abort -C opt-level=1 -C debuginfo=2 -Z panic_abort_tests --cfg=kernel_module"
+CARGO_BUILD_TARGET = "x86_64-unknown-linux-gnu"
+
+# Registry configuration
+[registry]
+crates-io = "https://github.com/rust-lang/crates.io-index"
+
+# Network configuration for offline builds
+[net]
+git-fetch-with-cli = true
+offline = false
+
+# Terminal output
+[term]
+verbose = false
+color = "auto"
+progress.when = "auto"
+
+# Build script configuration
+[build-script]
+# Limit parallel build scripts
+jobs = 4

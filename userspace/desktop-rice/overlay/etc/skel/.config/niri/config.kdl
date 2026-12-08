@@ -1,0 +1,241 @@
+# niri Configuration - Deployed via mkiso overlay
+# This file will be copied to /etc/skel/.config/niri/config.kdl
+# Users will get this config on first login
+
+# =============================================================================
+# OUTPUT CONFIGURATION
+# =============================================================================
+outputs {
+    output "eDP-1" {
+        scale 1.0
+        transform "normal"
+        resolution "preferred"
+        position "auto"
+    }
+    output "HDMI-A-1" {
+        scale 1.0
+        transform "normal"
+        resolution "preferred"
+        position "right-of eDP-1"
+    }
+}
+
+# =============================================================================
+# KEYBOARD LAYOUT
+# =============================================================================
+keyboard-layout {
+    layout "us"
+    variant "intl"
+    options "caps:escape,compose:ralt"
+    repeat-rate 25
+    repeat-delay 300
+}
+
+# =============================================================================
+# INPUT CONFIGURATION
+# =============================================================================
+input {
+    touchpad {
+        tap-to-click true
+        tap-and-drag true
+        drag-lock false
+        natural-scroll true
+        accel-profile "adaptive"
+        accel-speed 0.1
+    }
+    mouse {
+        accel-profile "flat"
+        accel-speed 0.0
+        natural-scroll false
+    }
+}
+
+# =============================================================================
+# WINDOW RULES
+# =============================================================================
+window-rule {
+    match app-id="foot" title="^scratchpad$"
+    float true
+    center true
+    width 800
+    height 600
+}
+window-rule {
+    match app-id="fuzzel"
+    float true
+    center true
+    keyboard-focus "exclusive"
+}
+window-rule {
+    match app-id="wofi"
+    float true
+    center true
+    keyboard-focus "exclusive"
+}
+window-rule {
+    match app-id="swaylock"
+    float true
+    fullscreen true
+    keyboard-focus "exclusive"
+}
+
+# =============================================================================
+# ANIMATIONS & VISUAL EFFECTS
+# =============================================================================
+animations {
+    enabled true
+    open-window { duration 200 easing "ease-out-cubic" }
+    close-window { duration 150 easing "ease-in-cubic" }
+    switch-workspace { duration 250 easing "ease-in-out-cubic" }
+    move-resize { duration 150 easing "ease-out-cubic" }
+    overview { duration 300 easing "ease-out-cubic" }
+}
+
+background {
+    color "#1e1e2e"
+    blur { enabled true radius 12 passes 3 noise 0.015 brightness 1.0 contrast 1.0 saturation 1.0 }
+    glass { enabled true opacity 0.85 tint "#1e1e2e" border-width 1 border-color "#313244" corner-radius 12 }
+}
+
+window {
+    border-width 2
+    border-radius 10
+    active-border-color "#cba6f7"
+    inactive-border-color "#313244"
+    urgent-border-color "#f38ba8"
+    padding 4
+    titlebar { enabled false height 32 font "JetBrains Mono Nerd Font 10" active-background "#1e1e2e" active-foreground "#cdd6f4" inactive-background "#181825" inactive-foreground "#6c7086" }
+}
+
+# =============================================================================
+# WORKSPACES
+# =============================================================================
+workspaces {
+    count 10
+    names ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"]
+    focus-follows-mouse true
+    wrap true
+    auto-create true
+    auto-remove true
+}
+
+# =============================================================================
+# LAYOUTS
+# =============================================================================
+layout {
+    default "columns"
+    columns { min-width 400 max-width 1920 spacing 8 ratios [0.5, 0.5] }
+    grid { min-width 300 min-height 200 spacing 8 }
+    stack { spacing 0 }
+}
+
+# =============================================================================
+# KEYBINDINGS - VIM STYLE
+# =============================================================================
+$mod = "Mod4"
+$mod_shift = "Mod4+Shift"
+$mod_ctrl = "Mod4+Control"
+$mod_alt = "Mod4+Mod1"
+
+bind "$mod+q" { close-window }
+bind "$mod_shift+q" { close-window force=true }
+bind "$mod+f" { toggle-fullscreen }
+bind "$mod+Shift+f" { toggle-floating }
+bind "$mod+m" { toggle-maximized }
+bind "$mod+Shift+m" { toggle-tiled }
+
+bind "$mod+h" { focus-left }
+bind "$mod+j" { focus-down }
+bind "$mod+k" { focus-up }
+bind "$mod+l" { focus-right }
+bind "$mod+Left" { focus-left }
+bind "$mod+Down" { focus-down }
+bind "$mod+Up" { focus-up }
+bind "$mod+Right" { focus-right }
+bind "$mod+u" { focus-parent }
+bind "$mod+i" { focus-child }
+bind "$mod+Tab" { focus-previous }
+
+bind "$mod_shift+h" { move-left }
+bind "$mod_shift+j" { move-down }
+bind "$mod_shift+k" { move-up }
+bind "$mod_shift+l" { move-right }
+
+bind "$mod_ctrl+h" { resize-left 50 }
+bind "$mod_ctrl+j" { resize-down 50 }
+bind "$mod_ctrl+k" { resize-up 50 }
+bind "$mod_ctrl+l" { resize-right 50 }
+
+bind "$mod+1" { switch-to-workspace 1 }
+bind "$mod+2" { switch-to-workspace 2 }
+bind "$mod+3" { switch-to-workspace 3 }
+bind "$mod+4" { switch-to-workspace 4 }
+bind "$mod+5" { switch-to-workspace 5 }
+bind "$mod+6" { switch-to-workspace 6 }
+bind "$mod+7" { switch-to-workspace 7 }
+bind "$mod+8" { switch-to-workspace 8 }
+bind "$mod+9" { switch-to-workspace 9 }
+bind "$mod+0" { switch-to-workspace 10 }
+bind "$mod+Right" { switch-to-next-workspace }
+bind "$mod+Left" { switch-to-prev-workspace }
+
+bind "$mod+space" { toggle-layout }
+bind "$mod_shift+space" { cycle-layout }
+bind "$mod+v" { split-vertical }
+bind "$mod+b" { split-horizontal }
+bind "$mod+=" { balance-windows }
+bind "$mod_shift+=" { balance-windows all=true }
+
+bind "$mod+grave" { toggle-scratchpad }
+bind "$mod_shift+grave" { move-to-scratchpad }
+
+bind "$mod+o" { toggle-overview }
+bind "$mod_shift+o" { toggle-overview workspaces=true }
+
+bind "$mod+Return" { spawn "foot" }
+bind "$mod_shift+Return" { spawn "foot -e tmux new-session -A -s main" }
+bind "$mod+d" { spawn "fuzzel --run" }
+bind "$mod_shift+d" { spawn "wofi --show drun" }
+bind "$mod+r" { spawn "fuzzel --run" }
+bind "$mod+e" { spawn "thunar" }
+bind "$mod_shift+e" { spawn "foot -e yazi" }
+bind "$mod+w" { spawn "firefox" }
+bind "$mod_shift+w" { spawn "foot -e w3m" }
+bind "$mod+Shift+e" { spawn "code" }
+bind "$mod_ctrl+e" { spawn "foot -e nvim" }
+
+bind "XF86AudioRaiseVolume" { spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" }
+bind "XF86AudioLowerVolume" { spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" }
+bind "XF86AudioMute" { spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" }
+bind "XF86MonBrightnessUp" { spawn "brightnessctl set 10%+" }
+bind "XF86MonBrightnessDown" { spawn "brightnessctl set 10%-" }
+bind "XF86AudioPlay" { spawn "playerctl play-pause" }
+bind "XF86AudioPause" { spawn "playerctl pause" }
+bind "XF86AudioNext" { spawn "playerctl next" }
+bind "XF86AudioPrev" { spawn "playerctl previous" }
+bind "Print" { spawn "grim -g \"$(slurp)\" - | wl-copy" }
+bind "$mod+Print" { spawn "grim - | wl-copy" }
+bind "$mod_shift+Print" { spawn "grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%s).png" }
+bind "$mod+Shift+r" { spawn "wf-recorder -g \"$(slurp)\" -f ~/Videos/Recording_$(date +%s).mp4" }
+bind "$mod_ctrl+Shift+r" { spawn "pkill wf-recorder" }
+bind "$mod+Delete" { spawn "wlogout" }
+bind "$mod_shift+Delete" { spawn "systemctl poweroff" }
+bind "$mod+Escape" { spawn "swaylock" }
+bind "$mod_shift+Escape" { spawn "systemctl suspend" }
+bind "$mod_shift+r" { reload-config }
+
+mode "resize" {
+    bind "h" { resize-left 50 }
+    bind "j" { resize-down 50 }
+    bind "k" { resize-up 50 }
+    bind "l" { resize-right 50 }
+    bind "Escape" { pop-mode }
+    bind "Return" { pop-mode }
+    bind "$mod+r" { pop-mode }
+}
+bind "$mod+r" { push-mode "resize" }
+
+idle { timeout 10 lock true dpms true dim-timeout 30 dim-brightness 0.3 }
+cursor { theme "Bibata-Modern-Ice" size 24 }
+xwayland { enabled true scale 1.0 force-scale false }
+debug { log-level "info" damage-debug false render-timing false }

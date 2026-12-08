@@ -1,0 +1,162 @@
+# Woodpecker CI for rustos cross-compilation
+
+pipeline:
+  setup:
+    image: ubuntu:22.04
+    commands:
+      - apt-get update && apt-get install -y build-essential git wget curl
+      - rustup target add aarch64-unknown-linux-musl aarch64-unknown-linux-gnu riscv64gc-unknown-linux-musl riscv64gc-unknown-linux-gnu
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/chroot:/opt/chroot
+      - ~/.cargo:/root/.cargo
+      - ~/.rustup:/root/.rustup
+
+  build-musl-aarch64:
+    image: ubuntu:22.04
+    depends_on: [setup]
+    commands:
+      - cd scripts/bootstrap && ./01-musl-cross-make.sh
+    environment:
+      TARGETS: aarch64-linux-musl
+    volumes:
+      - /opt/cross:/opt/cross
+
+  build-musl-riscv64:
+    image: ubuntu:22.04
+    depends_on: [setup]
+    commands:
+      - cd scripts/bootstrap && ./01-musl-cross-make.sh
+    environment:
+      TARGETS: riscv64-linux-musl
+    volumes:
+      - /opt/cross:/opt/cross
+
+  build-glibc-aarch64:
+    image: ubuntu:22.04
+    depends_on: [setup]
+    commands:
+      - cd scripts/bootstrap && ./02-gcc-cross.sh
+    environment:
+      TARGETS: aarch64-linux-gnu
+    volumes:
+      - /opt/cross:/opt/cross
+
+  build-glibc-riscv64:
+    image: ubuntu:22.04
+    depends_on: [setup]
+    commands:
+      - cd scripts/bootstrap && ./02-gcc-cross.sh
+    environment:
+      TARGETS: riscv64-linux-gnu
+    volumes:
+      - /opt/cross:/opt/cross
+
+  build-kernel-aarch64:
+    image: ubuntu:22.04
+    depends_on: [build-musl-aarch64, build-glibc-aarch64]
+    commands:
+      - cd scripts/bootstrap && ./03-linux-kernel.sh
+    environment:
+      TARGETS: aarch64
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  build-kernel-riscv64:
+    image: ubuntu:22.04
+    depends_on: [build-musl-riscv64, build-glibc-riscv64]
+    commands:
+      - cd scripts/bootstrap && ./03-linux-kernel.sh
+    environment:
+      TARGETS: riscv64
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  build-userspace:
+    image: ubuntu:22.04
+    depends_on: [build-musl-aarch64, build-musl-riscv64, build-glibc-aarch64, build-glibc-riscv64]
+    commands:
+      - cd scripts/bootstrap && ./04-busybox.sh && ./05-xbps-cross.sh
+    environment:
+      TARGETS: aarch64-musl aarch64-glibc riscv64-musl riscv64-glibc
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  build-qemu:
+    image: ubuntu:22.04
+    depends_on: [setup]
+    commands:
+      - cd scripts/bootstrap && ./06-qemu-user.sh
+    environment:
+      TARGETS: aarch64 riscv64
+    volumes:
+      - /opt/cross:/opt/cross
+
+  setup-chroots:
+    image: ubuntu:22.04
+    privileged: true
+    depends_on: [build-userspace, build-qemu]
+    commands:
+      - cd scripts/bootstrap && sudo ./07-chroot-setup.sh
+    environment:
+      TARGETS: aarch64-musl aarch64-glibc riscv64-musl riscv64-glibc
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/chroot:/opt/chroot
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  build-iso-arm64:
+    image: ubuntu:22.04
+    depends_on: [build-kernel-aarch64, build-userspace, setup-chroots]
+    commands:
+      - cd scripts/bootstrap && ./08-mkiso-arm64.sh
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/chroot:/opt/chroot
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  build-iso-riscv64:
+    image: ubuntu:22.04
+    depends_on: [build-kernel-riscv64, build-userspace, setup-chroots]
+    commands:
+      - cd scripts/bootstrap && ./09-mkiso-riscv64.sh
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/chroot:/opt/chroot
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  test-qemu-arm64:
+    image: ubuntu:22.04
+    depends_on: [build-iso-arm64]
+    commands:
+      - cd scripts/bootstrap && ./10-qemu-test.sh
+    environment:
+      TEST_ARCH: arm64
+    volumes:
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  test-qemu-riscv64:
+    image: ubuntu:22.04
+    depends_on: [build-iso-riscv64]
+    commands:
+      - cd scripts/bootstrap && ./10-qemu-test.sh
+    environment:
+      TEST_ARCH: riscv64
+    volumes:
+      - /opt/rustos/dist:/opt/rustos/dist
+
+  build-packages:
+    image: ubuntu:22.04
+    privileged: true
+    depends_on: [setup-chroots]
+    commands:
+      - cd scripts/bootstrap && ./12-cross-build-packages.sh
+    environment:
+      TARGETS: aarch64-musl aarch64-glibc riscv64-musl riscv64-glibc
+    volumes:
+      - /opt/cross:/opt/cross
+      - /opt/chroot:/opt/chroot
+      - /opt/rustos/dist:/opt/rustos/dist

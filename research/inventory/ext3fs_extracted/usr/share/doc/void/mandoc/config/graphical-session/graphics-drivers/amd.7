@@ -1,0 +1,32 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "amd" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH AMD or ATI
+.LP
+AMD GPU support requires the \f(CRlinux-firmware-amd\fR package. If you have installed
+the \f(CRlinux\fR or \f(CRlinux-lts\fR packages, it will be installed as a dependency. If
+you installed a version-specific kernel package (e.g., \f(CRlinux5.4\fR), it may be
+necessary to manually install \f(CRlinux-firmware-amd\fR.
+.SS
+OpenGL
+.LP
+Install the Mesa DRI package, \f(CRmesa-dri\fR. This is already included in the \f(CRxorg\fR
+meta-package, but it is needed when installing Xorg via \f(CRxorg-minimal\fR or for
+running a Wayland compositor.
+.SS
+Vulkan
+.LP
+Install \f(CRvulkan-loader\fR, the Khronos Vulkan Loader. Then install one or both of
+the Mesa AMD Vulkan driver, \f(CRmesa-vulkan-radeon\fR; or the GPUOpen AMD Vulkan
+driver, \f(CRamdvlk\fR.
+.SS
+Xorg
+.LP
+Installing the \f(CRxorg\fR meta-package will pull in both \f(CRxf86-video-amdgpu\fR and,
+for older hardware, \f(CRxf86-video-ati\fR. If you install \f(CRxorg-minimal\fR, choose one
+of these Xorg driver packages to match your hardware. The \f(CRamdgpu\fR driver should
+support cards built on AMD\(cqs \(lqGraphics Core Next 1.2\(rq architecture, introduced
+circa 2012.
+.SS
+Video acceleration
+.LP
+Install the \f(CRmesa-vaapi\fR and \f(CRmesa-vdpau\fR packages.

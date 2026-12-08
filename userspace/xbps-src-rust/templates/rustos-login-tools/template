@@ -1,0 +1,31 @@
+# rustos-login-tools template for xbps-src
+pkgname=rustos-login-tools
+version=0.1.0
+revision=1
+build_style=cargo
+make_build_args="--release"
+make_install_args="--release"
+hostmakedepends="cargo pkgconf"
+makedepends="openssl-devel linux-pam-devel"
+short_desc="Login tools for rustos (login, passwd, su, sudo)"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT OR Apache-2.0"
+homepage="https://github.com/rustos/userspace"
+distfiles=""
+checksum=""
+
+do_build() {
+    cargo build --release
+}
+
+do_install() {
+    cargo install --release --root ${DESTDIR}/usr --path .
+    # Install binaries with standard names
+    for cmd in login passwd su sudo; do
+        mv ${DESTDIR}/usr/bin/rustos-login-tools ${DESTDIR}/usr/bin/$cmd 2>/dev/null || true
+    done
+    # Since we build a single binary with subcommands, create symlinks
+    for cmd in login passwd su sudo; do
+        ln -sf rustos-login-tools ${DESTDIR}/usr/bin/$cmd
+    done
+}

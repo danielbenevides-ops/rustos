@@ -1,0 +1,141 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "XBPS Template",
+  "scopeName": "source.xbps.template",
+  "fileTypes": ["template"],
+  "injectionSelector": "L:text.xbps.template",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#variables"
+    },
+    {
+      "include": "#assignments"
+    },
+    {
+      "include": "#arrays"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#keywords"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.xbps",
+          "match": "^\\s*#.*$"
+        },
+        {
+          "name": "comment.block.xbps",
+          "begin": "#\\*",
+          "end": "\\*#"
+        }
+      ]
+    },
+    "variables": {
+      "patterns": [
+        {
+          "name": "variable.other.xbps",
+          "match": "\\{\\{[a-zA-Z_][a-zA-Z0-9_:.-]*\\}\\}"
+        }
+      ]
+    },
+    "assignments": {
+      "patterns": [
+        {
+          "name": "meta.assignment.xbps",
+          "begin": "^\\s*([a-zA-Z_][a-zA-Z0-9_-]*)\\s*=",
+          "beginCaptures": {
+            "1": { "name": "entity.name.variable.xbps" }
+          },
+          "end": "$",
+          "patterns": [
+            { "include": "#strings" },
+            { "include": "#arrays" },
+            { "include": "#variables" },
+            { "include": "#comments" }
+          ]
+        }
+      ]
+    },
+    "arrays": {
+      "patterns": [
+        {
+          "name": "meta.array.xbps",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "string.quoted.double.xbps",
+              "match": "[^\"\\s]+"
+            },
+            {
+              "name": "punctuation.separator.array.xbps",
+              "match": "\\s+"
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.xbps",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.xbps",
+              "match": "\\\\."
+            },
+            {
+              "name": "variable.other.xbps",
+              "match": "\\{\\{[a-zA-Z_][a-zA-Z0-9_:.-]*\\}\\}"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.xbps",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.xbps",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.build-style.xbps",
+          "match": "\\b(build_style|configure_args|make_build_args|make_install_args|hostmakedepends|makedepends|depends|checkdepends|optdepends)\\b"
+        },
+        {
+          "name": "keyword.other.metadata.xbps",
+          "match": "\\b(pkgname|version|revision|archs|short_desc|maintainer|license|homepage|distfiles|checksum|replaces|conflicts|provides|groups)\\b"
+        },
+        {
+          "name": "keyword.other.build-style.xbps",
+          "match": "\\b(cargo|meson|cmake|make|go|python|rust|zig|perl|ruby|node|dart|flutter|flutter-rust|meson-cargo|cmake-cargo|qmake|waf|scons|bazel|buck|gradle|ant|maven)\\b"
+        },
+        {
+          "name": "constant.language.boolean.xbps",
+          "match": "\\b(true|false|yes|no|on|off|enable|disable)\\b"
+        },
+        {
+          "name": "constant.numeric.xbps",
+          "match": "\\b\\d+(\\.\\d+)?\\b"
+        }
+      ]
+    }
+  }
+}

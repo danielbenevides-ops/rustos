@@ -1,0 +1,44 @@
+DEFAULT menu.c32
+PROMPT 0
+TIMEOUT 300
+ONTIMEOUT local
+
+MENU TITLE RustOS Network Boot Menu
+MENU BACKGROUND splash.png
+
+LABEL local
+    MENU LABEL Boot from local disk
+    MENU DEFAULT
+    LOCALBOOT 0
+
+LABEL rustos-recovery
+    MENU LABEL RustOS Recovery Live ISO
+    KERNEL rustos-recovery/vmlinuz
+    INITRD rustos-recovery/initramfs.img
+    APPEND root=live:http://{{ server_ip }}:8000/rustos-recovery.iso rd.live.image quiet
+
+LABEL rustos-recovery-toram
+    MENU LABEL RustOS Recovery Live (Toram)
+    KERNEL rustos-recovery/vmlinuz
+    INITRD rustos-recovery/initramfs.img
+    APPEND root=live:http://{{ server_ip }}:8000/rustos-recovery.iso rd.live.image toram quiet
+
+LABEL memtest
+    MENU LABEL Memtest86+
+    KERNEL memtest86+/memtest.bin
+
+LABEL hdt
+    MENU LABEL Hardware Detection Tool (HDT)
+    KERNEL hdt.c32
+
+MENU SEPARATOR
+
+LABEL netboot-xyz
+    MENU LABEL netboot.xyz (Network Installer)
+    KERNEL netboot.xyz.kpxe
+
+MENU SEPARATOR
+
+LABEL shell
+    MENU LABEL iPXE Shell
+    KERNEL ipxe/shell.kpxe

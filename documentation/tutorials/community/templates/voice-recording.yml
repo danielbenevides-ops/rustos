@@ -1,0 +1,97 @@
+name: "Voice Recording Contribution"
+about: "Contribute human voice narration for a tutorial"
+labels: ["voice-contribution"]
+body:
+  - type: input
+    id: tutorial_id
+    attributes:
+      label: "Tutorial ID"
+      description: "Which tutorial? (e.g., 01-installation)"
+      placeholder: "01-installation"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: "Language"
+      description: "Language of your recording"
+      options:
+        - en: "English"
+        - pt-BR: "Portuguese (Brazil)"
+        - es: "Spanish"
+        - zh-CN: "Chinese (Simplified)"
+        - ja: "Japanese"
+        - de: "German"
+        - fr: "French"
+    validations:
+      required: true
+
+  - type: input
+    id: audio_link
+    attributes:
+      label: "Audio File Link"
+      description: "Link to your recording (Google Drive, Dropbox, GitHub release, etc.)"
+      placeholder: "https://drive.google.com/file/d/.../view"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: segments
+    attributes:
+      label: "Segments Recorded"
+      description: "Which parts did you record?"
+      options:
+        - full: "Complete tutorial narration"
+        - chapters: "Specific chapters (specify in notes)"
+        - intro_outro: "Only intro and outro"
+        - pickups: "Pickup corrections for existing narration"
+
+  - type: textarea
+    id: setup
+    attributes:
+      label: "Recording Setup"
+      description: "Details about your recording equipment and environment"
+      placeholder: |
+        Microphone: Audio-Technica AT2020
+        Interface: Focusrite Scarlett 2i2
+        Software: Audacity 3.4
+        Sample rate: 48kHz, 24-bit
+        Room: Treated home office, ~6 inches from mic
+        Noise floor: -60dB
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Notes"
+      description: "Any notes about your recording, preferences, or specific segments"
+      placeholder: |
+        Recorded chapters: download, boot-media
+        Skipped: first-boot (already have good TTS)
+        Prefer slightly slower pace for technical terms
+        Available for pickups if needed
+
+  - type: checkboxes
+    id: quality
+    attributes:
+      label: "Quality Checklist"
+      options:
+        - label: "48kHz, 24-bit WAV format"
+          required: true
+        - label: "Consistent volume and tone throughout"
+          required: true
+        - label: "No background noise, hum, or room echo"
+          required: true
+        - label: "1 second silence before/after each segment"
+          required: true
+        - label: "Files named by segment ID (seg_XXXX.wav)"
+          required: true
+        - label: "Tested with provided script"
+          required: true
+
+  - type: textarea
+    id: contact
+    attributes:
+      label: "Contact for Coordination"
+      description: "Discord username, email, or GitHub handle for follow-up"
+      placeholder: "Discord: username#1234 or email@example.com"

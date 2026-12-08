@@ -1,0 +1,394 @@
+# Translation Quality Assurance Configuration for rustOS
+# msgfmt, po4a, and validation tools
+
+[qa]
+# Enable QA checks
+enabled = true
+# Strict mode (fail on warnings)
+strict = false
+# QA tools
+tools = ["msgfmt", "po4a", "check-language", "check-format", "check-consistency"]
+
+[msgfmt]
+# msgfmt options
+options = [
+    "--check",
+    "--check-format",
+    "--check-header",
+    "--check-compatibility",
+    "--verbose",
+    "--statistics"
+]
+# Fail on errors
+fail_on_error = true
+# Fail on warnings
+fail_on_warning = false
+# Output format
+output_format = "mo"
+# Check accelerators
+check_accelerators = true
+# Check keyboard shortcuts
+check_keyboard_shortcuts = true
+# Check mouse shortcuts
+check_mouse_shortcuts = true
+
+[po4a]
+# po4a configuration
+enabled = true
+# Configuration file
+config_file = "po4a.cfg"
+# Document formats to check
+formats = ["man", "pod", "sgml", "tex", "texinfo", "text", "xml", "xhtml", "html", "markdown", "asciidoc"]
+# Source directory
+source_dir = "."
+# PO directory
+po_dir = "../gettext/po"
+# Output directory
+output_dir = "."
+# Threshold for fuzzy matching (0-100)
+fuzzy_threshold = 80
+# Options
+options = [
+    "--verbose",
+    "--keep",
+    "--backup=off"
+]
+
+[checks]
+# Validation checks
+validate_po_syntax = true
+validate_po_header = true
+validate_format_strings = true
+validate_placeholders = true
+validate_plural_forms = true
+validate_encoding = true
+validate_line_length = true
+validate_accelerators = true
+validate_keyboard_shortcuts = true
+validate_consistency = true
+validate_terminology = true
+
+# Check configurations
+format_string_checks = {
+    # C-style format strings
+    c = ["%s", "%d", "%f", "%x", "%p", "%c", "%n", "%%"]
+    # Rust format strings
+    rust = ["{}", "{:?}", "{:#?}", "{:x}", "{:o}", "{:b}", "{:e}", "{:E}", "{:p}"]
+    # Python format strings
+    python = ["%s", "%d", "%f", "%x", "%r", "%a", "%%", "{", "}"]
+    # Shell format strings
+    shell = ["$", "${", "$*", "$@", "$#", "$?", "$$", "$!"]
+    # Gettext format strings
+    gettext = ["%s", "%d", "%c", "%%", "%(", ")"]
+}
+
+placeholder_checks = {
+    # Common placeholders
+    common = ["{name}", "{count}", "{date}", "{time}", "{user}", "{file}", "{path}", "{url}", "{email}", "{version}"]
+    # RustOS specific
+    rustos = ["{device}", "{interface}", "{layout}", "{variant}", "{options}", "{language}", "{format}", "{size}", "{kernel}", "{arch}"]
+}
+
+plural_form_checks = {
+    # Validate plural forms header
+    header = true
+    # Validate plural expression
+    expression = true
+    # Check plural categories match language
+    categories = true
+}
+
+encoding_checks = {
+    # Required encoding
+    required = "UTF-8"
+    # Check for BOM
+    check_bom = false
+    # Check for invalid sequences
+    check_invalid = true
+}
+
+line_length_checks = {
+    # Maximum line length
+    max_length = 79
+    # Allow longer lines for specific cases
+    allow_long = ["msgid", "msgstr", "#:"]
+}
+
+accelerator_checks = {
+    # Check for accelerator markers
+    markers = ["_", "&", "~"]
+    # Validate accelerator consistency
+    consistency = true
+    # Check for duplicates
+    check_duplicates = true
+}
+
+keyboard_shortcut_checks = {
+    # Common shortcut patterns
+    patterns = ["Ctrl+", "Alt+", "Shift+", "Meta+", "Super+", "Cmd+"]
+    # Validate shortcut format
+    format = true
+}
+
+consistency_checks = {
+    # Check terminology consistency
+    terminology = true
+    # Check translation consistency
+    translation = true
+    # Check capitalization consistency
+    capitalization = true
+    # Check punctuation consistency
+    punctuation = true
+}
+
+terminology_checks = {
+    # Glossary file
+    glossary = "../glossary/rustos.tbx"
+    # Required terms
+    required_terms = [
+        "rustOS",
+        "kernel",
+        "bootloader",
+        "filesystem",
+        "package",
+        "repository",
+        "dependency",
+        "configuration",
+        "installation",
+        "update",
+        "upgrade",
+        "rollback",
+        "snapshot",
+        "overlay",
+        "initramfs",
+        "userspace",
+        "syscall",
+        "driver",
+        "module",
+        "service",
+        "daemon",
+        "socket",
+        "pipe",
+        "signal",
+        "process",
+        "thread",
+        "memory",
+        "storage",
+        "network",
+        "display",
+        "audio",
+        "input",
+        "output",
+        "device",
+        "partition",
+        "mount",
+        "unmount",
+        "format",
+        "encrypt",
+        "decrypt",
+        "authenticate",
+        "authorize",
+        "permission",
+        "ownership",
+        "group",
+        "user",
+        "root",
+        "sudo",
+        "shell",
+        "terminal",
+        "command",
+        "argument",
+        "option",
+        "flag",
+        "parameter",
+        "variable",
+        "environment",
+        "path",
+        "directory",
+        "file",
+        "link",
+        "symlink",
+        "hardlink",
+        "executable",
+        "script",
+        "binary",
+        "library",
+        "header",
+        "source",
+        "compile",
+        "link",
+        "build",
+        "package",
+        "install",
+        "remove",
+        "update",
+        "upgrade",
+        "downgrade",
+        "verify",
+        "checksum",
+        "signature",
+        "key",
+        "certificate",
+        "trust",
+        "repository",
+        "mirror",
+        "channel",
+        "branch",
+        "tag",
+        "commit",
+        "merge",
+        "rebase",
+        "cherry-pick",
+        "conflict",
+        "resolve",
+        "push",
+        "pull",
+        "fetch",
+        "clone",
+        "fork",
+        "remote",
+        "origin",
+        "upstream",
+        "downstream",
+    ]
+}
+
+[reports]
+# Generate reports
+generate_reports = true
+# Report formats
+formats = ["json", "html", "txt"]
+# Report directory
+report_dir = "reports"
+# Include statistics
+include_stats = true
+# Include suggestions
+include_suggestions = true
+
+[ci]
+# CI integration
+enabled = true
+# Run on pull requests
+run_on_pr = true
+# Run on push
+run_on_push = true
+# Run on schedule
+schedule = "0 2 * * 0"  # Weekly on Sunday
+# Fail build on errors
+fail_on_error = true
+# Fail build on warnings
+fail_on_warning = false
+# Comment on PR
+comment_on_pr = true
+
+[language_teams]
+# Language team contacts
+teams = {
+    "ar" = { name = "Arabic Team", email = "ar@rust-os.org", maintainers = ["ahmed", "fatima"] }
+    "he" = { name = "Hebrew Team", email = "he@rust-os.org", maintainers = ["david", "sarah"] }
+    "fa" = { name = "Persian Team", email = "fa@rust-os.org", maintainers = ["ali", "maryam"] }
+    "ur" = { name = "Urdu Team", email = "ur@rust-os.org", maintainers = ["hassan", "aisha"] }
+    "zh_CN" = { name = "Chinese Simplified Team", email = "zh-cn@rust-os.org", maintainers = ["wei", "li"] }
+    "zh_TW" = { name = "Chinese Traditional Team", email = "zh-tw@rust-os.org", maintainers = ["chen", "lin"] }
+    "ja" = { name = "Japanese Team", email = "ja@rust-os.org", maintainers = ["takashi", "yuki"] }
+    "ko" = { name = "Korean Team", email = "ko@rust-os.org", maintainers = ["jin-woo", "ji-hyun"] }
+    "ru" = { name = "Russian Team", email = "ru@rust-os.org", maintainers = ["alex", "olga"] }
+    "de" = { name = "German Team", email = "de@rust-os.org", maintainers = ["hans", "greta"] }
+    "fr" = { name = "French Team", email = "fr@rust-os.org", maintainers = ["pierre", "marie"] }
+    "es" = { name = "Spanish Team", email = "es@rust-os.org", maintainers = ["carlos", "isabel"] }
+    "pt" = { name = "Portuguese Team", email = "pt@rust-os.org", maintainers = ["joao", "ana"] }
+    "pt_BR" = { name = "Portuguese Brazil Team", email = "pt-br@rust-os.org", maintainers = ["lucas", "camila"] }
+    "it" = { name = "Italian Team", email = "it@rust-os.org", maintainers = ["marco", "giulia"] }
+    "nl" = { name = "Dutch Team", email = "nl@rust-os.org", maintainers = ["jan", "lisa"] }
+    "pl" = { name = "Polish Team", email = "pl@rust-os.org", maintainers = ["piotr", "anna"] }
+    "tr" = { name = "Turkish Team", email = "tr@rust-os.org", maintainers = ["mehmet", "elif"] }
+    "cs" = { name = "Czech Team", email = "cs@rust-os.org", maintainers = ["jan", "petra"] }
+    "hu" = { name = "Hungarian Team", email = "hu@rust-os.org", maintainers = ["laszlo", "katalin"] }
+    "ro" = { name = "Romanian Team", email = "ro@rust-os.org", maintainers = ["ion", "elena"] }
+    "bg" = { name = "Bulgarian Team", email = "bg@rust-os.org", maintainers = ["stefan", "maria"] }
+    "el" = { name = "Greek Team", email = "el@rust-os.org", maintainers = ["nikos", "sofia"] }
+    "he" = { name = "Hebrew Team", email = "he@rust-os.org", maintainers = ["david", "sarah"] }
+    "hi" = { name = "Hindi Team", email = "hi@rust-os.org", maintainers = ["raj", "priya"] }
+    "th" = { name = "Thai Team", email = "th@rust-os.org", maintainers = ["somchai", "natcha"] }
+    "vi" = { name = "Vietnamese Team", email = "vi@rust-os.org", maintainers = ["nam", "lan"] }
+    "id" = { name = "Indonesian Team", email = "id@rust-os.org", maintainers = ["budi", "siti"] }
+    "ms" = { name = "Malay Team", email = "ms@rust-os.org", maintainers = ["ahmad", "fatimah"] }
+    "tl" = { name = "Tagalog Team", email = "tl@rust-os.org", maintainers = ["juan", "maria"] }
+    "sw" = { name = "Swahili Team", email = "sw@rust-os.org", maintainers = ["juma", "amani"] }
+    "zu" = { name = "Zulu Team", email = "zu@rust-os.org", maintainers = ["sipho", "thandi"] }
+    "af" = { name = "Afrikaans Team", email = "af@rust-os.org", maintainers = ["pieter", "elsie"] }
+    "sq" = { name = "Albanian Team", email = "sq@rust-os.org", maintainers = ["gerti", "erta"] }
+    "hy" = { name = "Armenian Team", email = "hy@rust-os.org", maintainers = ["armen", "anahit"] }
+    "ka" = { name = "Georgian Team", email = "ka@rust-os.org", maintainers = ["giorgi", "nino"] }
+    "az" = { name = "Azerbaijani Team", email = "az@rust-os.org", maintainers = ["farid", "leyla"] }
+    "kk" = { name = "Kazakh Team", email = "kk@rust-os.org", maintainers = ["nurlan", "aigerim"] }
+    "ky" = { name = "Kyrgyz Team", email = "ky@rust-os.org", maintainers = ["bakyt", "aigul"] }
+    "uz" = { name = "Uzbek Team", email = "uz@rust-os.org", maintainers = ["jasur", "malika"] }
+    "tk" = { name = "Turkmen Team", email = "tk@rust-os.org", maintainers = ["gurbanguly", "ogul"] }
+    "mn" = { name = "Mongolian Team", email = "mn@rust-os.org", maintainers = ["bat", "oyun"] }
+    "bo" = { name = "Tibetan Team", email = "bo@rust-os.org", maintainers = ["tashi", "dolma"] }
+    "dz" = { name = "Dzongkha Team", email = "dz@rust-os.org", maintainers = ["karma", "pema"] }
+    "ne" = { name = "Nepali Team", email = "ne@rust-os.org", maintainers = ["ram", "sita"] }
+    "si" = { name = "Sinhala Team", email = "si@rust-os.org", maintainers = ["chamara", "nilmini"] }
+    "my" = { name = "Burmese Team", email = "my@rust-os.org", maintainers = ["aung", "su"] }
+    "km" = { name = "Khmer Team", email = "km@rust-os.org", maintainers = ["sokha", "srey"] }
+    "lo" = { name = "Lao Team", email = "lo@rust-os.org", maintainers = ["somphong", "kham"] }
+    "gl" = { name = "Galician Team", email = "gl@rust-os.org", maintainers = ["xose", "maria"] }
+    "eu" = { name = "Basque Team", email = "eu@rust-os.org", maintainers = ["ander", "maite"] }
+    "ca" = { name = "Catalan Team", email = "ca@rust-os.org", maintainers = ["jordi", "laia"] }
+    "oc" = { name = "Occitan Team", email = "oc@rust-os.org", maintainers = ["joan", "marie"] }
+    "wa" = { name = "Walloon Team", email = "wa@rust-os.org", maintainers = ["pierre", "marie"] }
+    "fy" = { name = "Frisian Team", email = "fy@rust-os.org", maintainers = ["sytse", "antje"] }
+    "ga" = { name = "Irish Team", email = "ga@rust-os.org", maintainers = ["sean", "siobhan"] }
+    "gd" = { name = "Scottish Gaelic Team", email = "gd@rust-os.org", maintainers = ["eoin", "mairi"] }
+    "cy" = { name = "Welsh Team", email = "cy@rust-os.org", maintainers = ["rhys", "carys"] }
+    "kw" = { name = "Cornish Team", email = "kw@rust-os.org", maintainers = ["jory", "loveday"] }
+    "gv" = { name = "Manx Team", email = "gv@rust-os.org", maintainers = ["juan", "cathal"] }
+    "br" = { name = "Breton Team", email = "br@rust-os.org", maintainers = ["yann", "nolwenn"] }
+    "co" = { name = "Corsican Team", email = "co@rust-os.org", maintainers = ["paul", "marie"] }
+    "sc" = { name = "Sardinian Team", email = "sc@rust-os.org", maintainers = ["gianni", "francesca"] }
+    "vec" = { name = "Venetian Team", email = "vec@rust-os.org", maintainers = ["marco", "laura"] }
+    "lmo" = { name = "Lombard Team", email = "lmo@rust-os.org", maintainers = ["luca", "chiara"] }
+    "nap" = { name = "Neapolitan Team", email = "nap@rust-os.org", maintainers = ["antonio", "maria"] }
+    "scn" = { name = "Sicilian Team", email = "scn@rust-os.org", maintainers = ["giuseppe", "caterina"] }
+    "fur" = { name = "Friulian Team", email = "fur@rust-os.org", maintainers = ["fabio", "elena"] }
+    "lij" = { name = "Ligurian Team", email = "lij@rust-os.org", maintainers = ["andrea", "giulia"] }
+    "pms" = { name = "Piedmontese Team", email = "pms@rust-os.org", maintainers = ["guido", "anna"] }
+    "lld" = { name = "Ladin Team", email = "lld@rust-os.org", maintainers = ["hans", "maria"] }
+    "rm" = { name = "Romansh Team", email = "rm@rust-os.org", maintainers = ["gian", " adina"] }
+    "an" = { name = "Aragonese Team", email = "an@rust-os.org", maintainers = ["juan", "pilar"] }
+    "ast" = { name = "Asturian Team", email = "ast@rust-os.org", maintainers = ["xuan", "maria"] }
+    "ext" = { name = "Extremaduran Team", email = "ext@rust-os.org", maintainers = ["pedro", "ana"] }
+    "mwl" = { name = "Mirandese Team", email = "mwl@rust-os.org", maintainers = ["joao", "maria"] }
+}
+
+[integration]
+# Integration with translation platforms
+weblate = {
+    enabled = true
+    url = "https://translate.rust-os.org"
+    api_key_env = "WEBLATE_API_KEY"
+    project = "rustos"
+    component = "rustos-core"
+}
+
+crowdin = {
+    enabled = true
+    project_id = "rustos"
+    api_token_env = "CROWDIN_API_TOKEN"
+    base_url = "https://api.crowdin.com"
+}
+
+transifex = {
+    enabled = false
+    project = "rustos"
+    api_token_env = "TRANSIFEX_API_TOKEN"
+}
+
+[mkiso_overlay]
+enabled = true
+files = [
+    "/usr/bin/rustos-qa-check",
+    "/usr/share/rustos/qa/po4a.cfg",
+    "/usr/share/rustos/qa/glossary.tbx",
+]

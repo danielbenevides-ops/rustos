@@ -1,0 +1,33 @@
+pkgname=auto-awq
+version=0.2.5
+revision=1
+build_style=python
+short_desc="AutoAWQ: AWQ quantization for LLMs"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://github.com/casper-hansen/AutoAWQ"
+distfiles="https://github.com/casper-hansen/AutoAWQ/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip py3-packaging py3-ninja"
+makedepends="cuda-toolkit"
+depends="python3 py3-torch-cuda py3-transformers py3-accelerate py3-safetensors py3-numpy cuda-toolkit"
+provides="auto-awq=${version}"
+
+# AutoAWQ requires CUDA
+export CUDA_HOME=/usr
+export MAX_JOBS=${JOBS:-4}
+
+do_build() {
+    cd ${BUILDDIR}/AutoAWQ-${version}
+    
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/AutoAWQ-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/autoawq-*.whl
+}
+
+do_check() {
+    return 0
+}

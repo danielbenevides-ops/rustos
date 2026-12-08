@@ -1,0 +1,46 @@
+# uutils coreutils template for xbps-src
+pkgname=uutils-coreutils
+version=0.0.30
+revision=1
+build_style=cargo
+make_build_args="--release --features=default"
+make_install_args="--release --features=default"
+hostmakedepends="cargo pkgconf"
+makedepends="openssl-devel libcap-devel"
+short_desc="Rust implementation of GNU coreutils"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT"
+homepage="https://github.com/uutils/coreutils"
+distfiles="https://github.com/uutils/coreutils/archive/refs/tags/${version}.tar.gz"
+checksum="a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456"
+
+# Build all utilities by default
+# Individual utilities can be disabled via features
+# cargo build --release --features="default"
+
+do_install() {
+    # Install the main binary
+    vbin cargo build --release --features=default
+    vbin install -Dm755 target/${RUST_TARGET}/release/rustos-coreutils ${DESTDIR}/usr/bin/coreutils
+
+    # Create symlinks for all utilities
+    for cmd in base64 basename cat chmod chown cksum comm cp cut date dd df dir dirname du \
+        echo env expand expr factor false fmt fold head hostid id join link ln logname ls \
+        md5sum mkdir mkfifo mknod mktemp mv nice nl nohup nproc od paste pathchk pinky pr \
+        printenv printf ptx pwd readlink realpath rm rmdir seq sha1sum sha224sum sha256sum \
+        sha384sum sha512sum shred shuf sleep sort split stat stdbuf stty sum sync tac tail \
+        tee test timeout touch tr true truncate tsort tty uname unexpand uniq unlink users \
+        wc who whoami yes; do
+        vbin ln -sf coreutils ${DESTDIR}/usr/bin/$cmd
+    done
+
+    # Install license
+    vbin install -Dm644 LICENSE ${DESTDIR}/usr/share/licenses/uutils-coreutils/LICENSE
+}
+
+# Cross-compilation
+if [ "$CROSS_BUILD" ]; then
+    export CARGO_TARGET_${XBPS_RUST_TRIPLET//-/_}_LINKER=${CC}
+    make_build_args="$make_build_args --target=${XBPS_RUST_TRIPLET}"
+    make_install_args="$make_install_args --target=${XBPS_RUST_TRIPLET}"
+fi

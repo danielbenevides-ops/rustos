@@ -1,0 +1,90 @@
+# Build artifacts
+target/
+*.d
+*.o
+*.so
+*.a
+*.dll
+*.exe
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build directories
+builddir/
+hostdir/
+repo/
+distfiles/
+*.xbps
+
+# Cargo
+Cargo.lock
+
+# Logs
+*.log
+
+# Temp
+*.tmp
+*.temp
+*.swp
+
+# Rust
+target/
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg-info
+dist/
+build/
+*.egg
+
+# Rust target directories
+*/target/
+
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.lib
+*.exe
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# CI/CD
+.github/workflows/*.yml
+.gitlab-ci.yml
+
+# Large files
+*.iso
+*.img
+*.qcow2
+*.vdi
+*.vmdk
+*.rawscripts/fixture/build_fixture.sh
+security/audit/src/common/config.rs

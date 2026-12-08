@@ -1,0 +1,552 @@
+// Rofi Configuration - Glassmorphism Catppuccin Mocha Theme
+// Advanced window switcher, run dialog, drun launcher
+
+// =============================================================================
+// CONFIGURATION
+// =============================================================================
+configuration {
+    // Modes
+    modes: ["drun", "run", "window", "ssh", "combi", "calc", "emoji", "clipboard"];
+
+    // Show mode
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    icon-size: 24;
+
+    // Matching
+    matching: "fuzzy";
+    case-sensitive: false;
+    sort: true;
+    sort-method: "fzf";
+
+    // Window
+    location: center;
+    anchor: center;
+    width: 60;
+    lines: 12;
+    columns: 1;
+    padding: 24;
+    spacing: 8;
+
+    // Font
+    font: "JetBrains Mono Nerd Font 11";
+
+    // Animation
+    animation: true;
+    animation-duration: 150;
+    animation-easing: "ease-out-cubic";
+
+    // Layer
+    layer: "overlay";
+
+    // DPI
+    dpi: -1;
+    monitor: -1;
+
+    // Terminal
+    terminal: "foot -e";
+    ssh-command: "ssh";
+    ssh-client: "kitty +kitten ssh";
+
+    // Drun
+    drun-show-actions: false;
+    drun-display-format: "{name} {generic}";
+    drun-match-fields: "name,generic,exec,categories,comment";
+    drun-use-desktop-file-name: true;
+
+    // Window
+    window-format: "{w} {t} {c}";
+    window-match-fields: "all";
+
+    // Run
+    run-command: "{terminal} {cmd}";
+    run-list-command: "";
+    run-shell-command: "{terminal} -e sh -c \"{cmd}\"";
+
+    // Combi
+    combi-modes: "drun,run,window,ssh,calc,emoji,clipboard";
+
+    // Calculator
+    calc-command: "qalc -t \"{expr}\"";
+
+    // Emoji
+    emoji-format: "{emoji} {name}";
+
+    // Clipboard
+    clipboard-command: "wl-paste";
+
+    // Keybindings
+    kb-accept-entry: "Return,Control+m";
+    kb-accept-alt: "Control+Return";
+    kb-cancel: "Escape,Control+g,Control+c";
+    kb-mode-next: "Control+Tab,Tab";
+    kb-mode-previous: "Control+Shift+Tab,Shift+Tab";
+    kb-row-down: "Down,Control+n,Control+j";
+    kb-row-up: "Up,Control+p,Control+k";
+    kb-row-left: "Left,Control+b";
+    kb-row-right: "Right,Control+f";
+    kb-row-first: "Home,Control+a";
+    kb-row-last: "End,Control+e";
+    kb-row-tab: "Control+Tab";
+    kb-element-next: "Tab";
+    kb-element-prev: "Shift+Tab";
+    kb-delete-char: "BackSpace,Control+h";
+    kb-delete-word: "Control+w";
+    kb-delete-line: "Control+u";
+    kb-clear-line: "Control+u";
+    kb-custom-1: "Control+r";
+    kb-custom-2: "Control+d";
+    kb-custom-3: "Control+w";
+    kb-custom-4: "Control+e";
+    kb-custom-5: "Control+s";
+    kb-custom-6: "Control+c";
+    kb-custom-7: "Control+y";
+    kb-custom-8: "Control+p";
+    kb-custom-9: "Control+o";
+    kb-custom-10: "Control+i";
+    kb-custom-11: "Control+k";
+    kb-custom-12: "Control+l";
+    kb-custom-13: "Control+semicolon";
+    kb-custom-14: "Control+apostrophe";
+    kb-custom-15: "Control+grave";
+    kb-custom-16: "Control+backslash";
+    kb-custom-17: "Control+comma";
+    kb-custom-18: "Control+period";
+    kb-custom-19: "Control+slash";
+    kb-custom-20: "Control+equals";
+    kb-custom-21: "Control+minus";
+    kb-custom-22: "Control+bracketleft";
+    kb-custom-23: "Control+bracketright";
+    kb-custom-24: "Control+backslash";
+    kb-custom-25: "Control+1";
+    kb-custom-26: "Control+2";
+    kb-custom-27: "Control+3";
+    kb-custom-28: "Control+4";
+    kb-custom-29: "Control+5";
+    kb-custom-30: "Control+6";
+    kb-custom-31: "Control+7";
+    kb-custom-32: "Control+8";
+    kb-custom-33: "Control+9";
+    kb-custom-34: "Control+0";
+
+    // History
+    history-file: "/tmp/rofi-history";
+    history-size: 100;
+    history-ignore: "";
+
+    // IME
+    enable-ime: true;
+
+    // Scripts
+    script: "";
+    script-args: "";
+}
+
+// =============================================================================
+// THEME - Catppuccin Mocha Glassmorphism
+// =============================================================================
+* {
+    // Colors
+    bg: #1e1e2ee6;
+    bg-alt: #181825ee;
+    fg: #cdd6f4;
+    fg-alt: #bac2de;
+    selection-bg: #cba6f7;
+    selection-fg: #1e1e2e;
+    selection-bg-alt: #f5c2e7;
+    selection-fg-alt: #1e1e2e;
+    border: #cba6f7;
+    border-alt: #313244;
+    prompt: #f5c2e7;
+    input: #cdd6f4;
+    match: #f5c2e7;
+    description: #a6adc8;
+    urgent: #f38ba8;
+    active: #a6e3a1;
+    inactive: #585b70;
+
+    // Glassmorphism
+    glass-bg: #1e1e2ee6;
+    glass-border: #cba6f74d;
+    glass-highlight: #ffffff0d;
+    glass-shadow: #00000066;
+    blur-radius: 20px;
+    corner-radius: 16px;
+
+    // Sizing
+    padding: 24;
+    spacing: 8;
+    border-width: 2;
+    border-radius: @corner-radius;
+    element-padding: 12 16;
+    element-spacing: 4;
+    icon-size: 24;
+    text-size: 13px;
+    prompt-size: 13px;
+    description-size: 11px;
+}
+
+// =============================================================================
+// WINDOW
+// =============================================================================
+window {
+    background-color: @glass-bg;
+    border: @border-width solid @glass-border;
+    border-radius: @corner-radius;
+    box-shadow:
+        0 16px 48px @glass-shadow,
+        inset 0 1px 0 @glass-highlight,
+        inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(@blur-radius) saturate(180%);
+    margin: 20px;
+    padding: 0;
+}
+
+// =============================================================================
+// MAIN BOX
+// =============================================================================
+mainbox {
+    background-color: transparent;
+    border: none;
+    border-radius: @corner-radius;
+    padding: 0;
+    spacing: 0;
+    children: [inputbar, listview];
+}
+
+// =============================================================================
+// INPUT BAR
+// =============================================================================
+inputbar {
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid @glass-border;
+    border-radius: @corner-radius @corner-radius 0 0;
+    padding: 16px 20px;
+    spacing: 12;
+    children: [prompt, entry, case-indicator];
+}
+
+// Prompt
+prompt {
+    background-color: transparent;
+    text-color: @prompt;
+    font: "JetBrains Mono Nerd Font 13";
+    font-weight: 600;
+    padding: 0;
+    margin: 0;
+    str: " ";
+    enabled: true;
+}
+
+// Entry
+entry {
+    background-color: transparent;
+    text-color: @input;
+    placeholder-color: @inactive;
+    font: "JetBrains Mono Nerd Font 13";
+    font-weight: 500;
+    padding: 0;
+    margin: 0;
+    expand: true;
+    placeholder: "Search applications, files, commands...";
+}
+
+// Case indicator
+case-indicator {
+    background-color: transparent;
+    text-color: @inactive;
+    font: "JetBrains Mono Nerd Font 10";
+    padding: 0 8px;
+    enabled: true;
+}
+
+// =============================================================================
+// LIST VIEW
+// =============================================================================
+listview {
+    background-color: transparent;
+    border: none;
+    border-radius: 0 0 @corner-radius @corner-radius;
+    padding: 8px 4px;
+    spacing: 4;
+    columns: 1;
+    lines: 12;
+    fixed-height: false;
+    cycle: true;
+    dynamic: true;
+    scrollbar: true;
+    layout: vertical;
+}
+
+// Scrollbar
+scrollbar {
+    background-color: transparent;
+    handle-color: @border;
+    handle-width: 6px;
+    border-radius: 3px;
+    margin: 4px 8px 4px 0;
+}
+
+scrollbar handle {
+    background-color: @border;
+    border-radius: 3px;
+    min-height: 40px;
+    transition: background-color 150ms ease;
+}
+
+scrollbar handle:hover {
+    background-color: @selection-bg-alt;
+}
+
+// =============================================================================
+// ELEMENTS
+// =============================================================================
+element {
+    background-color: transparent;
+    text-color: @fg;
+    border: none;
+    border-radius: 10px;
+    padding: @element-padding;
+    margin: 4px 8px;
+    spacing: 12;
+    children: [element-icon, element-text];
+    transition: all 120ms ease;
+}
+
+element selected {
+    background: linear-gradient(135deg,
+        rgba(203, 166, 247, 0.25) 0%,
+        rgba(137, 180, 250, 0.15) 100%);
+    text-color: @selection-fg;
+    box-shadow:
+        inset 0 0 0 1px rgba(203, 166, 247, 0.4),
+        0 0 20px rgba(203, 166, 247, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transform: translateX(4px);
+}
+
+element:hover:not(selected) {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+element urgent {
+    background-color: rgba(243, 139, 168, 0.15);
+    text-color: @urgent;
+}
+
+element active {
+    background-color: rgba(166, 227, 161, 0.15);
+    text-color: @active;
+}
+
+// Element icon
+element-icon {
+    background-color: transparent;
+    text-color: @fg;
+    size: @icon-size;
+    margin: 0;
+    padding: 0;
+}
+
+// Element text
+element-text {
+    background-color: transparent;
+    text-color: @fg;
+    font: "JetBrains Mono Nerd Font 13";
+    font-weight: 500;
+    vertical-align: 0.5;
+    horizontal-align: 0;
+    expand: true;
+}
+
+// Element text (selected)
+element selected element-text {
+    text-color: @selection-fg;
+    font-weight: 600;
+}
+
+// =============================================================================
+// ELEMENT DESCRIPTION (for drun)
+// =============================================================================
+element-text > box {
+    spacing: 4;
+    orientation: vertical;
+}
+
+element-text label:last-child {
+    text-color: @description;
+    font-size: @description-size;
+    font-style: italic;
+    font-weight: 400;
+}
+
+element selected element-text label:last-child {
+    text-color: @selection-fg;
+    opacity: 0.8;
+}
+
+// =============================================================================
+// MATCH HIGHLIGHTING
+// =============================================================================
+element-text:match {
+    text-color: @match;
+    font-weight: 700;
+}
+
+// =============================================================================
+// MESSAGE / ERROR
+// =============================================================================
+message {
+    background-color: transparent;
+    text-color: @inactive;
+    font: "JetBrains Mono Nerd Font 12";
+    font-style: italic;
+    padding: 20px;
+    margin: 8px;
+    horizontal-align: 0.5;
+}
+
+// =============================================================================
+// MODE SWITCHER (tabs)
+// =============================================================================
+mode-switcher {
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid @glass-border;
+    border-radius: @corner-radius @corner-radius 0 0;
+    padding: 8px 16px;
+    spacing: 8;
+}
+
+mode-switcher > button {
+    background-color: transparent;
+    text-color: @fg-alt;
+    font: "JetBrains Mono Nerd Font 11";
+    font-weight: 500;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin: 0 2px;
+    transition: all 120ms ease;
+}
+
+mode-switcher > button:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+    text-color: @fg;
+}
+
+mode-switcher > button:selected {
+    background: linear-gradient(135deg,
+        rgba(203, 166, 247, 0.2) 0%,
+        rgba(137, 180, 250, 0.1) 100%);
+    text-color: @selection-bg;
+    box-shadow:
+        inset 0 0 0 1px rgba(203, 166, 247, 0.3),
+        0 0 12px rgba(203, 166, 247, 0.1);
+}
+
+// =============================================================================
+// SIDEBAR (for combi mode)
+// =============================================================================
+sidebar {
+    background-color: @bg-alt;
+    border-right: 1px solid @glass-border;
+    border-radius: @corner-radius 0 0 @corner-radius;
+    padding: 16px;
+    spacing: 8;
+}
+
+sidebar > button {
+    background-color: transparent;
+    text-color: @fg-alt;
+    font: "JetBrains Mono Nerd Font 11";
+    font-weight: 500;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 2px 0;
+    horizontal-align: 0;
+    transition: all 120ms ease;
+}
+
+sidebar > button:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+    text-color: @fg;
+}
+
+sidebar > button:selected {
+    background: linear-gradient(135deg,
+        rgba(203, 166, 247, 0.2) 0%,
+        rgba(137, 180, 250, 0.1) 100%);
+    text-color: @selection-bg;
+    box-shadow:
+        inset 0 0 0 1px rgba(203, 166, 247, 0.3);
+}
+
+// =============================================================================
+// ANIMATIONS
+// =============================================================================
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes slide-in {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+window {
+    animation: fade-in 200ms ease-out;
+}
+
+element {
+    animation: slide-in 150ms ease-out;
+}
+
+// Staggered animation
+element:nth-child(1) { animation-delay: 0ms; }
+element:nth-child(2) { animation-delay: 20ms; }
+element:nth-child(3) { animation-delay: 40ms; }
+element:nth-child(4) { animation-delay: 60ms; }
+element:nth-child(5) { animation-delay: 80ms; }
+element:nth-child(6) { animation-delay: 100ms; }
+element:nth-child(7) { animation-delay: 120ms; }
+element:nth-child(8) { animation-delay: 140ms; }
+element:nth-child(9) { animation-delay: 160ms; }
+element:nth-child(10) { animation-delay: 180ms; }
+
+// =============================================================================
+// MEDIA QUERIES
+// =============================================================================
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media (prefers-contrast: high) {
+    * {
+        bg: #1e1e2e;
+        glass-bg: #1e1e2e;
+        glass-border: #cba6f7;
+        glass-highlight: transparent;
+        glass-shadow: transparent;
+    }
+
+    window {
+        background: #1e1e2e;
+        border: 3px solid #cba6f7;
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+
+    element selected {
+        background: @selection-bg;
+        text-color: @selection-fg;
+        box-shadow: none;
+    }
+}

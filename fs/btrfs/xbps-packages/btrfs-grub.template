@@ -1,0 +1,31 @@
+# Btrfs GRUB Integration Package
+pkgname=btrfs-grub
+version=6.10
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash grub"
+depends="grub btrfs-tools"
+short_desc="GRUB bootloader support for btrfs root"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://btrfs.readthedocs.io/"
+
+post_install() {
+    # Install GRUB config snippets
+    install -Dm644 ${FILESDIR}/grub-btrfs.cfg ${DESTDIR}/etc/grub.d/10_btrfs
+    chmod +x ${DESTDIR}/etc/grub.d/10_btrfs
+
+    # Regenerate GRUB config
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/etc/grub.d/10_btrfs
+
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}

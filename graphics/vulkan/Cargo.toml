@@ -1,0 +1,28 @@
+[package]
+name = "rustos-graphics-vulkan"
+version = "0.1.0"
+edition = "2024"
+description = "Vulkan loader, validation layers, and shader compiler"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "loader",
+    "validation",
+    "shaderc",
+    "glslang",
+]
+
+[dependencies]
+ash = { workspace = true }
+vulkan-loader = { workspace = true }
+shaderc = { workspace = true }
+spirv-cross = { workspace = true }
+
+[features]
+default = ["loader", "validation", "shaderc", "glslang"]
+loader = []
+validation = []
+shaderc = []
+glslang = []

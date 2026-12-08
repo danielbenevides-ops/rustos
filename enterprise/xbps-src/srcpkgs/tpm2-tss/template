@@ -1,0 +1,39 @@
+# Common Criteria - TPM2-TSS
+pkgname=tpm2-tss
+version=4.1.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-udevrulesdir=/usr/lib/udev/rules.d
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+	autoconf
+	automake
+	libtool
+	doxygen
+"
+makedepends="
+	openssl-devel
+	json-c-devel
+	libcurl-devel
+	uthash-devel
+"
+depends="
+	openssl
+	json-c
+	libcurl
+"
+short_desc="TPM2 Software Stack (TSS)"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="BSD-2-Clause"
+homepage="https://github.com/tpm2-software/tpm2-tss"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/tpm2-abrmd.run ${DESTDIR}/etc/sv/tpm2-abrmd/run
+}

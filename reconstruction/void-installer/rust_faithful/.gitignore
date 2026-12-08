@@ -1,0 +1,41 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/var/log/void-installer.log
+
+# Build artifacts
+*.deb
+*.rpm
+*.tar.gz
+*.tar.xz
+
+# Netboot artifacts
+/netboot/
+/pxe/
+/tftpboot/
+
+# Installation root
+/mnt/
+/tmp/install-*/
+
+# Configuration (may contain secrets)
+*.toml.local
+*.json.local
+
+# Test artifacts
+/tmp/test-*/

@@ -1,0 +1,235 @@
+/*
+ * RUSTOS aarch64 QEMU virt Device Tree
+ * For QEMU virt machine with ARM64
+ */
+
+/dts-v1/;
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    compatible = "linux,dummy-virt", "arm,virt";
+    interrupt-parent = <&gic>;
+    model = "linux,dummy-virt";
+
+    aliases {
+        serial0 = &uart0;
+        serial1 = &uart1;
+    };
+
+    chosen {
+        bootargs = "console=ttyAMA0,115200 earlycon=pl011,mmio32,0x1c090000 root=/dev/vda rw";
+        stdout-path = "serial0:115200n8";
+    };
+
+    memory {
+        device_type = "memory";
+        reg = <0x0 0x40000000 0x0 0x80000000>;
+    };
+
+    gic: interrupt-controller@8000000 {
+        compatible = "arm,gic-v3";
+        #interrupt-cells = <3>;
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        reg = <0x0 0x8000000 0x0 0x10000>,
+              <0x0 0x8010000 0x0 0x10000>,
+              <0x0 0x8020000 0x0 0x20000>,
+              <0x0 0x8040000 0x0 0x20000>;
+        interrupt-controller;
+        linux,phandle = <1>;
+        phandle = <1>;
+    };
+
+    timer {
+        compatible = "arm,armv8-timer";
+        interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+                     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+                     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+                     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        cpu0: cpu@0 {
+            device_type = "cpu";
+            compatible = "arm,arm-v8";
+            reg = <0x0>;
+            enable-method = "psci";
+        };
+
+        cpu1: cpu@1 {
+            device_type = "cpu";
+            compatible = "arm,arm-v8";
+            reg = <0x1>;
+            enable-method = "psci";
+        };
+
+        cpu2: cpu@2 {
+            device_type = "cpu";
+            compatible = "arm,arm-v8";
+            reg = <0x2>;
+            enable-method = "psci";
+        };
+
+        cpu3: cpu@3 {
+            device_type = "cpu";
+            compatible = "arm,arm-v8";
+            reg = <0x3>;
+            enable-method = "psci";
+        };
+    };
+
+    pci-host-ecam-generic {
+        compatible = "pci-host-ecam-generic";
+        #address-cells = <3>;
+        #size-cells = <2>;
+        #interrupt-cells = <1>;
+        device_type = "pci";
+        bus-range = <0x0 0xff>;
+        reg = <0x0 0x3e000000 0x0 0x01000000>;
+        ranges = <0x82000000 0x0 0x3e000000 0x0 0x3e000000 0x0 0x01000000>;
+        dma-ranges = <0x42000000 0x0 0x40000000 0x0 0x40000000 0x0 0x40000000>;
+        reg-names = "mcfg", "ecam";
+        linux,pci-domain = <0>;
+        interrupts = <GIC_SPI 128 IRQ_TYPE_LEVEL_HIGH>;
+        interrupt-map-mask = <0 0 0 0x7>;
+        interrupt-map = <0 0 0 1 &gic 0 128 IRQ_TYPE_LEVEL_HIGH>,
+                        <0 0 0 2 &gic 0 129 IRQ_TYPE_LEVEL_HIGH>,
+                        <0 0 0 3 &gic 0 130 IRQ_TYPE_LEVEL_HIGH>,
+                        <0 0 0 4 &gic 0 131 IRQ_TYPE_LEVEL_HIGH>;
+    };
+
+    uart0: serial@1c090000 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0x1c090000 0x0 0x1000>;
+        interrupts = <GIC_SPI 1 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&uart0_clk>, <&uart0_clk>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "okay";
+    };
+
+    uart1: serial@1c0a0000 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0x1c0a0000 0x0 0x1000>;
+        interrupts = <GIC_SPI 2 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&uart1_clk>, <&uart1_clk>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "okay";
+    };
+
+    rtc@9010000 {
+        compatible = "arm,pl031", "arm,primecell";
+        reg = <0x0 0x9010000 0x0 0x1000>;
+        interrupts = <GIC_SPI 3 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&rtc_clk>, <&rtc_clk>;
+        clock-names = "rtcclk", "apb_pclk";
+        status = "okay";
+    };
+
+    virtio_mmio@10000000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10000000 0x0 0x1000>;
+        interrupts = <GIC_SPI 4 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10001000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10001000 0x0 0x1000>;
+        interrupts = <GIC_SPI 5 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10002000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10002000 0x0 0x1000>;
+        interrupts = <GIC_SPI 6 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10003000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10003000 0x0 0x1000>;
+        interrupts = <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10004000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10004000 0x0 0x1000>;
+        interrupts = <GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10005000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10005000 0x0 0x1000>;
+        interrupts = <GIC_SPI 9 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10006000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10006000 0x0 0x1000>;
+        interrupts = <GIC_SPI 10 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    virtio_mmio@10007000 {
+        compatible = "virtio,mmio";
+        reg = <0x0 0x10007000 0x0 0x1000>;
+        interrupts = <GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    flash@0 {
+        compatible = "cfi-flash";
+        reg = <0x0 0x0 0x0 0x4000000>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        bank-width = <4>;
+        status = "okay";
+
+        partition@0 {
+            label = "uboot";
+            reg = <0x0 0x200000>;
+            read-only;
+        };
+
+        partition@200000 {
+            label = "uboot_env";
+            reg = <0x200000 0x200000>;
+        };
+
+        partition@400000 {
+            label = "kernel";
+            reg = <0x400000 0x2000000>;
+        };
+
+        partition@2400000 {
+            label = "rootfs";
+            reg = <0x2400000 0x1c00000>;
+        };
+    };
+
+    pmu {
+        compatible = "arm,armv8-pmuv3";
+        interrupts = <GIC_SPI 120 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 121 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 122 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
+    };
+
+    psci {
+        compatible = "arm,psci-0.2", "arm,psci";
+        method = "hvc";
+    };
+
+    firmware {
+        compatible = "linux,uefi";
+    };
+};

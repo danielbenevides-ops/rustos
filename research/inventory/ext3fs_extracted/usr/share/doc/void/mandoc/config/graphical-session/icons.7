@@ -1,0 +1,31 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "icons" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Icons
+.SS
+GTK
+.LP
+By default, GTK-based applications try to use the Adwaita icon theme for
+application icons. Consequently, installation of the \f(CRgtk+3\fR package will also
+install the \f(CRadwaita-icon-theme\fR package. If you wish to use a different theme,
+install the relevant package, then specify the theme in
+\f(CR/etc/gtk-3.0/settings.ini\fR or \f(CR\(ti/.config/gtk-3.0/settings.ini\fR.
+\f(CRadwaita-icon-theme\fR can be removed after
+.UR ../../xbps/advanced-usage.md#ignoring-packages
+ignoring
+.UE
+the package.
+.PP
+For information about how to specify a different GTK icon theme in
+\f(CRsettings.ini\fR, refer to \c
+.UR https://developer.gnome.org/gtk3/stable/GtkSettings.html#GtkSettings.properties
+the GtkSettings
+documentation
+.UE \c
+,
+in particular the
+\(lq\c
+.UR https://developer.gnome.org/gtk3/stable/GtkSettings.html#GtkSettings--gtk-icon-theme-name
+gtk-icon-theme-name
+.UE \c
+\(rq
+property.

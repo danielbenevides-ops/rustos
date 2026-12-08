@@ -1,0 +1,384 @@
+version: '3.8'
+
+# RustOS Observability Stack
+# All services runit-supervised, no systemd
+
+services:
+  # =============================================================================
+  # METRICS
+  # =============================================================================
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: rustos-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./metrics/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./metrics/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--storage.tsdb.retention.size=50GB'
+      - '--storage.tsdb.wal-compression'
+      - '--web.listen-address=0.0.0.0:9090'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+      - '--log.level=info'
+      - '--log.format=json'
+    restart: unless-stopped
+    networks:
+      - observability
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  node-exporter:
+    image: prom/node-exporter:v1.6.1
+    container_name: rustos-node-exporter
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+      - ./metrics/node-exporter/config.yml:/etc/node-exporter/config.yml:ro
+      - node-exporter-textfile:/var/lib/node_exporter/textfile_collector
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+      - '--collector.systemd'
+      - '--collector.processes'
+      - '--collector.iptables'
+      - '--collector.netclass'
+      - '--collector.hwmon'
+      - '--collector.thermal_zone'
+      - '--collector.gpu'
+      - '--web.listen-address=0.0.0.0:9100'
+      - '--web.telemetry-path=/metrics'
+    restart: unless-stopped
+    networks:
+      - observability
+    pid: host
+    privileged: true
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.47.0
+    container_name: rustos-cadvisor
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - ./metrics/cadvisor/config.yml:/etc/cadvisor/config.yml:ro
+      - cadvisor-data:/var/lib/cadvisor
+    command:
+      - '--docker_only=false'
+      - '--containerd=unix:///run/containerd/containerd.sock'
+      - '--port=8080'
+      - '--housekeeping_interval=10s'
+      - '--event_storage_event_limit=1000'
+      - '--event_storage_age_limit=30m'
+      - '--prometheus_endpoint=/metrics'
+      - '--log_level=info'
+      - '--log_format=json'
+    restart: unless-stopped
+    networks:
+      - observability
+    privileged: true
+
+  # =============================================================================
+  # LOGS
+  # =============================================================================
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: rustos-loki
+    ports:
+      - "3100:3100"
+      - "9096:9096"
+    volumes:
+      - ./logs/loki/config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    command:
+      - '-config.file=/etc/loki/config.yml'
+      - '-target=all'
+    restart: unless-stopped
+    networks:
+      - observability
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3100/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: rustos-promtail
+    ports:
+      - "9080:9080"
+    volumes:
+      - ./logs/promtail/config.yml:/etc/promtail/config.yml:ro
+      - /var/log:/var/log:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /run/systemd/journal:/run/systemd/journal:ro
+      - promtail-positions:/tmp
+    command:
+      - '-config.file=/etc/promtail/config.yml'
+      - '-positions.file=/tmp/positions.yaml'
+    restart: unless-stopped
+    networks:
+      - observability
+    depends_on:
+      - loki
+
+  fluent-bit:
+    image: fluent/fluent-bit:2.1.0
+    container_name: rustos-fluent-bit
+    ports:
+      - "2020:2020"
+      - "8888:8888"
+      - "5140:5140"
+      - "5141:5141/udp"
+    volumes:
+      - ./logs/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./logs/fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - ./logs/fluent-bit/scripts:/fluent-bit/etc/scripts:ro
+      - /var/log:/var/log:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - fluent-bit-storage:/var/lib/fluent-bit/storage
+    restart: unless-stopped
+    networks:
+      - observability
+    depends_on:
+      - loki
+
+  # =============================================================================
+  # TRACES
+  # =============================================================================
+  tempo:
+    image: grafana/tempo:2.3.0
+    container_name: rustos-tempo
+    ports:
+      - "3200:3200"   # HTTP
+      - "9095:9095"   # gRPC
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "14250:14250" # Jaeger gRPC
+      - "14268:14268" # Jaeger HTTP
+      - "6831:6831"   # Jaeger Thrift
+      - "6832:6832"   # Jaeger Thrift Compact
+      - "9411:9411"   # Zipkin
+      - "55678:55678" # OpenCensus
+    volumes:
+      - ./traces/tempo/config.yml:/etc/tempo/config.yml:ro
+      - tempo-data:/var/lib/tempo
+    command:
+      - '-config.file=/etc/tempo/config.yml'
+      - '-target=all'
+    restart: unless-stopped
+    networks:
+      - observability
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3200/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.47.0
+    container_name: rustos-jaeger
+    ports:
+      - "16686:16686" # UI
+      - "14250:14250" # gRPC
+      - "14268:14268" # HTTP
+      - "6831:6831"   # Thrift
+      - "6832:6832"   # Thrift Compact
+      - "9411:9411"   # Zipkin
+    volumes:
+      - ./traces/jaeger/config.yml:/etc/jaeger/config.yml:ro
+    environment:
+      - SPAN_STORAGE_TYPE=badger
+      - BADGER_EPHEMERAL=false
+      - BADGER_DIRECTORY_VALUE=/var/lib/jaeger/data
+      - BADGER_DIRECTORY_KEY=/var/lib/jaeger/data
+    restart: unless-stopped
+    networks:
+      - observability
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.88.0
+    container_name: rustos-otel-collector
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "14250:14250" # Jaeger gRPC
+      - "14268:14268" # Jaeger HTTP
+      - "6831:6831"   # Jaeger Thrift
+      - "6832:6832"   # Jaeger Thrift Compact
+      - "9411:9411"   # Zipkin
+      - "55678:55678" # OpenCensus
+      - "8888:8888"   # Prometheus metrics
+      - "8889:8889"   # Prometheus exporter
+      - "13133:13133" # Health check
+      - "1777:1777"   # pprof
+      - "55679:55679" # zPages
+    volumes:
+      - ./traces/otel-collector/config.yml:/etc/otel-collector/config.yml:ro
+      - otel-collector-data:/var/lib/otel-collector
+    command:
+      - '--config=/etc/otel-collector/config.yml'
+    restart: unless-stopped
+    networks:
+      - observability
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+  # =============================================================================
+  # PROFILING
+  # =============================================================================
+  py-spy:
+    image: pyroscope/pyroscope:1.2.0
+    container_name: rustos-py-spy
+    ports:
+      - "4040:4040"
+    volumes:
+      - ./profiling/py-spy/config.yml:/etc/py-spy/config.yml:ro
+      - py-spy-data:/var/lib/py-spy
+    restart: unless-stopped
+    networks:
+      - observability
+
+  # =============================================================================
+  # ALERTING
+  # =============================================================================
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: rustos-alertmanager
+    ports:
+      - "9093:9093"
+      - "9094:9094"
+    volumes:
+      - ./alerting/alertmanager/config.yml:/etc/alertmanager/config.yml:ro
+      - alertmanager-data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/config.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.listen-address=0.0.0.0:9093'
+      - '--web.external-url=http://alertmanager:9093'
+      - '--cluster.listen-address=0.0.0.0:9094'
+      - '--log.level=info'
+      - '--log.format=json'
+    restart: unless-stopped
+    networks:
+      - observability
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  karma:
+    image: prymitive/karma:v0.90
+    container_name: rustos-karma
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./alerting/karma/config.yml:/etc/karma/config.yml:ro
+    command:
+      - '--config.file=/etc/karma/config.yml'
+    restart: unless-stopped
+    networks:
+      - observability
+    depends_on:
+      - alertmanager
+
+  # =============================================================================
+  # DASHBOARDS
+  # =============================================================================
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: rustos-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./runit/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./runit/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana-data:/var/lib/grafana
+      - grafana-logs:/var/log/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-pyroscope-datasource
+    restart: unless-stopped
+    networks:
+      - observability
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+      - alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =============================================================================
+  # SUPPORTING SERVICES
+  # =============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: rustos-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - observability
+
+  # Blackbox exporter for HTTP probing
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.24.0
+    container_name: rustos-blackbox
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./metrics/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    restart: unless-stopped
+    networks:
+      - observability
+
+volumes:
+  prometheus-data:
+  node-exporter-textfile:
+  cadvisor-data:
+  loki-data:
+  promtail-positions:
+  fluent-bit-storage:
+  tempo-data:
+  alertmanager-data:
+  grafana-data:
+  grafana-logs:
+  redis-data:
+  py-spy-data:
+  otel-collector-data:
+
+networks:
+  observability:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

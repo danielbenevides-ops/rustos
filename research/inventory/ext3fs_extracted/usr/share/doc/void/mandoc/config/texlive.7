@@ -1,0 +1,101 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "texlive" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH TeX Live
+.LP
+In Void, the \f(CRtexlive-bin\fR package provides a basic TeX installation, including
+the \f(CRtlmgr\fR program. Use \f(CRtlmgr\fR to install TeX packages and package collections
+from CTAN mirrors. Install the \f(CRgnupg\fR package to allow \f(CRtlmgr\fR to verify TeX
+packages.
+.PP
+The \f(CRtexlive-bin\fR package contains the latest TeX Live version; however, earlier
+versions, such as \f(CRtexlive2018-bin\fR, are also available.
+.PP
+The \f(CRtexlive\fR package and \f(CRtexlive-*\fR packages are also available, and provide
+TeX packages directly via xbps. TeX packages installed via those packages cannot
+interact with TeX packages installed directly from CTAN (via \f(CRtlmgr\fR). For
+example: \f(CRpdflatex\fR from \f(CRtexlive-pdflatex\fR cannot be used to compile a TeX
+document that uses a package installed via \f(CRtlmgr\fR; \f(CRtlmgr install pdflatex\fR
+would be required for that.
+.SS
+Configuring TeX Live
+.LP
+After installing TeX Live, update the value of \f(CRPATH\fR:
+.LP
+.EX
+$ source /etc/profile
+.EE
+.PP
+Check that \f(CR/opt/texlive/<year>/bin/x86_64-linux\fR (or
+\f(CR/opt/texlive/<year>/bin/i386-linux\fR) is in your \f(CRPATH\fR:
+.LP
+.EX
+$ echo $PATH
+.EE
+.PP
+If required, change the global default paper size:
+.LP
+.EX
+# tlmgr paper <letter|a4>
+.EE
+.SS
+Installing/Updating TeX packages
+.LP
+To install all available packages:
+.LP
+.EX
+# tlmgr install scheme-full
+.EE
+.PP
+To install specific packages, you can install the collection(s) including them.
+To list the available collections:
+.LP
+.EX
+$ tlmgr info collections
+.EE
+.PP
+To see the list of files owned by a collection:
+.LP
+.EX
+$ tlmgr info --list collection-<name>
+.EE
+.PP
+To install the collection:
+.LP
+.EX
+# tlmgr install collection-<name>
+.EE
+.PP
+To install a standalone package, first check if the package exists:
+.LP
+.EX
+$ tlmgr search --global <package>
+.EE
+.PP
+and then install it:
+.LP
+.EX
+# tlmgr install <package>
+.EE
+.PP
+To find the package providing a particular file (for example, a font):
+.LP
+.EX
+$ tlmgr search --file <filename> --global
+.EE
+.PP
+To remove a package or a collection:
+.LP
+.EX
+# tlmgr remove <package>
+.EE
+.PP
+To update installed packages:
+.LP
+.EX
+# tlmgr update --all
+.EE
+.PP
+For a full description, check:
+.PP
+.UR https://www.tug.org/texlive/doc/tlmgr.html
+.UE

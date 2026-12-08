@@ -1,0 +1,95 @@
+# btrfs-progs - Btrfs userspace utilities
+pkgname=btrfs-progs
+version=6.12
+revision=1
+archs="x86_64"
+build_style="gnu-configure"
+short_desc="Btrfs filesystem utilities (mkfs, fsck, snapshot, send/receive, scrub)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://btrfs.readthedocs.io/"
+distfiles="https://git.kernel.org/pub/scm/linux/kernel/git/kdave/btrfs-progs.git/snapshot/btrfs-progs-v${version}.tar.gz"
+checksum="sha256:SKIP"
+
+# Dependencies
+depends="libuuid libblkid lzo zlib zstd e2fsprogs glibc"
+build_depends="gcc make autoconf automake libtool pkg-config libuuid-devel libblkid-devel lzo-devel zlib-devel zstd-devel e2fsprogs-devel asciidoc xmlto python3"
+
+# Build arguments
+configure_args="
+    --prefix=/usr
+    --libdir=/usr/lib
+    --includedir=/usr/include
+    --sysconfdir=/etc
+    --localstatedir=/var
+    --enable-convert
+    --enable-zstd
+    --enable-lzo
+    --enable-python
+    --disable-static
+    --enable-debug
+"
+
+# Post-install
+post_install() {
+    # Create btrfs directories
+    mkdir -p /var/lib/btrfs
+    mkdir -p /etc/btrfs
+
+    # Enable btrfs services
+    [ -x /usr/bin/sv ] && {
+        ln -sf /etc/runit/sv/btrfs-scrub /etc/runit/runsvdir/default/ 2>/dev/null || true
+        ln -sf /etc/runit/sv/btrfs-balance /etc/runit/runsvdir/default/ 2>/dev/null || true
+    }
+
+    # Setup bash completion
+    [ -d /usr/share/bash-completion/completions ] && {
+        cp /usr/share/bash-completion/completions/btrfs /usr/share/bash-completion/completions/btrfs 2>/dev/null || true
+    }
+
+    # Install udev rules for btrfs
+    cat > /usr/lib/udev/rules.d/64-btrfs.rules << 'EOF'
+# btrfs device rules
+ACTION=="add|change", SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="btrfs", TAG+="systemd"
+EOF
+}
+
+# Pre-remove
+pre_remove() {
+    [ -x /usr/bin/sv ] && {
+        sv down btrfs-scrub 2>/dev/null || true
+        sv down btrfs-balance 2>/dev/null || true
+        rm -f /etc/runit/runsvdir/default/btrfs-scrub
+        rm -f /etc/runit/runsvdir/default/btrfs-balance
+    }
+}
+
+# Files
+files="
+    /usr/bin/btrfs
+    /usr/bin/btrfsck
+    /usr/bin/btrfs-debug-tree
+    /usr/bin/btrfs-find-root
+    /usr/bin/btrfs-image
+    /usr/bin/btrfs-map-logical
+    /usr/bin/btrfs-select-super
+    /usr/bin/btrfs-show-super
+    /usr/bin/btrfs-zero-log
+    /usr/bin/btrfstune
+    /usr/bin/mkfs.btrfs
+    /usr/bin/fsck.btrfs
+    /usr/sbin/btrfs
+    /usr/sbin/btrfsck
+    /usr/sbin/mkfs.btrfs
+    /usr/sbin/fsck.btrfs
+    /usr/lib/libbtrfs*.so*
+    /usr/lib/libbtrfsutil*.so*
+    /usr/include/btrfs/
+    /usr/lib/udev/rules.d/64-btrfs.rules
+    /usr/share/bash-completion/completions/btrfs
+    /usr/share/man/man8/btrfs*.8
+    /usr/share/man/man8/mkfs.btrfs.8
+    /usr/share/man/man8/fsck.btrfs.8
+    /var/lib/btrfs/
+    /etc/btrfs/
+"

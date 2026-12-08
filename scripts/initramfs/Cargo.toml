@@ -1,0 +1,31 @@
+[package]
+name = "initramfs-integration"
+version = "0.1.0"
+edition = "2021"
+description = "RUSTOS Initramfs Generator Integration using initramfs-rust"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/initramfs-integration"
+keywords = ["initramfs", "rust", "linux", "boot", "iso"]
+categories = ["command-line-utilities", "development-tools::build-utils", "os"]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.4", features = ["derive", "env"] }
+log = "0.4"
+env_logger = "0.11"
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+walkdir = "2.3"
+
+[dev-dependencies]
+tempfile = "3.8"
+
+[[bin]]
+name = "initramfs-build"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+opt-level = 3
+strip = true
+codegen-units = 1

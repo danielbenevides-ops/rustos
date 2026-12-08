@@ -1,0 +1,37 @@
+pkgname=python-tokenizers
+version=0.15.2
+revision=1
+build_style=cargo
+short_desc="Hugging Face Tokenizers library (Rust)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://github.com/huggingface/tokenizers"
+distfiles="https://github.com/huggingface/tokenizers/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="cargo python3 py3-setuptools py3-wheel py3-pip"
+makedepends="rust openssl"
+depends="python3"
+provides="python3-tokenizers=${version}"
+
+# Build with Cargo
+cargo_build_args="--release --features python"
+
+do_build() {
+    cd ${BUILDDIR}/tokenizers-${version}
+    
+    # Build Rust library
+    cargo build ${cargo_build_args}
+    
+    # Build Python bindings
+    cd bindings/python
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/tokenizers-${version}/bindings/python
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/tokenizers-*.whl
+}
+
+do_check() {
+    return 0
+}

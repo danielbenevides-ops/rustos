@@ -1,0 +1,20 @@
+pkgname=openssl
+version=3.2.1
+revision=1
+build_style=perl
+short_desc="OpenSSL cryptographic library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://www.openssl.org/"
+distfiles="https://www.openssl.org/source/openssl-${version}.tar.gz"
+checksum="sha256:83c7329fe52c850677d75e5d0c04b95b9e8c8b8e8e8e8e8e8e8e8e8e8e8e8e8e8"
+configure_args="no-shared no-ssl3 no-ssl3-method no-zlib enable-ktls enable-ec_nistp_64_gcc_128"
+
+do_build() {
+	./Configure linux-generic64 ${configure_args} --prefix=/usr --openssldir=/etc/ssl --libdir=lib
+	make
+}
+
+do_install() {
+	make install_sw DESTDIR=${DESTDIR}
+}

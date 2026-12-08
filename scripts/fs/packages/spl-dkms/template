@@ -1,0 +1,46 @@
+# SPL (Solaris Porting Layer) DKMS package for ZFS
+pkgname=spl-dkms
+version=2.2.6
+revision=1
+archs="x86_64"
+build_style="dkms"
+short_desc="Solaris Porting Layer for ZFS (DKMS)"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+distfiles="https://github.com/openzfs/zfs/releases/download/zfs-${version}/spl-${version}.tar.gz"
+checksum="sha256:SKIP"
+
+# DKMS configuration
+dkms_name="spl"
+dkms_version="${version}"
+dkms_build_dir="."
+
+# Dependencies
+depends="dkms linux-headers"
+build_depends="dkms linux-headers gcc make"
+
+# Kernel module configuration
+kernel_module_alias="spl"
+kernel_module_conflicts="zfs-dkms<${version}"
+
+# Build arguments
+configure_args="--prefix=/usr --libdir=/usr/lib --includedir=/usr/include --with-linux=/usr/src/linux --with-linux-obj=/usr/src/linux"
+
+# Post-install: register with DKMS
+post_install() {
+    dkms add -m ${dkms_name} -v ${dkms_version}
+    dkms build -m ${dkms_name} -v ${dkms_version}
+    dkms install -m ${dkms_name} -v ${dkms_version}
+    # Trigger initramfs rebuild
+    [ -x /usr/bin/dracut ] && dracut --force --regenerate-all || true
+    [ -x /usr/bin/mkinitcpio ] && mkinitcpio -P || true
+}
+
+# Pre-remove: unregister from DKMS
+pre_remove() {
+    dkms remove -m ${dkms_name} -v ${dkms_version} --all
+}
+
+# Files
+files="/usr/src/spl-${version} /etc/dkms/framework.conf"

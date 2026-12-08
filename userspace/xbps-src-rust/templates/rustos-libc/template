@@ -1,0 +1,30 @@
+# rustos-libc template for xbps-src
+pkgname=rustos-libc
+version=0.1.0
+revision=1
+build_style=cargo
+make_build_args="--release"
+make_install_args="--release"
+hostmakedepends="cargo pkgconf"
+makedepends="openssl-devel"
+short_desc="musl libc bindings and build system for rustos"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT OR Apache-2.0"
+homepage="https://github.com/rustos/userspace"
+distfiles=""
+checksum=""
+
+# This is a Rust crate, no external distfiles needed
+# The musl libc is built via the build.rs script
+
+do_build() {
+    cargo build --release
+}
+
+do_install() {
+    cargo install --release --root ${DESTDIR}/usr --path .
+    # Install the built musl libc
+    if [ -d "musl-install" ]; then
+        cp -r musl-install/* ${DESTDIR}/usr/
+    fi
+}

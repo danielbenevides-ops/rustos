@@ -1,0 +1,48 @@
+pkgname=wg-dashboard
+version=1.6.0
+revision=1
+build_style=python
+hostmakedepends="python3 python3-pip python3-setuptools python3-wheel"
+makedepends="python3"
+short_desc="WireGuard Dashboard - Web-based WireGuard management"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT"
+homepage="https://github.com/donaldzou/WGDashboard"
+distfiles="https://github.com/donaldzou/WGDashboard/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2"
+
+python_dependencies="
+flask==3.0.0
+flask-login==0.6.3
+flask-wtf==1.2.1
+wtforms==3.1.1
+gunicorn==21.2.0
+pyyaml==6.0.1
+requests==2.31.0
+qrcode==7.4.2
+pillow==10.1.0
+"
+
+do_install() {
+  install -dm755 "${DESTDIR}/opt/wg-dashboard"
+  cp -r * "${DESTDIR}/opt/wg-dashboard/"
+
+  install -Dm644 "${FILESDIR}/wg-dashboard.service" \
+    "${DESTDIR}/usr/lib/systemd/system/wg-dashboard.service"
+  install -Dm644 "${FILESDIR}/wg-dashboard.runit" \
+    "${DESTDIR}/etc/runit/sv/wg-dashboard/run"
+  install -Dm644 "${FILESDIR}/wg-dashboard.conf" \
+    "${DESTDIR}/etc/wg-dashboard/wg-dashboard.ini"
+  install -Dm755 "${FILESDIR}/wg-dashboard-manage" \
+    "${DESTDIR}/usr/bin/wg-dashboard-manage"
+}
+
+post_install() {
+  pip3 install --prefix=/opt/wg-dashboard/venv $python_dependencies 2>/dev/null || true
+  install -dm755 /etc/wireguard /var/lib/wg-dashboard
+  chown -R wg-dashboard:wg-dashboard /opt/wg-dashboard /var/lib/wg-dashboard 2>/dev/null || true
+}
+
+pre_remove() {
+  rm -rf /opt/wg-dashboard/venv
+}

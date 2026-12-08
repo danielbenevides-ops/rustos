@@ -1,0 +1,520 @@
+# RTL Language Support Configuration for rustOS
+# Arabic, Hebrew, Persian, Urdu and other RTL languages
+
+[rtl]
+# Enable RTL support
+enabled = true
+# Default RTL language
+default_rtl_language = "ar"
+# Auto-detect RTL from locale
+auto_detect = true
+
+# RTL Languages
+languages = {
+    # Arabic
+    "ar" = {
+        name = "Arabic"
+        native_name = "العربية"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["SA", "AE", "EG", "DZ", "MA", "TN", "LY", "JO", "LB", "SY", "IQ", "KW", "QA", "BH", "OM", "YE", "PS", "SD", "SS", "MR", "KM", "DJ", "SO", "ER", "TD", "NE", "ML", "GN", "GW", "SL", "LR", "CI", "BF", "TG", "BJ", "NG", "CM", "CF", "GA", "CG", "CD"]
+        locales = ["ar_SA", "ar_AE", "ar_EG", "ar_DZ", "ar_MA", "ar_TN", "ar_LY", "ar_JO", "ar_LB", "ar_SY", "ar_IQ", "ar_KW", "ar_QA", "ar_BH", "ar_OM", "ar_YE", "ar_PS"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic", "Noto Kufi Arabic", "Amiri", "Scheherazade", "Lateef"]
+        input_methods = ["fcitx5-table", "ibus-table", "kde-table"]
+        numerals = "arabic-indic"
+        calendar = ["islamic", "gregorian", "islamic-civil", "islamic-umalqura"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "saturday"
+    }
+    
+    # Hebrew
+    "he" = {
+        name = "Hebrew"
+        native_name = "עברית"
+        script = "Hebr"
+        direction = "rtl"
+        countries = ["IL"]
+        locales = ["he_IL"]
+        fonts = ["Noto Sans Hebrew", "Noto Serif Hebrew", "Frank Ruehl CLM", "Miriam CLM", "Hadasim CLM"]
+        input_methods = ["fcitx5-table", "ibus-table", "kde-table"]
+        numerals = "hebrew"
+        calendar = ["hebrew", "gregorian"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+    
+    # Persian/Farsi
+    "fa" = {
+        name = "Persian"
+        native_name = "فارسی"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["IR", "AF", "TJ"]
+        locales = ["fa_IR", "fa_AF", "fa_TJ"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic", "Vazirmatn", "IRANSans", "Sahel", "Mitra"]
+        input_methods = ["fcitx5-table", "ibus-table", "fcitx5-bamboo"]
+        numerals = "arabic-indic"
+        calendar = ["persian", "gregorian", "islamic"]
+        weekend = ["friday"]
+        first_day_of_week = "saturday"
+    }
+    
+    # Urdu
+    "ur" = {
+        name = "Urdu"
+        native_name = "اردو"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["PK", "IN"]
+        locales = ["ur_PK", "ur_IN"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic", "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Nafees Nastaleeq"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "arabic-indic"
+        calendar = ["islamic", "gregorian"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+    
+    # Pashto
+    "ps" = {
+        name = "Pashto"
+        native_name = "پښتو"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["AF", "PK"]
+        locales = ["ps_AF", "ps_PK"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "arabic-indic"
+        calendar = ["islamic", "gregorian", "persian"]
+        weekend = ["friday"]
+        first_day_of_week = "saturday"
+    }
+    
+    # Sindhi
+    "sd" = {
+        name = "Sindhi"
+        native_name = "سنڌي"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["PK", "IN"]
+        locales = ["sd_PK", "sd_IN"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "arabic-indic"
+        calendar = ["islamic", "gregorian"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+    
+    # Kurdish (Arabic script)
+    "ku-Arab" = {
+        name = "Kurdish (Arabic script)"
+        native_name = "کوردی"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["IQ", "IR", "SY", "TR"]
+        locales = ["ku_IQ", "ku_IR", "ku_SY", "ku_TR"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "arabic-indic"
+        calendar = ["gregorian", "islamic"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "saturday"
+    }
+    
+    # Yiddish
+    "yi" = {
+        name = "Yiddish"
+        native_name = "ייִדיש"
+        script = "Hebr"
+        direction = "rtl"
+        countries = ["US", "IL", "DE", "PL", "UA"]
+        locales = ["yi_US", "yi_IL"]
+        fonts = ["Noto Sans Hebrew", "Noto Serif Hebrew"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "hebrew"
+        calendar = ["hebrew", "gregorian"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+    
+    # Divehi
+    "dv" = {
+        name = "Divehi"
+        native_name = "ދިވެހި"
+        script = "Thaa"
+        direction = "rtl"
+        countries = ["MV"]
+        locales = ["dv_MV"]
+        fonts = ["Noto Sans Thaana", "Noto Serif Thaana"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "thai"
+        calendar = ["gregorian", "islamic"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+    
+    # Hausa (Ajami script)
+    "ha-Arab" = {
+        name = "Hausa (Ajami)"
+        native_name = "هَوُسَ"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["NG", "NE", "GH", "CM", "TD", "SD", "BJ"]
+        locales = ["ha_NG", "ha_NE"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "arabic-indic"
+        calendar = ["gregorian", "islamic"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+    
+    # Uyghur
+    "ug" = {
+        name = "Uyghur"
+        native_name = "ئۇيغۇرچە"
+        script = "Arab"
+        direction = "rtl"
+        countries = ["CN"]
+        locales = ["ug_CN"]
+        fonts = ["Noto Sans Arabic", "Noto Serif Arabic", "Noto Sans Uyghur"]
+        input_methods = ["fcitx5-table", "ibus-table"]
+        numerals = "arabic-indic"
+        calendar = ["gregorian", "islamic"]
+        weekend = ["friday", "saturday"]
+        first_day_of_week = "sunday"
+    }
+}
+
+# BiDi algorithm configuration
+bidi = {
+    # Unicode BiDi algorithm
+    algorithm = "UAX9"
+    # Default paragraph direction
+    default_direction = "auto"
+    # Override direction for specific contexts
+    overrides = {
+        "terminal" = "ltr"
+        "code" = "ltr"
+        "file_paths" = "ltr"
+        "urls" = "ltr"
+        "email" = "ltr"
+    }
+}
+
+# Mirroring configuration
+mirroring = {
+    # Characters that should be mirrored in RTL
+    mirrored_chars = [
+        "(", ")", "[", "]", "{", "}", "<", ">", "«", "»",
+        "‹", "›", "„", "“", "”", "‘", "’", "⟨", "⟩",
+        "⌈", "⌉", "⌊", "⌋", "〈", "〉", "⦃", "⦄", "⦅", "⦆"
+    ]
+    # Pairs that swap
+    mirror_pairs = {
+        "(" = ")"
+        ")" = "("
+        "[" = "]"
+        "]" = "["
+        "{" = "}"
+        "}" = "{"
+        "<" = ">"
+        ">" = "<"
+        "«" = "»"
+        "»" = "«"
+        "‹" = "›"
+        "›" = "‹"
+        "“" = "”"
+        "”" = "“"
+        "‘" = "’"
+        "’" = "‘"
+        "⟨" = "⟩"
+        "⟩" = "⟨"
+        "⌈" = "⌉"
+        "⌉" = "⌈"
+        "⌊" = "⌋"
+        "⌋" = "⌊"
+        "〈" = "〉"
+        "〉" = "〈"
+        "⦃" = "⦄"
+        "⦄" = "⦃"
+        "⦅" = "⦆"
+        "⦆" = "⦅"
+    }
+}
+
+# Numeral systems
+numerals = {
+    "arabic-indic" = "٠١٢٣٤٥٦٧٨٩"
+    "extended-arabic-indic" = "۰۱۲۳۴۵۶۷۸۹"
+    "hebrew" = "אבגדהוזחטיכלמנסעפצקרשת"
+    "thai" = "๐๑๒๓๔๕๖๗๘๙"
+    "devanagari" = "०१२३४५६७८९"
+    "bengali" = "০১২৩৪৫৬৭৮৯"
+    "gurmukhi" = "੦੧੨੩੪੫੬੭੮੯"
+    "gujarati" = "૦૧૨૩૪૫૬૭૮૯"
+    "oriya" = "୦୧୨୩୪୫୬୭୮୯"
+    "tamil" = "௦௧௨௩௪௫௬௭௮௯"
+    "telugu" = "౦౧౨౩౪౫౬౭౮౯"
+    "kannada" = "೦೧೨೩೪೫೬೭೮೯"
+    "malayalam" = "൦൧൨൩൪൫൬൭൮൯"
+    "sinhala" = "෦෧෨෩෪෫෬෭෮෯"
+    "thai" = "๐๑๒๓๔๕๖๗๘๙"
+    "lao" = "໐໑໒໓໔໕໖໗໘໙"
+    "tibetan" = "༠༡༢༣༤༥༦༧༨༩"
+    "myanmar" = "၀၁၂၃၄၅၆၇၈၉"
+    "khmer" = "០១២៣៤៥៦៧៨៩"
+    "mongolian" = "᠐᠑᠒᠓᠔᠕᠖᠗᠘᠙"
+    "limbu" = "᥆᥇᥈᥉᥊᥋᥌᥍᥎᥏"
+    "new_tai_lue" = "᧐᧑᧒᧓᧔᧕᧖᧗᧘᧙"
+    "balinese" = "᭐᭑᭒᭓᭔᭕᭖᭗᭘᭙"
+    "sundanese" = "᮰᮱᮲᮳᮴᮵᮶᮷᮸᮹"
+    "batak" = "ᯰᯱ᯲᯳᯴᯵᯶᯷᯸᯹"
+    "lepcha" = "᱀᱁᱂᱃᱄᱅᱆᱇᱈᱉"
+    "ol_chiki" = "᱐᱑᱒᱓᱔᱕᱖᱗᱘᱙"
+    "vai" = "꘠꘡꘢꘣꘤꘥꘦꘧꘨꘩"
+    "bamum" = "꧰꧱꧲꧳꧴꧵꧶꧷꧸꧹"
+    "nko" = "߀߁߂߃߄߅߆߇߈߉"
+    "mro" = "𖩠𖩡𖩢𖩣𖩤𖩥𖩦𖩧𖩨𖩩"
+    "sharada" = "𑇐𑇑𑇒𑇓𑇔𑇕𑇖𑇗𑇘𑇙"
+    "takri" = "𑛀𑛁𑛂𑛃𑛄𑛅𑛆𑛇𑛈𑛉"
+}
+
+# Calendar configuration
+calendars = {
+    "gregorian" = {
+        name = "Gregorian"
+        months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        short_months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        short_days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        first_day = "monday"
+    }
+    "islamic" = {
+        name = "Islamic (Hijri)"
+        months = ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"]
+        short_months = ["Muh", "Saf", "Rab1", "Rab2", "Jam1", "Jam2", "Raj", "Sha", "Ram", "Shaw", "DhuQ", "DhuH"]
+        days = ["al-Ahad", "al-Ithnayn", "al-Thalatha", "al-Arba'a", "al-Khamis", "al-Jum'a", "as-Sabt"]
+        short_days = ["Ahad", "Ithn", "Thal", "Arb", "Kham", "Jum", "Sabt"]
+        first_day = "saturday"
+    }
+    "islamic-civil" = {
+        name = "Islamic Civil"
+        extends = "islamic"
+    }
+    "islamic-umalqura" = {
+        name = "Islamic Umm al-Qura"
+        extends = "islamic"
+    }
+    "persian" = {
+        name = "Persian (Solar Hijri)"
+        months = ["Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar", "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand"]
+        short_months = ["Far", "Ord", "Kho", "Tir", "Mor", "Sha", "Meh", "Aba", "Aza", "Dey", "Bah", "Esf"]
+        days = ["Shanbeh", "Yekshanbeh", "Doshanbeh", "Seshanbeh", "Chaharshanbeh", "Panjshanbeh", "Jomeh"]
+        short_days = ["Sh", "Ye", "Do", "Se", "Ch", "Pa", "Jo"]
+        first_day = "saturday"
+    }
+    "hebrew" = {
+        name = "Hebrew"
+        months = ["Nisan", "Iyar", "Sivan", "Tammuz", "Av", "Elul", "Tishrei", "Cheshvan", "Kislev", "Tevet", "Shevat", "Adar", "Adar II"]
+        short_months = ["Nis", "Iya", "Siv", "Tam", "Av", "Elu", "Tis", "Che", "Kis", "Tev", "She", "Ada", "Ad2"]
+        days = ["Yom Rishon", "Yom Sheni", "Yom Shlishi", "Yom Revi'i", "Yom Chamishi", "Yom Shishi", "Yom Shabbat"]
+        short_days = ["Ri", "Sh", "Shl", "Re", "Ch", "Shi", "Shb"]
+        first_day = "sunday"
+    }
+}
+
+# UI Layout configuration
+ui_layout = {
+    # Mirror UI elements in RTL
+    mirror_widgets = true
+    # Mirror navigation
+    mirror_navigation = true
+    # Mirror icons
+    mirror_icons = true
+    # Exceptions (don't mirror)
+    exceptions = [
+        "media_controls",
+        "progress_bars",
+        "sliders",
+        "graphs",
+        "charts",
+        "code_editors",
+        "terminals",
+        "math_formulas",
+        "chemical_formulas",
+        "music_notation",
+    ]
+}
+
+# Text rendering
+text_rendering = {
+    # Use HarfBuzz for shaping
+    shaping_engine = "harfbuzz"
+    # Enable ligatures
+    ligatures = true
+    # Enable kerning
+    kerning = true
+    # Text justification
+    justification = "kashida"  # kashida, inter-word, inter-character
+    # Kashida justification (Arabic)
+    kashida = true
+}
+
+# Font fallback for RTL
+font_fallback = {
+    "ar" = ["Noto Sans Arabic", "Noto Serif Arabic", "Noto Kufi Arabic", "Amiri", "Scheherazade", "Lateef", "DejaVu Sans", "Liberation Sans"]
+    "he" = ["Noto Sans Hebrew", "Noto Serif Hebrew", "Frank Ruehl CLM", "Miriam CLM", "Hadasim CLM", "DejaVu Sans", "Liberation Sans"]
+    "fa" = ["Noto Sans Arabic", "Noto Serif Arabic", "Vazirmatn", "IRANSans", "Sahel", "Mitra", "DejaVu Sans", "Liberation Sans"]
+    "ur" = ["Noto Nastaliq Urdu", "Noto Sans Arabic", "Jameel Noori Nastaleeq", "Nafees Nastaleeq", "DejaVu Sans", "Liberation Sans"]
+    "ps" = ["Noto Sans Arabic", "Noto Serif Arabic", "DejaVu Sans", "Liberation Sans"]
+    "sd" = ["Noto Sans Arabic", "Noto Serif Arabic", "DejaVu Sans", "Liberation Sans"]
+    "ku-Arab" = ["Noto Sans Arabic", "Noto Serif Arabic", "DejaVu Sans", "Liberation Sans"]
+    "yi" = ["Noto Sans Hebrew", "Noto Serif Hebrew", "DejaVu Sans", "Liberation Sans"]
+    "dv" = ["Noto Sans Thaana", "Noto Serif Thaana", "DejaVu Sans", "Liberation Sans"]
+    "ha-Arab" = ["Noto Sans Arabic", "Noto Serif Arabic", "DejaVu Sans", "Liberation Sans"]
+    "ug" = ["Noto Sans Uyghur", "Noto Sans Arabic", "Noto Serif Arabic", "DejaVu Sans", "Liberation Sans"]
+}
+
+# Locale-specific settings
+locale_settings = {
+    "ar_SA" = {
+        currency = "SAR"
+        currency_symbol = "ر.س"
+        number_format = "#,##0.###"
+        date_format = "dd/MM/yyyy"
+        time_format = "HH:mm"
+        first_day = "saturday"
+        weekend = ["friday", "saturday"]
+    }
+    "he_IL" = {
+        currency = "ILS"
+        currency_symbol = "₪"
+        number_format = "#,##0.###"
+        date_format = "dd/MM/yyyy"
+        time_format = "HH:mm"
+        first_day = "sunday"
+        weekend = ["friday", "saturday"]
+    }
+    "fa_IR" = {
+        currency = "IRR"
+        currency_symbol = "﷼"
+        number_format = "#,##0.###"
+        date_format = "yyyy/MM/dd"
+        time_format = "HH:mm"
+        first_day = "saturday"
+        weekend = ["friday"]
+    }
+    "ur_PK" = {
+        currency = "PKR"
+        currency_symbol = "₨"
+        number_format = "#,##0.###"
+        date_format = "dd/MM/yyyy"
+        time_format = "HH:mm"
+        first_day = "sunday"
+        weekend = ["friday", "saturday"]
+    }
+}
+
+# Input method configuration for RTL
+input_methods = {
+    "ar" = {
+        engines = ["table", "bamboo"]
+        table_layout = "ara"
+        options = {}
+    }
+    "he" = {
+        engines = ["table"]
+        table_layout = "il"
+        options = {}
+    }
+    "fa" = {
+        engines = ["bamboo", "table"]
+        table_layout = "ara"
+        options = {}
+    }
+    "ur" = {
+        engines = ["table"]
+        table_layout = "ara"
+        options = {}
+    }
+    "ps" = {
+        engines = ["table"]
+        table_layout = "ara"
+        options = {}
+    }
+    "sd" = {
+        engines = ["table"]
+        table_layout = "ara"
+        options = {}
+    }
+    "ku-Arab" = {
+        engines = ["table"]
+        table_layout = "ara"
+        options = {}
+    }
+    "yi" = {
+        engines = ["table"]
+        table_layout = "il"
+        options = {}
+    }
+    "dv" = {
+        engines = ["table"]
+        table_layout = "dv"
+        options = {}
+    }
+    "ha-Arab" = {
+        engines = ["table"]
+        table_layout = "ara"
+        options = {}
+    }
+    "ug" = {
+        engines = ["table"]
+        table_layout = "ara"
+        options = {}
+    }
+}
+
+# Testing configuration
+testing = {
+    # Test strings for RTL
+    test_strings = [
+        "مرحبا بالعالم",  # Arabic: Hello World
+        "שלום עולם",     # Hebrew: Hello World
+        "سلام دنیا",     # Persian: Hello World
+        "ہیلو ورلڈ",     # Urdu: Hello World
+        "سلام نړی",      # Pashto: Hello World
+        "سلام دنيا",     # Sindhi: Hello World
+        "سڵاو جەهان",   # Kurdish: Hello World
+        "העלא וועלט",    # Yiddish: Hello World
+        "ދިވެހިރާއްޖ", # Divehi: Hello World
+        "سannu duniya",  # Hausa: Hello World
+        "ياخشىمۇسى دۇنيە", # Uyghur: Hello World
+    ]
+    # Test bidirectional text
+    bidi_tests = [
+        "Hello שלום World",
+        "مرحبا Hello World",
+        "123 ABC ٤٥٦ DEF",
+        "file.txt (document)",
+        "path/to/file (مسار)",
+    ]
+}
+
+[mkiso_overlay]
+enabled = true
+files = [
+    "/usr/share/fonts/noto/Noto*Sans*Arabic*",
+    "/usr/share/fonts/noto/Noto*Serif*Arabic*",
+    "/usr/share/fonts/noto/Noto*Sans*Hebrew*",
+    "/usr/share/fonts/noto/Noto*Serif*Hebrew*",
+    "/usr/share/fonts/noto/Noto*Nastaliq*Urdu*",
+    "/usr/share/fonts/noto/Noto*Sans*Thaana*",
+    "/usr/share/fonts/noto/Noto*Sans*Uyghur*",
+    "/etc/fonts/conf.d/99-rustos-rtl.conf",
+    "/usr/share/rime-data/ara.schema.yaml",
+    "/usr/share/rime-data/he.schema.yaml",
+    "/usr/share/rime-data/fa.schema.yaml",
+]

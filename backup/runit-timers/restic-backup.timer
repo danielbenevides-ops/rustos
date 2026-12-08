@@ -1,0 +1,17 @@
+# runit-timer configuration for restic-backup
+# Runs hourly at minute 0
+
+SERVICE=restic-backup
+SCHEDULE="0 * * * *"
+USER=root
+GROUP=root
+
+# Environment
+ENV_FILE=/etc/backup/backup.conf
+
+# Logging
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=restic-backup.log
+
+# Run immediately on start (optional)
+RUN_ON_START=false

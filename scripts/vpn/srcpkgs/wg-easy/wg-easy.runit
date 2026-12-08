@@ -1,0 +1,7 @@
+#!/bin/sh
+# runit service for WG-Easy
+
+[ -f /etc/wg-easy/wg-easy.env ] && . /etc/wg-easy/wg-easy.env
+
+exec 2>&1
+exec chpst -u wg-easy:wg-easy /usr/bin/wg-easy

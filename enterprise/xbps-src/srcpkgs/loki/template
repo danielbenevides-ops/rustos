@@ -1,0 +1,28 @@
+# Centralized logging - Grafana Loki
+pkgname=loki
+version=2.9.4
+revision=1
+build_style=go
+go_build_args="
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/loki
+	./cmd/loki
+"
+go_mod_vendor="no"
+hostmakedepends="
+	go
+"
+makedepends="
+"
+depends="
+"
+short_desc="Grafana Loki log aggregation"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="AGPL-3.0-only"
+homepage="https://grafana.com/oss/loki/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/loki.run ${DESTDIR}/etc/sv/loki/run
+	install -Dm644 ${FILESDIR}/loki.yaml ${DESTDIR}/etc/loki.yaml
+}

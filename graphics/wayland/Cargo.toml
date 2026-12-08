@@ -1,0 +1,40 @@
+[package]
+name = "rustos-graphics-wayland"
+version = "0.1.0"
+edition = "2024"
+description = "Wayland client/server library and compositor framework"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "client",
+    "server",
+    "protocols",
+    "compositor",
+    "smithay",
+    "xdg-shell",
+    "layer-shell",
+    "foreign-toplevel",
+]
+
+[dependencies]
+wayland-client = { path = "client" }
+wayland-server = { path = "server" }
+wayland-protocols = { path = "protocols" }
+wayland-compositor = { path = "compositor" }
+smithay = { path = "smithay" }
+xdg-shell = { path = "xdg-shell", optional = true }
+layer-shell = { path = "layer-shell", optional = true }
+foreign-toplevel = { path = "foreign-toplevel", optional = true }
+
+[features]
+default = ["client", "server", "protocols", "compositor", "smithay", "xdg-shell", "layer-shell", "foreign-toplevel"]
+client = ["wayland-client"]
+server = ["wayland-server"]
+protocols = ["wayland-protocols"]
+compositor = ["wayland-compositor"]
+smithay = ["smithay"]
+xdg-shell = ["xdg-shell"]
+layer-shell = ["layer-shell"]
+foreign-toplevel = ["foreign-toplevel"]

@@ -1,0 +1,21 @@
+[package]
+name = "rustos-compression"
+version = "0.1.0"
+edition = "2021"
+description = "Compression tools for rustos (gzip, xz, zstd, bzip2)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+flate2 = "1.0"
+bzip2 = "0.4"
+xz2 = "0.1"
+zstd = { version = "0.13", features = ["multithread"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+anyhow = "1.0"
+thiserror = "1.0"
+walkdir = "2"
+indicatif = "0.17"
+rayon = "1.10"
+
+[build-dependencies]
+vergen = { version = "7", features = ["cargo"] }

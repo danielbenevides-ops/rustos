@@ -1,0 +1,54 @@
+[package]
+name = "yamiwall-wayland"
+version = "0.1.0"
+edition = "2021"
+description = "yamiwall espectro scene ported to Wayland with PipeWire audio reactivity"
+license = "MIT"
+
+[dependencies]
+# Wayland client (Linux only)
+wayland-client = { version = "0.30", features = ["calloop"], optional = true }
+wayland-protocols = { version = "0.30", optional = true }
+
+# Layer shell protocol
+smithay-client-toolkit = { version = "0.14", features = ["calloop", "dlopen"], optional = true }
+
+# Audio
+pipewire = { version = "0.8", optional = true }
+
+# Math & DSP
+rustfft = "6.0"
+num-complex = "0.4"
+
+# Random
+rand = "0.8"
+
+# Image output (for headless mode)
+image = { version = "0.24", features = ["png"], optional = true }
+
+# CLI
+clap = { version = "4.4", features = ["derive"] }
+
+# Logging
+env_logger = "0.10"
+log = "0.4"
+
+# Async runtime
+tokio = { version = "1.30", features = ["rt", "macros", "time"] }
+
+[features]
+default = ["headless"]
+headless = ["image"]
+wayland = ["wayland-client", "smithay-client-toolkit"]
+audio-pipewire = ["pipewire"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+wayland-client = { version = "0.30", features = ["calloop"] }
+wayland-protocols = { version = "0.30" }
+smithay-client-toolkit = { version = "0.14", features = ["calloop", "dlopen"] }
+pipewire = { version = "0.8" }
+
+[profile.release]
+lto = true
+opt-level = 3
+codegen-units = 1

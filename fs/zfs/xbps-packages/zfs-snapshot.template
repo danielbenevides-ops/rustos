@@ -1,0 +1,37 @@
+# ZFS Snapshot Automation Package
+pkgname=zfs-snapshot
+version=2.2.6
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash"
+depends="zfs-tools cronie snooze"
+short_desc="ZFS automated snapshot and retention management"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+
+# Files are installed from the source directory
+post_install() {
+    # Install scripts
+    install -Dm755 ${FILESDIR}/zfs-snapshot.sh ${DESTDIR}/usr/bin/zfs-snapshot.sh
+    install -Dm755 ${FILESDIR}/zfs-rollback.sh ${DESTDIR}/usr/bin/zfs-rollback.sh
+
+    # Install config
+    install -Dm644 ${FILESDIR}/snapshot.conf ${DESTDIR}/etc/zfs/snapshot.conf
+    install -Dm644 ${FILESDIR}/rollback.conf ${DESTDIR}/etc/zfs/rollback.conf
+
+    # Install runit service
+    install -Dm755 ${FILESDIR}/zfs-snapshot-cron.run ${DESTDIR}/etc/runit/sv/zfs-snapshot/run
+    ln -sf /etc/runit/sv/zfs-snapshot ${DESTDIR}/etc/runit/runsvdir/default/
+
+    # Install cron alternative
+    install -Dm644 ${FILESDIR}/zfs-snapshot.cron ${DESTDIR}/etc/cron.d/zfs-snapshot
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/usr/bin/zfs-snapshot.sh
+    rm -f ${DESTDIR}/usr/bin/zfs-rollback.sh
+    rm -rf ${DESTDIR}/etc/runit/sv/zfs-snapshot
+    rm -f ${DESTDIR}/etc/cron.d/zfs-snapshot
+}

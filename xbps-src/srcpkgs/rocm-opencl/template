@@ -1,0 +1,22 @@
+pkgname=rocm-opencl
+version=6.1.2
+revision=1
+build_style=meta
+short_desc="ROCm OpenCL Runtime"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:AMD"
+homepage="https://rocm.docs.amd.com/"
+
+depends="rocm-hip-sdk"
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

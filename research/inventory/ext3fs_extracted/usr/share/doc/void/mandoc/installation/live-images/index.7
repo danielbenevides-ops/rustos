@@ -1,0 +1,168 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Live Installers
+.LP
+Void provides live installer images containing a base set of utilities, an
+installer program, and package files to install a new Void system. These live
+images are also useful for repairing a system that is not able to boot or
+function properly.
+.PP
+There are \f(CRx86_64\fR images for both \f(CRglibc\fR and \f(CRmusl\fR based systems. There are
+also images for \f(CRi686\fR, but only \f(CRglibc\fR is supported for this architecture.
+Live images are provided for \f(CRaarch64\fR in both \f(CRglibc\fR and \f(CRmusl\fR variants, but
+they only support UEFI-capable devices. Live images for \f(CRaarch64\fR do not support
+\f(CRvoid-installer\fR.
+.PP
+Live installers are not provided for other architectures. Users of other
+architectures will need to use rootfs tarballs, or perform an installation
+manually.
+.SS
+Installer images
+.LP
+Void releases two types of images: base images and xfce images. Linux beginners
+are encouraged to try one of the more full-featured xfce images, but more
+advanced users may often prefer to start from a base image to install only the
+packages they need.
+.SS
+Base images
+.LP
+The base images provide only a minimal set of packages to install a usable Void
+system. These base packages are only those needed to configure a new machine,
+update the system, and install additional packages from repositories.
+.SS
+Xfce image
+.LP
+The xfce image includes a full desktop environment, web browser, and basic
+applications configured for that environment. The only difference from the base
+images is the additional packages and services installed.
+.PP
+The following software is included:
+.IP "\(bu" 3
+\fBWindow manager:\fR xfwm4
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBFile manager:\fR Thunar
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBWeb Browser:\fR Firefox
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBTerminal:\fR xfce4-terminal
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBPlain text editor:\fR Mousepad
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBImage viewer:\fR Ristretto
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBOther:\fR Bulk rename, Orage Globaltime, Orage Calendar, Task Manager, Parole
+Media Player, Audio Mixer, MIME type editor, Application finder
+.LP
+The install process for the xfce image is the same as the base images, except
+that you \fBmust\fR select the \f(CRLocal\fR source when installing. If you select
+\f(CRNetwork\fR instead, the installer will download and install the latest version of
+the base system, without any additional packages included on the live image.
+.SS
+Accessibility support
+.LP
+All Void installer images support the console screenreader
+.UR https://man.voidlinux.org/espeakup.8
+espeakup
+.UE
+and the console braille display
+driver \c
+.UR https://man.voidlinux.org/brltty.1
+brltty
+.UE \c
+\&. On UEFI-based systems, GRUB
+is the bootloader, and it will play a two-tone chime when the menu is available.
+On BIOS-based systems and UEFI systems in legacy/compatibility mode, SYSLINUX is
+the bootloader, and no chime is played.
+.PP
+Several hotkeys exists in the bootloader, which will select different entries:
+.IP "\(bu" 3
+\f(CRs\fR will boot with screenreader enabled
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRr\fR will boot with screenreader enabled and will load the live ISO into RAM
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRg\fR will boot with screenreader enabled and graphics disabled
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRm\fR will enter \f(CRMemtest86+\fR (if supported)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRf\fR will enter the UEFI firmware setup interface (if supported)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRb\fR will reboot the computer
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRp\fR will power off the computer
+.LP
+SYSLINUX requires pressing enter after pressing a hotkey.
+.PP
+After booting into the installer image with accessibility support enabled, if
+there are multiple soundcards detected, a short audio menu allows for the
+selection of the soundcard for the screenreader. Press enter when the beep for
+the desired soundcard is heard to select it.
+.PP
+If the \f(CRLocal\fR installation source is selected in the installer, \f(CRespeakup\fR and
+\f(CRbrltty\fR will also be installed and enabled on the installed system if enabled
+in the live environment.
+.PP
+The xfce image also supports the graphical screenreader
+.UR https://man.voidlinux.org/orca.1
+orca
+.UE \c
+\&. This can be enabled by pressing \f(CRWin +
+R\fR and entering \f(CRorca -r\fR. Orca will also be available on the installed system
+if the \f(CRLocal\fR installation source is selected.
+.SS
+Kernel Command-line Parameters
+.LP
+Void installer images support several kernel command-line arguments that can
+change the behavior of the live system. See \c
+.UR https://github.com/void-linux/void-mklive#kernel-command-line-parameters
+the void-mklive README for a full
+list
+.UE \c
+\&.

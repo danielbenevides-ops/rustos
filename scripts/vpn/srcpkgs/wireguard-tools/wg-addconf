@@ -1,0 +1,65 @@
+#!/bin/sh
+# wg-addconf - Add peer configuration to a running WireGuard interface
+# SPDX-License-Identifier: GPL-2.0-only
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-addconf INTERFACE PEER_CONFIG_FILE
+
+Add a peer configuration to a running WireGuard interface.
+
+Arguments:
+  INTERFACE         Name of the WireGuard interface (e.g., wg0)
+  PEER_CONFIG_FILE  Path to a peer configuration file
+
+Peer configuration file format:
+  [Peer]
+  PublicKey = <base64-public-key>
+  PresharedKey = <base64-preshared-key>  # optional
+  AllowedIPs = <comma-separated-IPs>
+  Endpoint = <host:port>                  # optional
+  PersistentKeepalive = <seconds>         # optional
+
+Example:
+  wg-addconf wg0 /etc/wireguard/peers/peer1.conf
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+main() {
+  [ $# -eq 2 ] || { usage; exit 1; }
+
+  local interface="$1"
+  local peer_config="$2"
+
+  [ -f "$peer_config" ] || die "Peer config file not found: $peer_config"
+
+  ip link show "$interface" >/dev/null 2>&1 || die "Interface $interface does not exist"
+
+  local pubkey=$(grep -E '^PublicKey\s*=' "$peer_config" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$pubkey" ] || die "PublicKey not found in peer config"
+
+  local psk=$(grep -E '^PresharedKey\s*=' "$peer_config" | cut -d'=' -f2 | tr -d ' ')
+  local allowedips=$(grep -E '^AllowedIPs\s*=' "$peer_config" | cut -d'=' -f2- | tr -d ' ')
+  local endpoint=$(grep -E '^Endpoint\s*=' "$peer_config" | cut -d'=' -f2- | tr -d ' ')
+  local keepalive=$(grep -E '^PersistentKeepalive\s*=' "$peer_config" | cut -d'=' -f2 | tr -d ' ')
+
+  [ -n "$allowedips" ] || die "AllowedIPs not found in peer config"
+
+  local wg_args="peer $pubkey allowed-ips $allowedips"
+  [ -n "$psk" ] && wg_args="$wg_args preshared-key $psk"
+  [ -n "$endpoint" ] && wg_args="$wg_args endpoint $endpoint"
+  [ -n "$keepalive" ] && wg_args="$wg_args persistent-keepalive $keepalive"
+
+  wg set "$interface" $wg_args
+
+  echo "Added peer $pubkey to interface $interface"
+}
+
+main "$@"

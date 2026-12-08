@@ -1,0 +1,540 @@
+#
+# RUSTOS GRUB Theme - yamiwall aesthetics
+# Glassmorphism with #d9577c accent color
+# Compatible with GRUB 2.06+
+#
+
+# ============================================================
+# Global Settings
+# ============================================================
+
+# Screen resolution (will be overridden by grub.cfg gfxmode)
+# format: widthxheightxdepth
+# desktop-image: background image (optional)
+
+# Background
++ boot_menu {
+    left = 0
+    top = 0
+    width = 100%
+    height = 100%
+    # Glassmorphism dark background
+    color = "#0f0f23"
+}
+
+# ============================================================
+# Background Layer
+# ============================================================
+
+# Main background with subtle gradient
++ image {
+    id = "background"
+    left = 0
+    top = 0
+    width = 100%
+    height = 100%
+    file = "background.png"
+    stretch = true
+}
+
+# Overlay for glassmorphism effect
++ rect {
+    id = "glass_overlay"
+    left = 0
+    top = 0
+    width = 100%
+    height = 100%
+    color = "#0f0f23"
+    alpha = 0.85
+}
+
+# Subtle accent line at top
++ rect {
+    id = "accent_top"
+    left = 0
+    top = 0
+    width = 100%
+    height = 3
+    color = "#d9577c"
+}
+
+# ============================================================
+# Boot Menu Container (Centered Card)
+# ============================================================
+
++ boot_menu {
+    id = "menu_container"
+    left = 10%
+    top = 15%
+    width = 80%
+    height = 70%
+    # Glassmorphism card
+    color = "#16213e"
+    alpha = 0.9
+    border_color = "#d9577c"
+    border_width = 2
+    border_radius = 12
+}
+
+# Inner padding container
++ vbox {
+    id = "menu_inner"
+    left = 40
+    top = 30
+    width = -80
+    height = -60
+}
+
+# ============================================================
+# Title / Branding
+# ============================================================
+
++ label {
+    id = "title"
+    text = "RUSTOS"
+    font = "noto-sans-bold-24"
+    color = "#d9577c"
+    align = "center"
+    top = 10
+}
+
++ label {
+    id = "subtitle"
+    text = "A Rust-based Operating System"
+    font = "noto-sans-14"
+    color = "#a0a0c0"
+    align = "center"
+    top = 40
+}
+
+# Version info
++ label {
+    id = "version"
+    text = "@RUSTOS_VERSION@"
+    font = "noto-sans-12"
+    color = "#6a6a8a"
+    align = "center"
+    top = 65
+}
+
+# Separator line
++ rect {
+    id = "title_separator"
+    left = 20%
+    top = 95
+    width = 60%
+    height = 1
+    color = "#d9577c"
+    alpha = 0.5
+}
+
+# ============================================================
+# Menu Items
+# ============================================================
+
+# Menu item styling
++ menu {
+    id = "main_menu"
+    left = 0
+    top = 110
+    width = 100%
+    height = -150
+    item_height = 48
+    item_padding = 12
+    item_spacing = 8
+    item_color = "#e8e8f0"
+    item_font = "noto-sans-16"
+    selected_item_color = "#ffffff"
+    selected_item_font = "noto-sans-bold-16"
+    # Glassmorphism selection background
+    selected_item_background_color = "#d9577c"
+    selected_item_background_alpha = 0.9
+    selected_item_border_color = "#ff7a9a"
+    selected_item_border_width = 1
+    selected_item_border_radius = 8
+    # Scrollbar
+    scrollbar = true
+    scrollbar_width = 8
+    scrollbar_color = "#d9577c"
+    scrollbar_background_color = "#1a1a2e"
+    scrollbar_border_radius = 4
+}
+
+# ============================================================
+# Progress Bar (Boot Progress)
+# ============================================================
+
++ progress_bar {
+    id = "boot_progress"
+    left = 10%
+    top = -80
+    width = 80%
+    height = 8
+    bg_color = "#1a1a2e"
+    fg_color = "#d9577c"
+    border_color = "#2a2a4a"
+    border_width = 1
+    border_radius = 4
+    font = "noto-sans-12"
+    text_color = "#a0a0c0"
+    text = "Booting RUSTOS... @PROGRESS@%"
+    show_text = true
+}
+
+# ============================================================
+# Countdown / Timeout
+# ============================================================
+
++ circular_progress {
+    id = "timeout_circle"
+    left = -70
+    top = -70
+    width = 50
+    height = 50
+    radius = 22
+    thickness = 4
+    start_angle = 90
+    bg_color = "#1a1a2e"
+    fg_color = "#d9577c"
+    border_color = "#2a2a4a"
+    border_width = 1
+    font = "noto-sans-bold-14"
+    text_color = "#d9577c"
+    align = "center"
+}
+
++ label {
+    id = "timeout_text"
+    text = "Auto-boot in @TIMEOUT@s"
+    font = "noto-sans-12"
+    color = "#6a6a8a"
+    align = "right"
+    right = 20
+    top = -40
+}
+
+# ============================================================
+# Help / Hint Bar
+# ============================================================
+
++ hbox {
+    id = "help_bar"
+    left = 20
+    top = -40
+    width = -40
+    height = 30
+}
+
++ label {
+    id = "help_text"
+    text = "↑↓ Navigate  •  Enter Boot  •  e Edit  •  c Command Line  •  F1 Help"
+    font = "noto-sans-11"
+    color = "#6a6a8a"
+    align = "left"
+}
+
++ label {
+    id = "platform_text"
+    text = "@PLATFORM@  •  Secure Boot: @SECURE_BOOT@"
+    font = "noto-sans-11"
+    color = "#5a5a7a"
+    align = "right"
+}
+
+# ============================================================
+# Footer
+# ============================================================
+
++ label {
+    id = "footer"
+    text = "RUSTOS Bootloader  •  GRUB 2.12  •  Press F12 for Boot Menu"
+    font = "noto-sans-10"
+    color = "#4a4a6a"
+    align = "center"
+    bottom = 15
+}
+
+# ============================================================
+# Edit Mode (Kernel Parameter Editor)
+# ============================================================
+
++ terminal {
+    id = "edit_terminal"
+    left = 5%
+    top = 10%
+    width = 90%
+    height = 80%
+    color = "#0f0f23"
+    alpha = 0.95
+    border_color = "#d9577c"
+    border_width = 2
+    border_radius = 12
+    font = "unifont-regular-16"
+    text_color = "#e8e8f0"
+    cursor_color = "#d9577c"
+    cursor_blink = true
+}
+
++ label {
+    id = "edit_title"
+    text = "Edit Kernel Parameters - Press Ctrl+X to boot, Esc to cancel"
+    font = "noto-sans-bold-14"
+    color = "#d9577c"
+    align = "center"
+    top = 20
+}
+
+# ============================================================
+# Command Line
+# ============================================================
+
++ terminal {
+    id = "cmd_terminal"
+    left = 5%
+    top = 10%
+    width = 90%
+    height = 80%
+    color = "#0f0f23"
+    alpha = 0.95
+    border_color = "#d9577c"
+    border_width = 2
+    border_radius = 12
+    font = "unifont-regular-16"
+    text_color = "#e8e8f0"
+    cursor_color = "#d9577c"
+    cursor_blink = true
+}
+
++ label {
+    id = "cmd_title"
+    text = "GRUB Command Line - Type 'help' for commands, 'exit' to return"
+    font = "noto-sans-bold-14"
+    color = "#d9577c"
+    align = "center"
+    top = 20
+}
+
+# ============================================================
+# Help Screen
+# ============================================================
+
++ vbox {
+    id = "help_screen"
+    left = 10%
+    top = 10%
+    width = 80%
+    height = 80%
+}
+
++ label {
+    id = "help_title"
+    text = "RUSTOS Bootloader Help"
+    font = "noto-sans-bold-20"
+    color = "#d9577c"
+    align = "center"
+    top = 20
+}
+
++ text {
+    id = "help_content"
+    left = 40
+    top = 60
+    width = -80
+    height = -100
+    font = "noto-sans-14"
+    color = "#c8c8e0"
+    text = "
+Navigation:
+  ↑ / ↓ / k / j     - Move selection
+  Enter / Space     - Boot selected entry
+  e                 - Edit kernel parameters
+  c                 - Enter command line
+  Esc               - Return to menu / Cancel edit
+
+Boot Options:
+  RUSTOS                    - Normal boot
+  RUSTOS (Recovery Mode)   - Emergency shell
+  RUSTOS (Debug Kernel)    - Verbose logging
+  RUSTOS (Fallback Kernel) - Previous kernel
+
+Advanced:
+  F1 / h         - Show this help
+  F2             - Toggle debug output
+  F3             - Toggle graphics mode
+  F12            - Show boot menu (if hidden)
+  Ctrl+Alt+Del   - Reboot
+  Ctrl+Alt+F1    - Switch to TTY1
+
+Kernel Parameters (common):
+  quiet           - Reduce boot messages
+  debug           - Enable kernel debug
+  systemd.unit=   - Target systemd unit
+  nomodeset       - Disable KMS
+  nvme.noacpi     - NVMe workaround
+  module_blacklist= - Blacklist modules
+
+Secure Boot:
+  Status: @SECURE_BOOT@
+  Platform: @PLATFORM@
+
+For more information, visit: https://rustos.dev/docs/bootloader
+"
+}
+
+# ============================================================
+# Error / Message Display
+# ============================================================
+
++ label {
+    id = "error_message"
+    left = 10%
+    top = 50%
+    width = 80%
+    height = 100
+    font = "noto-sans-bold-16"
+    color = "#ff6b6b"
+    align = "center"
+    wrap = true
+    text = ""
+    visible = false
+}
+
+# ============================================================
+# Keyboard Layout Indicator
+# ============================================================
+
++ label {
+    id = "keymap_indicator"
+    text = "Keymap: @KEYMAP@"
+    font = "noto-sans-10"
+    color = "#5a5a7a"
+    align = "right"
+    right = 20
+    bottom = 35
+}
+
+# ============================================================
+# Animation Definitions
+# ============================================================
+
+# Fade in animation for menu
++ animation {
+    id = "fade_in"
+    target = "menu_container"
+    property = "alpha"
+    from = 0
+    to = 0.9
+    duration = 300
+    easing = "ease_out"
+}
+
+# Slide up animation for menu items
++ animation {
+    id = "slide_up"
+    target = "main_menu"
+    property = "top"
+    from = "+50"
+    to = "110"
+    duration = 400
+    easing = "ease_out"
+}
+
+# Pulse animation for selected item
++ animation {
+    id = "pulse_select"
+    target = "main_menu"
+    property = "selected_item_background_alpha"
+    from = 0.9
+    to = 1.0
+    duration = 1000
+    repeat = true
+    easing = "ease_in_out"
+}
+
+# Progress bar animation
++ animation {
+    id = "progress_fill"
+    target = "boot_progress"
+    property = "value"
+    from = 0
+    to = 100
+    duration = 2000
+    easing = "linear"
+}
+
+# Timeout circle animation
++ animation {
+    id = "timeout_drain"
+    target = "timeout_circle"
+    property = "value"
+    from = 100
+    to = 0
+    duration = "@TIMEOUT@000"
+    easing = "linear"
+}
+
+# ============================================================
+# Theme Metadata
+# ============================================================
+
+# Theme information (not rendered, for documentation)
+# name: RUSTOS yamiwall
+# version: 1.0.0
+# author: RUSTOS Team
+# description: Glassmorphism theme with #d9577c accent matching yamiwall aesthetics
+# grub_version: 2.06+
+# license: MIT
+
+# ============================================================
+# Color Palette Reference
+# ============================================================
+
+# Primary Accent:     #d9577c  (yamiwall pink)
+# Accent Light:       #ff7a9a
+# Accent Dark:        #b83a5e
+# Background Dark:    #0f0f23  (near black blue)
+# Card Background:    #16213e  (dark blue glass)
+# Card Border:        #2a2a4a
+# Text Primary:       #ffffff
+# Text Secondary:     #e8e8f0
+# Text Muted:         #a0a0c0
+# Text Dim:           #6a6a8a
+# Text Dark:          #4a4a6a
+# Error:              #ff6b6b
+# Success:            #4ecdc4
+# Warning:            #ffe66d
+
+# ============================================================
+# Font Requirements
+# ============================================================
+
+# Place these fonts in themes/rustos/fonts/:
+# - unifont-regular-16.pf2  (monospace, for terminal/edit)
+# - unifont-bold-16.pf2
+# - noto-sans-16.pf2        (UI text)
+# - noto-sans-bold-16.pf2
+# - noto-sans-14.pf2
+# - noto-sans-12.pf2
+# - noto-sans-11.pf2
+# - noto-sans-10.pf2
+# - noto-sans-bold-24.pf2   (title)
+# - noto-sans-bold-20.pf2   (help title)
+# - noto-sans-bold-14.pf2
+
+# Generate with: grub-mkfont -o font.pf2 -r 0x0-0x7F -s 16 /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf
+
+# ============================================================
+# Image Assets Required
+# ============================================================
+
+# Place in themes/rustos/:
+# - background.png (1920x1080 or scalable, subtle dark pattern)
+# - logo.png (256x256, RUSTOS logo with #d9577c accent)
+# - icon_os.png, icon_recovery.png, icon_debug.png, icon_fallback.png (32x32)
+# - boot.wav (optional, boot sound)
+
+# ============================================================
+# End of Theme
+# ============================================================
+
+# vim: ft=grub

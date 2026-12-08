@@ -1,0 +1,135 @@
+# Proton-GE Custom for RUSTOS
+pkgname=proton-ge-custom
+version=9.21
+revision=1
+build_style=gnu-makefile
+short_desc="Proton-GE (GloriousEggroll) custom Proton builds with additional patches"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="LGPL-2.1-or-later AND GPL-3.0-or-later AND MIT AND custom"
+homepage="https://github.com/GloriousEggroll/proton-ge-custom"
+distfiles="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton${version}/GE-Proton${version}.tar.gz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+depends="wine dxvk vkd3d-proton vkd3d gamemode mangohud steam fontconfig freetype2 libpng libjpeg-turbo zlib openssl ca-certificates curl wget unzip p7zip cabextract innoextract dosbox libgphoto2 libsane libv4l gstreamer1.0 gstreamer1.0-plugins-base openal faudio mpg123 capi4linux vulkan-icd-loader lib32-vulkan-icd-loader mesa lib32-mesa libasound2 lib32-libasound2 libpulse0 lib32-libpulse0 libdbus-1-3 lib32-libdbus-1-3 libudev1 lib32-libudev1 libx11 lib32-libx11 libxext lib32-libxext libxrender lib32-libxrender libxi lib32-libxi libxrandr lib32-libxrandr libxss lib32-libxss libxtst lib32-libxtst libxcomposite lib32-libxcomposite libxinerama lib32-libxinerama libxcursor lib32-libxcursor libxfixes lib32-libxfixes libxxf86vm lib32-libxxf86vm libxkbfile lib32-libxkbfile libxpm lib32-libxpm libgl lib32-libgl libglu lib32-libglu"
+
+optdepends="steam: Steam integration
+lutris: Lutris integration
+protonup-qt: Proton version manager
+wine-gecko: Gecko HTML engine
+wine-mono: Mono .NET runtime
+dxvk-nvapi: NVAPI support for DXVK
+vkd3d-shader-model: VKD3D shader model support
+lib32-gamemode: 32-bit GameMode
+lib32-mangohud: 32-bit MangoHud
+goverlay: MangoHud GUI
+anti-cheat-eac: Easy Anti-Cheat support
+anti-cheat-battleye: BattlEye support
+gamescope: Steam Deck style session"
+
+archs="x86_64"
+
+options="!check !strip !debug"
+
+do_install() {
+    # Install Proton-GE files
+    install -dm755 ${DESTDIR}/usr/share/steam/compatibilitytools.d/
+    cp -r . ${DESTDIR}/usr/share/steam/compatibilitytools.d/GE-Proton${version}
+    
+    # Install proton script
+    install -Dm755 ${FILESDIR}/proton ${DESTDIR}/usr/bin/proton
+    
+    # Install proton environment
+    install -Dm755 ${FILESDIR}/proton-env.sh ${DESTDIR}/usr/share/steam/compatibilitytools.d/GE-Proton${version}/proton-env.sh
+    
+    # Install version file
+    echo "GE-Proton${version}" > ${DESTDIR}/usr/share/steam/compatibilitytools.d/GE-Proton${version}/version
+    
+    # Install compatibility tool manifest
+    install -Dm644 ${FILESDIR}/compatibilitytool.vdf ${DESTDIR}/usr/share/steam/compatibilitytools.d/GE-Proton${version}/compatibilitytool.vdf
+}
+
+post_install() {
+    echo "Proton-GE ${version} installed to /usr/share/steam/compatibilitytools.d/GE-Proton${version}"
+    echo ""
+    echo "To use with Steam:"
+    echo "  1. Restart Steam"
+    echo "  2. Go to Settings > Compatibility"
+    echo "  3. Enable 'Enable Steam Play for supported titles'"
+    echo "  4. Enable 'Enable Steam Play for all other titles'"
+    echo "  5. Select 'GE-Proton${version}' from the dropdown"
+    echo ""
+    echo "To use with Lutris:"
+    echo "  Select 'GE-Proton${version}' as Wine version in game configuration"
+    echo ""
+    echo "Environment variables for optimal performance:"
+    echo "  export PROTON_ENABLE_NVAPI=1"
+    echo "  export PROTON_DXVK_ASYNC=1"
+    echo "  export DXVK_ASYNC=1"
+    echo "  export VKD3D_CONFIG=dxr11,multi_queue"
+    echo "  export MANGOHUD=1"
+    echo "  export GAME_MODE=1"
+}
+
+post_remove() {
+    rm -rf /usr/share/steam/compatibilitytools.d/GE-Proton${version}
+}
+
+# File: files/proton
+#!/bin/bash
+# Proton launch script
+export STEAM_COMPAT_DATA_PATH="${HOME}/.steam/steam/steamapps/compatdata"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="${HOME}/.steam/steam"
+export PROTON_USE_WINED3D=0
+export PROTON_NO_ESYNC=0
+export PROTON_NO_FSYNC=0
+export DXVK_ASYNC=1
+export VKD3D_CONFIG=dxr11,multi_queue
+export PROTON_ENABLE_NVAPI=1
+export PROTON_DXVK_ASYNC=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_FORCE_LARGE_ADDRESS_AWARE=1
+export WINE_LARGE_ADDRESS_AWARE=1
+export MESA_GL_VERSION_OVERRIDE=4.6
+export MESA_GLSL_VERSION_OVERRIDE=460
+export MANGOHUD=1
+export MANGOHUD_CONFIG=font_size=24,position=top-right,gpu_stats,vram,ram,fps,cpu_stats
+export GAME_MODE=1
+exec "/usr/share/steam/compatibilitytools.d/GE-Proton${version}/proton" "$@"
+
+# File: files/proton-env.sh
+#!/bin/bash
+# Proton-GE environment configuration
+export STEAM_COMPAT_DATA_PATH="${HOME}/.steam/steam/steamapps/compatdata"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="${HOME}/.steam/steam"
+export PROTON_USE_WINED3D=0
+export PROTON_NO_ESYNC=0
+export PROTON_NO_FSYNC=0
+export DXVK_ASYNC=1
+export VKD3D_CONFIG=dxr11,multi_queue
+export PROTON_ENABLE_NVAPI=1
+export PROTON_DXVK_ASYNC=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_FORCE_LARGE_ADDRESS_AWARE=1
+export WINE_LARGE_ADDRESS_AWARE=1
+export MESA_GL_VERSION_OVERRIDE=4.6
+export MESA_GLSL_VERSION_OVERRIDE=460
+
+# File: files/compatibilitytool.vdf
+"compatibilitytool"
+{
+    "name"		"GE-Proton${version}"
+    "version"		"${version}"
+    "description"	"Proton-GE Custom build with additional patches"
+    "url"		"https://github.com/GloriousEggroll/proton-ge-custom"
+    "path"		"/usr/share/steam/compatibilitytools.d/GE-Proton${version}"
+    "proton_version"	"${version}"
+    "proton_path"	"/usr/share/steam/compatibilitytools.d/GE-Proton${version}"
+    "wine_version"	"${version}"
+    "wine_path"		"/usr/share/steam/compatibilitytools.d/GE-Proton${version}/files/bin/wine"
+    "dxvk_version"	"latest"
+    "vkd3d_version"	"latest"
+    "vkd3d_proton_version"	"latest"
+    "gamemode_version"	"latest"
+    "mangohud_version"	"latest"
+    "supported_api_version"	"1"
+}

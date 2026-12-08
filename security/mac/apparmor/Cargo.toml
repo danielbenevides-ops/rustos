@@ -1,0 +1,23 @@
+[package]
+name = "rustos-apparmor"
+version = "0.1.0"
+edition = "2021"
+description = "AppArmor Rust bindings and profile management for RUSTOS"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/security"
+
+[dependencies]
+libc = { workspace = true }
+thiserror = { workspace = true }
+bitflags = { workspace = true }
+once_cell = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[features]
+default = ["std"]
+std = ["libc/std", "once_cell/std", "tracing/std", "serde/std", "serde_json/std"]
+
+[build-dependencies]
+cc = { workspace = true }

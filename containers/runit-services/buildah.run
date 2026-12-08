@@ -1,0 +1,32 @@
+#!/bin/sh
+# runit service for Buildah (image builder)
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000/buildah
+mkdir -p /home/user/.local/share/containers/storage
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+export BUILDAH_ISOLATION="rootless"
+export BUILDAH_FORMAT="oci"
+export STORAGE_DRIVER="overlay"
+export STORAGE_OPTIONS="overlay.mount_program=/usr/bin/fuse-overlayfs"
+
+# Wait for fuse-overlayfs
+if [ ! -S /run/user/1000/fuse-overlayfs.sock ]; then
+    echo "Waiting for fuse-overlayfs..."
+    while [ ! -S /run/user/1000/fuse-overlayfs.sock ]; do
+        sleep 1
+    done
+fi
+
+# Buildah doesn't run as a daemon normally
+# This service ensures the environment is configured
+echo "Buildah environment configured for rootless operation"
+echo "Storage: /home/user/.local/share/containers/storage"
+echo "Runtime: crun"
+
+# Keep service running
+exec sleep infinity

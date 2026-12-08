@@ -1,0 +1,162 @@
+[global]
+arch = "x86_64"
+default_profile = "desktop"
+output_dir = "/home/rustos/output"
+temp_dir = "/home/rustos/tmp/rustos-mkiso"
+jobs = 4
+verbose = true
+dry_run = false
+keep_temp = false
+source_date_epoch = 0
+kernel_path = "/home/rustos/kernel/rust"
+initramfs_path = "/home/rustos/initramfs-rust"
+yamiwall_path = "/home/rustos/userspace/desktop-rice/yamiwall_port"
+desktop_config_path = "/home/rustos/userspace/desktop-rice/.config"
+
+[[global.repositories]]
+url = "https://repo-default.voidlinux.org/current"
+name = "void-repo"
+enabled = true
+signed = true
+gpg_key = ""
+
+[profiles.desktop]
+description = "RUSTOS with niri, waybar, foot, and yamiwall"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "niri",
+    "Waybar",
+    "foot",
+    "wlroots",
+    "libseat",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "libpipewire",
+    "gtk4",
+    "gtk+3",
+    "adwaita-icon-theme",
+    "fontconfig",
+    "noto-fonts-ttf",
+    "noto-fonts-emoji",
+    "polkit",
+    "dbus",
+    "elogind",
+    "NetworkManager",
+    "openssh",
+    "sudo",
+    "curl",
+    "wget",
+    "git",
+    "htop",
+    "btop",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+services = []
+disabled_services = []
+iso_label = "RUSTOS_DESKTOP"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Desktop Live"
+include_desktop = true
+include_dev = false
+
+[profiles.desktop.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = [
+    "all_video",
+    "png",
+    "gfxterm",
+]
+secure_boot = false
+esp_size_mb = 100
+
+[[profiles.desktop.overlays]]
+source = "/home/rustos/userspace/desktop-rice/.config"
+destination = "/etc/skel/.config"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+[[profiles.desktop.overlays]]
+source = "/home/rustos/userspace/desktop-rice/yamiwall_port"
+destination = "/opt/yamiwall"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+[profiles.desktop.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.desktop.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[[profiles.desktop.users]]
+name = "rustos"
+uid = 0
+group = "users"
+groups = [
+    "wheel",
+    "video",
+    "audio",
+    "seat",
+]
+home = ""
+shell = "/bin/bash"
+password = ""
+password_algo = "sha512"
+ssh_keys = []
+sudo = true
+
+[[profiles.desktop.groups]]
+name = "autologin"
+gid = 0
+members = ["rustos"]
+
+[profiles.desktop.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144

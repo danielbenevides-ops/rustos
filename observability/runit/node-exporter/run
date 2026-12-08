@@ -1,0 +1,37 @@
+#!/bin/sh
+# Node Exporter runit service
+
+exec 2>&1
+
+# Environment
+export NODE_EXPORTER_TEXTFILE_DIR=/var/lib/node_exporter/textfile_collector
+
+# Create textfile directory
+mkdir -p "$NODE_EXPORTER_TEXTFILE_DIR"
+
+# Run node_exporter with comprehensive collectors
+exec node_exporter \
+    --collector.cpu \
+    --collector.meminfo \
+    --collector.loadavg \
+    --collector.diskstats \
+    --collector.filesystem \
+    --collector.netdev \
+    --collector.netstat \
+    --collector.sockstat \
+    --collector.time \
+    --collector.uname \
+    --collector.vmstat \
+    --collector.textfile \
+    --collector.textfile.directory="$NODE_EXPORTER_TEXTFILE_DIR" \
+    --collector.systemd \
+    --collector.processes \
+    --collector.iptables \
+    --collector.netclass \
+    --collector.hwmon \
+    --collector.thermal_zone \
+    --collector.gpu \
+    --web.listen-address=0.0.0.0:9100 \
+    --web.telemetry-path=/metrics \
+    --log.level=info \
+    --log.format=logger:stdout

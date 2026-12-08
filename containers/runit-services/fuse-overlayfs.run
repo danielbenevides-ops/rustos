@@ -1,0 +1,17 @@
+#!/bin/sh
+# runit service for fuse-overlayfs (rootless overlay filesystem)
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+export FUSE_OVERLAYFS_SOCKET="/run/user/1000/fuse-overlayfs.sock"
+
+# Start fuse-overlayfs daemon
+exec fuse-overlayfs \
+    --socket /run/user/1000/fuse-overlayfs.sock \
+    --log-level info \
+    --log-file /run/user/1000/fuse-overlayfs.log

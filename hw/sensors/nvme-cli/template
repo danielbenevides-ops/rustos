@@ -1,0 +1,72 @@
+pkgname=nvme-cli
+version=2.6
+revision=1
+build_style=makefile
+short_desc="NVMe management command line interface"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/linux-nvme/nvme-cli"
+depends="libudev libuuid json-c openssl"
+makedepends="pkg-config libudev-devel libuuid-devel json-c-devel openssl-devel"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+
+    # udev rules for NVMe
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-nvme.rules << 'EOF'
+# NVMe udev rules
+SUBSYSTEM=="nvme", GROUP="disk", MODE="0660"
+KERNEL=="nvme*", GROUP="disk", MODE="0660"
+KERNEL=="nvme[0-9]*n[0-9]*", GROUP="disk", MODE="0660"
+EOF
+
+    # systemd service for NVMe health monitoring
+    cat > $DESTDIR/usr/lib/systemd/system/nvme-health-monitor.service << 'EOF'
+[Unit]
+Description=NVMe Health Monitor
+Documentation=man:nvme(1)
+After=local-fs.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nvme smart-log /dev/nvme0
+ExecStart=/usr/bin/nvme smart-log /dev/nvme1
+ExecStart=/usr/bin/nvme smart-log /dev/nvme2
+ExecStart=/usr/bin/nvme smart-log /dev/nvme3
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # Timer for periodic NVMe health checks
+    cat > $DESTDIR/usr/lib/systemd/system/nvme-health-monitor.timer << 'EOF'
+[Unit]
+Description=Periodic NVMe Health Check
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+Persistent=yes
+
+[Install]
+WantedBy=timers.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/nvme-health-monitor
+    cat > $DESTDIR/etc/runit/sv/nvme-health-monitor/run << 'EOF'
+#!/bin/sh
+while true; do
+    for dev in /dev/nvme*; do
+        if [ -b "$dev" ]; then
+            nvme smart-log "$dev" | logger -t nvme-health
+        fi
+    done
+    sleep 3600
+done
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/nvme-health-monitor/run
+}

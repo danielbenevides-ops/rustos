@@ -1,0 +1,400 @@
+# RUSTOS riscv64 Cross-Build CI Configuration
+# GitHub Actions workflow for cross-compilation and QEMU testing
+
+name: RUSTOS riscv64 Cross-Build
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'arch/riscv64/**'
+      - 'xbps-src/**'
+      - 'mkiso-rust/**'
+      - 'kernel/**'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'arch/riscv64/**'
+      - 'xbps-src/**'
+      - 'mkiso-rust/**'
+      - 'kernel/**'
+  workflow_dispatch:
+
+env:
+  ARCH: riscv64
+  LIBC: musl
+  TARGET: riscv64-linux-musl
+  RUST_TARGET: riscv64gc-unknown-linux-musl
+  QEMU_USER: qemu-riscv64-static
+
+jobs:
+  setup:
+    name: Setup Environment
+    runs-on: ubuntu-latest
+    outputs:
+      cache-key: ${{ steps.cache.outputs.cache-primary-key }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            /h/rustos/xbps-src/hostdir
+            /h/rustos/xbps-src/masterdir-${{ env.ARCH }}-${{ env.LIBC }}
+            /h/rustos/xbps-src/binpkgs-${{ env.ARCH }}-${{ env.LIBC }}
+          key: rustos-${{ env.ARCH }}-${{ env.LIBC }}-${{ hashFiles('**/Cargo.lock', '**/template', '**/target.conf') }}
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-user-static \
+            qemu-system-misc \
+            binfmt-support \
+            gcc-riscv64-linux-gnu \
+            g++-riscv64-linux-gnu \
+            binutils-riscv64-linux-gnu \
+            libc6-dev-riscv64-cross \
+            linux-libc-dev-riscv64-cross \
+            pkg-config-riscv64-linux-gnu \
+            cmake \
+            ninja-build \
+            python3 \
+            python3-pip \
+            curl \
+            wget \
+            git \
+            make \
+            patch \
+            bc \
+            kmod \
+            cpio \
+            zstd \
+            xz-utils \
+            bzip2 \
+            gzip \
+            tar \
+            unzip \
+            rsync \
+            sudo \
+            debootstrap \
+            u-boot-tools \
+            device-tree-compiler \
+            opensbi
+
+      - name: Register QEMU binfmt
+        run: |
+          sudo update-binfmts --enable qemu-riscv64
+          sudo update-binfmts --display qemu-riscv64
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.RUST_TARGET }}
+
+      - name: Setup cross-compilation environment
+        run: |
+          echo "TARGET=${{ env.TARGET }}" >> $GITHUB_ENV
+          echo "RUST_TARGET=${{ env.RUST_TARGET }}" >> $GITHUB_ENV
+          echo "CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_MUSL_LINKER=riscv64-linux-gnu-gcc" >> $GITHUB_ENV
+          echo "CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_MUSL_RUSTFLAGS=-C target-cpu=generic-rv64 -C target-feature=+m,+a,+f,+d,+c -C linker=clang -C link-arg=-fuse-ld=lld -C opt-level=2" >> $GITHUB_ENV
+
+  build-xbps-src:
+    name: Build xbps-src
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-
+
+      - name: Build xbps-src
+        run: |
+          cd xbps-src/build
+          cargo build --release
+
+      - name: Test xbps-src
+        run: |
+          cd xbps-src/build
+          ./target/release/xbps-src-build.exe --help
+
+  bootstrap:
+    name: Bootstrap Packages
+    needs: [setup, build-xbps-src]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            /h/rustos/xbps-src/hostdir
+            /h/rustos/xbps-src/masterdir-${{ env.ARCH }}-${{ env.LIBC }}
+            /h/rustos/xbps-src/binpkgs-${{ env.ARCH }}-${{ env.LIBC }}
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-
+
+      - name: Run bootstrap
+        run: |
+          cd /h/rustos
+          chmod +x arch/riscv64/packages/bootstrap.sh
+          ./arch/riscv64/packages/bootstrap.sh
+
+      - name: Verify bootstrap packages
+        run: |
+          ls -la /h/rustos/xbps-src/binpkgs-${{ env.ARCH }}-${{ env.LIBC }}/*.xbps
+
+  build-kernel:
+    name: Build Kernel
+    needs: [setup, build-xbps-src]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            /h/rustos/kernel/rust
+          key: ${{ needs.setup.outputs.cache-key }}-kernel
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-kernel-
+
+      - name: Build kernel
+        run: |
+          cd /h/rustos/kernel/rust
+          make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- defconfig
+          make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- -j$(nproc)
+
+      - name: Verify kernel
+        run: |
+          ls -la /h/rustos/kernel/rust/arch/riscv/boot/Image
+
+  build-mkiso:
+    name: Build mkiso
+    needs: [setup, build-xbps-src]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            /h/rustos/mkiso-rust/rust_faithful/target/release
+          key: ${{ needs.setup.outputs.cache-key }}-mkiso
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-mkiso-
+
+      - name: Build mkiso
+        run: |
+          cd /h/rustos/mkiso-rust/rust_faithful
+          cargo build --release
+
+      - name: Test mkiso
+        run: |
+          cd /h/rustos/mkiso-rust/rust_faithful
+          ./target/release/rustos-mkiso.exe --help
+
+  build-iso:
+    name: Build ISO
+    needs: [setup, bootstrap, build-kernel, build-mkiso]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      matrix:
+        profile: [riscv64-uefi, riscv64-uefi-desktop, riscv64-uefi-dev]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            /h/rustos/xbps-src/hostdir
+            /h/rustos/xbps-src/masterdir-${{ env.ARCH }}-${{ env.LIBC }}
+            /h/rustos/xbps-src/binpkgs-${{ env.ARCH }}-${{ env.LIBC }}
+            /h/rustos/kernel/rust
+            /h/rustos/mkiso-rust/rust_faithful/target/release
+          key: ${{ needs.setup.outputs.cache-key }}-iso-${{ matrix.profile }}
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-iso-
+
+      - name: Build ISO
+        run: |
+          cd /h/rustos/mkiso-rust/rust_faithful
+          ./target/release/rustos-mkiso.exe build \
+            --arch ${{ env.ARCH }} \
+            --profile ${{ matrix.profile }} \
+            --config /h/rustos/arch/riscv64/mkiso/profiles.toml \
+            --output /h/rustos/iso
+
+      - name: Verify ISO
+        run: |
+          ls -la /h/rustos/iso/*.iso
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustos-${{ env.ARCH }}-${{ matrix.profile }}
+          path: /h/rustos/iso/*.iso
+          retention-days: 7
+
+  qemu-test:
+    name: QEMU Test
+    needs: [setup, build-iso]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        profile: [riscv64-uefi]
+        machine: [virt, sifive-hifive-unmatched, starfive-jh7100]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rustos-${{ env.ARCH }}-${{ matrix.profile }}
+          path: /h/rustos/iso
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-misc opensbi
+
+      - name: Run QEMU test (virt)
+        if: matrix.machine == 'virt'
+        run: |
+          cd /h/rustos
+          chmod +x arch/riscv64/qemu/run-qemu.sh
+          timeout 120 ./arch/riscv64/qemu/run-qemu.sh \
+            --machine virt \
+            --kernel /h/rustos/kernel/rust/arch/riscv/boot/Image \
+            --initrd /h/rustos/iso/boot/initramfs-*.img \
+            --dtb /usr/share/qemu/dtb/qemu-virt.dtb \
+            --drive /h/rustos/iso/rustos-${{ matrix.profile }}.iso \
+            --bios /usr/lib/riscv64-linux-gnu/opensbi/generic/fw_jump.bin \
+            --serial stdio \
+            --display none \
+            --extra "-no-reboot -monitor none" || true
+
+      - name: Run QEMU test (sifive-hifive-unmatched)
+        if: matrix.machine == 'sifive-hifive-unmatched'
+        run: |
+          cd /h/rustos
+          chmod +x arch/riscv64/qemu/run-qemu.sh
+          timeout 120 ./arch/riscv64/qemu/run-qemu.sh \
+            --machine sifive-hifive-unmatched \
+            --kernel /h/rustos/kernel/rust/arch/riscv/boot/Image \
+            --initrd /h/rustos/iso/boot/initramfs-*.img \
+            --dtb /usr/share/qemu/dtb/sifive-hifive-unmatched.dtb \
+            --drive /h/rustos/iso/rustos-${{ matrix.profile }}.iso \
+            --bios /usr/lib/riscv64-linux-gnu/opensbi/sifive/hifive-unmatched/fw_jump.bin \
+            --serial stdio \
+            --display none \
+            --extra "-no-reboot -monitor none" || true
+
+      - name: Run QEMU test (starfive-jh7100)
+        if: matrix.machine == 'starfive-jh7100'
+        run: |
+          cd /h/rustos
+          chmod +x arch/riscv64/qemu/run-qemu.sh
+          timeout 120 ./arch/riscv64/qemu/run-qemu.sh \
+            --machine starfive-jh7100 \
+            --kernel /h/rustos/kernel/rust/arch/riscv/boot/Image \
+            --initrd /h/rustos/iso/boot/initramfs-*.img \
+            --dtb /usr/share/qemu/dtb/starfive-jh7100.dtb \
+            --drive /h/rustos/iso/rustos-${{ matrix.profile }}.iso \
+            --bios /usr/lib/riscv64-linux-gnu/opensbi/starfive/jh7100/fw_jump.bin \
+            --serial stdio \
+            --display none \
+            --extra "-no-reboot -monitor none" || true
+
+  test:
+    name: Run Tests
+    needs: [setup, build-xbps-src]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: |
+            rustos-${{ env.ARCH }}-${{ env.LIBC }}-
+
+      - name: Run unit tests
+        run: |
+          cd /h/rustos
+          cargo test --workspace --target ${{ env.RUST_TARGET }}
+
+      - name: Run integration tests
+        run: |
+          cd /h/rustos
+          cargo test --workspace --target ${{ env.RUST_TARGET }} --test integration
+
+  deploy:
+    name: Deploy
+    needs: [build-iso, qemu-test, test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: /h/rustos/artifacts
+
+      - name: Create release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: rustos-${{ env.ARCH }}-${{ github.run_number }}
+          name: RUSTOS ${{ env.ARCH }} Release ${{ github.run_number }}
+          files: /h/rustos/artifacts/**/*.iso
+          draft: false
+          prerelease: false

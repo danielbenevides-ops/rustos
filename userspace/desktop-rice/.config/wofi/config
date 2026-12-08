@@ -1,0 +1,99 @@
+# Wofi Configuration - Glassmorphism Launcher
+# Catppuccin Mocha theme
+
+# Mode: drun, run, window
+mode=drun
+
+# Show/hide
+show=dmenu
+
+# Position
+location=center
+
+# Dimensions
+width=600
+height=400
+lines=15
+columns=1
+
+# Padding
+padding=24,16,24,16
+
+# Font
+font=JetBrains Mono Nerd Font 11
+
+# Colors (Catppuccin Mocha with alpha for glass)
+background_color=#1e1e2ee6
+text_color=#cdd6f4
+selection_color=#cba6f7
+selection_text_color=#1e1e2e
+input_color=#1e1e2ee6
+input_text_color=#cdd6f4
+prompt_color=#f5c2e7
+border_color=#cba6f7
+scrollbar_color=#cba6f7
+
+# Border
+border=2
+border_radius=16
+
+# Matching
+fuzzy=true
+case_insensitive=true
+matching=fuzzy
+
+# Animation
+animate=true
+animation_duration=150
+
+# GTK theme
+gtk_theme=Catppuccin-Mocha
+
+# Icon theme
+icon_theme=Papirus-Dark
+
+# Drun settings
+drun_show_actions=false
+drun_show_descriptions=true
+drun_description_max_length=60
+drun_sort=true
+drun_use_desktop_name=true
+
+# Run settings
+run_command=foot -e
+
+# Window switcher
+window_format={name} - {title}
+
+# Key bindings
+kb_accept=Return
+kb_cancel=Escape
+kb_down=Down,Ctrl+n
+kb_up=Up,Ctrl+p
+kb_left=Left,Ctrl+b
+kb_right=Right,Ctrl+f
+kb_page_down=Page_Down
+kb_page_up=Page_Up
+kb_home=Home
+kb_end=End
+kb_delete=BackSpace
+kb_delete_word=Ctrl+w
+kb_delete_line=Ctrl+u
+kb_move_start=Home,Ctrl+a
+kb_move_end=End,Ctrl+e
+kb_move_word_left=Ctrl+Left,Alt+b
+kb_move_word_right=Ctrl+Right,Alt+f
+kb_toggle_mode=Tab
+kb_switch_mode=Ctrl+Tab
+
+# Layer
+layer=overlay
+
+# Pin to monitor
+monitor=-1
+
+# DPI
+dpi=-1
+
+# Scale
+scale=1.0

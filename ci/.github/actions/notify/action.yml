@@ -1,0 +1,144 @@
+name: 'RUSTOS Notify'
+description: 'Send notifications to Discord, Slack, and Email'
+inputs:
+  status:
+    description: 'Job status (success, failure, cancelled)'
+    required: true
+  workflow:
+    description: 'Workflow name'
+    required: true
+  job:
+    description: 'Job name'
+    required: false
+  message:
+    description: 'Custom message'
+    required: false
+    default: ''
+  artifacts:
+    description: 'Artifact URLs (comma-separated)'
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    - name: Send Discord notification
+      if: env.DISCORD_WEBHOOK_URL != ''
+      shell: bash
+      run: |
+        STATUS="${{ inputs.status }}"
+        WORKFLOW="${{ inputs.workflow }}"
+        JOB="${{ inputs.job }}"
+        MSG="${{ inputs.message }}"
+        ARTIFACTS="${{ inputs.artifacts }}"
+        
+        COLOR="3066993"  # Blue
+        if [ "$STATUS" = "failure" ]; then COLOR="15158332"; fi  # Red
+        if [ "$STATUS" = "cancelled" ]; then COLOR="15105570"; fi  # Orange
+        
+        EMBED=$(cat <<EOF
+        {
+          "embeds": [{
+            "title": "RUSTOS CI: $WORKFLOW",
+            "description": "$MSG",
+            "color": $COLOR,
+            "fields": [
+              {"name": "Status", "value": "$STATUS", "inline": true},
+              {"name": "Job", "value": "$JOB", "inline": true},
+              {"name": "Commit", "value": "${{ github.sha }}", "inline": true},
+              {"name": "Branch", "value": "${{ github.ref_name }}", "inline": true},
+              {"name": "Run", "value": "<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|#${{ github.run_number }}>", "inline": true}
+            ],
+            "footer": {"text": "RUSTOS CI/CD"},
+            "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }]
+        }
+        EOF
+        )
+        
+        curl -s -X POST -H "Content-Type: application/json" \
+          -d "$EMBED" \
+          "$DISCORD_WEBHOOK_URL" || echo "Discord notification failed"
+
+    - name: Send Slack notification
+      if: env.SLACK_WEBHOOK_URL != ''
+      shell: bash
+      run: |
+        STATUS="${{ inputs.status }}"
+        WORKFLOW="${{ inputs.workflow }}"
+        JOB="${{ inputs.job }}"
+        MSG="${{ inputs.message }}"
+        
+        COLOR="#36a64f"  # Green
+        if [ "$STATUS" = "failure" ]; then COLOR="#ff0000"; fi
+        if [ "$STATUS" = "cancelled" ]; then COLOR="#ff9900"; fi
+        
+        PAYLOAD=$(cat <<EOF
+        {
+          "attachments": [{
+            "color": "$COLOR",
+            "title": "RUSTOS CI: $WORKFLOW",
+            "text": "$MSG",
+            "fields": [
+              {"title": "Status", "value": "$STATUS", "short": true},
+              {"title": "Job", "value": "$JOB", "short": true},
+              {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+              {"title": "Branch", "value": "${{ github.ref_name }}", "short": true},
+              {"title": "Run", "value": "<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|#${{ github.run_number }}>", "short": true}
+            ],
+            "footer": "RUSTOS CI/CD",
+            "ts": $(date +%s)
+          }]
+        }
+        EOF
+        )
+        
+        curl -s -X POST -H "Content-Type: application/json" \
+          -d "$PAYLOAD" \
+          "$SLACK_WEBHOOK_URL" || echo "Slack notification failed"
+
+    - name: Send Email notification
+      if: env.EMAIL_SMTP_HOST != '' && env.EMAIL_TO != ''
+      shell: bash
+      run: |
+        STATUS="${{ inputs.status }}"
+        WORKFLOW="${{ inputs.workflow }}"
+        JOB="${{ inputs.job }}"
+        MSG="${{ inputs.message }}"
+        
+        SUBJECT="[RUSTOS CI] $WORKFLOW - $STATUS"
+        BODY=$(cat <<EOF
+RUSTOS CI/CD Notification
+
+Workflow: $WORKFLOW
+Job: $JOB
+Status: $STATUS
+Branch: ${{ github.ref_name }}
+Commit: ${{ github.sha }}
+Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+Message:
+$MSG
+
+Artifacts:
+${{ inputs.artifacts }}
+
+---
+RUSTOS CI/CD System
+EOF
+        )
+        
+        # Using sendmail or swaks if available
+        if command -v swaks &> /dev/null; then
+          swaks --to "$EMAIL_TO" \
+            --from "$EMAIL_FROM" \
+            --server "$EMAIL_SMTP_HOST" \
+            --port "$EMAIL_SMTP_PORT" \
+            --auth USER \
+            --auth-user "$EMAIL_SMTP_USER" \
+            --auth-password "$EMAIL_SMTP_PASS" \
+            --tls \
+            --header "Subject: $SUBJECT" \
+            --body "$BODY" || echo "Email notification failed"
+        else
+          echo "$BODY" | sendmail -f "$EMAIL_FROM" "$EMAIL_TO" || echo "Email notification failed (sendmail not available)"
+        fi

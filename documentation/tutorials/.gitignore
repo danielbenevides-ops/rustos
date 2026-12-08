@@ -1,0 +1,134 @@
+# RustOS Tutorial Pipeline - Git Ignore
+# ======================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+.env
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Output directories (generated content)
+output/
+*.log
+
+# Configuration secrets
+config/client_secrets.json
+config/youtube_token.json
+config/*.json
+!config/pipeline.yaml
+!config/*.example
+!config/*.template
+
+# Credentials and tokens
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.env.local
+.env.production
+
+# API keys (never commit!)
+*_api_key*
+*_secret*
+*_token*
+*_credential*
+
+# Large media files
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.wav
+*.mp3
+*.flac
+*.aac
+*.ogg
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.webp
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors
+*.sublime-project
+*.sublime-workspace
+.vscode/settings.json
+.vscode/launch.json
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# Documentation build
+docs/_build/
+site/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Environment
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Cache
+.cache/
+*.cache
+
+# Local development
+local/
+dev/

@@ -1,0 +1,46 @@
+# AppArmor - AppArmor userspace tools
+pkgname=apparmor
+version=4.0.3
+revision=1
+build_style=makefile
+make_build_args="
+	PYTHON=python3
+	GO=go
+"
+make_install_args="
+	PYTHON=python3
+	GO=go
+	SBINDIR=/usr/sbin
+	BINDIR=/usr/bin
+	LIBDIR=/usr/lib
+	MANDIR=/usr/share/man
+	SYSCONFDIR=/etc
+	LOCALSTATEDIR=/var
+"
+hostmakedepends="
+	pkgconf
+	python3
+	go
+	swig
+"
+makedepends="
+	libcap-devel
+	python3-devel
+	libaudit-devel
+	libapparmor-devel
+"
+depends="
+	libcap
+	python3
+	libaudit
+	libapparmor
+"
+short_desc="AppArmor userspace tools"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://gitlab.com/apparmor/apparmor"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/apparmor.run ${DESTDIR}/etc/sv/apparmor/run
+	install -Dm644 ${FILESDIR}/apparmor.profile ${DESTDIR}/etc/apparmor.d/usr.sbin.auditd
+}

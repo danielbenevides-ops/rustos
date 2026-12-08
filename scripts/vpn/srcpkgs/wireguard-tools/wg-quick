@@ -1,0 +1,179 @@
+#!/bin/sh
+# wg-quick - Quick WireGuard interface configuration
+# Copyright (C) 2015-2020 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+# SPDX-License-Identifier: GPL-2.0-only
+
+set -e
+
+WG_CONFIG_DIR="/etc/wireguard"
+WG_RUN_DIR="/run/wireguard"
+WG_QUICK_DIR="/run/wireguard/wg-quick"
+
+usage() {
+  cat <<EOF
+Usage: wg-quick [ up | down | save | strip ] [ CONFIG_FILE | INTERFACE ]
+
+  up       Bring up a WireGuard interface from a configuration file
+  down     Bring down a WireGuard interface
+  save     Save current interface configuration to a file
+  strip    Strip private keys from a configuration file for sharing
+
+CONFIG_FILE is a path to a .conf file in ${WG_CONFIG_DIR}/
+INTERFACE is the name of the interface (e.g., wg0)
+
+Examples:
+  wg-quick up wg0
+  wg-quick down wg0
+  wg-quick save wg0 > /etc/wireguard/wg0.conf
+  wg-quick strip /etc/wireguard/wg0.conf > /etc/wireguard/wg0-public.conf
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+cmd_up() {
+  local config_file="$1"
+  local interface="${config_file##*/}"
+  interface="${interface%.conf}"
+
+  [ -f "$config_file" ] || die "Config file not found: $config_file"
+
+  mkdir -p "$WG_RUN_DIR" "$WG_QUICK_DIR"
+
+  if [ -f "$WG_QUICK_DIR/$interface" ]; then
+    die "Interface $interface is already up"
+  fi
+
+  local tmp_config=$(mktemp)
+  trap "rm -f $tmp_config" EXIT
+
+  wg-quick-strip "$config_file" > "$tmp_config"
+
+  wg setconf "$interface" "$tmp_config" 2>/dev/null || {
+    ip link add "$interface" type wireguard
+    wg setconf "$interface" "$tmp_config"
+  }
+
+  local address=$(grep -E '^Address\s*=' "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$address" ] && ip address add "$address" dev "$interface"
+
+  local mtu=$(grep -E '^MTU\s*=' "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$mtu" ] && ip link set "$interface" mtu "$mtu"
+
+  ip link set "$interface" up
+
+  local post_up=$(grep -E '^PostUp\s*=' "$config_file" | cut -d'=' -f2- | sed 's/^[[:space:]]*//')
+  [ -n "$post_up" ] && eval "$post_up"
+
+  local dns=$(grep -E '^DNS\s*=' "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$dns" ] && wg-quick-dns "$interface" add "$dns"
+
+  echo "$config_file" > "$WG_QUICK_DIR/$interface"
+  echo "Interface $interface is up"
+}
+
+cmd_down() {
+  local interface="$1"
+  local config_file="$WG_QUICK_DIR/$interface"
+
+  [ -f "$config_file" ] || die "Interface $interface is not up"
+
+  config_file=$(cat "$config_file")
+
+  local pre_down=$(grep -E '^PreDown\s*=' "$config_file" | cut -d'=' -f2- | sed 's/^[[:space:]]*//')
+  [ -n "$pre_down" ] && eval "$pre_down"
+
+  local dns=$(grep -E '^DNS\s*=' "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$dns" ] && wg-quick-dns "$interface" remove "$dns"
+
+  ip link set "$interface" down 2>/dev/null || true
+  ip link delete "$interface" type wireguard 2>/dev/null || true
+
+  rm -f "$WG_QUICK_DIR/$interface"
+  echo "Interface $interface is down"
+}
+
+cmd_save() {
+  local interface="$1"
+  local config_file="$WG_QUICK_DIR/$interface"
+
+  [ -f "$config_file" ] || die "Interface $interface is not up"
+
+  config_file=$(cat "$config_file")
+  wg showconf "$interface"
+}
+
+cmd_strip() {
+  local config_file="$1"
+  [ -f "$config_file" ] || die "Config file not found: $config_file"
+  wg-quick-strip "$config_file"
+}
+
+wg-quick-strip() {
+  local config_file="$1"
+  sed -E '/^(PrivateKey|PreSharedKey)\s*=/d' "$config_file"
+}
+
+wg-quick-dns() {
+  local interface="$1"
+  local action="$2"
+  local dns="$3"
+
+  case "$action" in
+    add)
+      if command -v resolvconf >/dev/null 2>&1; then
+        echo "nameserver $dns" | resolvconf -a "$interface"
+      elif command -v systemd-resolve >/dev/null 2>&1; then
+        systemd-resolve --interface="$interface" --set-dns="$dns"
+      fi
+      ;;
+    remove)
+      if command -v resolvconf >/dev/null 2>&1; then
+        resolvconf -d "$interface"
+      elif command -v systemd-resolve >/dev/null 2>&1; then
+        systemd-resolve --interface="$interface" --revert
+      fi
+      ;;
+  esac
+}
+
+main() {
+  [ $# -lt 1 ] && { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    up)
+      [ $# -eq 1 ] || die "Usage: wg-quick up CONFIG_FILE"
+      local config="$1"
+      [ -f "$config" ] || config="$WG_CONFIG_DIR/$config"
+      [ -f "$config" ] || config="$WG_CONFIG_DIR/$config.conf"
+      cmd_up "$config"
+      ;;
+    down)
+      [ $# -eq 1 ] || die "Usage: wg-quick down INTERFACE"
+      cmd_down "$1"
+      ;;
+    save)
+      [ $# -eq 1 ] || die "Usage: wg-quick save INTERFACE"
+      cmd_save "$1"
+      ;;
+    strip)
+      [ $# -eq 1 ] || die "Usage: wg-quick strip CONFIG_FILE"
+      local config="$1"
+      [ -f "$config" ] || config="$WG_CONFIG_DIR/$config"
+      [ -f "$config" ] || config="$WG_CONFIG_DIR/$config.conf"
+      cmd_strip "$config"
+      ;;
+    *)
+      usage
+      exit 1
+      ;;
+  esac
+}
+
+main "$@"

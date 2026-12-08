@@ -1,0 +1,244 @@
+{# Package Management Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "02-packages",
+  title: "RustOS Package Management",
+  category: "package-management",
+  estimated_duration: "20:00",
+  difficulty: "beginner",
+  tags: ["packages", "cargo", "crates", "dependency-management", "rustos-pkg"],
+  playlist: "RustOS Package Management"
+} %}
+
+{% set chapters = [
+  {
+    id: "concepts",
+    title: "Package Management Concepts",
+    duration: "3:00",
+    type: "concept",
+    description: "Understand RustOS's unique package system",
+    steps: [
+      {
+        action: "Explain dual package system",
+        command: "",
+        explanation: "RustOS uses rustos-pkg for system packages + cargo for Rust libraries",
+        visual_cue: "Diagram showing rustos-pkg (system) vs cargo (dev) layers",
+        narration: "RustOS has a dual package system. rustos-pkg manages system-level packages - your kernel, drivers, desktop environment, system utilities. Cargo manages Rust libraries and applications you develop. They work together but serve different purposes.",
+        duration: "1:30"
+      },
+      {
+        action: "Show repository structure",
+        command: "rustos-pkg repo list",
+        explanation: "Official, community, and third-party repositories",
+        visual_cue: "Terminal output showing repo list with descriptions",
+        narration: "Packages come from repositories. Official repos are curated by the RustOS team. Community repos are maintained by users. Third-party are from external sources. You can enable/disable them.",
+        duration: "1:00",
+        code_example: "$ rustos-pkg repo list\nENABLED  NAME         URL                                    DESCRIPTION\n✓        core         https://pkg.rustos.dev/core           Core system packages\n✓        extra        https://pkg.rustos.dev/extra          Additional applications\n✓        community    https://pkg.rustos.dev/community      Community maintained\n○        testing      https://pkg.rustos.dev/testing        Bleeding edge (disabled)",
+        expected_output: "Repository list with status"
+      },
+      {
+        action: "Explain package format",
+        command: "",
+        explanation: "RustOS packages are .rpz files (Rust Package Zip) with metadata",
+        visual_cue: "Show .rpz file structure: metadata.toml, files/, scripts/",
+        narration: "RustOS packages use the .rpz format - a zip file containing metadata.toml with dependencies, version, license, and the actual files plus install/upgrade/remove scripts.",
+        duration: "0:30"
+      }
+    ]
+  },
+  {
+    id: "basic-ops",
+    title: "Basic Package Operations",
+    duration: "5:00",
+    type: "demo",
+    description: "Install, update, remove, and search packages",
+    steps: [
+      {
+        action: "Update package database",
+        command: "sudo rustos-pkg update",
+        explanation: "Refresh local package index from all enabled repositories",
+        visual_cue: "Terminal running update with progress",
+        narration: "Always start with an update. This downloads the latest package index from all enabled repositories.",
+        duration: "0:45",
+        code_example: "$ sudo rustos-pkg update\n[████████████████████] 100% - Index updated\nCore: 2,451 packages\nExtra: 1,892 packages\nCommunity: 3,247 packages",
+        expected_output: "Index updated with package counts"
+      },
+      {
+        action: "Search for packages",
+        command: "rustos-pkg search firefox",
+        explanation: "Find packages by name, description, or keywords",
+        visual_cue: "Terminal showing search results table",
+        narration: "Search uses fuzzy matching. You can search by name, description, or tags. Add --installed to see only installed packages.",
+        duration: "0:45",
+        code_example: "$ rustos-pkg search firefox\nNAME           VERSION    REPO     DESCRIPTION\nfirefox        128.0      extra    Mozilla Firefox web browser\nfirefox-esr    115.13     extra    Extended Support Release\nfirefox-dev    129.0b1    testing  Developer edition (testing repo)",
+        expected_output: "Search results table"
+      },
+      {
+        action: "Install a package",
+        command: "sudo rustos-pkg install firefox",
+        explanation: "Resolve dependencies and install with progress",
+        visual_cue: "Terminal showing dependency resolution and install progress",
+        narration: "Install pulls in all dependencies automatically. You'll see the dependency tree before confirming. Use -y to auto-confirm.",
+        duration: "1:00",
+        code_example: "$ sudo rustos-pkg install firefox\nResolving dependencies...\nTo install (12):\n  firefox-128.0\n  nss-3.101\n  nspr-4.35\n  ... 9 more\nTotal download: 85.2 MB\nProceed? [Y/n] Y\n[████████████████████] 100%",
+        expected_output: "Installation complete",
+        common_errors: [
+          {
+            error: "Dependency conflict",
+            cause: "Package requires different version of shared dependency",
+            solution: "Check 'rustos-pkg check-conflicts' or use testing repo"
+          }
+        ]
+      },
+      {
+        action: "Remove a package",
+        command: "sudo rustos-pkg remove firefox",
+        explanation: "Remove package and optionally unused dependencies",
+        visual_cue: "Terminal showing remove with autoremove prompt",
+        narration: "Remove uninstalls the package. Use --auto-remove to also clean up dependencies no longer needed by any package.",
+        duration: "0:45",
+        code_example: "$ sudo rustos-pkg remove firefox --auto-remove\nRemoving firefox (128.0)...\nRemoving unused dependencies (3): nss, nspr, ...\nFreed: 85.2 MB"
+      },
+      {
+        action: "System upgrade",
+        command: "sudo rustos-pkg upgrade",
+        explanation: "Upgrade all installed packages to latest versions",
+        visual_cue: "Terminal showing upgrade plan with version changes",
+        narration: "Upgrade updates everything. It shows what's changing - version bumps, new packages, removed packages. Review carefully!",
+        duration: "1:00",
+        code_example: "$ sudo rustos-pkg upgrade\nUpgrading 47 packages:\n  kernel: 6.8.0 -> 6.9.0\n  mesa: 24.1 -> 24.2\n  ... 45 more\nNew packages: 3\nRemoved: 1 (old-kernel-module)\nDownload: 420 MB"
+      }
+    ]
+  },
+  {
+    id: "advanced",
+    title: "Advanced Package Management",
+    duration: "6:00",
+    type: "demo",
+    description: "Pinning, hooks, local packages, and troubleshooting",
+    steps: [
+      {
+        action: "Pin a package version",
+        command: "sudo rustos-pkg pin kernel@6.8.0",
+        explanation: "Prevent specific packages from being upgraded",
+        visual_cue: "Terminal showing pin command and pinned list",
+        narration: "Pinning locks a package to a specific version. Useful for kernel, drivers, or critical software. View pinned with 'rustos-pkg pinned'.",
+        duration: "1:00",
+        code_example: "$ sudo rustos-pkg pin kernel@6.8.0\nPinned: kernel=6.8.0\n\n$ rustos-pkg pinned\nkernel=6.8.0\nnvidia-driver=550.90"
+      },
+      {
+        action: "Install local .rpz package",
+        command: "sudo rustos-pkg install ./my-package-1.0.rpz",
+        explanation: "Install packages built locally or downloaded manually",
+        visual_cue: "Terminal installing local package with signature verification",
+        narration: "You can install .rpz files directly. The installer verifies signatures if present. Use --no-verify for unsigned packages (not recommended).",
+        duration: "1:00"
+      },
+      {
+        action: "Package hooks and triggers",
+        command: "cat /etc/rustos-pkg/hooks.d/90-update-grub.hook",
+        explanation: "Automated actions on install/upgrade/remove",
+        visual_cue: "Show hook file content and explain trigger types",
+        narration: "Hooks run automatically on package operations. Common triggers: post-install, pre-remove, post-upgrade. The GRUB hook regenerates boot config on kernel updates.",
+        duration: "1:00",
+        code_example: "[Trigger]\nOperation = Install\nOperation = Upgrade\nTarget = kernel*\n\n[Action]\nDescription = Regenerating GRUB config...\nWhen = PostTransaction\nExec = /usr/bin/update-grub"
+      },
+      {
+        action: "Verify package integrity",
+        command: "rustos-pkg verify firefox",
+        explanation: "Check installed files match package database",
+        visual_cue: "Terminal showing verification results",
+        narration: "Verify detects modified, missing, or corrupted files. Essential for security auditing and troubleshooting.",
+        duration: "1:00",
+        code_example: "$ rustos-pkg verify firefox\nVerifying firefox-128.0...\n✓ /usr/bin/firefox\n✓ /usr/lib/firefox/libxul.so\n✗ /usr/share/applications/firefox.desktop (modified)\n1 file modified, 0 missing"
+      },
+      {
+        action: "Clean package cache",
+        command: "sudo rustos-pkg clean --cache --orphans",
+        explanation: "Free disk space by removing downloaded packages and orphans",
+        visual_cue: "Terminal showing cleanup summary",
+        narration: "Clean removes downloaded .rpz files from cache and orphaned packages. Use --dry-run first to preview.",
+        duration: "1:00",
+        code_example: "$ sudo rustos-pkg clean --cache --orphans --dry-run\nWould remove: 2.3 GB cache, 5 orphaned packages (180 MB)"
+      }
+    ]
+  },
+  {
+    id: "cargo-integration",
+    title: "Cargo Integration",
+    duration: "3:00",
+    type: "concept",
+    description: "How rustos-pkg and cargo work together",
+    steps: [
+      {
+        action: "System vs user packages",
+        command: "",
+        explanation: "rustos-pkg = system-wide, cargo = per-user/project",
+        visual_cue: "Comparison diagram",
+        narration: "rustos-pkg installs system-wide binaries and libraries. Cargo installs to ~/.cargo/bin for your user, or in project directories. They don't conflict.",
+        duration: "1:00"
+      },
+      {
+        action: "Install Rust tools via rustos-pkg",
+        command: "sudo rustos-pkg install rustup cargo-audit cargo-watch",
+        explanation: "Get Rust toolchain and popular cargo tools system-wide",
+        visual_cue: "Terminal installing rustup and cargo tools",
+        narration: "Install rustup via rustos-pkg for a managed toolchain. Popular cargo extensions like cargo-audit, cargo-watch, cargo-tarpaulin are also packaged.",
+        duration: "1:00",
+        code_example: "$ sudo rustos-pkg install rustup cargo-audit cargo-watch cargo-tarpaulin\n$ rustup default stable\n$ cargo audit --version"
+      },
+      {
+        action: "Use system libraries in Cargo projects",
+        command: "",
+        explanation: "Link against system-installed Rust libraries",
+        visual_cue: "Show Cargo.toml with system dependency",
+        narration: "Cargo can use system-installed Rust crates via the 'rustos-pkg' crate provider. Add [package.metadata.rustos-pkg] to Cargo.toml.",
+        duration: "1:00",
+        code_example: "# Cargo.toml\n[package.metadata.rustos-pkg]\nsystem-deps = [\"serde\", \"tokio\", \"reqwest\"]\n\n# Then build with:\n$ cargo build --features system-deps"
+      }
+    ]
+  },
+  {
+    id: "troubleshooting",
+    title: "Troubleshooting Common Issues",
+    duration: "3:00",
+    type: "demo",
+    description: "Fix broken packages, conflicts, and database issues",
+    steps: [
+      {
+        action: "Fix broken installation",
+        command: "sudo rustos-pkg install --fix-broken",
+        explanation: "Automatically resolve broken dependencies",
+        visual_cue: "Terminal running fix-broken",
+        narration: "If an install was interrupted, --fix-broken attempts to complete it and resolve any inconsistent state.",
+        duration: "0:45"
+      },
+      {
+        action: "Repair package database",
+        command: "sudo rustos-pkg db-repair",
+        explanation: "Rebuild local package database from installed files",
+        visual_cue: "Terminal showing database repair progress",
+        narration: "Database corruption is rare but db-repair rebuilds the index by scanning installed files. Run after disk issues or forced shutdowns.",
+        duration: "1:00"
+      },
+      {
+        action: "Rollback with Btrfs snapshots",
+        command: "sudo snapper rollback 42 && reboot",
+        explanation: "Use Btrfs snapshots to revert bad upgrades",
+        visual_cue: "Show snapper list, rollback, and reboot",
+        narration: "RustOS creates Btrfs snapshots before every upgrade. List them with snapper, rollback to a previous snapshot, and reboot. Your system is restored instantly.",
+        duration: "1:15",
+        code_example: "$ sudo snapper list\n#  Type   Pre #  Date                    Description\n42  pre    -      2024-01-15 10:30      rustos-pkg upgrade\n43  post   42     2024-01-15 10:35      rustos-pkg upgrade\n\n$ sudo snapper rollback 42\nCreating read-only snapshot of current system...\nRollback complete. Reboot to activate."
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record actual terminal sessions, not simulations
+- Show both success and failure cases
+- Demonstrate Btrfs rollback visually (before/after)
+- Include cargo-audit security scan demo
+- Mention flatpak/snap as alternatives for proprietary apps
+" %}

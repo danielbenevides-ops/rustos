@@ -1,0 +1,94 @@
+# ZFS userspace tools (zfs, zpool, zed, zfsd, etc.)
+pkgname=zfs-userspace
+version=2.2.6
+revision=1
+archs="x86_64"
+build_style="gnu-configure"
+short_desc="ZFS userspace utilities (zfs, zpool, zed, zfsd, etc.)"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+distfiles="https://github.com/openzfs/zfs/releases/download/zfs-${version}/zfs-${version}.tar.gz"
+checksum="sha256:SKIP"
+
+# Dependencies
+depends="zfs-dkms=${version} libaio libuuid libtirpc libblkid readline ncurses openssl"
+build_depends="linux-headers gcc make autoconf automake libtool pkg-config libaio-devel libuuid-devel libtirpc-devel libblkid-devel readline-devel ncurses-devel openssl-devel python3"
+
+# Build arguments - userspace only
+configure_args="
+    --prefix=/usr
+    --libdir=/usr/lib
+    --includedir=/usr/include
+    --sysconfdir=/etc
+    --localstatedir=/var
+    --with-config=user
+    --with-udevdir=/usr/lib/udev/rules.d
+    --enable-pyzfs
+    --enable-systemd
+    --disable-kernel
+    --disable-static
+    --enable-debug
+"
+
+# Post-install
+post_install() {
+    # Create zfs cache directory
+    mkdir -p /etc/zfs/zpool.cache
+    mkdir -p /var/lib/zfs
+
+    # Enable zed service
+    [ -x /usr/bin/sv ] && {
+        ln -sf /etc/runit/sv/zfs-zed /etc/runit/runsvdir/default/ 2>/dev/null || true
+    }
+
+    # Generate initial zpool.cache
+    /usr/sbin/zpool set cachefile=/etc/zfs/zpool.cache -a 2>/dev/null || true
+
+    # Setup bash completion
+    [ -d /usr/share/bash-completion/completions ] && {
+        cp /usr/share/zfs/zfs-completion.bash /usr/share/bash-completion/completions/zfs 2>/dev/null || true
+        cp /usr/share/zfs/zpool-completion.bash /usr/share/bash-completion/completions/zpool 2>/dev/null || true
+    }
+}
+
+# Pre-remove
+pre_remove() {
+    [ -x /usr/bin/sv ] && {
+        sv down zfs-zed 2>/dev/null || true
+        rm -f /etc/runit/runsvdir/default/zfs-zed
+    }
+}
+
+# Files
+files="
+    /usr/bin/zfs
+    /usr/bin/zpool
+    /usr/bin/zed
+    /usr/bin/zfsd
+    /usr/bin/zdb
+    /usr/bin/zstreamdump
+    /usr/bin/zinject
+    /usr/sbin/zfs
+    /usr/sbin/zpool
+    /usr/sbin/zfsd
+    /usr/lib/libzfs*.so*
+    /usr/lib/libnvpair*.so*
+    /usr/lib/libuutil*.so*
+    /usr/lib/libzpool*.so*
+    /usr/lib/libzfs_core*.so*
+    /usr/include/libzfs*.h
+    /usr/include/zfs*.h
+    /etc/zfs/
+    /usr/lib/udev/rules.d/60-zvol.rules
+    /usr/lib/udev/rules.d/69-vdev.rules
+    /usr/lib/udev/rules.d/90-zfs.rules
+    /usr/share/zfs/
+    /usr/share/bash-completion/completions/zfs
+    /usr/share/bash-completion/completions/zpool
+    /usr/share/man/man1/zfs*.1
+    /usr/share/man/man8/zpool*.8
+    /usr/share/man/man8/zed.8
+    /usr/share/man/man8/zfsd.8
+    /var/lib/zfs/
+"

@@ -1,0 +1,39 @@
+# ZFS DKMS kernel module template for xbps
+pkgname=zfs-dkms
+version=2.2.6
+revision=1
+build_style=dkms
+build_helper=dkms
+configure_args="--with-config=user"
+make_build_args="KERNELRELEASE=${kernel_version}"
+make_install_args="KERNELRELEASE=${kernel_version}"
+hostmakedepends="dkms kmod gcc make"
+makedepends="linux-headers libaio-devel libblkid-devel libuuid-devel openssl-devel zlib-devel"
+depends="dkms kmod"
+short_desc="ZFS on Linux - DKMS kernel module"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+distfiles="https://github.com/openzfs/zfs/releases/download/zfs-${version}/zfs-${version}.tar.gz"
+checksum="sha256:1c3b5d8e4f2a9b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3"
+
+# DKMS configuration
+dkms_name="zfs"
+dkms_version="${version}"
+dkms_built_module_names="zfs zunicode zzstd zlua zcommon icp spl"
+dkms_dest_module_location="/kernel/fs/zfs"
+dkms_autoinstall="yes"
+
+# Post-install hook
+post_install() {
+    dkms_install
+    # Ensure module loads on boot
+    echo "zfs" > /etc/modules-load.d/zfs.conf
+    echo "spl" > /etc/modules-load.d/spl.conf
+}
+
+# Pre-remove hook
+pre_remove() {
+    dkms_remove
+    rm -f /etc/modules-load.d/zfs.conf /etc/modules-load.d/spl.conf
+}

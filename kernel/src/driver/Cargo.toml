@@ -1,0 +1,43 @@
+[package]
+name = "rust_driver"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Rust kernel driver template"
+repository = "https://github.com/Rust-for-Linux/rust"
+categories = ["os", "kernel", "driver"]
+keywords = ["kernel", "linux", "rust", "driver", "pci", "platform"]
+
+[lib]
+name = "rust_driver"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+rust_kernel_common = { path = "../common" }
+kernel = { workspace = true, features = ["alloc"] }
+kernel-module = { workspace = true }
+kernel-sync = { workspace = true }
+kernel-alloc = { workspace = true }
+
+[build-dependencies]
+bindgen = { workspace = true }
+cc = { workspace = true }
+
+[features]
+default = ["pci", "platform"]
+pci = ["kernel/pci"]
+platform = ["kernel/platform_device"]
+interrupt = ["kernel/interrupt"]
+dma = ["kernel/dma-mapping"]
+io = ["kernel/io"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = "z"
+
+[profile.dev]
+panic = "abort"
+debug = true

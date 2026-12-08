@@ -1,0 +1,32 @@
+[package]
+name = "rustos-runc-runtime"
+version = "0.1.0"
+edition = "2021"
+description = "Core runtime logic for rustos-runc (container lifecycle, OCI hooks, exec, checkpoint/restore)"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+oci-spec = { version = "0.17", features = ["runtime", "image"], package = "oci-spec" }
+nix = { version = "0.28", features = ["process", "sys", "unistd", "sched", "mount", "cgroup", "fcntl", "pty", "signal"] }
+libc = "0.2"
+cgroups = { version = "0.3", features = ["v2"] }
+caps = "0.3"
+seccomp = { version = "0.10", features = ["libseccomp"] }
+landlock = "0.3"
+thiserror = "1.0"
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+tracing = { version = "0.1", features = ["std"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tempfile = "3.8"
+walkdir = "2.5"
+tokio = { version = "1.38", features = ["full", "process", "signal"] }
+rustos-runc-spec = { path = "../spec" }
+rustos-runc-namespace = { path = "../namespace" }
+rustos-runc-cgroup = { path = "../cgroup" }
+rustos-runc-rootless = { path = "../rootless" }
+
+[dev-dependencies]
+serial_test = "2.0"

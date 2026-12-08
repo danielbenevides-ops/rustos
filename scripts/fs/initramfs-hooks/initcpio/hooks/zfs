@@ -1,0 +1,40 @@
+#!/bin/bash
+# mkinitcpio run hook for ZFS
+
+run_hook() {
+    # Load ZFS modules
+    modprobe zfs 2>/dev/null || true
+
+    # Wait for udev
+    udevadm settle --timeout=30
+
+    # Parse root=ZFS= parameter
+    local root=$(getarg root=)
+    if [[ "$root" == ZFS=* ]]; then
+        local dataset="${root#ZFS=}"
+        local pool="${dataset%%/*}"
+
+        # Import pool
+        if [ -f /etc/zfs/zpool.cache ]; then
+            zpool import -c /etc/zfs/zpool.cache -N "$pool" 2>/dev/null || true
+        else
+            zpool import -N "$pool" 2>/dev/null || true
+        fi
+
+        # Activate swap on ZFS
+        for swap in $(zfs list -H -o name -t volume | grep -E 'swap$'); do
+            dev="/dev/zvol/$swap"
+            [ -b "$dev" ] && swapon "$dev" 2>/dev/null || true
+        done
+    else
+        # Import all pools
+        if [ -f /etc/zfs/zpool.cache ]; then
+            zpool import -c /etc/zfs/zpool.cache -aN 2>/dev/null || true
+        else
+            zpool import -aN 2>/dev/null || true
+        fi
+    fi
+
+    # Update cache
+    zpool set cachefile=/etc/zfs/zpool.cache -a 2>/dev/null || true
+}

@@ -1,0 +1,275 @@
+# Crowdin Configuration for rustOS
+# Alternative translation management platform
+
+project_id: "rustos"
+api_token_env: "CROWDIN_API_TOKEN"
+base_url: "https://api.crowdin.com"
+base_path: "."
+
+# Files to translate
+files:
+  - source: "/i18n/gettext/po/rustos.pot"
+    translation: "/i18n/gettext/po/%two_letters_code%/rustos.po"
+    languages:
+      - ar
+      - zh_CN
+      - zh_TW
+      - cs
+      - da
+      - nl
+      - en_GB
+      - fi
+      - fr
+      - de
+      - el
+      - he
+      - hi
+      - hu
+      - id
+      - it
+      - ja
+      - ko
+      - nb
+      - pl
+      - pt
+      - pt_BR
+      - ro
+      - ru
+      - sk
+      - sl
+      - es
+      - sv
+      - th
+      - tr
+      - uk
+      - vi
+
+  - source: "/i18n/rust-i18n/fluent/en-US/*.ftl"
+    translation: "/i18n/rust-i18n/fluent/%locale%/*.ftl"
+    languages:
+      - ar
+      - zh_CN
+      - zh_TW
+      - cs
+      - da
+      - nl
+      - en_GB
+      - fi
+      - fr
+      - de
+      - el
+      - he
+      - hi
+      - hu
+      - id
+      - it
+      - ja
+      - ko
+      - nb
+      - pl
+      - pt
+      - pt_BR
+      - ro
+      - ru
+      - sk
+      - sl
+      - es
+      - sv
+      - th
+      - tr
+      - uk
+      - vi
+
+# Language mapping
+language_mapping:
+  two_letters_code:
+    ar: "ar"
+    zh_CN: "zh"
+    zh_TW: "zh_TW"
+    cs: "cs"
+    da: "da"
+    nl: "nl"
+    en_GB: "en_GB"
+    fi: "fi"
+    fr: "fr"
+    de: "de"
+    el: "el"
+    he: "he"
+    hi: "hi"
+    hu: "hu"
+    id: "id"
+    it: "it"
+    ja: "ja"
+    ko: "ko"
+    nb: "nb"
+    pl: "pl"
+    pt: "pt"
+    pt_BR: "pt_BR"
+    ro: "ro"
+    ru: "ru"
+    sk: "sk"
+    sl: "sl"
+    es: "es"
+    sv: "sv"
+    th: "th"
+    tr: "tr"
+    uk: "uk"
+    vi: "vi"
+  locale:
+    ar: "ar-SA"
+    zh_CN: "zh-CN"
+    zh_TW: "zh-TW"
+    cs: "cs-CZ"
+    da: "da-DK"
+    nl: "nl-NL"
+    en_GB: "en-GB"
+    fi: "fi-FI"
+    fr: "fr-FR"
+    de: "de-DE"
+    el: "el-GR"
+    he: "he-IL"
+    hi: "hi-IN"
+    hu: "hu-HU"
+    id: "id-ID"
+    it: "it-IT"
+    ja: "ja-JP"
+    ko: "ko-KR"
+    nb: "nb-NO"
+    pl: "pl-PL"
+    pt: "pt-PT"
+    pt_BR: "pt-BR"
+    ro: "ro-RO"
+    ru: "ru-RU"
+    sk: "sk-SK"
+    sl: "sl-SI"
+    es: "es-ES"
+    sv: "sv-SE"
+    th: "th-TH"
+    tr: "tr-TR"
+    uk: "uk-UA"
+    vi: "vi-VN"
+
+# Pre-translation settings
+pre_translation:
+  # Use machine translation for new strings
+  engine: "crowdin"
+  # Apply to languages with less than 50% completion
+  threshold: 50
+  # Languages to skip (RTL languages need manual review)
+  skip_languages:
+    - ar
+    - he
+
+# Sync settings
+sync:
+  # Push source files on every commit to main branch
+  push_on_commit: true
+  # Branch to push translations to
+  push_branch: "i18n/translations"
+  # Pull request settings
+  pull_request:
+    enabled: true
+    title: "[i18n] Update translations from Crowdin"
+    body: |
+      Automated translation update from Crowdin.
+      
+      Changes:
+      - Updated translations for {{ languages }}
+      - {{ stats.translated }} strings translated
+      - {{ stats.approved }} strings approved
+      
+      Reviewed by: {{ user }}
+    labels:
+      - i18n
+      - automated
+    reviewers:
+      - rustos-i18n-team
+
+# Quality assurance
+qa_checks:
+  enabled: true
+  checks:
+    - empty
+    - unchanged
+    - inconsistent
+    - max_length
+    - max_size
+    - tags
+    - variables
+    - icu
+    - markdown
+    - url
+    - custom:
+        name: "Rust Format Strings"
+        regex: "\\{[a-zA-Z_][a-zA-Z0-9_]*\\}"
+        description: "Check for valid Rust format string placeholders"
+        languages: ["all"]
+
+# Custom workflow
+workflow:
+  - name: "Proofreading"
+    steps:
+      - step: "translation"
+        assignees: "translators"
+      - step: "proofreading"
+        assignees: "proofreaders"
+      - step: "approval"
+        assignees: "managers"
+
+# Glossary
+glossary:
+  enabled: true
+  file: "/i18n/glossary/rustos.tbx"
+  languages: ["all"]
+
+# Translation memory
+translation_memory:
+  enabled: true
+  threshold: 80
+
+# Machine translation
+machine_translation:
+  enabled: true
+  engines:
+    - crowdin
+    - google
+    - deepl
+    - microsoft
+  languages: ["all"]
+
+# Reports
+reports:
+  - name: "Translation Progress"
+    type: "project_status"
+    schedule: "weekly"
+    recipients:
+      - "i18n@rust-os.org"
+  - name: "Translator Activity"
+    type: "top_members"
+    schedule: "monthly"
+    recipients:
+      - "i18n@rust-os.org"
+
+# Webhooks
+webhooks:
+  - url: "https://github.com/rustos/rustos/hooks/crowdin"
+    events:
+      - "file.translated"
+      - "file.proofread"
+      - "project.translated"
+    secret_env: "CROWDIN_WEBHOOK_SECRET"
+
+# Integrations
+integrations:
+  github:
+    enabled: true
+    repo: "rustos/rustos"
+    branch: "main"
+    pr_branch_prefix: "i18n/"
+    sync_schedule: "*/30 * * * *"
+  gitlab:
+    enabled: false
+  bitbucket:
+    enabled: false
+  azure_repos:
+    enabled: false

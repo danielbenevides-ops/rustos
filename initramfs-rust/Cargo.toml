@@ -1,0 +1,76 @@
+[package]
+name = "initramfs-rust"
+version = "0.1.0"
+edition = "2021"
+description = "A complete initramfs generator with module system, kernel dependency resolution, firmware handling, compression, microcode loading, and hook system"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/initramfs-rust"
+readme = "README.md"
+keywords = ["initramfs", "linux", "boot", "kernel", "firmware", "compression"]
+categories = ["os", "command-line-utilities", "compression"]
+
+[features]
+default = ["zstd", "gzip", "xz", "lz4"]
+zstd = ["dep:zstd"]
+gzip = ["dep:flate2"]
+xz = ["dep:xz2"]
+lz4 = ["dep:lz4_flex"]
+windows-build = ["winapi"]
+all-compression = ["zstd", "gzip", "xz", "lz4"]
+
+[dependencies]
+# Core
+anyhow = "1.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4.4", features = ["derive", "env"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+walkdir = "2.3"
+tempfile = "3.8"
+which = "5.0"
+num_cpus = "1.16"
+
+# Compression
+zstd = { version = "0.13", optional = true, features = ["zstdmt"] }
+flate2 = { version = "1.0", optional = true, features = ["zlib"] }
+xz2 = { version = "0.1", optional = true }
+lz4_flex = { version = "0.9", optional = true }
+
+# Filesystem
+cpio = "0.3"
+tar = "0.4"
+
+# Kernel module handling
+libc = "0.2"
+nix = { version = "0.27", features = ["process", "net", "fs", "signal"] }
+
+# Windows compatibility
+#[cfg(target_os = "windows")]
+winapi = { version = "0.3", optional = true, features = ["fileapi", "handleapi", "ioapiset", "libloaderapi", "memoryapi", "minwindef", "processthreadsapi", "synchapi", "winbase", "winerror", "winnt"] }
+
+# Profile integration
+dirs = "5.0"
+home = "0.5"
+
+[build-dependencies]
+vergen = "7.0"
+
+[dev-dependencies]
+assert_fs = "1.0"
+predicates = "3.0"
+
+[[bin]]
+name = "initramfs-gen"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+debug = true

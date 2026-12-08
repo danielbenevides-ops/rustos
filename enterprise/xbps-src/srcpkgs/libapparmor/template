@@ -1,0 +1,29 @@
+# AppArmor - libapparmor library
+pkgname=libapparmor
+version=4.0.3
+revision=1
+build_style=makefile
+make_build_args="
+	PYTHON=python3
+	GO=go
+"
+make_install_args="
+	PYTHON=python3
+	GO=go
+	LIBDIR=/usr/lib
+	INCLUDEDIR=/usr/include
+"
+hostmakedepends="
+	pkgconf
+	python3
+	go
+	swig
+"
+makedepends="
+"
+depends="
+"
+short_desc="AppArmor library"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://gitlab.com/apparmor/apparmor"

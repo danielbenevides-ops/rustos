@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""
+waybar-audio-visualizer - Audio visualizer for Waybar
+Reads from PipeWire/PulseAudio and outputs JSON for Waybar custom module
+Inspired by yamiwall's audio-reactive spectrogram
+"""
+
+import json
+import sys
+import struct
+import threading
+import time
+from collections import deque
+
+try:
+    import gi
+    gi.require_version('Gst', '1.0')
+    gi.require_version('GstAudio', '1.0')
+    from gi.repository import Gst, GstAudio, GLib
+    HAS_GST = True
+except ImportError:
+    HAS_GST = False
+
+try:
+    import numpy as np
+    HAS_NUMPY = True
+except ImportError:
+    HAS_NUMPY = False
+
+# Configuration
+FFT_SIZE = 1024
+NUM_BARS = 16
+BARS_CHARS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
+SAMPLE_RATE = 48000
+CHANNELS = 2
+RING_BUFFER_SIZE = FFT_SIZE * 4
+
+class AudioVisualizer:
+    def __init__(self):
+        self.ring_buffer = deque(maxlen=RING_BUFFER_SIZE)
+        self.level = 0.0
+        self.ok = False
+        self.pipeline = None
+        self.appsink = None
+
+        if HAS_GST:
+            self._init_gstreamer()
+
+    def _init_gstreamer(self):
+        Gst.init(None)
+
+        pipeline_str = (
+            "pipewiresrc "
+            "properties='{\"media.class\": \"Audio/Sink\", \"node.name\": \"waybar-visualizer\"}' "
+            "! audioconvert ! audioresample "
+            "! audio/x-raw,format=F32LE,rate={rate},channels={ch},layout=interleaved "
+            "! appsink name=sink emit-signals=true max-buffers=1 drop=true sync=false"
+        ).format(rate=SAMPLE_RATE, ch=CHANNELS)
+
+        try:
+            self.pipeline = Gst.parse_launch(pipeline_str)
+            self.appsink = self.pipeline.get_by_name("sink")
+            self.appsink.connect("new-sample", self._on_new_sample)
+            self.pipeline.set_state(Gst.State.PLAYING)
+            self.ok = True
+            print("Audio visualizer: PipeWire loopback active", file=sys.stderr)
+        except Exception as e:
+            print(f"Audio visualizer failed: {e}", file=sys.stderr)
+            self.ok = False
+
+    def _on_new_sample(self, sink):
+        sample = sink.emit("pull-sample")
+        if not sample:
+            return Gst.FlowReturn.OK
+
+        buf = sample.get_buffer()
+        if not buf:
+            return Gst.FlowReturn.OK
+
+        success, map_info = buf.map(Gst.MapFlags.READ)
+        if not success:
+            return Gst.FlowReturn.OK
+
+        # Convert to float array
+        data = struct.unpack(f'{len(map_info.data)//4}f', map_info.data)
+        buf.unmap(map_info)
+
+        # Mix channels to mono
+        for i in range(0, len(data), CHANNELS):
+            s = sum(data[i:i+CHANNELS]) / CHANNELS
+            self.ring_buffer.append(s)
+
+        # Update level
+        rms = (sum(s*s for s in data[::CHANNELS]) / (len(data)//CHANNELS)) ** 0.5
+        self.level = self.level * 0.9 + rms * 0.1
+
+        return Gst.FlowReturn.OK
+
+    def get_bars(self):
+        """Get bar heights for visualizer"""
+        if not self.ok or len(self.ring_buffer) < FFT_SIZE:
+            return [0] * NUM_BARS
+
+        # Get last FFT_SIZE samples
+        samples = list(self.ring_buffer)[-FFT_SIZE:]
+
+        # Apply Hann window
+        if HAS_NUMPY:
+            window = np.hanning(FFT_SIZE)
+            samples = np.array(samples) * window
+            fft = np.fft.rfft(samples)
+            magnitude = np.abs(fft)
+        else:
+            # Pure Python FFT (simplified)
+            magnitude = self._simple_fft(samples)
+
+        # Log-frequency bins
+        bins = []
+        for i in range(NUM_BARS):
+            f0 = 30.0 * (16000.0 / 30.0) ** (i / NUM_BARS)
+            f1 = 30.0 * (16000.0 / 30.0) ** ((i + 1) / NUM_BARS)
+            b0 = max(1, int(f0 / SAMPLE_RATE * FFT_SIZE * 2))
+            b1 = min(len(magnitude) - 1, int(f1 / SAMPLE_RATE * FFT_SIZE * 2))
+
+            if b1 > b0:
+                m = max(magnitude[b0:b1+1])
+            else:
+                m = magnitude[b0] if b0 < len(magnitude) else 0
+
+            # Convert to 0-7 range for bar characters
+            db = 20 * np.log10(m + 1e-10) if HAS_NUMPY and m > 0 else -100
+            height = int(((db + 60) / 60) * 7)
+            bins.append(max(0, min(7, height)))
+
+        return bins
+
+    def _simple_fft(self, samples):
+        """Simple DFT for when numpy not available"""
+        n = len(samples)
+        magnitude = [0.0] * (n // 2 + 1)
+        for k in range(n // 2 + 1):
+            re = 0.0
+            im = 0.0
+            for i in range(n):
+                angle = -2 * 3.14159 * k * i / n
+                re += samples[i] * (angle ** 0)  # Simplified
+                im += samples[i] * angle
+            magnitude[k] = (re * re + im * im) ** 0.5
+        return magnitude
+
+
+def main():
+    vis = AudioVisualizer()
+
+    # Main loop
+    last_output = ""
+    while True:
+        try:
+            bars = vis.get_bars()
+            # Create visualizer string
+            bar_str = "".join(BARS_CHARS[h] for h in bars)
+
+            # Output JSON for Waybar
+            output = json.dumps({"text": bar_str, "class": "audio-visualizer"})
+            if output != last_output:
+                print(output, flush=True)
+                last_output = output
+
+        except Exception as e:
+            print(json.dumps({"text": "ERR", "class": "error"}), flush=True)
+
+        time.sleep(0.05)  # ~20 FPS
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,139 @@
+pkgname=acpid
+version=2.0.34
+revision=1
+build_style=gnu-configure
+short_desc="ACPI event daemon"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://sourceforge.net/projects/acpid2/"
+depends="glibc"
+
+do_install() {
+    install -d -m 755 $DESTDIR/etc/acpi/events
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # Default ACPI event handler
+    cat > $DESTDIR/etc/acpi/handler.sh << 'EOF'
+#!/bin/sh
+# Default ACPI event handler
+
+set -e
+
+case "$1" in
+    button/power)
+        case "$2" in
+            PBTN|PWRF)
+                logger "Power button pressed"
+                /sbin/poweroff
+                ;;
+            *)
+                logger "ACPI event: $1 $2"
+                ;;
+        esac
+        ;;
+    button/sleep)
+        case "$2" in
+            SLPB|SBTN)
+                logger "Sleep button pressed"
+                /usr/sbin/zzz
+                ;;
+        esac
+        ;;
+    button/lid)
+        case "$3" in
+            close)
+                logger "Lid closed"
+                /usr/sbin/zzz
+                ;;
+            open)
+                logger "Lid opened"
+                ;;
+        esac
+        ;;
+    ac_adapter)
+        case "$2" in
+            AC|ACAD|ADP0)
+                case "$4" in
+                    00000000)
+                        logger "AC adapter unplugged"
+                        ;;
+                    00000001)
+                        logger "AC adapter plugged in"
+                        ;;
+                esac
+                ;;
+        esac
+        ;;
+    battery)
+        case "$2" in
+            BAT0|BAT1)
+                logger "Battery event: $4"
+                ;;
+        esac
+        ;;
+    *)
+        logger "ACPI event: $1 $2 $3 $4"
+        ;;
+esac
+EOF
+    chmod 755 $DESTDIR/etc/acpi/handler.sh
+
+    # ACPI events
+    cat > $DESTDIR/etc/acpi/events/power << 'EOF'
+event=button/power.*
+action=/etc/acpi/handler.sh %e
+EOF
+
+    cat > $DESTDIR/etc/acpi/events/sleep << 'EOF'
+event=button/sleep.*
+action=/etc/acpi/handler.sh %e
+EOF
+
+    cat > $DESTDIR/etc/acpi/events/lid << 'EOF'
+event=button/lid.*
+action=/etc/acpi/handler.sh %e
+EOF
+
+    cat > $DESTDIR/etc/acpi/events/ac_adapter << 'EOF'
+event=ac_adapter.*
+action=/etc/acpi/handler.sh %e
+EOF
+
+    cat > $DESTDIR/etc/acpi/events/battery << 'EOF'
+event=battery.*
+action=/etc/acpi/handler.sh %e
+EOF
+
+    # udev rules for ACPI
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-acpi.rules << 'EOF'
+# ACPI udev rules
+SUBSYSTEM=="acpi", TAG+="systemd"
+KERNEL=="ACPI*", TAG+="systemd"
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/acpid.service << 'EOF'
+[Unit]
+Description=ACPI event daemon
+Documentation=man:acpid(8)
+After=systemd-udev-settle.service
+
+[Service]
+Type=forking
+ExecStart=/usr/sbin/acpid
+ExecReload=/bin/kill -HUP $MAINPID
+PIDFile=/run/acpid.pid
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/acpid
+    cat > $DESTDIR/etc/runit/sv/acpid/run << 'EOF'
+#!/bin/sh
+exec acpid -f -l
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/acpid/run
+}

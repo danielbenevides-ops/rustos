@@ -1,0 +1,23 @@
+# Grafana dashboard provisioning
+apiVersion: 1
+
+providers:
+  - name: 'Enterprise Dashboards'
+    orgId: 1
+    folder: 'Enterprise'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards
+
+  - name: 'System Dashboards'
+    orgId: 1
+    folder: 'System'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /usr/share/grafana/dashboards

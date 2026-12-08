@@ -1,0 +1,241 @@
+# Mako - Wayland notification daemon
+# yamiwall theme (Catppuccin Mocha)
+
+[general]
+# Position: top-left, top-right, bottom-left, bottom-right, top-center, bottom-center
+position=top-right
+
+# Margin from screen edges
+margin=16,16,16,16
+
+# Maximum number of notifications visible at once
+max-visible=5
+
+# Layer: background, bottom, top, overlay
+layer=overlay
+
+# Follow focus: true/false
+follow-focus=false
+
+# Width of notification window (percentage or pixels)
+width=350
+
+# Height of notification window (percentage or pixels)
+height=100
+
+# Gap between notifications
+gap=8
+
+# Border size
+border-size=2
+
+# Border radius
+border-radius=12
+
+# Default timeout in milliseconds (0 = never expire)
+default-timeout=5000
+
+# Ignore timeout from notification
+ignore-timeout=false
+
+# Format: see https://github.com/emersion/mako#format
+format="{app_name} {summary}\n{body}"
+
+# Markup: true/false
+markup=true
+
+# Actions: true/false
+actions=true
+
+# Group notifications by app
+group-by-app=false
+
+# Max icons size
+max-icon-size=64
+
+# Image cache size
+image-cache-size=10
+
+# Font
+font=JetBrainsMono Nerd Font 10
+
+[icons]
+# Enable/disable icons
+enabled=true
+
+# Icon theme
+theme=Papirus-Dark
+
+# Fallback icon
+fallback=dialog-information
+
+# Icon paths
+paths=/usr/share/icons/Papirus-Dark:/usr/share/icons/hicolor
+
+[urgency=low]
+# Low urgency notifications
+background=#1e1e2e
+text=#cdd6f4
+border=#94e2d5
+timeout=5000
+
+[urgency=normal]
+# Normal urgency notifications
+background=#1e1e2e
+text=#cdd6f4
+border=#89b4fa
+timeout=5000
+
+[urgency=critical]
+# Critical urgency notifications
+background=#1e1e2e
+text=#cdd6f4
+border=#f38ba8
+timeout=0
+
+# Custom rules for specific apps
+[rule=firefox]
+app-name=firefox
+background=#1e1e2e
+border=#f5c2e7
+
+[rule=thunderbird]
+app-name=thunderbird
+background=#1e1e2e
+border=#fab387
+
+[rule=discord]
+app-name=discord
+background=#1e1e2e
+border=#cba6f7
+
+[rule=slack]
+app-name=slack
+background=#1e1e2e
+border=#a6e3a1
+
+[rule=telegram]
+app-name=telegram
+background=#1e1e2e
+border=#89b4fa
+
+[rule=signal]
+app-name=signal
+background=#1e1e2e
+border=#94e2d5
+
+[rule=element]
+app-name=element
+background=#1e1e2e
+border=#f5c2e7
+
+[rule=spotify]
+app-name=spotify
+background=#1e1e2e
+border=#a6e3a1
+
+[rule=mpv]
+app-name=mpv
+background=#1e1e2e
+border=#f9e2af
+
+[rule=vlc]
+app-name=vlc
+background=#1e1e2e
+border=#f38ba8
+
+[rule=steam]
+app-name=steam
+background=#1e1e2e
+border=#cba6f7
+
+[rule=code]
+app-name=code
+background=#1e1e2e
+border=#89b4fa
+
+[rule=nvim]
+app-name=nvim
+background=#1e1e2e
+border=#a6e3a1
+
+[rule=helix]
+app-name=helix
+background=#1e1e2e
+border=#89b4fa
+
+[rule=terminal]
+app-name=foot
+background=#1e1e2e
+border=#cdd6f4
+
+[rule=alacritty]
+app-name=alacritty
+background=#1e1e2e
+border=#cdd6f4
+
+[rule=kitty]
+app-name=kitty
+background=#1e1e2e
+border=#cdd6f4
+
+[rule=wezterm]
+app-name=wezterm
+background=#1e1e2e
+border=#cdd6f4
+
+# Progress bar colors
+[progress]
+background=#313244
+foreground=#89b4fa
+border=#313244
+height=4
+radius=2
+
+# Action button colors
+[action]
+background=#313244
+text=#cdd6f4
+border=#313244
+hover-background=#45475a
+hover-text=#cdd6f4
+hover-border=#89b4fa
+padding=8,16
+margin=4,8
+radius=6
+
+# Close button colors
+[close-button]
+background=#313244
+text=#cdd6f4
+border=#313244
+hover-background=#f38ba8
+hover-text=#1e1e2e
+hover-border=#f38ba8
+size=24
+margin=4,4,4,0
+radius=6
+
+# Image/avatar
+[image]
+margin=8,8,8,0
+max-width=64
+max-height=64
+radius=8
+
+# Summary/text
+[summary]
+font=JetBrainsMono Nerd Font Bold 10
+color=#cdd6f4
+margin=0,0,4,0
+
+[body]
+font=JetBrainsMono Nerd Font 10
+color=#bac2de
+margin=0,0,0,0
+
+# App name
+[app-name]
+font=JetBrainsMono Nerd Font 9
+color=#6c7086
+margin=0,0,4,0

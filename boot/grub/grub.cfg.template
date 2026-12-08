@@ -1,0 +1,602 @@
+#
+# GRUB2 Configuration Template for RUSTOS
+# Supports BIOS (i386-pc) and UEFI (x86_64-efi)
+# Theme: yamiwall aesthetics (glass, #d9577c accent)
+#
+
+# ============================================================
+# GRUB Environment & Module Loading
+# ============================================================
+
+# Load core modules early
+insmod all_video
+insmod gfxterm
+insmod gfxmenu
+insmod video
+insmod vbe
+insmod efi_gop
+insmod efi_uga
+insmod font
+
+# Filesystem modules
+insmod ext2
+insmod btrfs
+insmod xfs
+insmod fat
+insmod ntfs
+insmod ntfscomp
+insmod hfs
+insmod hfsplus
+insmod jfs
+insmod minix
+insmod reiserfs
+insmod zfs
+insmod zfsinfo
+insmod zfscrypt
+
+# Encryption & Volume Management
+insmod luks
+insmod luks2
+insmod gcry_rijndael
+insmod gcry_sha256
+insmod gcry_sha512
+insmod pbkdf2
+insmod cryptodisk
+insmod lvm
+insmod mdraid09
+insmod mdraid1x
+insmod raid5rec
+insmod raid6rec
+
+# Partition & Disk
+insmod part_gpt
+insmod part_msdos
+insmod part_apple
+insmod part_bsd
+insmod part_sun
+insmod part_sunpc
+
+# Additional utilities
+insmod search
+insmod search_fs_uuid
+insmod search_label
+insmod configfile
+insmod normal
+insmod linux
+insmod linux16
+insmod multiboot
+insmod multiboot2
+insmod chain
+insmod loopback
+insmod gzio
+insmod xzio
+insmod lzopio
+insmod zstd
+insmod echo
+insmod test
+insmod regexp
+insmod datetime
+insmod time
+insmod datehook
+insmod sleep
+insmod reboot
+insmod halt
+insmod acpi
+insmod cpuid
+insmod fdt
+insmod videoinfo
+insmod videomode
+insmod png
+insmod jpeg
+insmod tga
+insmod gettext
+insmod gfxterm_background
+insmod gfxterm_menu
+insmod gfxterm_loader
+insmod bitmap
+insmod bitmap_scale
+insmod videomode_ata
+insmod videomode_efi
+
+# ============================================================
+# Platform Detection & Configuration
+# ============================================================
+
+# Detect platform and set variables
+if [ -n "$grub_platform" ]; then
+    case "$grub_platform" in
+        efi)
+            set PLATFORM="uefi"
+            insmod efi_gop
+            insmod efi_uga
+            # Secure Boot detection
+            if [ -f /sys/firmware/efi/vars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c ]; then
+                set SECURE_BOOT="1"
+            else
+                set SECURE_BOOT="0"
+            fi
+            ;;
+        pc)
+            set PLATFORM="bios"
+            insmod vbe
+            ;;
+        *)
+            set PLATFORM="unknown"
+            ;;
+    esac
+else
+    set PLATFORM="unknown"
+fi
+
+# Export platform for theme scripts
+export PLATFORM
+export SECURE_BOOT
+
+# ============================================================
+# Boot Parameters & Defaults
+# ============================================================
+
+# Default timeout
+set timeout=5
+set timeout_style=menu
+
+# Default entry
+set default="0"
+
+# Saved entry support
+if [ -n "${GRUB_SAVEDEFAULT}" ] && [ "${GRUB_SAVEDEFAULT}" = "true" ]; then
+    set default=saved
+    if [ -s $prefix/grubenv ]; then
+        load_env
+    fi
+fi
+
+# ============================================================
+# Graphics & Theme Configuration
+# ============================================================
+
+# Load yamiwall theme
+if [ -f "$prefix/themes/rustos/theme.txt" ]; then
+    insmod png
+    insmod jpeg
+    insmod tga
+    loadfont "$prefix/themes/rustos/fonts/unifont-regular-16.pf2"
+    loadfont "$prefix/themes/rustos/fonts/unifont-bold-16.pf2"
+    loadfont "$prefix/themes/rustos/fonts/noto-sans-16.pf2"
+    loadfont "$prefix/themes/rustos/fonts/noto-sans-bold-16.pf2"
+    set theme="$prefix/themes/rustos/theme.txt"
+    export GRUB_THEME="$prefix/themes/rustos/theme.txt"
+fi
+
+# Video mode - try to use native resolution
+if [ "$PLATFORM" = "uefi" ]; then
+    # UEFI: use GOP
+    if [ -n "${GRUB_GFXMODE}" ]; then
+        set gfxmode=${GRUB_GFXMODE}
+    else
+        set gfxmode=auto
+    fi
+    insmod efi_gop
+    insmod efi_uga
+else
+    # BIOS: use VBE
+    if [ -n "${GRUB_GFXMODE}" ]; then
+        set gfxmode=${GRUB_GFXMODE}
+    else
+        set gfxmode=1920x1080x32,1920x1080x24,1366x768x32,1366x768x24,1024x768x32,1024x768x24,auto
+    fi
+    insmod vbe
+fi
+
+# Set gfxpayload for kernel
+set gfxpayload=keep
+
+# Terminal output
+terminal_output gfxterm
+
+# ============================================================
+# Colors (fallback if theme fails)
+# ============================================================
+
+# yamiwall color palette
+set color_normal=white/black
+set color_highlight=#d9577c/black
+set color_border=#d9577c/black
+set color_timeout=#d9577c/black
+
+# Menu colors
+set menu_color_normal=white/#1a1a2e
+set menu_color_highlight=#d9577c/#16213e
+set menu_color_border=#d9577c/#0f0f23
+
+# ============================================================
+# Helper Functions
+# ============================================================
+
+# Function to find root filesystem by UUID
+function rustos_find_root {
+    local uuid=$1
+    if [ -n "${uuid}" ]; then
+        search --no-floppy --fs-uuid --set=root ${uuid}
+    fi
+}
+
+# Function to setup LUKS decryption
+function rustos_setup_luks {
+    local luks_uuid=$1
+    local luks_name=$2
+    if [ -n "${luks_uuid}" ]; then
+        cryptomount -u ${luks_uuid}
+        set root="luks/${luks_uuid}"
+        if [ -n "${luks_name}" ]; then
+            set root="luks-${luks_name}"
+        fi
+    fi
+}
+
+# Function to setup LVM
+function rustos_setup_lvm {
+    local vg_name=$1
+    local lv_name=$2
+    if [ -n "${vg_name}" ] && [ -n "${lv_name}" ]; then
+        insmod lvm
+        lvm vgchange -ay ${vg_name}
+        set root="lvm/${vg_name}-${lv_name}"
+    fi
+}
+
+# Function to setup RAID
+function rustos_setup_raid {
+    local raid_uuid=$1
+    if [ -n "${raid_uuid}" ]; then
+        insmod mdraid1x
+        set root="md/${raid_uuid}"
+    fi
+}
+
+# Function to load kernel with parameters
+function rustos_linux {
+    local kernel_path=$1
+    local initrd_path=$2
+    local kernel_params=$3
+
+    # Default kernel parameters for RUSTOS
+    local default_params="rw quiet loglevel=3 systemd.show_status=auto rd.udev.log_level=3"
+
+    # Platform-specific parameters
+    if [ "$PLATFORM" = "uefi" ]; then
+        default_params="${default_params} efi=runtime"
+        if [ "${SECURE_BOOT}" = "1" ]; then
+            default_params="${default_params} module.sig_enforce=1 lock_down_module.sig_enforce=1"
+        fi
+    fi
+
+    # Combine parameters
+    local full_params="${default_params} ${kernel_params}"
+
+    echo "Loading RUSTOS kernel: ${kernel_path}"
+    linux ${kernel_path} ${full_params}
+
+    if [ -n "${initrd_path}" ] && [ -f "${initrd_path}" ]; then
+        echo "Loading initramfs: ${initrd_path}"
+        initrd ${initrd_path}
+    fi
+}
+
+# ============================================================
+# Menu Entries
+# ============================================================
+
+# Default RUSTOS entry - will be populated by build script
+menuentry "RUSTOS" --id rustos --class rustos --class gnu-linux --class gnu --class os {
+    # Root filesystem detection - overridden by build script
+    # RUSTOS_ROOT_UUID=<uuid>
+    # RUSTOS_ROOT_LABEL=<label>
+    # RUSTOS_ROOT_DEVICE=<device>
+
+    # Encryption setup - overridden by build script
+    # RUSTOS_LUKS_UUID=<uuid>
+    # RUSTOS_LUKS_NAME=<name>
+
+    # LVM setup - overridden by build script
+    # RUSTOS_LVM_VG=<vg_name>
+    # RUSTOS_LVM_LV=<lv_name>
+
+    # RAID setup - overridden by build script
+    # RUSTOS_RAID_UUID=<uuid>
+
+    # Kernel and initramfs - overridden by build script
+    # RUSTOS_KERNEL=/boot/vmlinuz-rustos
+    # RUSTOS_INITRD=/boot/initramfs-rustos.img
+    # RUSTOS_KERNEL_PARAMS=""
+
+    # Setup root filesystem
+    if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+        rustos_find_root ${RUSTOS_ROOT_UUID}
+    elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+        search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+    elif [ -n "${RUSTOS_ROOT_DEVICE}" ]; then
+        set root=${RUSTOS_ROOT_DEVICE}
+    fi
+
+    # Setup encryption
+    if [ -n "${RUSTOS_LUKS_UUID}" ]; then
+        rustos_setup_luks ${RUSTOS_LUKS_UUID} ${RUSTOS_LUKS_NAME}
+    fi
+
+    # Setup LVM
+    if [ -n "${RUSTOS_LVM_VG}" ] && [ -n "${RUSTOS_LVM_LV}" ]; then
+        rustos_setup_lvm ${RUSTOS_LVM_VG} ${RUSTOS_LVM_LV}
+    fi
+
+    # Setup RAID
+    if [ -n "${RUSTOS_RAID_UUID}" ]; then
+        rustos_setup_raid ${RUSTOS_RAID_UUID}
+    fi
+
+    # Load kernel
+    rustos_linux ${RUSTOS_KERNEL} ${RUSTOS_INITRD} "${RUSTOS_KERNEL_PARAMS}"
+}
+
+# RUSTOS Recovery Mode
+menuentry "RUSTOS (Recovery Mode)" --id rustos-recovery --class rustos --class gnu-linux --class gnu --class os {
+    # Same root setup as default
+    if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+        rustos_find_root ${RUSTOS_ROOT_UUID}
+    elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+        search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+    elif [ -n "${RUSTOS_ROOT_DEVICE}" ]; then
+        set root=${RUSTOS_ROOT_DEVICE}
+    fi
+
+    if [ -n "${RUSTOS_LUKS_UUID}" ]; then
+        rustos_setup_luks ${RUSTOS_LUKS_UUID} ${RUSTOS_LUKS_NAME}
+    fi
+
+    if [ -n "${RUSTOS_LVM_VG}" ] && [ -n "${RUSTOS_LVM_LV}" ]; then
+        rustos_setup_lvm ${RUSTOS_LVM_VG} ${RUSTOS_LVM_LV}
+    fi
+
+    if [ -n "${RUSTOS_RAID_UUID}" ]; then
+        rustos_setup_raid ${RUSTOS_RAID_UUID}
+    fi
+
+    # Recovery kernel parameters
+    rustos_linux ${RUSTOS_KERNEL} ${RUSTOS_INITRD} "${RUSTOS_KERNEL_PARAMS} systemd.unit=emergency.target"
+}
+
+# RUSTOS with Debug Kernel
+menuentry "RUSTOS (Debug Kernel)" --id rustos-debug --class rustos --class gnu-linux --class gnu --class os {
+    if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+        rustos_find_root ${RUSTOS_ROOT_UUID}
+    elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+        search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+    elif [ -n "${RUSTOS_ROOT_DEVICE}" ]; then
+        set root=${RUSTOS_ROOT_DEVICE}
+    fi
+
+    if [ -n "${RUSTOS_LUKS_UUID}" ]; then
+        rustos_setup_luks ${RUSTOS_LUKS_UUID} ${RUSTOS_LUKS_NAME}
+    fi
+
+    if [ -n "${RUSTOS_LVM_VG}" ] && [ -n "${RUSTOS_LVM_LV}" ]; then
+        rustos_setup_lvm ${RUSTOS_LVM_VG} ${RUSTOS_LVM_LV}
+    fi
+
+    if [ -n "${RUSTOS_RAID_UUID}" ]; then
+        rustos_setup_raid ${RUSTOS_RAID_UUID}
+    fi
+
+    # Debug kernel parameters
+    rustos_linux ${RUSTOS_KERNEL} ${RUSTOS_INITRD} "${RUSTOS_KERNEL_PARAMS} debug loglevel=7 systemd.log_level=debug systemd.journald.forward_to_console=1"
+}
+
+# RUSTOS Fallback (older kernel)
+menuentry "RUSTOS (Fallback Kernel)" --id rustos-fallback --class rustos --class gnu-linux --class gnu --class os {
+    if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+        rustos_find_root ${RUSTOS_ROOT_UUID}
+    elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+        search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+    elif [ -n "${RUSTOS_ROOT_DEVICE}" ]; then
+        set root=${RUSTOS_ROOT_DEVICE}
+    fi
+
+    if [ -n "${RUSTOS_LUKS_UUID}" ]; then
+        rustos_setup_luks ${RUSTOS_LUKS_UUID} ${RUSTOS_LUKS_NAME}
+    fi
+
+    if [ -n "${RUSTOS_LVM_VG}" ] && [ -n "${RUSTOS_LVM_LV}" ]; then
+        rustos_setup_lvm ${RUSTOS_LVM_VG} ${RUSTOS_LVM_LV}
+    fi
+
+    if [ -n "${RUSTOS_RAID_UUID}" ]; then
+        rustos_setup_raid ${RUSTOS_RAID_UUID}
+    fi
+
+    # Fallback kernel
+    rustos_linux ${RUSTOS_FALLBACK_KERNEL:-/boot/vmlinuz-rustos-fallback} ${RUSTOS_FALLBACK_INITRD:-/boot/initramfs-rustos-fallback.img} "${RUSTOS_KERNEL_PARAMS}"
+}
+
+# ============================================================
+# Advanced Options Submenu
+# ============================================================
+
+submenu "Advanced Options for RUSTOS" --id rustos-advanced {
+    menuentry "RUSTOS (with kernel parameters editor)" --id rustos-edit {
+        set root=${RUSTOS_ROOT_DEVICE}
+        if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+            rustos_find_root ${RUSTOS_ROOT_UUID}
+        elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+            search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+        fi
+
+        if [ -n "${RUSTOS_LUKS_UUID}" ]; then
+            rustos_setup_luks ${RUSTOS_LUKS_UUID} ${RUSTOS_LUKS_NAME}
+        fi
+
+        if [ -n "${RUSTOS_LVM_VG}" ] && [ -n "${RUSTOS_LVM_LV}" ]; then
+            rustos_setup_lvm ${RUSTOS_LVM_VG} ${RUSTOS_LVM_LV}
+        fi
+
+        if [ -n "${RUSTOS_RAID_UUID}" ]; then
+            rustos_setup_raid ${RUSTOS_RAID_UUID}
+        fi
+
+        # Allow editing kernel parameters
+        linux ${RUSTOS_KERNEL} ${RUSTOS_KERNEL_PARAMS}
+        initrd ${RUSTOS_INITRD}
+    }
+
+    menuentry "RUSTOS (single user)" --id rustos-single {
+        if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+            rustos_find_root ${RUSTOS_ROOT_UUID}
+        elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+            search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+        elif [ -n "${RUSTOS_ROOT_DEVICE}" ]; then
+            set root=${RUSTOS_ROOT_DEVICE}
+        fi
+
+        if [ -n "${RUSTOS_LUKS_UUID}" ]; then
+            rustos_setup_luks ${RUSTOS_LUKS_UUID} ${RUSTOS_LUKS_NAME}
+        fi
+
+        if [ -n "${RUSTOS_LVM_VG}" ] && [ -n "${RUSTOS_LVM_LV}" ]; then
+            rustos_setup_lvm ${RUSTOS_LVM_VG} ${RUSTOS_LVM_LV}
+        fi
+
+        if [ -n "${RUSTOS_RAID_UUID}" ]; then
+            rustos_setup_raid ${RUSTOS_RAID_UUID}
+        fi
+
+        rustos_linux ${RUSTOS_KERNEL} ${RUSTOS_INITRD} "${RUSTOS_KERNEL_PARAMS} systemd.unit=rescue.target"
+    }
+}
+
+# ============================================================
+# System Utilities
+# ============================================================
+
+submenu "System Utilities" --id system-utils {
+    # UEFI Firmware Settings
+    if [ "$PLATFORM" = "uefi" ]; then
+        menuentry "UEFI Firmware Settings" --id uefi-firmware {
+            fwsetup
+        }
+    fi
+
+    # Memory Test
+    if [ -f /boot/memtest86+.bin ]; then
+        menuentry "Memory Test (memtest86+)" --id memtest {
+            insmod linux16
+            linux16 /boot/memtest86+.bin
+        }
+    elif [ -f /boot/memtest86.efi ] && [ "$PLATFORM" = "uefi" ]; then
+        menuentry "Memory Test (memtest86 UEFI)" --id memtest-uefi {
+            chainloader /boot/memtest86.efi
+        }
+    fi
+
+    # Hardware Detection
+    menuentry "Hardware Detection (hdparm)" --id hwdetect {
+        if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+            rustos_find_root ${RUSTOS_ROOT_UUID}
+        elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+            search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+        fi
+        linux /boot/vmlinuz-rustos-hwdetect initrd=/boot/initramfs-rustos-hwdetect.img
+    }
+
+    # Boot Repair
+    menuentry "Boot Repair Environment" --id boot-repair {
+        if [ -n "${RUSTOS_ROOT_UUID}" ]; then
+            rustos_find_root ${RUSTOS_ROOT_UUID}
+        elif [ -n "${RUSTOS_ROOT_LABEL}" ]; then
+            search --no-floppy --label --set=root ${RUSTOS_ROOT_LABEL}
+        fi
+        linux /boot/vmlinuz-rustos-repair initrd=/boot/initramfs-rustos-repair.img
+    }
+}
+
+# ============================================================
+# External Boot Entries (Chainloading)
+# ============================================================
+
+submenu "Other Operating Systems" --id other-os {
+    # Windows UEFI
+    if [ "$PLATFORM" = "uefi" ]; then
+        menuentry "Windows Boot Manager" --id windows-uefi --class windows --class os {
+            insmod chain
+            insmod search_fs_uuid
+            insmod fat
+            # This will be populated by os-prober or build script
+            # search --fs-uuid --set=root <EFI_SYSTEM_PARTITION_UUID>
+            # chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+        }
+    fi
+
+    # Generic chainload
+    menuentry "Chainload Partition" --id chainload {
+        insmod chain
+        insmod part_gpt
+        insmod part_msdos
+        # set root=(hdX,Y)
+        # chainloader +1
+    }
+}
+
+# ============================================================
+# Configuration Inclusion
+# ============================================================
+
+# Load custom configuration if present
+if [ -f $prefix/custom.cfg ]; then
+    source $prefix/custom.cfg
+fi
+
+# Load machine-specific configuration
+if [ -f $prefix/grub.cfg.machine ]; then
+    source $prefix/grub.cfg.machine
+fi
+
+# ============================================================
+# Secure Boot Support
+# ============================================================
+
+if [ "$PLATFORM" = "uefi" ] && [ "${SECURE_BOOT}" = "1" ]; then
+    # Enable signature verification
+    set check_signatures=enforce
+
+    # Load shim if available
+    if [ -f $prefix/shimx64.efi.signed ]; then
+        # shim is already loaded by firmware
+        pass
+    fi
+
+    # Verify kernel signatures
+    if [ -f $prefix/kernel.pub ]; then
+        trust pubkey $prefix/kernel.pub
+    fi
+fi
+
+# ============================================================
+# Password Protection (Optional)
+# ============================================================
+
+# Uncomment and set password for menu protection
+# set superusers="rustos"
+# password_pbkdf2 rustos grub.pbkdf2.sha512.10000.<hash>
+
+# ============================================================
+# Audio Feedback (Optional)
+# ============================================================
+
+# Play boot sound if available
+# if [ -f $prefix/themes/rustos/boot.wav ]; then
+#     play $prefix/themes/rustos/boot.wav
+# fi
+
+# ============================================================
+# End of GRUB Configuration Template
+# ============================================================
+
+# vim: ft=grub

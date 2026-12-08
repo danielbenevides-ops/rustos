@@ -1,0 +1,18 @@
+# XBPS Template for {{name}}
+pkgname={{name}}
+version={{version}}
+revision=1
+archs="x86_64 aarch64"
+build_style="zig"
+configure_args=""
+make_build_args=""
+make_install_args=""
+hostmakedepends="zig"
+makedepends=""
+depends="glibc"
+short_desc="{{description}}"
+maintainer="rustOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://github.com/rustos/{{name}}"
+distfiles="https://github.com/rustos/{{name}}/archive/refs/tags/v{{version}}.tar.gz"
+checksum="sha256:SKIP"

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="mdBook {{mdbook_version}}">
+    <title>{{title}} - {{book_title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{root_path}}css/variables.css">
+    <link rel="stylesheet" href="{{root_path}}css/general.css">
+    <link rel="stylesheet" href="{{root_path}}css/chrome.css">
+    <link rel="stylesheet" href="{{root_path}}css/print.css" media="print">
+    <link rel="stylesheet" href="{{root_path}}FontAwesome/css/font-awesome.css">
+    <link rel="stylesheet" href="{{root_path}}custom.css">
+    <link rel="shortcut icon" href="{{root_path}}favicon.ico">
+    <link rel="apple-touch-icon" href="{{root_path}}logo.svg">
+    <script src="{{root_path}}js/variables.js"></script>
+    <script src="{{root_path}}js/theme.js"></script>
+</head>
+<body class="{{#if path}}has-nav{{/if}}">
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="{{root_path}}" class="sidebar-logo">
+                <img src="{{root_path}}logo.svg" alt="rustOS" width="32" height="32">
+                <span class="logo-text">rustOS</span>
+            </a>
+            <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <nav class="sidebar-nav" id="sidebar-nav">
+            <ul class="chapter">
+                {{#each sections}}
+                {{> chapter_item}}
+                {{/each}}
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="version-info">
+                <span class="version-label">Version</span>
+                <span class="version-value">{{book_version}}</span>
+            </div>
+            <div class="sidebar-links">
+                <a href="https://github.com/rustos/rustos" target="_blank" rel="noopener" class="sidebar-link" title="GitHub">
+                    <i class="fa fa-github"></i>
+                </a>
+                <a href="https://github.com/rustos/rustos/discussions" target="_blank" rel="noopener" class="sidebar-link" title="Discussions">
+                    <i class="fa fa-comments"></i>
+                </a>
+                <a href="https://github.com/rustos/rustos/issues" target="_blank" rel="noopener" class="sidebar-link" title="Issues">
+                    <i class="fa fa-bug"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-wrapper">
+        <header class="header" id="header">
+            <button class="header-menu-btn" id="header-menu-btn" aria-label="Open menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="header-title">
+                <h1>{{title}}</h1>
+            </div>
+            <div class="header-actions">
+                <div class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+                    <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </div>
+                <a href="https://github.com/rustos/rustos/edit/main/docs/{{path}}" target="_blank" rel="noopener" class="header-edit" title="Edit this page">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                </a>
+                <div class="header-search" id="header-search">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="search" id="search-input" placeholder="Search..." aria-label="Search">
+                    <div class="search-results" id="search-results"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="content" id="content" role="main">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <ol>
+                    <li><a href="{{root_path}}">Home</a></li>
+                    {{#each breadcrumbs}}
+                    <li>{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}</li>
+                    {{/each}}
+                </ol>
+            </nav>
+
+            <article class="chapter-content">
+                {{{content}}}
+            </article>
+
+            <nav class="chapter-nav" aria-label="Chapter navigation">
+                {{#if prev}}
+                <a href="{{prev.url}}" class="chapter-nav-prev">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>
+                        <span class="chapter-nav-label">Previous</span>
+                        <span class="chapter-nav-title">{{prev.title}}</span>
+                    </span>
+                </a>
+                {{/if}}
+                {{#if next}}
+                <a href="{{next.url}}" class="chapter-nav-next">
+                    <span>
+                        <span class="chapter-nav-label">Next</span>
+                        <span class="chapter-nav-title">{{next.title}}</span>
+                    </span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </a>
+                {{/if}}
+            </nav>
+        </main>
+
+        <footer class="footer" id="footer">
+            <div class="footer-content">
+                <p>rustOS Handbook &copy; {{year}} rustOS Team. Licensed under CC-BY-SA-4.0.</p>
+                <p>Built with <a href="https://rust-lang.github.io/mdBook/">mdBook</a> using the <a href="https://github.com/rustos/rustos">rustOS theme</a>.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{{root_path}}js/clipboard.min.js"></script>
+    <script src="{{root_path}}js/highlight.min.js"></script>
+    <script src="{{root_path}}js/book.js"></script>
+    <script src="{{root_path}}custom.js"></script>
+    <script>
+        // Initialize search
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof searchIndex !== 'undefined') {
+                initSearch(searchIndex);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+[workspace]
+resolver = "2"
+members = [
+    "src/driver",
+    "src/fs",
+    "src/net",
+    "src/char",
+    "src/common",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+rust-version = "1.80"
+
+[workspace.dependencies]
+# Kernel crate dependencies - these are provided by the kernel build system
+kernel = { version = "0.1", optional = true }
+kernel-module = { version = "0.1", optional = true }
+kernel-sync = { version = "0.1", optional = true }
+kernel-alloc = { version = "0.1", optional = true }
+kernel-userspace = { version = "0.1", optional = true }
+
+# Bindgen for generating bindings from kernel headers
+bindgen = { version = "0.69", features = ["derive_debug", "derive_default"] }
+
+# Build dependencies
+cc = "1.1"
+tempfile = "3.8"
+
+# Testing
+ktest = { version = "0.1", path = "tests/ktest" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+unused_unsafe = "warn"
+non_ascii_idents = "warn"
+
+[workspace.lints.clippy]
+correctness = "warn"
+suspicious = "warn"
+complexity = "warn"
+perf = "warn"
+style = "warn"
+pedantic = "allow"
+nursery = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = "z"
+
+[profile.dev]
+panic = "abort"
+debug = true
+
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+kernel = { version = "0.1", features = ["x86_64"] }
+
+[target.'cfg(all(target_os = "linux", target_arch = "aarch64"))'.dependencies]
+kernel = { version = "0.1", features = ["aarch64"] }
+
+[target.'cfg(all(target_os = "linux", target_arch = "riscv64"))'.dependencies]
+kernel = { version = "0.1", features = ["riscv64"] }

@@ -1,0 +1,94 @@
+# Active Directory/LDAP - System Security Services Daemon
+pkgname=sssd
+version=2.10.1
+revision=1
+build_style=meson
+configure_args="
+	-Dmanpages=true
+	-Dssh_known_hosts=true
+	-Dssh_authorized_keys=true
+	-Dautofs=true
+	-Dsudo=true
+	-Dpam=true
+	-Dpam_config_directory=/etc/pam.d
+	-Ddefault_path=/usr/bin:/bin:/usr/sbin:/sbin
+	-Ddbus_introspect_dir=/usr/share/dbus-1/introspect
+	-Dsystemd=disabled
+	-Dsystemd_unit_dir=no
+	-Dwith_dhcp=disabled
+	-Dwith_samba=disabled
+	-Dwith_afs=disabled
+	-Dwith_ldap=enabled
+	-Dwith_krb5=enabled
+	-Dwith_proxy=enabled
+	-Dwith_simple=enabled
+	-Dwith_ad=enabled
+	-Dwith_ipa=enabled
+	-Dwith_local=enabled
+"
+hostmakedepends="
+	meson
+	pkgconf
+	python3
+	gettext-tiny
+	xsltproc
+	docbook-xsl-nonsvg
+"
+makedepends="
+	libldb-devel
+	libtalloc-devel
+	libtevent-devel
+	libtdb-devel
+	ldb-devel
+	openldap-devel
+	krb5-devel
+	libpam-devel
+	libini_config-devel
+	libcollection-devel
+	libpath_utils-devel
+	libref_array-devel
+	libdhash-devel
+	popt-devel
+	libunistring-devel
+	libuuid-devel
+	keyutils-devel
+	libnl-devel
+	jansson-devel
+	openssl-devel
+	libseccomp-devel
+"
+depends="
+	libldb
+	libtalloc
+	libtevent
+	libtdb
+	ldb
+	openldap
+	krb5
+	libpam
+	libini_config
+	libcollection
+	libpath_utils
+	libref_array
+	libdhash
+	popt
+	libunistring
+	libuuid
+	keyutils
+	libnl
+	jansson
+	openssl
+	libseccomp
+	realmd
+	oddjob-mkhomedir
+"
+short_desc="System Security Services Daemon"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-3.0-or-later"
+homepage="https://sssd.io"
+
+# runit service
+post_install() {
+	install -Dm755 ${FILESDIR}/sssd.run ${DESTDIR}/etc/sv/sssd/run
+	install -Dm644 ${FILESDIR}/sssd.conf ${DESTDIR}/etc/sssd/sssd.conf
+}

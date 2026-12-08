@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>files</key>
+	<array>
+		<dict><key>file</key><string>/usr/bin/bar</string><key>sha256</key><string>b85538bbdc19275db8b0605d85a9f22a72b405d94944c7e709ee73892c6feb19</string></dict>
+	</array>
+	<key>conf_files</key>
+	<array>
+		<dict><key>file</key><string>/etc/bar.conf</string><key>sha256</key><string>0000000000000000000000000000000000000000000000000000000000000000</string></dict>
+	</array>
+</dict>
+</plist>

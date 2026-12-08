@@ -1,0 +1,208 @@
+#!/bin/sh
+# wg-dns - WireGuard DNS integration with systemd-resolved and resolvconf
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-dns COMMAND [OPTIONS]
+
+Commands:
+  add INTERFACE DNS_SERVERS      Add DNS servers for interface
+  remove INTERFACE               Remove DNS servers for interface
+  list INTERFACE                 List DNS servers for interface
+  set INTERFACE DNS_SERVERS      Set DNS servers (replace all)
+  push INTERFACE DNS_SERVERS     Push DNS to peers (server-side)
+  split-dns INTERFACE DOMAIN DNS Set split DNS for domain
+
+Options:
+  --search DOMAINS       Search domains (comma-separated)
+  --routing-table TABLE  Routing table for DNS (default: auto)
+  --help                 Show this help
+
+Examples:
+  wg-dns add wg0 1.1.1.1,1.0.0.1
+  wg-dns add wg0 1.1.1.1 --search example.com,internal.local
+  wg-dns remove wg0
+  wg-dns list wg0
+  wg-dns split-dns wg0 internal.example.com 10.0.0.1
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+HAS_RESOLVCONF=false
+HAS_SYSTEMD_RESOLVED=false
+
+command -v resolvconf >/dev/null 2>&1 && HAS_RESOLVCONF=true
+command -v systemd-resolve >/dev/null 2>&1 && HAS_SYSTEMD_RESOLVED=true
+
+[ "$HAS_RESOLVCONF" = true ] || [ "$HAS_SYSTEMD_RESOLVED" = true ] || {
+  echo "Warning: Neither resolvconf nor systemd-resolved found. DNS management limited." >&2
+}
+
+cmd_add() {
+  local interface="$1"
+  local dns_servers="$2"
+  shift 2
+
+  [ -n "$interface" ] && [ -n "$dns_servers" ] || die "Usage: add INTERFACE DNS_SERVERS [--search DOMAINS]"
+
+  local search_domains=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --search) search_domains="$2"; shift 2 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  # Update config file
+  sed -i "/^DNS\s*=/d" "$config_file"
+  sed -i "/^\[Interface\]/a DNS = $dns_servers" "$config_file"
+  [ -n "$search_domains" ] && sed -i "/^DNS\s*=/a # DNSSearch = $search_domains" "$config_file"
+
+  # Apply to running system
+  if ip link show "$interface" >/dev/null 2>&1; then
+    for dns in $(echo "$dns_servers" | tr ',' ' '); do
+      if [ "$HAS_RESOLVCONF" = true ]; then
+        echo "nameserver $dns" | resolvconf -a "$interface"
+      fi
+      if [ "$HAS_SYSTEMD_RESOLVED" = true ]; then
+        systemd-resolve --interface="$interface" --set-dns="$dns"
+      fi
+    done
+
+    if [ -n "$search_domains" ] && [ "$HAS_SYSTEMD_RESOLVED" = true ]; then
+      for domain in $(echo "$search_domains" | tr ',' ' '); do
+        systemd-resolve --interface="$interface" --set-domain="$domain"
+      done
+    fi
+  fi
+
+  echo "DNS servers added for $interface: $dns_servers"
+}
+
+cmd_remove() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: remove INTERFACE"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  # Update config file
+  sed -i "/^DNS\s*=/d" "$config_file"
+  sed -i "/^# DNSSearch\s*=/d" "$config_file"
+
+  # Apply to running system
+  if [ "$HAS_RESOLVCONF" = true ]; then
+    resolvconf -d "$interface" 2>/dev/null || true
+  fi
+  if [ "$HAS_SYSTEMD_RESOLVED" = true ]; then
+    systemd-resolve --interface="$interface" --revert 2>/dev/null || true
+  fi
+
+  echo "DNS servers removed for $interface"
+}
+
+cmd_list() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: list INTERFACE"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  local dns=$(grep -E '^DNS\s*=' "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  local search=$(grep -E '^# DNSSearch\s*=' "$config_file" | cut -d'=' -f2 | tr -d ' ')
+
+  echo "Configured DNS for $interface:"
+  [ -n "$dns" ] && echo "  Servers: $dns" || echo "  Servers: (none)"
+  [ -n "$search" ] && echo "  Search: $search" || echo "  Search: (none)"
+
+  if ip link show "$interface" >/dev/null 2>&1; then
+    echo ""
+    echo "Active DNS (systemd-resolved):"
+    if [ "$HAS_SYSTEMD_RESOLVED" = true ]; then
+      systemd-resolve --status "$interface" 2>/dev/null | grep -A 10 "DNS Servers" | sed 's/^/  /' || echo "  (not managed by systemd-resolved)"
+    fi
+  fi
+}
+
+cmd_set() {
+  local interface="$1"
+  local dns_servers="$2"
+  shift 2
+
+  [ -n "$interface" ] && [ -n "$dns_servers" ] || die "Usage: set INTERFACE DNS_SERVERS [--search DOMAINS]"
+
+  cmd_remove "$interface" >/dev/null
+  cmd_add "$interface" "$dns_servers" "$@"
+}
+
+cmd_push() {
+  local interface="$1"
+  local dns_servers="$2"
+  [ -n "$interface" ] && [ -n "$dns_servers" ] || die "Usage: push INTERFACE DNS_SERVERS"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  # This adds DNS to peer configs so clients get it
+  for peer_conf in /etc/wireguard/peers/$interface/*.conf 2>/dev/null; do
+    [ -f "$peer_conf" ] || continue
+    sed -i "/^# DNS\s*=/d" "$peer_conf"
+    sed -i "/^\[Peer\]/a # DNS = $dns_servers" "$peer_conf"
+  done
+
+  echo "DNS push configured for peers of $interface: $dns_servers"
+}
+
+cmd_split_dns() {
+  local interface="$1"
+  local domain="$2"
+  local dns_server="$3"
+
+  [ -n "$interface" ] && [ -n "$domain" ] && [ -n "$dns_server" ] || die "Usage: split-dns INTERFACE DOMAIN DNS_SERVER"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  # Add to PostUp/PostDown for split DNS routing
+  local post_up="systemd-resolve --interface=$interface --set-domain=$domain --set-dns=$dns_server"
+  local pre_down="systemd-resolve --interface=$interface --revert-domain=$domain"
+
+  # Update config
+  sed -i "/^PostUp\s*=/s/$/; $post_up/" "$config_file"
+  sed -i "/^PreDown\s*=/s/$/; $pre_down/" "$config_file"
+
+  # Apply if interface is up
+  if ip link show "$interface" >/dev/null 2>&1 && [ "$HAS_SYSTEMD_RESOLVED" = true ]; then
+    systemd-resolve --interface="$interface" --set-domain="$domain" --set-dns="$dns_server"
+  fi
+
+  echo "Split DNS configured for $interface: $domain -> $dns_server"
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    add) cmd_add "$1" "$2" "$@" ;;
+    remove) cmd_remove "$1" ;;
+    list) cmd_list "$1" ;;
+    set) cmd_set "$1" "$2" "$@" ;;
+    push) cmd_push "$1" "$2" ;;
+    split-dns) cmd_split_dns "$1" "$2" "$3" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

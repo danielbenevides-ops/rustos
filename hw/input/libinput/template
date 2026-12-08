@@ -1,0 +1,60 @@
+pkgname=libinput
+version=1.24.0
+revision=1
+build_style=meson
+short_desc="Input device management and event handling library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://www.freedesktop.org/wiki/Software/libinput/"
+depends="mtdev libudev libevdev systemd glib2"
+makedepends="meson pkg-config python3 doxygen graphviz check wayland-protocols"
+
+do_install() {
+    # Install udev rules for libinput
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-libinput.rules << 'EOF'
+# libinput udev rules
+# Tag input devices for libinput
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEY}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TABLET}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_ACCELEROMETER}="1"
+
+# Special handling for specific devices
+# Wacom tablets
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Wacom*", ENV{ID_INPUT_TABLET}="1", ENV{LIBINPUT_IGNORE_DEVICE}="0"
+# Apple trackpads
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Apple*", ENV{ID_INPUT_TOUCHPAD}="1"
+# Elan touchpads
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Elan*", ENV{ID_INPUT_TOUCHPAD}="1"
+# Synaptics touchpads
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="SynPS/2*", ENV{ID_INPUT_TOUCHPAD}="1"
+# Logitech mice
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Logitech*", ENV{ID_INPUT_MOUSE}="1"
+EOF
+
+    # libinput configuration
+    install -d -m 755 $DESTDIR/etc/libinput
+    cat > $DESTDIR/etc/libinput/libinput.conf << 'EOF'
+# libinput configuration
+[pointer-acceleration]
+profile = adaptive
+speed = 0.0
+
+[tap]
+enabled = true
+tap-and-drag = true
+drag-lock = false
+
+[scroll]
+natural = false
+
+[disable-while-typing]
+enabled = true
+EOF
+}

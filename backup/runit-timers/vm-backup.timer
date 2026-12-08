@@ -1,0 +1,14 @@
+# runit-timer configuration for vm-backup
+# Runs daily at 1:00 AM
+
+SERVICE=vm-backup
+SCHEDULE="0 1 * * *"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=vm-backup.log
+
+RUN_ON_START=false

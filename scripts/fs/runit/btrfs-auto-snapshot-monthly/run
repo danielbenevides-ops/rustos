@@ -1,0 +1,11 @@
+#!/bin/sh
+# btrfs monthly auto-snapshot
+
+exec 2>&1
+
+echo "Running btrfs monthly snapshot..."
+
+/usr/bin/btrfs-auto-snapshot --label=monthly --keep=12 --recursive /
+
+echo "btrfs monthly snapshot complete."
+exit 0

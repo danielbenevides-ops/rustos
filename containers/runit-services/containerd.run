@@ -1,0 +1,30 @@
+#!/bin/sh
+# runit service for containerd (rootless)
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000/containerd
+mkdir -p /home/user/.local/share/containerd
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+export CONTAINERD_CONFIG="/etc/containerd/config.toml"
+export CONTAINERD_ROOT="/run/user/1000/containerd"
+export CONTAINERD_STATE="/run/user/1000/containerd"
+
+# Wait for fuse-overlayfs if needed
+if [ ! -S /run/user/1000/fuse-overlayfs.sock ]; then
+    echo "Waiting for fuse-overlayfs..."
+    while [ ! -S /run/user/1000/fuse-overlayfs.sock ]; do
+        sleep 1
+    done
+fi
+
+# Start containerd
+exec containerd \
+    --config /etc/containerd/config.toml \
+    --root /run/user/1000/containerd \
+    --state /run/user/1000/containerd \
+    --address /run/user/1000/containerd/containerd.sock \
+    --log-level info

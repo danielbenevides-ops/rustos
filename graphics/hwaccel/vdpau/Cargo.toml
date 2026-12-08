@@ -1,0 +1,20 @@
+[package]
+name = "hwaccel-vdpau"
+version = "0.1.0"
+edition = "2024"
+description = "VDPAU video acceleration"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+vdpau = { workspace = true }
+drm-fourcc = { workspace = true }
+drm-kms = { workspace = true, package = "drm-kms" }
+drm-atomic = { workspace = true, package = "drm-atomic" }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["decode", "output"]
+decode = []
+output = []

@@ -1,0 +1,223 @@
+# initramfs-rust configuration for RUSTOS
+# This file configures the initramfs generator with all required modules,
+# firmware, hooks, and compression settings.
+
+[global]
+# Kernel version to use (empty = auto-detect current)
+kernel = ""
+
+# Kernel modules directory (empty = auto-detect)
+kernel_dir = ""
+
+# Output directory for initramfs
+output_dir = ""
+
+# Compression algorithm: gzip, xz, zstd, lz4, lzo, lzma, bzip2, cat (no compression)
+compression = "zstd"
+
+# Compression level (zstd: 1-19, gzip: 1-9, xz: 1-9)
+compress_level = 19
+
+# Host-only mode: "hostonly", "nohostonly", "auto"
+host_only = "auto"
+
+# Enable early microcode loading (intel-ucode, amd-ucode)
+early_microcode = true
+
+# Firmware directories to search
+firmware_dirs = [
+    "/usr/lib/firmware",
+    "/lib/firmware",
+]
+
+# Binary directories to search
+binary_dirs = [
+    "/usr/bin",
+    "/bin",
+    "/usr/sbin",
+    "/sbin",
+]
+
+# Reproducible build
+reproducibility = false
+
+# Strip binaries
+strip = false
+
+# Hardlink files
+hardlink = true
+
+# Kernel command line (overrides default)
+# kernel_cmdline = "root=LABEL=RUSTOS_ROOT rw quiet initrd=initramfs-linux.img"
+
+# Force add these modules (always included)
+force_modules = [
+    # Virtio modules
+    "virtio",
+    "virtio_blk",
+    "virtio_net",
+    "virtio_scsi",
+    # SCSI modules
+    "scsi_mod",
+    "sd_mod",
+    "sr_mod",
+    "cdrom",
+    # Loop device
+    "loop",
+    # Filesystem modules
+    "squashfs",
+    "zstd",
+    "xfs",
+    "btrfs",
+    "ext4",
+    "vfat",
+    # NLS modules
+    "nls_utf8",
+    "nls_cp437",
+]
+
+# Additional modules to include
+add_modules = []
+
+# Modules to omit
+omit_modules = []
+
+# Force add these drivers
+force_drivers = []
+
+# Additional drivers
+add_drivers = []
+
+# Install items (binaries, files, etc.)
+install_items = [
+    # Busybox and essential tools
+    "busybox",
+    "sh",
+    "mount",
+    "umount",
+    "switch_root",
+    "cryptsetup",
+    "dmsetup",
+    "mdadm",
+    "iscsistart",
+    "udevd",
+    "udevadm",
+    "modprobe",
+    "lsmod",
+    "insmod",
+    "rmmod",
+    "blkid",
+    "findfs",
+    "fsck",
+    "fsck.ext4",
+    "fsck.xfs",
+    "fsck.btrfs",
+    "kexec",
+    "reboot",
+    "poweroff",
+]
+
+# Install optional items
+install_optional_items = []
+
+# Filesystems to include (empty = all)
+filesystems = [
+    "ext4",
+    "xfs",
+    "btrfs",
+    "vfat",
+    "squashfs",
+    "zstd",
+]
+
+# No filesystems flag
+no_filesystems = false
+
+# No drivers flag
+no_drivers = false
+
+# Dry run mode
+dry_run = false
+
+# Verbose output
+verbose = false
+
+# Quiet output
+quiet = false
+
+# Debug output
+debug = false
+
+# Show modules
+show_modules = false
+
+# List modules
+list_modules = false
+
+# Kernel only
+kernel_only = false
+
+# No kernel
+no_kernel = false
+
+# No early microcode
+no_early_microcode = false
+
+# No compression
+no_compress = false
+
+# No reproducible
+no_reproducibility = false
+
+# No hardlink
+no_hardlink = false
+
+# Kernel command line file
+# kernel_cmdline_file = ""
+
+# Temporary directory
+# temp_dir = ""
+
+# umask
+# umask = 0o022
+
+[hooks]
+# Hooks to include in initramfs
+# Order matters: base, udev, autodetect, modconf, block, filesystems, keyboard, fsck, resume
+hooks = [
+    "base",
+    "udev",
+    "autodetect",
+    "modconf",
+    "block",
+    "filesystems",
+    "keyboard",
+    "fsck",
+    "resume",
+]
+
+# Hook directories
+hook_dirs = [
+    "/usr/lib/dracut/modules.d",
+    "/lib/dracut/modules.d",
+]
+
+[microcode]
+# Microcode configuration
+intel_ucode = true
+amd_ucode = true
+
+# Intel microcode file (empty = auto-detect)
+# intel_ucode_file = "/boot/intel-ucode.img"
+
+# AMD microcode file (empty = auto-detect)
+# amd_ucode_file = "/boot/amd-ucode.img"
+
+[kernel_params]
+# Default kernel parameters
+# These will be embedded in the initramfs and used by the bootloader
+default_params = "root=LABEL=RUSTOS_ROOT rw quiet initrd=initramfs-linux.img"
+
+# Additional parameters for specific scenarios
+# recovery_params = "systemd.unit=emergency.target"
+# debug_params = "debug loglevel=7 systemd.log_level=debug systemd.journald.forward_to_console=1"

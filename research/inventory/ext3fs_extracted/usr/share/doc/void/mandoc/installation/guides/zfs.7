@@ -1,0 +1,243 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "zfs" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Installing Void on a ZFS Root
+.LP
+Because the Void installer does not support ZFS, it is necessary to install via
+chroot. Aside from a few caveats regarding bootloader and initramfs support,
+installing Void on a ZFS root filesystem is not significantly different from any
+other advanced installation. \c
+.UR https://zfsbootmenu.org
+ZFSBootMenu
+.UE
+is a
+bootloader designed from the ground up to support booting Linux distributions
+directly from a ZFS pool. However, it is also possible to use traditional
+bootloaders with a ZFS root.
+.SS
+ZFSBootMenu
+.LP
+Although it will boot (and can be run atop) a wide variety of distributions,
+ZFSBootMenu officially considers Void a first-class distribution. ZFSBootMenu
+supports native ZFS encryption, offers a convenient recovery environment that
+can be used to clone prior snapshots or perform advanced manipulation in a
+pre-boot environment, and will support booting from any pool that is importable
+by modern ZFS drivers. The ZFSBootMenu documentation offers, among other
+content, several \c
+.UR https://docs.zfsbootmenu.org/en/latest/guides/void-linux.html
+step-by-step
+guides
+.UE
+for
+installing a Void system from scratch. The \c
+.UR https://docs.zfsbootmenu.org/en/latest/guides/void-linux/uefi.html
+UEFI
+guide
+.UE
+describes the procedure of bootstrapping a Void system for modern systems. For
+legacy BIOS systems, the \c
+.UR https://docs.zfsbootmenu.org/en/latest/guides/void-linux/syslinux-mbr.html
+syslinux
+guide
+.UE
+provides comparable instructions.
+.SS
+Traditional bootloaders
+.LP
+For those that wish to forego ZFSBootMenu, it is possible to bootstrap a Void
+system with another bootloader. To avoid unnecessary complexity, systems that
+use bootloaders other than ZFSBootMenu should plan to use a separate \f(CR/boot\fR
+that is located on an ext4 or xfs filesystem.
+.SS
+Installation media
+.LP
+Installing Void to a ZFS root requires an installation medium with ZFS drivers.
+It is possible to build a custom image from the official
+.UR https://github.com/void-linux/void-mklive
+void-mklive
+.UE
+repository by providing
+the command-line option \f(CR-p zfs\fR to the \f(CRmklive.sh\fR script. However, for
+\f(CRx86_64\fR systems, it may be more convenient to fetch a pre-built
+.UR https://github.com/leahneukirchen/hrmpf/releases
+hrmpf
+.UE
+image. These images,
+maintained by a Void team member, are extensions of the standard Void live
+images that include pre-compiled ZFS modules in addition to other useful tools.
+.SS
+Partition disks
+.LP
+After booting a live image with ZFS support, \c
+.UR ../live-images/partitions.md
+partition your
+disks
+.UE \c
+\&. The considerations in the partitioning
+guide apply to ZFS installations as well, except that
+.IP "\(bu" 3
+The boot partition should be considered necessary unless you intend to use
+\f(CRgummiboot\fR, which expects that your EFI system partition will be mounted at
+\f(CR/boot\fR. (This alternative configuration will not be discussed here.)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Aside from any EFI system partition, GRUB BIOS boot partition, swap or boot
+partitions, the remainder of the disk should typically be a single partition
+with type code \f(CRBF00\fR that will be dedicated to a single ZFS pool. There is
+no benefit to creating separate ZFS pools on a single disk.
+.LP
+As needed, format the EFI system partition using
+.UR https://man.voidlinux.org/mkfs.vfat.8
+mkfs.vfat(8)
+.UE
+and the the boot partition
+using \c
+.UR https://man.voidlinux.org/mke2fs.8
+mke2fs(8)
+.UE
+or
+.UR https://man.voidlinux.org/mkfs.xfs.8
+mkfs.xfs(8)
+.UE \c
+\&. Initialize any swap space
+using \c
+.UR https://man.voidlinux.org
+mkswap(8)
+.UE \c
+\&.
+.RS
+.PP
+It is possible to put Linux swap space on a ZFS zvol, although there may be a
+risk of deadlocking the kernel when under high memory pressure. This guide
+takes no position on the matter of swap space on a zvol. However, if you wish
+to use suspension-to-disk (hibernation), note that the kernel is not capable
+of resuming from memory images stored on a zvol. You will need a dedicated
+swap partition to use hibernation. Apart from this caveat, there are no
+special considerations required to resume a suspended image when using a ZFS
+root.
+.RE
+.SS
+Create a ZFS pool
+.LP
+Create a ZFS pool on the partition created for it using
+.UR https://man.voidlinux.org/zpool.8
+zpool(8)
+.UE \c
+\&. For example, to create a pool on
+\f(CR/dev/disk/by-id/wwn-0x5000c500deadbeef-part3\fR:
+.LP
+.EX
+# zpool create -f -o ashift=12 \e
+    -O compression=lz4 \e
+    -O acltype=posixacl \e
+    -O xattr=sa \e
+    -O relatime=on \e
+    -o autotrim=on \e
+    -m none zroot /dev/disk/by-id/wwn-0x5000c500deadbeef-part3
+.EE
+.PP
+Adjust the pool (\f(CR-o\fR) and filesystem (\f(CR-O\fR) options as desired, and replace the
+partition identifier \f(CRwwn-0x5000c500deadbeef-part3\fR with that of the actual
+partition to be used.
+.RS
+.PP
+When adding disks or partitions to ZFS pools, it is generally advisable to
+refer to them by the symbolic links created in \f(CR/dev/disk/by-id\fR or (on UEFI
+systems) \f(CR/dev/disk/by-partuuid\fR so that ZFS will identify the right
+partitions even if disk naming should change at some point. Using traditional
+device nodes like \f(CR/dev/sda3\fR may cause intermittent import failures.
+.RE
+.PP
+Next, export and re-import the pool with a temporary, alternate root path:
+.LP
+.EX
+# zpool export zroot
+# zpool import -N -R /mnt zroot
+.EE
+.SS
+Create initial filesystems
+.LP
+The filesystem layout on your ZFS pool is flexible. However, it is customary to
+put operating system root filesystems (\(lqboot environments\(rq) under a \f(CRROOT\fR
+parent:
+.LP
+.EX
+# zfs create -o mountpoint=none zroot/ROOT
+# zfs create -o mountpoint=/ -o canmount=noauto zroot/ROOT/void
+.EE
+.PP
+Setting \f(CRcanmount=noauto\fR on filesystems with \f(CRmountpoint=/\fR is useful because
+it permits the creation of multiple boot environments (which may be clones of a
+common Void installation or contain completely separate distributions) without
+fear that ZFS auto-mounting will attempt to mount one over another.
+.PP
+To separate user data from the operating system, create a filesystem to store
+home directories:
+.LP
+.EX
+# zfs create -o mountpoint=/home zroot/home
+.EE
+.PP
+Other filesystems may be created as desired.
+.SS
+Mount the ZFS hierarchy
+.LP
+All ZFS filesystems should be mounted under the \f(CR/mnt\fR alternate root
+established by the earlier re-import. Mount the manual-only root filesystem
+before allowing ZFS to automatically mount everything else:
+.LP
+.EX
+# zfs mount zroot/ROOT/void
+# zfs mount -a
+.EE
+.PP
+At this point, the entire ZFS hierarchy should be mounted and ready for
+installation. To improve boot-time import speed, it is useful to record the
+current pool configuration in a cache file that Void will use to avoid walking
+the entire device hierarchy to identify importable pools:
+.LP
+.EX
+# mkdir -p /mnt/etc/zfs
+# zpool set cachefile=/mnt/etc/zfs/zpool.cache zroot
+.EE
+.PP
+Mount non-ZFS filesystems at the appropriate places. For example, if \f(CR/dev/sda2\fR
+holds an ext4 filesystem that should be mounted at \f(CR/boot\fR and \f(CR/dev/sda1\fR is
+the EFI system partition:
+.LP
+.EX
+# mkdir -p /mnt/boot
+# mount /dev/sda2 /mnt/boot
+# mkdir -p /mnt/boot/efi
+# mount /dev/sda1 /mnnt/boot/efi
+.EE
+.SS
+Installation
+.LP
+At this point, ordinary installation can proceed from the \c
+.UR ./chroot.md#base-installation
+\(lqBase Installation\(rq
+section
+.UE \c
+\&. of the standard chroot installation
+guide. However, before following the \c
+.UR ./chroot.md#finalization
+\(lqFinalization\(rq
+instructions
+.UE \c
+, make sure that the \f(CRzfs\fR package has
+been installed and \f(CRdracut\fR is configured to identify a ZFS root filesystem:
+.LP
+.EX
+[xchroot /mnt] # mkdir -p /etc/dracut.conf.d
+[xchroot /mnt] # cat > /etc/dracut.conf.d/zol.conf <<EOF
+nofsck=\(dqyes\(dq
+add_dracutmodules+=\(dq zfs \(dq
+omit_dracutmodules+=\(dq btrfs resume \(dq
+EOF
+[xchroot /mnt] # xbps-install zfs
+.EE
+.PP
+Finally, follow the \(lqFinalization\(rq instructions and reboot into your new system.

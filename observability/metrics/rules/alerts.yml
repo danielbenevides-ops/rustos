@@ -1,0 +1,225 @@
+groups:
+  - name: node.rules
+    interval: 30s
+    rules:
+      - alert: NodeDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Node {{ $labels.instance }} is down"
+          description: "{{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: NodeCPUHigh
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage on {{ $labels.instance }} is above 90% for 5 minutes."
+
+      - alert: NodeMemoryHigh
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage on {{ $labels.instance }} is above 85% for 5 minutes."
+
+      - alert: NodeDiskHigh
+        expr: (node_filesystem_size_bytes - node_filesystem_free_bytes) / node_filesystem_size_bytes * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }}"
+          description: "Disk usage on {{ $labels.instance }} is above 85% for 5 minutes."
+
+      - alert: NodeNetworkHigh
+        expr: (rate(node_network_receive_bytes_total[5m]) + rate(node_network_transmit_bytes_total[5m])) / 1024 / 1024 > 100
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High network traffic on {{ $labels.instance }}"
+          description: "Network traffic on {{ $labels.instance }} exceeds 100 MB/s."
+
+  - name: container.rules
+    interval: 30s
+    rules:
+      - alert: ContainerDown
+        expr: container_up{job="cadvisor"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Container {{ $labels.name }} is down"
+          description: "Container {{ $labels.name }} on {{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: ContainerCPUHigh
+        expr: (rate(container_cpu_usage_seconds_total[5m]) / container_spec_cpu_quota / container_spec_cpu_period * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High CPU usage for container {{ $labels.name }}"
+          description: "Container {{ $labels.name }} CPU usage is above 80% for 5 minutes."
+
+      - alert: ContainerMemoryHigh
+        expr: (container_memory_usage_bytes / container_spec_memory_limit_bytes * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High memory usage for container {{ $labels.name }}"
+          description: "Container {{ $labels.name }} memory usage is above 85% for 5 minutes."
+
+      - alert: ContainerRestartLoop
+        expr: increase(container_start_time_seconds[15m]) > 3
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Container {{ $labels.name }} is in restart loop"
+          description: "Container {{ $labels.name }} restarted more than 3 times in 15 minutes."
+
+  - name: application.rules
+    interval: 30s
+    rules:
+      - alert: AppHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m])) by (service, instance)
+          /
+          sum(rate(http_requests_total[5m])) by (service, instance)
+          > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "High error rate for {{ $labels.service }}"
+          description: "Error rate for {{ $labels.service }} on {{ $labels.instance }} is above 5%."
+
+      - alert: AppHighLatency
+        expr: |
+          histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, service, instance)) > 1
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High latency for {{ $labels.service }}"
+          description: "P95 latency for {{ $labels.service }} on {{ $labels.instance }} is above 1s."
+
+      - alert: AppLowThroughput
+        expr: |
+          sum(rate(http_requests_total[5m])) by (service) < 1
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Low throughput for {{ $labels.service }}"
+          description: "Throughput for {{ $labels.service }} is below 1 req/s for 10 minutes."
+
+      - alert: AppHighQueueDepth
+        expr: |
+          app_queue_depth > 1000
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High queue depth for {{ $labels.service }}"
+          description: "Queue depth for {{ $labels.service }} exceeds 1000."
+
+  - name: blackbox.rules
+    interval: 60s
+    rules:
+      - alert: BlackboxProbeFailed
+        expr: probe_success == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Blackbox probe failed for {{ $labels.instance }}"
+          description: "Probe for {{ $labels.instance }} has been failing for 2 minutes."
+
+      - alert: BlackboxHighLatency
+        expr: probe_duration_seconds > 5
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High latency for blackbox probe {{ $labels.instance }}"
+          description: "Probe latency for {{ $labels.instance }} exceeds 5 seconds."
+
+      - alert: SSLCertificateExpiring
+        expr: probe_ssl_earliest_cert_expiry - time() < 86400 * 30
+        for: 1h
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "SSL certificate expiring soon for {{ $labels.instance }}"
+          description: "SSL certificate for {{ $labels.instance }} expires in less than 30 days."
+
+  - name: loki.rules
+    interval: 60s
+    rules:
+      - alert: LokiHighLogVolume
+        expr: sum(rate(loki_ingester_received_lines_total[5m])) > 100000
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High log ingestion rate in Loki"
+          description: "Log ingestion rate exceeds 100k lines/s."
+
+      - alert: LokiQueryLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(loki_query_duration_seconds_bucket[5m])) by (le)) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High Loki query latency"
+          description: "P95 query latency exceeds 10 seconds."
+
+  - name: tempo.rules
+    interval: 60s
+    rules:
+      - alert: TempoHighTraceVolume
+        expr: sum(rate(tempo_distributor_spans_received_total[5m])) > 100000
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High trace ingestion rate in Tempo"
+          description: "Trace ingestion rate exceeds 100k spans/s."
+
+      - alert: TempoQueryLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(tempo_query_duration_seconds_bucket[5m])) by (le)) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High Tempo query latency"
+          description: "P95 query latency exceeds 10 seconds."

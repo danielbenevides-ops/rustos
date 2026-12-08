@@ -1,0 +1,56 @@
+{
+  "name": "Nord",
+  "variant": "default",
+  "author": "Arctic Ice Studio",
+  "colors": {
+    "nord0": "#2e3440",
+    "nord1": "#3b4252",
+    "nord2": "#434c5e",
+    "nord3": "#4c566a",
+    "nord4": "#d8dee9",
+    "nord5": "#e5e9f0",
+    "nord6": "#eceff4",
+    "nord7": "#8fbcbb",
+    "nord8": "#88c0d0",
+    "nord9": "#81a1c1",
+    "nord10": "#5e81ac",
+    "nord11": "#bf616a",
+    "nord12": "#d08770",
+    "nord13": "#ebcb8b",
+    "nord14": "#a3be8c",
+    "nord15": "#b48ead"
+  },
+  "terminal": {
+    "foreground": "#d8dee9",
+    "background": "#2e3440",
+    "cursor": "#d8dee9",
+    "selection": "#3b4252",
+    "black": "#3b4252",
+    "red": "#bf616a",
+    "green": "#a3be8c",
+    "yellow": "#ebcb8b",
+    "blue": "#81a1c1",
+    "magenta": "#b48ead",
+    "cyan": "#88c0d0",
+    "white": "#e5e9f0",
+    "bright_black": "#4c566a",
+    "bright_red": "#bf616a",
+    "bright_green": "#a3be8c",
+    "bright_yellow": "#ebcb8b",
+    "bright_blue": "#81a1c1",
+    "bright_magenta": "#b48ead",
+    "bright_cyan": "#88c0d0",
+    "bright_white": "#eceff4"
+  },
+  "gtk": {
+    "theme": "Nord",
+    "icon_theme": "Papirus-Dark",
+    "cursor_theme": "Bibata-Modern-Ice",
+    "font": "JetBrains Mono 11"
+  },
+  "qt": {
+    "style": "Nord",
+    "icon_theme": "Papirus-Dark"
+  },
+  "wallpaper": "nord.png"
+}

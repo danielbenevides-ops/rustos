@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>files</key><array>
+<dict><key>file</key><string>/usr/lib/libbar.so.1</string><key>sha256</key><string>c3005a9396f8043678091686b8fbeec82e81752883ef1da42f817ac95f19262c</string></dict>
+</array><key>conf_files</key><array>
+</array><key>dirs</key><array>
+</array></dict></plist>

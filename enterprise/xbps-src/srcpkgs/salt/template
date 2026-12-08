@@ -1,0 +1,66 @@
+# Config management - Salt
+pkgname=salt
+version=3007.1
+revision=1
+build_style=python-module
+hostmakedepends="
+	python3
+	python3-setuptools
+	python3-pip
+"
+makedepends="
+	python3
+	python3-jinja2
+	python3-yaml
+	python3-msgpack
+	python3-pyzmq
+	python3-pycryptodome
+	python3-requests
+	python3-tornado
+	python3-psutil
+	python3-pyopenssl
+	python3-cryptography
+	python3-pynacl
+	python3-bcrypt
+	python3-passlib
+	python3-packaging
+	python3-resolvelib
+	python3-markupsafe
+	python3-dateutil
+	python3-pygit2
+	python3-gitpython
+"
+depends="
+	python3
+	python3-jinja2
+	python3-yaml
+	python3-msgpack
+	python3-pyzmq
+	python3-pycryptodome
+	python3-requests
+	python3-tornado
+	python3-psutil
+	python3-pyopenssl
+	python3-cryptography
+	python3-pynacl
+	python3-bcrypt
+	python3-passlib
+	python3-packaging
+	python3-resolvelib
+	python3-markupsafe
+	python3-dateutil
+	python3-pygit2
+	python3-gitpython
+"
+short_desc="Salt configuration management"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://saltproject.io/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/salt-master.run ${DESTDIR}/etc/sv/salt-master/run
+	install -Dm755 ${FILESDIR}/salt-minion.run ${DESTDIR}/etc/sv/salt-minion/run
+	install -Dm755 ${FILESDIR}/salt-api.run ${DESTDIR}/etc/sv/salt-api/run
+	install -Dm644 ${FILESDIR}/master ${DESTDIR}/etc/salt/master
+	install -Dm644 ${FILESDIR}/minion ${DESTDIR}/etc/salt/minion
+}

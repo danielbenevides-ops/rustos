@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=VKD3D-Proton
+Name=org.freedesktop.Platform.VulkanLayer.VKD3D-Proton
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.VulkanLayer.VKD3D-Proton.flatpakref
+Homepage=https://github.com/HansKristian-Work/vkd3d-proton
+Comment=Vulkan-based translation layer for Direct3D 12 (Valve fork)
+Icon=https://github.com/HansKristian-Work/vkd3d-proton/raw/master/icon.png
+Categories=System;Runtime;
+Keywords=vkd3d;proton;vulkan;direct3d12;d3d12;translation;layer;valve;gaming;wine;proton;
+License=LGPL-2.1-or-later AND zlib
+LicenseUrl=https://github.com/HansKristian-Work/vkd3d-proton/blob/master/LICENSE
+Size=200MB
+DownloadSize=80MB
+InstalledSize=400MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

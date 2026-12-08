@@ -1,0 +1,526 @@
+# RustOS Video Tutorial Production Pipeline Configuration
+# ======================================================
+# Main configuration file for the entire production pipeline
+
+project:
+  name: "RustOS"
+  channel_name: "RustOS Tutorials"
+  channel_id: "UC_RUSTOS_CHANNEL_ID"  # Replace with actual channel ID
+  language: "en"
+  supported_languages: ["en", "pt-BR", "es", "zh-CN", "ja", "de", "fr"]
+  default_resolution: "1920x1080"
+  default_fps: 30
+  default_bitrate: "8000k"
+
+# Tutorial categories mapping to existing markdown files
+tutorials:
+  - id: "01-installation"
+    title: "Installation Walkthrough"
+    markdown: "01-installation-walkthrough.md"
+    category: "getting-started"
+    estimated_duration: "15:00"
+    difficulty: "beginner"
+    tags: ["installation", "boot", "partitioning", "first-boot"]
+    playlist: "Getting Started with RustOS"
+
+  - id: "02-packages"
+    title: "Package Management"
+    markdown: "02-package-management.md"
+    category: "package-management"
+    estimated_duration: "20:00"
+    difficulty: "beginner"
+    tags: ["packages", "cargo", "crates", "dependency-management"]
+    playlist: "RustOS Package Management"
+
+  - id: "03-desktop"
+    title: "Desktop Customization"
+    markdown: "03-desktop-customization.md"
+    category: "desktop"
+    estimated_duration: "25:00"
+    difficulty: "intermediate"
+    tags: ["desktop", "themes", "window-manager", "customization", "wayland"]
+    playlist: "RustOS Desktop Experience"
+
+  - id: "04-dev"
+    title: "Package Development"
+    markdown: "04-package-development.md"
+    category: "development"
+    estimated_duration: "30:00"
+    difficulty: "intermediate"
+    tags: ["development", "packaging", "publishing", "cargo", "crates.io"]
+    playlist: "Developing for RustOS"
+
+  - id: "05-admin"
+    title: "System Administration"
+    markdown: "05-system-administration.md"
+    category: "administration"
+    estimated_duration: "35:00"
+    difficulty: "advanced"
+    tags: ["admin", "systemd", "services", "logs", "monitoring", "security"]
+    playlist: "RustOS System Administration"
+
+  - id: "06-kernel"
+    title: "Kernel Development"
+    markdown: "06-kernel-development.md"
+    category: "kernel"
+    estimated_duration: "40:00"
+    difficulty: "expert"
+    tags: ["kernel", "drivers", "memory-management", "scheduling", "rust"]
+    playlist: "RustOS Kernel Internals"
+
+  - id: "07-containers"
+    title: "Container Deployment"
+    markdown: "07-container-deployment.md"
+    category: "containers"
+    estimated_duration: "30:00"
+    difficulty: "advanced"
+    tags: ["containers", "podman", "docker", "kubernetes", "orchestration"]
+    playlist: "Container Workloads on RustOS"
+
+# Recording settings
+recording:
+  obs:
+    executable: "obs64.exe"
+    profile: "RustOS-Tutorials"
+    scene_collection: "Tutorial-Recording"
+    output_path: "H:\\rustos\\documentation\\tutorials\\output\\recordings"
+    format: "mkv"
+    encoder: "hevc_nvenc"  # or "libx264" for CPU encoding
+    preset: "p5"
+    cq_level: 20
+    keyframe_interval: 2
+    audio_tracks:
+      - name: "Microphone"
+        device: "Default"
+        bitrate: "320k"
+      - name: "Desktop Audio"
+        device: "Default"
+        bitrate: "320k"
+    video_sources:
+      - name: "Screen Capture"
+        type: "monitor_capture"
+        monitor: 0
+        capture_cursor: true
+      - name: "Webcam"
+        type: "video_capture_device"
+        device: "Integrated Camera"
+        width: 320
+        height: 180
+        position: "bottom-right"
+    hotkeys:
+      start_recording: "F9"
+      stop_recording: "F10"
+      pause_recording: "F11"
+      push_to_talk: "F12"
+
+  ffmpeg:
+    post_process:
+      enabled: true
+      convert_to_mp4: true
+      normalize_audio: true
+      loudness_target: "-16 LUFS"
+      remove_silence: true
+      silence_threshold: "-40dB"
+      silence_duration: "0.5s"
+      add_intro_outro: true
+      intro_path: "H:\\rustos\\documentation\\tutorials\\assets\\intro.mp4"
+      outro_path: "H:\\rustos\\documentation\\tutorials\\assets\\outro.mp4"
+
+# Narration settings
+narration:
+  tts:
+    primary_provider: "edge-tts"  # edge-tts, azure, google, elevenlabs
+    fallback_provider: "azure"
+    voice_mapping:
+      en: "en-US-AriaNeural"
+      "pt-BR": "pt-BR-FranciscaNeural"
+      es: "es-ES-ElviraNeural"
+      "zh-CN": "zh-CN-XiaoxiaoNeural"
+      ja: "ja-JP-NanamiNeural"
+      de: "de-DE-KatjaNeural"
+      fr: "fr-FR-DeniseNeural"
+    rate: "+0%"
+    pitch: "+0Hz"
+    volume: "+0dB"
+    output_format: "wav"
+    sample_rate: 48000
+
+  human_voice:
+    enabled: true
+    recording_guide: true
+    mix_ratio: 0.7  # 70% human, 30% TTS for hybrid
+    alignment_tool: "aeneas"  # For forced alignment
+
+  mixing:
+    normalize: true
+    target_loudness: "-16 LUFS"
+    true_peak: "-1.5 dBTP"
+    compression:
+      enabled: true
+      threshold: "-18dB"
+      ratio: "3:1"
+      attack: "10ms"
+      release: "100ms"
+    noise_gate:
+      enabled: true
+      threshold: "-50dB"
+    eq:
+      enabled: true
+      high_pass: "80Hz"
+      presence_boost: "3kHz +2dB"
+
+# Subtitle settings
+subtitles:
+  generator: "whisper"  # whisper, vosk, manual
+  whisper_model: "large-v3"
+  languages: ["en", "pt-BR", "es", "zh-CN", "ja", "de", "fr"]
+  format: "vtt"  # vtt, srt, ass
+  style:
+    font: "Inter"
+    font_size: 24
+    color: "#FFFFFF"
+    outline_color: "#000000"
+    outline_width: 2
+    shadow: true
+    shadow_color: "#000000"
+    shadow_offset: "2px 2px"
+    position: "bottom"
+    margin_bottom: 50
+  translation:
+    enabled: true
+    provider: "deepl"  # deepl, google, libretranslate
+    api_key_env: "DEEPL_API_KEY"
+    glossary:
+      "RustOS": "RustOS"
+      "cargo": "cargo"
+      "crates.io": "crates.io"
+  quality_check:
+    enabled: true
+    max_chars_per_line: 42
+    max_lines: 2
+    min_duration: "1s"
+    max_duration: "7s"
+    reading_speed_wpm: 180
+
+# Thumbnail settings
+thumbnails:
+  generator: "canva"  # canva, pillow, stable-diffusion, dall-e
+  canva:
+    api_key_env: "CANVA_API_KEY"
+    brand_kit_id: "RUSTOS_BRAND_KIT"
+    template_mapping:
+      "getting-started": "template_getting_started"
+      "package-management": "template_packages"
+      "desktop": "template_desktop"
+      "development": "template_dev"
+      "administration": "template_admin"
+      "kernel": "template_kernel"
+      "containers": "template_containers"
+  dimensions:
+    youtube: "1280x720"
+    youtube_shorts: "1080x1920"
+    twitter: "1280x670"
+    linkedin: "1200x627"
+  style:
+    background: "gradient"
+    primary_color: "#DEA584"  # RustOS orange
+    secondary_color: "#1A1A2E"
+    accent_color: "#FF6B35"
+    font_primary: "Rajdhani"
+    font_secondary: "Inter"
+    logo_path: "H:\\rustos\\documentation\\tutorials\\assets\\logo.png"
+    watermark: true
+    watermark_opacity: 0.15
+  text_templates:
+    title_max_length: 50
+    subtitle_max_length: 80
+    include_episode_number: true
+    include_duration: true
+    include_difficulty_badge: true
+
+# YouTube upload settings
+upload:
+  youtube:
+    api_key_env: "YOUTUBE_API_KEY"
+    client_secrets: "H:\\rustos\\documentation\\tutorials\\config\\client_secrets.json"
+    token_file: "H:\\rustos\\documentation\\tutorials\\config\\youtube_token.json"
+    default_privacy: "unlisted"  # private, unlisted, public
+    publish_at: null  # ISO datetime for scheduled publishing
+    category_id: "27"  # Education
+    license: "youtube"
+    embeddable: true
+    public_stats_viewable: true
+    made_for_kids: false
+    self_declared_made_for_kids: false
+    notify_subscribers: true
+    location: null
+    recording_date: null
+
+  metadata_templates:
+    description:
+      header: "Welcome to the RustOS Tutorial Series!\n\n"
+      body: "{description}\n\n"
+      chapters: "CHAPTERS:\n{chapters}\n\n"
+      links: "LINKS:\n📖 Documentation: https://rustos.dev/docs\n💬 Discord: https://discord.gg/rustos\n🐙 GitHub: https://github.com/rustos/rustos\n📦 Crates: https://crates.io/keywords/rustos\n\n"
+      footer: "TIMESTAMPS:\n{timestamps}\n\n#RustOS #Rust #OperatingSystem #Tutorial"
+    tags:
+      base: ["rustos", "rust", "operating system", "tutorial", "programming", "osdev"]
+      category_mapping:
+        "getting-started": ["installation", "beginner", "getting started"]
+        "package-management": ["package manager", "cargo", "dependencies"]
+        "desktop": ["desktop environment", "wayland", "customization", "ricing"]
+        "development": ["package development", "publishing", "crates.io"]
+        "administration": ["system administration", "sysadmin", "systemd", "security"]
+        "kernel": ["kernel development", "drivers", "rust kernel", "osdev"]
+        "containers": ["containers", "podman", "docker", "kubernetes"]
+    hashtags:
+      base: ["#RustOS", "#Rust", "#OSDev", "#Tutorial"]
+      category_mapping:
+        "getting-started": ["#GettingStarted", "#Installation"]
+        "package-management": ["#PackageManagement", "#Cargo"]
+        "desktop": ["#DesktopCustomization", "#Wayland", "#LinuxDesktop"]
+        "development": ["#RustDevelopment", "#CratesIO"]
+        "administration": ["#SysAdmin", "#SystemAdministration"]
+        "kernel": ["#KernelDevelopment", "#RustKernel"]
+        "containers": ["#Containers", "#Podman", "#Kubernetes"]
+
+# Playlist settings
+playlists:
+  auto_create: true
+  playlists:
+    - id: "getting-started"
+      title: "Getting Started with RustOS"
+      description: "Learn how to install and set up RustOS from scratch. Perfect for beginners!"
+      privacy: "public"
+      videos: ["01-installation"]
+      order: "manual"
+
+    - id: "package-management"
+      title: "RustOS Package Management"
+      description: "Master the RustOS package ecosystem - installing, managing, and publishing packages."
+      privacy: "public"
+      videos: ["02-packages"]
+      order: "manual"
+
+    - id: "desktop"
+      title: "RustOS Desktop Experience"
+      description: "Customize your RustOS desktop environment - themes, window managers, and more."
+      privacy: "public"
+      videos: ["03-desktop"]
+      order: "manual"
+
+    - id: "development"
+      title: "Developing for RustOS"
+      description: "Build and publish your own packages for the RustOS ecosystem."
+      privacy: "public"
+      videos: ["04-dev"]
+      order: "manual"
+
+    - id: "administration"
+      title: "RustOS System Administration"
+      description: "Advanced system administration for RustOS - services, monitoring, security."
+      privacy: "public"
+      videos: ["05-admin"]
+      order: "manual"
+
+    - id: "kernel"
+      title: "RustOS Kernel Internals"
+      description: "Deep dive into RustOS kernel development - drivers, memory, scheduling."
+      privacy: "public"
+      videos: ["06-kernel"]
+      order: "manual"
+
+    - id: "containers"
+      title: "Container Workloads on RustOS"
+      description: "Deploy and orchestrate containers on RustOS with Podman and Kubernetes."
+      privacy: "public"
+      videos: ["07-containers"]
+      order: "manual"
+
+    - id: "complete-series"
+      title: "Complete RustOS Tutorial Series"
+      description: "All RustOS tutorials in order - from installation to kernel development."
+      privacy: "public"
+      videos: ["01-installation", "02-packages", "03-desktop", "04-dev", "05-admin", "06-kernel", "07-containers"]
+      order: "sequential"
+
+# Analytics settings
+analytics:
+  youtube_analytics:
+    enabled: true
+    api_key_env: "YOUTUBE_ANALYTICS_API_KEY"
+    metrics:
+      - "views"
+      - "estimatedMinutesWatched"
+      - "averageViewDuration"
+      - "subscribersGained"
+      - "likes"
+      - "comments"
+      - "shares"
+      - "annotationClickThroughRate"
+      - "cardClickRate"
+      - "endScreenElementClickRate"
+    dimensions:
+      - "video"
+      - "day"
+      - "country"
+      - "subscribedStatus"
+      - "deviceType"
+    report_frequency: "daily"
+    output_path: "H:\\rustos\\documentation\\tutorials\\output\\analytics"
+    retention_analysis: true
+    audience_retention_segments: 10
+
+  custom_tracking:
+    enabled: true
+    events:
+      - "tutorial_started"
+      - "tutorial_completed"
+      - "chapter_skipped"
+      - "replay_section"
+      - "link_clicked"
+      - "playlist_followed"
+    webhook_url: null  # Optional webhook for real-time events
+
+# Community contribution workflow
+community:
+  contributions:
+    enabled: true
+    platforms:
+      - "github"
+      - "discord"
+      - "email"
+    github:
+      repo: "rustos/rustos-tutorials"
+      labels:
+        - "tutorial-request"
+        - "script-review"
+        - "translation"
+        - "voice-contribution"
+        - "thumbnail-design"
+      issue_templates:
+        - "tutorial-request.yml"
+        - "script-improvement.yml"
+        - "translation.yml"
+        - "voice-recording.yml"
+    discord:
+      channel_id: "TUTORIAL_CONTRIBUTIONS_CHANNEL_ID"
+      roles:
+        - "Tutorial Contributor"
+        - "Translator"
+        - "Voice Actor"
+    review_process:
+      stages:
+        - "submitted"
+        - "under-review"
+        - "approved"
+        - "in-production"
+        - "published"
+      required_approvals: 2
+      auto_merge_translations: true
+
+  rewards:
+    enabled: true
+    tiers:
+      - name: "Contributor"
+        threshold: 1
+        perks: ["Contributor badge", "Discord role"]
+      - name: "Regular Contributor"
+        threshold: 5
+        perks: ["Early access", "Name in credits"]
+      - name: "Core Contributor"
+        threshold: 20
+        perks: ["Revenue share", "Direct input on roadmap"]
+
+# Accessibility settings
+accessibility:
+  captions:
+    enabled: true
+    formats: ["vtt", "srt", "ttml"]
+    languages: ["en", "pt-BR", "es", "zh-CN", "ja", "de", "fr"]
+    include_speaker_labels: true
+    include_sound_effects: true
+    include_music_cues: true
+    position: "bottom"
+    max_lines: 2
+
+  audio_description:
+    enabled: true
+    provider: "tts"  # tts, human
+    voice_mapping:
+      en: "en-US-GuyNeural"
+      "pt-BR": "pt-BR-AntonioNeural"
+      es: "es-ES-AlvaroNeural"
+      "zh-CN": "zh-CN-YunxiNeural"
+      ja: "ja-JP-KeitaNeural"
+      de: "de-DE-ConradNeural"
+      fr: "fr-FR-HenriNeural"
+    insert_points:
+      - "scene_changes"
+      - "visual_demonstrations"
+      - "code_displays"
+      - "ui_navigation"
+      - "terminal_output"
+    gap_threshold: "3s"  # Minimum silence gap to insert description
+    volume_duck: "-12dB"  # Duck main audio during description
+
+  sign_language:
+    enabled: false  # Requires video overlay
+    provider: "external"
+    avatar_style: "realistic"
+
+  transcripts:
+    enabled: true
+    format: "markdown"
+    include_timestamps: true
+    include_speakers: true
+    output_path: "H:\\rustos\\documentation\\tutorials\\output\\transcripts"
+
+  compliance:
+    wcag_level: "AA"
+    section_508: true
+    en_301549: true
+
+# Asset paths
+assets:
+  intro_video: "H:\\rustos\\documentation\\tutorials\\assets\\intro.mp4"
+  outro_video: "H:\\rustos\\documentation\\tutorials\\assets\\outro.mp4"
+  logo: "H:\\rustos\\documentation\\tutorials\\assets\\logo.png"
+  watermark: "H:\\rustos\\documentation\\tutorials\\assets\\watermark.png"
+  background_music: "H:\\rustos\\documentation\\tutorials\\assets\\music\\"
+  sound_effects: "H:\\rustos\\documentation\\tutorials\\assets\\sfx\\"
+  fonts:
+    - "H:\\rustos\\documentation\\tutorials\\assets\\fonts\\Rajdhani-Bold.ttf"
+    - "H:\\rustos\\documentation\\tutorials\\assets\\fonts\\Inter-Regular.ttf"
+    - "H:\\rustos\\documentation\\tutorials\\assets\\fonts\\JetBrainsMono-Regular.ttf"
+
+# Pipeline execution
+pipeline:
+  stages:
+    - "script_generation"
+    - "recording"
+    - "post_processing"
+    - "narration"
+    - "subtitle_generation"
+    - "translation"
+    - "thumbnail_generation"
+    - "video_assembly"
+    - "quality_check"
+    - "upload"
+    - "playlist_update"
+    - "analytics_setup"
+    - "community_notification"
+    - "accessibility_generation"
+  parallel_stages:
+    - ["subtitle_generation", "thumbnail_generation"]
+    - ["translation", "audio_description"]
+  retry_policy:
+    max_retries: 3
+    backoff: "exponential"
+    base_delay: 60
+  notifications:
+    on_success: true
+    on_failure: true
+    webhook_url: null
+    email: null
+    discord_webhook_env: "DISCORD_WEBHOOK_URL"

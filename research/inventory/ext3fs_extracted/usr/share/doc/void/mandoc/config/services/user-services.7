@@ -1,0 +1,135 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "user-services" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Per-User Services
+.LP
+Sometimes it can be nice to have user-specific runit services. For example, you
+might want to open an ssh tunnel as the current user, run a virtual machine, or
+regularly run daemons on your behalf.
+.SS
+runsvdir
+.LP
+The most basic way to do this is to create a system-level service that runs
+.UR https://man.voidlinux.org/runsvdir.8
+runsvdir(8)
+.UE
+as your user, in order to
+start and monitor the services in a personal services directory. This does have
+limitations and downsides, though, as per-user services are started at boot and
+do not have access to things like the user\(cqs graphical session or D-Bus session
+bus.
+.PP
+For example, you could create a service called \f(CR/etc/sv/runsvdir-<username>\fR
+with the following \f(CRrun\fR script, which should be executable:
+.LP
+.EX
+#!/bin/sh
+
+export USER=\(dq<username>\(dq
+export HOME=\(dq/home/<username>\(dq
+
+groups=\(dq$(id -Gn \(dq$USER\(dq | tr ' ' ':')\(dq
+svdir=\(dq$HOME/service\(dq
+
+exec chpst -u \(dq$USER:$groups\(dq runsvdir \(dq$svdir\(dq
+.EE
+.PP
+In this example \c
+.UR https://man.voidlinux.org/chpst.8
+chpst(8)
+.UE
+is used to start a
+new \c
+.UR https://man.voidlinux.org/runsvdir.8
+runsvdir(8)
+.UE
+process as the specified
+user. \c
+.UR https://man.voidlinux.org/chpst.8
+chpst(8)
+.UE
+does not read groups on its
+own, but expects the user to list all required groups separated by a \f(CR:\fR. The
+\f(CRid\fR and \f(CRtr\fR pipe is used to create a list of all the user\(cqs groups in a way
+.UR https://man.voidlinux.org/chpst.8
+chpst(8)
+.UE
+understands it. Note that we
+export \f(CR$USER\fR and \f(CR$HOME\fR because some user services may not work without them.
+.PP
+The user can then create new services or symlinks to them in the
+\f(CR/home/<username>/service\fR directory. To control the services using the
+.UR https://man.voidlinux.org/sv.8
+sv(8)
+.UE
+command, the user can specify the
+services by path, or by name if the \f(CRSVDIR\fR environment variable is set to the
+user\(cqs services directory. This is shown in the following examples:
+.LP
+.EX
+$ sv status \(ti/service/*
+run: /home/duncan/service/gpg-agent: (pid 901) 33102s
+run: /home/duncan/service/ssh-agent: (pid 900) 33102s
+$ SVDIR=\(ti/service sv restart gpg-agent
+ok: run: gpg-agent: (pid 19818) 0s
+.EE
+.PP
+It may be convenient to export the \f(CRSVDIR=\(ti/service\fR variable in your shell
+profile.
+.SS
+turnstile
+.LP
+.UR https://github.com/chimera-linux/turnstile
+Turnstile
+.UE
+supports running
+per-user services that start with the user session using either runit or
+.UR https://man.voidlinux.org/man8/dinit.8
+dinit(8)
+.UE \c
+\&.
+.PP
+If using the runit service backend, user services should be placed in
+\f(CR\(ti/.config/service/\fR.
+.PP
+To ensure that a subset of services are started before login can proceed, these
+services can be listed in \f(CR\(ti/.config/service/turnstile-ready/conf\fR, for example:
+.LP
+.EX
+core_services=\(dqdbus foo\(dq
+.EE
+.PP
+The \f(CRturnstile-ready\fR service is created by turnstile on first login.
+.PP
+To give user services access to important environment variables,
+.UR https://man.voidlinux.org/chpst.8
+chpst(8)
+.UE \c
+\(cqs envdir functionality can be
+used. Inside user services, the convenience variable \f(CRTURNSTILE_ENV_DIR\fR can be
+used to refer to this directory.
+.PP
+To make a service aware of these variables, wrap the \f(CRexec\fR line with \f(CRchpst -e
+\(dq$TURNSTILE_ENV_DIR\(dq\fR:
+.LP
+.EX
+exec chpst -e \(dq$TURNSTILE_ENV_DIR\(dq foo
+.EE
+.PP
+The helper script \f(CRturnstile-update-runit-env\fR can be used to update variables
+in this shared envdir:
+.LP
+.EX
+$ turnstile-update-runit-env DISPLAY XAUTHORITY FOO=bar BAZ=
+.EE
+.PP
+To run the \c
+.UR ../session-management.md#d-bus
+D-Bus session bus
+.UE
+using a
+turnstile-managed user service:
+.LP
+.EX
+$ mkdir -p \(ti/.config/service/dbus
+$ ln -s /usr/share/examples/turnstile/dbus.run \(ti/.config/service/dbus/run
+.EE

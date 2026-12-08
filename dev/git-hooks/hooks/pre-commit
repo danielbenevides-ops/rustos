@@ -1,0 +1,281 @@
+#!/bin/sh
+# rustOS pre-commit hook
+# Runs linting, formatting, and tests before commit
+
+set -e
+
+echo "Running rustOS pre-commit checks..."
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Check if we're in a rustOS project
+is_rust_project() {
+    [ -f "Cargo.toml" ] || [ -f "Cargo.lock" ]
+}
+
+is_c_project() {
+    [ -f "meson.build" ] || [ -f "CMakeLists.txt" ] || [ -f "Makefile" ]
+}
+
+is_go_project() {
+    [ -f "go.mod" ]
+}
+
+is_python_project() {
+    [ -f "pyproject.toml" ] || [ -f "setup.py" ] || [ -f "requirements.txt" ]
+}
+
+is_zig_project() {
+    [ -f "build.zig" ] || [ -f "build.zig.zon" ]
+}
+
+# Run cargo fmt
+run_cargo_fmt() {
+    echo "Checking Rust formatting..."
+    if cargo fmt --all -- --check 2>/dev/null; then
+        echo "${GREEN}✓ Rust formatting OK${NC}"
+    else
+        echo "${RED}✗ Rust formatting failed${NC}"
+        echo "Run 'cargo fmt --all' to fix"
+        return 1
+    fi
+}
+
+# Run cargo clippy
+run_cargo_clippy() {
+    echo "Running clippy..."
+    if cargo clippy --workspace --all-targets -- -D warnings 2>/dev/null; then
+        echo "${GREEN}✓ Clippy OK${NC}"
+    else
+        echo "${RED}✗ Clippy failed${NC}"
+        return 1
+    fi
+}
+
+# Run cargo test
+run_cargo_test() {
+    echo "Running Rust tests..."
+    if cargo test --workspace 2>/dev/null; then
+        echo "${GREEN}✓ Rust tests passed${NC}"
+    else
+        echo "${RED}✗ Rust tests failed${NC}"
+        return 1
+    fi
+}
+
+# Run meson build
+run_meson_build() {
+    echo "Building with Meson..."
+    if meson compile -C build 2>/dev/null; then
+        echo "${GREEN}✓ Meson build OK${NC}"
+    else
+        echo "${RED}✗ Meson build failed${NC}"
+        return 1
+    fi
+}
+
+# Run cmake build
+run_cmake_build() {
+    echo "Building with CMake..."
+    if cmake --build build 2>/dev/null; then
+        echo "${GREEN}✓ CMake build OK${NC}"
+    else
+        echo "${RED}✗ CMake build failed${NC}"
+        return 1
+    fi
+}
+
+# Run make
+run_make() {
+    echo "Building with Make..."
+    if make 2>/dev/null; then
+        echo "${GREEN}✓ Make build OK${NC}"
+    else
+        echo "${RED}✗ Make build failed${NC}"
+        return 1
+    fi
+}
+
+# Run go build
+run_go_build() {
+    echo "Building Go project..."
+    if go build ./... 2>/dev/null; then
+        echo "${GREEN}✓ Go build OK${NC}"
+    else
+        echo "${RED}✗ Go build failed${NC}"
+        return 1
+    fi
+}
+
+# Run go test
+run_go_test() {
+    echo "Running Go tests..."
+    if go test ./... 2>/dev/null; then
+        echo "${GREEN}✓ Go tests passed${NC}"
+    else
+        echo "${RED}✗ Go tests failed${NC}"
+        return 1
+    fi
+}
+
+# Run go vet
+run_go_vet() {
+    echo "Running go vet..."
+    if go vet ./... 2>/dev/null; then
+        echo "${GREEN}✓ Go vet OK${NC}"
+    else
+        echo "${RED}✗ Go vet failed${NC}"
+        return 1
+    fi
+}
+
+# Run python tests
+run_python_test() {
+    echo "Running Python tests..."
+    if python -m pytest 2>/dev/null; then
+        echo "${GREEN}✓ Python tests passed${NC}"
+    else
+        echo "${RED}✗ Python tests failed${NC}"
+        return 1
+    fi
+}
+
+# Run ruff
+run_ruff() {
+    echo "Running ruff..."
+    if ruff check . 2>/dev/null; then
+        echo "${GREEN}✓ Ruff OK${NC}"
+    else
+        echo "${RED}✗ Ruff failed${NC}"
+        return 1
+    fi
+}
+
+# Run mypy
+run_mypy() {
+    echo "Running mypy..."
+    if mypy src 2>/dev/null; then
+        echo "${GREEN}✓ Mypy OK${NC}"
+    else
+        echo "${RED}✗ Mypy failed${NC}"
+        return 1
+    fi
+}
+
+# Run zig build
+run_zig_build() {
+    echo "Building Zig project..."
+    if zig build 2>/dev/null; then
+        echo "${GREEN}✓ Zig build OK${NC}"
+    else
+        echo "${RED}✗ Zig build failed${NC}"
+        return 1
+    fi
+}
+
+# Run zig test
+run_zig_test() {
+    echo "Running Zig tests..."
+    if zig build test 2>/dev/null; then
+        echo "${GREEN}✓ Zig tests passed${NC}"
+    else
+        echo "${RED}✗ Zig tests failed${NC}"
+        return 1
+    fi
+}
+
+# Check for large files
+check_large_files() {
+    echo "Checking for large files..."
+    large_files=$(find . -type f -size +10M ! -path "./.git/*" ! -path "./target/*" ! -path "./build/*" ! -path "./hostdir/*" 2>/dev/null | head -20)
+    if [ -n "$large_files" ]; then
+        echo "${YELLOW}⚠ Large files detected:${NC}"
+        echo "$large_files"
+        echo "Consider using Git LFS for large files"
+    else
+        echo "${GREEN}✓ No large files${NC}"
+    fi
+}
+
+# Check for secrets
+check_secrets() {
+    echo "Checking for secrets..."
+    if command -v git-secrets >/dev/null 2>&1; then
+        if git-secrets --scan 2>/dev/null; then
+            echo "${GREEN}✓ No secrets detected${NC}"
+        else
+            echo "${RED}✗ Secrets detected!${NC}"
+            return 1
+        fi
+    else
+        echo "${YELLOW}⚠ git-secrets not installed, skipping${NC}"
+    fi
+}
+
+# Main
+FAILED=0
+
+# Rust project
+if is_rust_project; then
+    echo "Detected Rust project"
+    run_cargo_fmt || FAILED=1
+    run_cargo_clippy || FAILED=1
+    run_cargo_test || FAILED=1
+fi
+
+# C project (Meson)
+if is_c_project && [ -f "meson.build" ]; then
+    echo "Detected Meson project"
+    run_meson_build || FAILED=1
+fi
+
+# C project (CMake)
+if is_c_project && [ -f "CMakeLists.txt" ]; then
+    echo "Detected CMake project"
+    run_cmake_build || FAILED=1
+fi
+
+# C project (Make)
+if is_c_project && [ -f "Makefile" ] && ! [ -f "meson.build" ] && ! [ -f "CMakeLists.txt" ]; then
+    echo "Detected Make project"
+    run_make || FAILED=1
+fi
+
+# Go project
+if is_go_project; then
+    echo "Detected Go project"
+    run_go_build || FAILED=1
+    run_go_test || FAILED=1
+    run_go_vet || FAILED=1
+fi
+
+# Python project
+if is_python_project; then
+    echo "Detected Python project"
+    run_ruff || FAILED=1
+    run_mypy || FAILED=1
+    run_python_test || FAILED=1
+fi
+
+# Zig project
+if is_zig_project; then
+    echo "Detected Zig project"
+    run_zig_build || FAILED=1
+    run_zig_test || FAILED=1
+fi
+
+# General checks
+check_large_files
+check_secrets
+
+if [ $FAILED -eq 0 ]; then
+    echo "${GREEN}All pre-commit checks passed!${NC}"
+    exit 0
+else
+    echo "${RED}Some pre-commit checks failed. Please fix them before committing.${NC}"
+    exit 1
+fi

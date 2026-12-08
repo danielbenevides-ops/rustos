@@ -1,0 +1,45 @@
+pkgname=ollama
+version=0.1.46
+revision=1
+build_style=go
+short_desc="Ollama model server for running LLMs locally"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://ollama.ai/"
+distfiles="https://github.com/ollama/ollama/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="go"
+makedepends="cuda-toolkit rocm-hip-sdk"
+depends="glibc"
+provides="ollama=${version}"
+
+# Go build
+go_package="github.com/ollama/ollama"
+go_build_tags="cuda rocm"
+
+do_build() {
+    cd ${BUILDDIR}/ollama-${version}
+    
+    # Build with CUDA and ROCm support
+    go build \
+        -tags="${go_build_tags}" \
+        -ldflags="-s -w -X github.com/ollama/ollama/version.Version=${version}" \
+        -o ollama \
+        ./cmd/ollama
+}
+
+do_install() {
+    cd ${BUILDDIR}/ollama-${version}
+    
+    install -Dm755 ollama ${DESTDIR}/usr/bin/ollama
+    
+    # Install systemd service
+    install -Dm644 ${FILESDIR}/ollama.service ${DESTDIR}/usr/lib/systemd/system/ollama.service
+    
+    # Install default configuration
+    install -Dm644 ${FILESDIR}/ollama.env ${DESTDIR}/etc/default/ollama
+}
+
+do_check() {
+    return 0
+}

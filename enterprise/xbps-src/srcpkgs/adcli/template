@@ -1,0 +1,31 @@
+# Active Directory/LDAP - adcli for Active Directory enrollment
+pkgname=adcli
+version=0.9.2
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-silent-rules
+"
+hostmakedepends="
+	pkgconf
+	xsltproc
+	docbook-xsl-nonsvg
+"
+makedepends="
+	krb5-devel
+	openldap-devel
+	libxml2-devel
+	cyrus-sasl-devel
+"
+depends="
+	krb5
+	openldap
+	libxml2
+	cyrus-sasl
+"
+short_desc="Active Directory enrollment tool"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://www.freedesktop.org/software/realmd/adcli.html"

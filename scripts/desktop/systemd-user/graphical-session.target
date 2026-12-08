@@ -1,0 +1,10 @@
+[Unit]
+Description=Graphical Session
+Documentation=man:systemd.special(7)
+Requires=dbus.socket
+After=dbus.socket
+Wants=pipewire.socket wireplumber.service
+Wants=seatd.service
+
+[Install]
+Alias=default.target

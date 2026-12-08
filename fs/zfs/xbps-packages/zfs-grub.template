@@ -1,0 +1,42 @@
+# ZFS GRUB Integration Package
+pkgname=zfs-grub
+version=2.2.6
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash grub"
+depends="grub zfs-tools"
+makedepends="grub-devel zfs-devel"
+short_desc="GRUB bootloader support for ZFS root"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+
+post_install() {
+    # Install GRUB config snippets
+    install -Dm644 ${FILESDIR}/grub-zfs.cfg ${DESTDIR}/etc/grub.d/10_zfs
+    install -Dm644 ${FILESDIR}/00_header.in ${DESTDIR}/etc/grub.d/00_header.in
+
+    # Build and install GRUB ZFS modules
+    if [ -f ${FILESDIR}/Makefile.grub-zfs ]; then
+        cd ${FILESDIR}
+        make -f Makefile.grub-zfs DESTDIR=${DESTDIR} install
+    fi
+
+    # Regenerate GRUB config
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/etc/grub.d/10_zfs
+    rm -f ${DESTDIR}/etc/grub.d/00_header.in
+    rm -f ${DESTDIR}/usr/lib/grub/*/zfs.mod
+    rm -f ${DESTDIR}/usr/lib/grub/*/zfsinfo.mod
+    rm -f ${DESTDIR}/usr/lib/grub/*/zfscrypt.mod
+
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}

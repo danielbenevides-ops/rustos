@@ -1,0 +1,24 @@
+[package]
+name = "rustos-audit-scanner"
+version = "0.1.0"
+edition = "2021"
+description = "Security audit scanner binary"
+publish = false
+
+[dependencies]
+rustos-security-audit = { path = ".." }
+clap = { version = "4.4", features = ["derive"] }
+tokio = { version = "1.0", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1.0"
+hostname = "0.3"
+walkdir = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.0", features = ["serde", "v4"] }
+handlebars = "6.0"
+urlencoding = "2.0"
+dirs = "5.0"
+reqwest = { version = "0.12", features = ["blocking", "json"] }

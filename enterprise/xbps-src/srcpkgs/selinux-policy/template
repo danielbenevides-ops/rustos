@@ -1,0 +1,36 @@
+# SELinux - Reference Policy
+pkgname=selinux-policy
+version=33.1
+revision=1
+build_style=makefile
+make_build_args="
+	NAME=targeted
+	TYPE=mcs
+	DISTRO=rustos
+	SYSTEMD=0
+"
+make_install_args="
+	NAME=targeted
+	TYPE=mcs
+	DISTRO=rustos
+	SYSTEMD=0
+	DESTDIR=${DESTDIR}
+"
+hostmakedepends="
+	python3
+	checkpolicy
+"
+makedepends="
+	checkpolicy
+"
+depends="
+	checkpolicy
+"
+short_desc="SELinux Reference Policy"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/SELinuxProject/refpolicy"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/selinux-autorelabel.run ${DESTDIR}/etc/sv/selinux-autorelabel/run
+}

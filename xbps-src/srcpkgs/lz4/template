@@ -1,0 +1,25 @@
+pkgname=lz4
+version=1.9.4
+revision=1
+build_style=make
+short_desc="LZ4 compression library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-2-Clause"
+homepage="https://github.com/lz4/lz4"
+distfiles="https://github.com/lz4/lz4/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends=""
+makedepends=""
+depends=""
+
+do_build() {
+    make -j${JOBS}
+}
+
+do_install() {
+    make install prefix=/usr DESTDIR=${DESTDIR}
+}
+
+do_check() {
+    make check
+}

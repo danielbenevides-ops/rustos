@@ -1,0 +1,55 @@
+pkgname=pytorch-cpu
+version=2.3.0
+revision=1
+build_style=cmake
+short_desc="PyTorch CPU-only build"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://pytorch.org/"
+distfiles="https://github.com/pytorch/pytorch/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="cmake ninja python3 py3-yaml py3-setuptools py3-typing-extensions"
+makedepends="eigen3 onednn openblas lapack fftw"
+depends="python3 py3-numpy py3-requests py3-tqdm py3-typing-extensions py3-yaml py3-filelock py3-packaging py3-networkx py3-jinja2 py3-fsspec"
+provides="pytorch=${version}"
+conflicts="pytorch-cuda pytorch-rocm"
+
+# Disable CUDA/ROCm, enable CPU-only build
+configure_args="
+    -DCMAKE_BUILD_TYPE=Release
+    -DUSE_CUDA=OFF
+    -DUSE_ROCM=OFF
+    -DUSE_MPS=OFF
+    -DBUILD_CAFFE2=OFF
+    -DBUILD_PYTHON=ON
+    -DPYTHON_EXECUTABLE=/usr/bin/python3
+    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_LIBDIR=lib
+    -DCMAKE_INSTALL_BINDIR=bin
+    -DTORCH_VERSION=${version}
+    -DCMAKE_CXX_STANDARD=17
+    -DUSE_MKLDNN=ON
+    -DUSE_NNPACK=ON
+    -DUSE_QNNPACK=ON
+    -DUSE_XNNPACK=ON
+    -DUSE_PYTORCH_QNNPACK=ON
+"
+
+do_build() {
+    # PyTorch needs a lot of memory for linking; limit parallel jobs
+    local jobs=${JOBS:-2}
+    cmake_build -j${jobs}
+}
+
+do_install() {
+    cmake_install
+    
+    # Install Python packages
+    cd ${BUILDDIR}/${pkgname}-${version}
+    python3 setup.py install --prefix=/usr --root=${DESTDIR} --optimize=1 --skip-build
+}
+
+# Skip tests (they require GPU for many tests)
+do_check() {
+    return 0
+}

@@ -1,0 +1,47 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "signing" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Signing Repositories
+.LP
+Remote repositories \fBmust\fR be signed. Local repositories do not need to be
+signed.
+.PP
+The \c
+.UR https://man.voidlinux.org/xbps-rindex.1
+xbps-rindex(1)
+.UE
+tool is used to
+sign repositories.
+.PP
+The private key for signing packages needs to be a PEM-encoded RSA key. The key
+can be generated with either
+.UR https://man.voidlinux.org/ssh-keygen.1
+ssh-keygen(1)
+.UE
+or
+.UR https://man.voidlinux.org/openssl.1
+openssl(1)
+.UE \c
+:
+.LP
+.EX
+$ ssh-keygen -t rsa -m PEM -f private.pem
+.EE
+.LP
+.EX
+$ openssl genrsa -out private.pem
+.EE
+.PP
+Once the key is generated, the public part of the private key has to be added to
+the repository metadata. This step is required only once.
+.LP
+.EX
+$ xbps-rindex --privkey private.pem --sign --signedby \(dqI'm Groot\(dq /path/to/repository/dir
+.EE
+.PP
+Then sign one or more packages with the following command:
+.LP
+.EX
+$ xbps-rindex --privkey private.pem --sign-pkg /path/to/repository/dir/*.xbps
+.EE
+.PP
+Note that future packages will not be automatically signed.

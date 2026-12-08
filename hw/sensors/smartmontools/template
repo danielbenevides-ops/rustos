@@ -1,0 +1,95 @@
+pkgname=smartmontools
+version=7.4
+revision=1
+build_style=gnu-configure
+short_desc="S.M.A.R.T. monitoring tools for storage devices"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.smartmontools.org/"
+depends="libudev libcap-ng"
+
+do_install() {
+    install -d -m 755 $DESTDIR/etc/smartmontools
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+
+    # smartd.conf - default configuration
+    cat > $DESTDIR/etc/smartmontools/smartd.conf << 'EOF'
+# smartd configuration file for RUSTOS
+# Monitor all ATA and SCSI devices
+
+# Enable monitoring by default
+DEVICESCAN -d removable -n standby -m root -M exec /usr/share/smartmontools/smartd-runner
+
+# Specific device configurations (examples)
+# /dev/sda -a -o on -S on -s (S/../.././02|L/../../6/03) -m root
+# /dev/nvme0 -a -o on -S on -s (S/../.././02|L/../../6/03) -m root
+
+# Default directives
+# -a: Monitor all SMART attributes
+# -o on: Enable automatic offline testing
+# -S on: Enable attribute autosave
+# -s: Scheduled tests (S=short, L=long)
+# -m: Email notifications to root
+# -M exec: Run script on events
+EOF
+
+    # smartd runner script
+    install -d -m 755 $DESTDIR/usr/share/smartmontools
+    cat > $DESTDIR/usr/share/smartmontools/smartd-runner << 'EOF'
+#!/bin/sh
+# smartd event runner script
+
+# Log all events
+logger -t smartd "Device: $SMARTD_DEVICE, Message: $SMARTD_MESSAGE"
+
+# Send notification if possible
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send "SMART Alert" "$SMARTD_MESSAGE" -u critical
+fi
+
+# Write to systemd journal
+systemd-cat -t smartd -p warning echo "$SMARTD_MESSAGE"
+EOF
+    chmod 755 $DESTDIR/usr/share/smartmontools/smartd-runner
+
+    # udev rules for smartmontools
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-smartmontools.rules << 'EOF'
+# smartmontools udev rules
+SUBSYSTEM=="block", KERNEL=="sd[a-z]", GROUP="disk", MODE="0660"
+SUBSYSTEM=="block", KERNEL=="nvme[0-9]*n[0-9]*", GROUP="disk", MODE="0660"
+SUBSYSTEM=="scsi_device", GROUP="disk", MODE="0660"
+EOF
+
+    # systemd service
+    cat > $DESTDIR/usr/lib/systemd/system/smartd.service << 'EOF'
+[Unit]
+Description=Self Monitoring and Reporting Technology (SMART) Daemon
+Documentation=man:smartd(8) man:smartd.conf(5)
+After=local-fs.target
+Wants=smartd_opts.conf
+
+[Service]
+Type=notify
+EnvironmentFile=-/etc/smartmontools/smartd_opts.conf
+ExecStart=/usr/sbin/smartd $SMARTD_OPTS
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # smartd options
+    cat > $DESTDIR/etc/smartmontools/smartd_opts.conf << 'EOF'
+SMARTD_OPTS="--quit=never --interval=1800"
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/smartd
+    cat > $DESTDIR/etc/runit/sv/smartd/run << 'EOF'
+#!/bin/sh
+exec smartd --quit=never --interval=1800
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/smartd/run
+}

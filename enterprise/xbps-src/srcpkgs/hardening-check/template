@@ -1,0 +1,25 @@
+# Common Criteria - hardening-check
+pkgname=hardening-check
+version=2.9
+revision=1
+build_style=makefile
+make_build_args="
+	PREFIX=/usr
+"
+make_install_args="
+	PREFIX=/usr
+	DESTDIR=${DESTDIR}
+"
+hostmakedepends="
+"
+makedepends="
+	binutils
+	objdump
+"
+depends="
+	binutils
+"
+short_desc="Check binaries for hardening features"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/a13xp0p0v/hardening-check"

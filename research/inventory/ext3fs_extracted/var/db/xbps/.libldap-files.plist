@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/liblber.so.2.0.200</string>
+			<key>mtime</key>
+			<integer>1735071101</integer>
+			<key>sha256</key>
+			<string>66030690a1bd09443e19f27ffeeff6093713eecf8f16dd5e14a406cee57e2fb6</string>
+			<key>size</key>
+			<integer>63816</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libldap.so.2.0.200</string>
+			<key>mtime</key>
+			<integer>1735071101</integer>
+			<key>sha256</key>
+			<string>b2979e33333386ec94eba6b192e364d05eb7c0ad0cce8d3a85f4de46160b37f9</string>
+			<key>size</key>
+			<integer>388776</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/liblber.so.2</string>
+			<key>mtime</key>
+			<integer>1735071101</integer>
+			<key>target</key>
+			<string>/usr/lib/liblber.so.2.0.200</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libldap.so.2</string>
+			<key>mtime</key>
+			<integer>1735071101</integer>
+			<key>target</key>
+			<string>/usr/lib/libldap.so.2.0.200</string>
+		</dict>
+	</array>
+</dict>
+</plist>

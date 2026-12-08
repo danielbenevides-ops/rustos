@@ -1,0 +1,22 @@
+#!/bin/sh
+# runit service for wg-gen-web
+
+# Configuration
+CONFIG_FILE="/etc/wg-gen-web/wg-gen-web.conf"
+WORK_DIR="/usr/share/wg-gen-web"
+
+# Ensure config exists
+if [ ! -f "${CONFIG_FILE}" ]; then
+    echo "Config file ${CONFIG_FILE} not found"
+    exit 1
+fi
+
+# Create necessary directories
+mkdir -p /var/lib/wg-gen-web /var/log/wg-gen-web
+
+# Change to working directory
+cd "${WORK_DIR}"
+
+# Run wg-gen-web
+echo "Starting wg-gen-web..."
+exec /usr/libexec/wg-gen-web/wg-gen-web --config "${CONFIG_FILE}" 2>&1

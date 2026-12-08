@@ -1,0 +1,14 @@
+pkgname=acpi
+version=1.7
+revision=1
+build_style=gnu-configure
+short_desc="ACPI utilities for battery, thermal, and power information"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://sourceforge.net/projects/acpi/"
+depends="libacpi"
+
+do_install() {
+    # ACPI tools don't need additional configuration
+    :
+}

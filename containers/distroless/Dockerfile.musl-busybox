@@ -1,0 +1,53 @@
+# Distroless base image: musl + busybox
+# Multi-stage build for minimal OCI image
+
+# Stage 1: Build rootfs from xbps packages
+FROM voidlinux/voidlinux-musl:latest AS builder
+
+# Install minimal packages
+RUN xbps-install -Sy \
+    base-files \
+    busybox \
+    musl \
+    ca-certificates \
+    tzdata \
+    && xbps-remove -O \
+    && rm -rf /var/cache/xbps/*
+
+# Create minimal directory structure
+RUN mkdir -p /proc /sys /dev /run /tmp /home /root \
+    && chmod 1777 /tmp
+
+# Create minimal passwd/group
+RUN echo 'root:x:0:0:root:/root:/bin/sh' > /etc/passwd \
+    && echo 'nobody:x:65534:65534:nobody:/:/bin/false' >> /etc/passwd \
+    && echo 'root:x:0:' > /etc/group \
+    && echo 'nobody:x:65534:' >> /etc/group
+
+# Create resolv.conf
+RUN echo 'nameserver 1.1.1.1' > /etc/resolv.conf \
+    && echo 'nameserver 8.8.8.8' >> /etc/resolv.conf
+
+# Stage 2: Distroless runtime image
+FROM scratch
+
+# Copy rootfs from builder
+COPY --from=builder / /
+
+# Set environment
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    TERM=xterm \
+    HOME=/root
+
+# Use busybox as init
+ENTRYPOINT ["/bin/sh"]
+CMD ["-l"]
+
+# Labels
+LABEL org.opencontainers.image.title="rustos/distroless-musl-busybox" \
+      org.opencontainers.image.description="Distroless base image with musl libc and busybox" \
+      org.opencontainers.image.vendor="rustos" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.source="https://github.com/rustos/containers" \
+      org.opencontainers.image.base.name="voidlinux/voidlinux-musl" \
+      org.opencontainers.image.base.digest=""

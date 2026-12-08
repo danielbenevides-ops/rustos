@@ -1,0 +1,23 @@
+[package]
+name = "rustos-nftables"
+version = "0.1.0"
+edition = "2021"
+description = "Pure Rust nftables library for firewall management"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/network"
+
+[dependencies]
+nix = { version = "0.28", features = ["net"] }
+libc = "0.2"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+bytes = "1.5"
+bitflags = "2.0"
+log = "0.4"
+tracing = "0.1"
+parking_lot = "0.12"
+
+[dev-dependencies]
+tempfile = "3.0"
+tokio = { version = "1.0", features = ["full"] }

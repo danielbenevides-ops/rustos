@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libdbus-1.so.3.32.4</string>
+			<key>mtime</key>
+			<integer>1695475993</integer>
+			<key>sha256</key>
+			<string>ffd9ba1979b8dd0d2bf7268d20f791b1f42e29ccc2ec12138d75d1d597383eed</string>
+			<key>size</key>
+			<integer>346328</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libdbus-1.so.3</string>
+			<key>mtime</key>
+			<integer>1695475993</integer>
+			<key>target</key>
+			<string>/usr/lib/libdbus-1.so.3.32.4</string>
+		</dict>
+	</array>
+</dict>
+</plist>

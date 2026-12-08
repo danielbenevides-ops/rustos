@@ -1,0 +1,71 @@
+pkgname=usbutils
+version=017
+revision=1
+build_style=gnu-configure
+short_desc="USB utilities (lsusb, usb-devices, etc.)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/gregkh/usbutils"
+depends="libudev libusb"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/usr/share/hwdata
+
+    # udev rules for USB devices
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-usbutils.rules << 'EOF'
+# usbutils udev rules
+SUBSYSTEM=="usb", GROUP="usb", MODE="0664"
+SUBSYSTEM=="usb_device", GROUP="usb", MODE="0664"
+EOF
+
+    # USB IDs database (would normally be downloaded from hwdata)
+    cat > $DESTDIR/usr/share/hwdata/usb.ids << 'EOF'
+# USB ID database - minimal subset for RUSTOS
+# Full database available at http://www.linux-usb.org/usb.ids
+
+# Vendors
+0x046d  Logitech, Inc.
+0x045e  Microsoft Corp.
+0x05ac  Apple, Inc.
+0x0bda  Realtek Semiconductor Corp.
+0x8087  Intel Corp.
+0x1022  Advanced Micro Devices, Inc.
+0x10de  NVIDIA Corporation
+0x1af4  Red Hat, Inc. (VirtIO)
+
+# Logitech products
+0x046d 0xc52b  Unifying Receiver
+0x046d 0xc539  Unifying Receiver
+0x046d 0xc077  M105 Mouse
+0x046d 0xc051  G300s Mouse
+
+# Microsoft products
+0x045e 0x00db  Natural Ergonomic Keyboard 4000
+0x045e 0x0745  Nano Transceiver v1.0 for Bluetooth
+0x045e 0x07a5  Wireless Keyboard 850
+
+# Apple products
+0x05ac 0x024f  Apple Keyboard
+0x05ac 0x0306  Apple Trackpad
+0x05ac 0x8506  iPhone
+
+# Realtek products
+0x0bda 0x8153  RTL8153 Gigabit Ethernet Adapter
+0x0bda 0x8152  RTL8152 Fast Ethernet Adapter
+
+# Intel products
+0x8087 0x0029  Bluetooth 5.0
+0x8087 0x0aaa  AX200 Bluetooth
+
+# AMD products
+0x1022 0x145c  USB 3.0 Host Controller
+
+# NVIDIA products
+0x10de 0x1ad6  USB Type-C Controller
+
+# VirtIO products
+0x1af4 0x1009  VirtIO Console
+0x1af4 0x1050  VirtIO GPU
+EOF
+}

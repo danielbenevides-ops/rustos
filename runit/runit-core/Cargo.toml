@@ -1,0 +1,34 @@
+[package]
+name = "runit-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core runit service management primitives"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+nix = { workspace = true }
+libc = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+dirs = { workspace = true }
+config = { workspace = true }
+notify = { workspace = true }
+walkdir = { workspace = true }
+glob = { workspace = true }
+regex = { workspace = true }
+heck = { workspace = true }
+rand = { workspace = true }
+parking_lot = { workspace = true }
+dashmap = { workspace = true }
+crossbeam = { workspace = true }
+smallvec = { workspace = true }
+bytes = { workspace = true }
+futures = { workspace = true }

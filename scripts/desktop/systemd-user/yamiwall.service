@@ -1,0 +1,33 @@
+[Unit]
+Description=yamiwall - Animated wallpaper for Wayland
+Documentation=https://github.com/yaLTeR/yamiwall
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/yamiwall-wayland
+Restart=on-failure
+RestartSec=5
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=XDG_CURRENT_DESKTOP=niri
+Environment=PIPEWIRE_LATENCY=128/48000
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+# Audio access for audio visualization
+SupplementaryGroups=audio
+
+[Install]
+WantedBy=graphical-session.target

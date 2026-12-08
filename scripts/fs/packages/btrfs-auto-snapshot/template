@@ -1,0 +1,95 @@
+# btrfs auto-snapshot service
+pkgname=btrfs-auto-snapshot
+version=1.0
+revision=1
+archs="x86_64"
+build_style="meta"
+short_desc="Automatic btrfs snapshot management (hourly/daily/weekly/monthly)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/"
+
+depends="btrfs-progs cronie"
+build_depends=""
+
+post_install() {
+    # Create snapshot directories
+    mkdir -p /etc/btrfs/auto-snapshot
+    mkdir -p /var/lib/btrfs/auto-snapshot
+
+    # Install cron jobs
+    install -Dm644 /usr/share/btrfs-auto-snapshot/cron.hourly /etc/cron.hourly/btrfs-auto-snapshot
+    install -Dm644 /usr/share/btrfs-auto-snapshot/cron.daily /etc/cron.daily/btrfs-auto-snapshot
+    install -Dm644 /usr/share/btrfs-auto-snapshot/cron.weekly /etc/cron.weekly/btrfs-auto-snapshot
+    install -Dm644 /usr/share/btrfs-auto-snapshot/cron.monthly /etc/cron.monthly/btrfs-auto-snapshot
+
+    # Install systemd timer units
+    install -Dm644 /usr/share/btrfs-auto-snapshot/btrfs-auto-snapshot@.service /usr/lib/systemd/system/
+    install -Dm644 /usr/share/btrfs-auto-snapshot/btrfs-auto-snapshot-hourly.timer /usr/lib/systemd/system/
+    install -Dm644 /usr/share/btrfs-auto-snapshot/btrfs-auto-snapshot-daily.timer /usr/lib/systemd/system/
+    install -Dm644 /usr/share/btrfs-auto-snapshot/btrfs-auto-snapshot-weekly.timer /usr/lib/systemd/system/
+    install -Dm644 /usr/share/btrfs-auto-snapshot/btrfs-auto-snapshot-monthly.timer /usr/lib/systemd/system/
+
+    # Install runit services
+    [ -d /etc/runit/sv ] && {
+        mkdir -p /etc/runit/sv/btrfs-auto-snapshot-hourly
+        mkdir -p /etc/runit/sv/btrfs-auto-snapshot-daily
+        mkdir -p /etc/runit/sv/btrfs-auto-snapshot-weekly
+        mkdir -p /etc/runit/sv/btrfs-auto-snapshot-monthly
+
+        cat > /etc/runit/sv/btrfs-auto-snapshot-hourly/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/btrfs-auto-snapshot --label=hourly --keep=24 --recursive /
+EOF
+        cat > /etc/runit/sv/btrfs-auto-snapshot-daily/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/btrfs-auto-snapshot --label=daily --keep=31 --recursive /
+EOF
+        cat > /etc/runit/sv/btrfs-auto-snapshot-weekly/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/btrfs-auto-snapshot --label=weekly --keep=8 --recursive /
+EOF
+        cat > /etc/runit/sv/btrfs-auto-snapshot-monthly/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/btrfs-auto-snapshot --label=monthly --keep=12 --recursive /
+EOF
+        chmod +x /etc/runit/sv/btrfs-auto-snapshot-*/run
+    }
+
+    # Enable timers
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl enable btrfs-auto-snapshot-hourly.timer 2>/dev/null || true
+    systemctl enable btrfs-auto-snapshot-daily.timer 2>/dev/null || true
+    systemctl enable btrfs-auto-snapshot-weekly.timer 2>/dev/null || true
+    systemctl enable btrfs-auto-snapshot-monthly.timer 2>/dev/null || true
+}
+
+pre_remove() {
+    systemctl disable btrfs-auto-snapshot-hourly.timer 2>/dev/null || true
+    systemctl disable btrfs-auto-snapshot-daily.timer 2>/dev/null || true
+    systemctl disable btrfs-auto-snapshot-weekly.timer 2>/dev/null || true
+    systemctl disable btrfs-auto-snapshot-monthly.timer 2>/dev/null || true
+
+    rm -f /etc/cron.hourly/btrfs-auto-snapshot
+    rm -f /etc/cron.daily/btrfs-auto-snapshot
+    rm -f /etc/cron.weekly/btrfs-auto-snapshot
+    rm -f /etc/cron.monthly/btrfs-auto-snapshot
+}
+
+files="
+    /usr/bin/btrfs-auto-snapshot
+    /usr/share/btrfs-auto-snapshot/
+    /etc/cron.hourly/btrfs-auto-snapshot
+    /etc/cron.daily/btrfs-auto-snapshot
+    /etc/cron.weekly/btrfs-auto-snapshot
+    /etc/cron.monthly/btrfs-auto-snapshot
+    /usr/lib/systemd/system/btrfs-auto-snapshot@.service
+    /usr/lib/systemd/system/btrfs-auto-snapshot-hourly.timer
+    /usr/lib/systemd/system/btrfs-auto-snapshot-daily.timer
+    /usr/lib/systemd/system/btrfs-auto-snapshot-weekly.timer
+    /usr/lib/systemd/system/btrfs-auto-snapshot-monthly.timer
+    /etc/runit/sv/btrfs-auto-snapshot-hourly/
+    /etc/runit/sv/btrfs-auto-snapshot-daily/
+    /etc/runit/sv/btrfs-auto-snapshot-weekly/
+    /etc/runit/sv/btrfs-auto-snapshot-monthly/
+"

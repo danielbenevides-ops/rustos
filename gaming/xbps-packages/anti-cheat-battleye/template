@@ -1,0 +1,761 @@
+# BattlEye Userspace Support for RUSTOS
+pkgname=anti-cheat-battleye
+version=1.0.0
+revision=1
+build_style=gnu-makefile
+short_desc="BattlEye userspace support for Wine/Proton"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="custom:BattlEye"
+homepage="https://www.battleye.com/"
+distfiles=""
+checksum=""
+
+depends="wine proton-ge-custom steam lutris gamemode mangohud dxvk vkd3d-proton lib32-wine lib32-gamemode lib32-mangohud lib32-dxvk lib32-vkd3d-proton"
+
+optdepends="anti-cheat-battleye-dkms: BattlEye kernel module (DKMS)
+anti-cheat-battleye-firmware: BattlEye firmware
+be-runtime: BattlEye runtime environment
+be-launcher: BattlEye launcher script
+wine-battleye: Wine BattlEye patches
+proton-battleye: Proton BattlEye support
+lutris-battleye: Lutris BattlEye integration
+steam-battleye: Steam BattlEye support
+game-devices-udev: Game controller udev rules"
+
+provides="anti-cheat-battleye battleye-userspace"
+
+archs="x86_64"
+
+options="!check !strip !debug"
+
+do_install() {
+    # Install BattlEye userspace libraries
+    install -dm755 ${DESTDIR}/usr/lib/battleye/
+    install -dm755 ${DESTDIR}/usr/lib32/battleye/
+    
+    # Install BattlEye Wine/Proton integration scripts
+    install -Dm755 ${FILESDIR}/be-wrapper.sh \
+        ${DESTDIR}/usr/bin/be-wrapper
+    install -Dm755 ${FILESDIR}/be-launcher.sh \
+        ${DESTDIR}/usr/bin/be-launcher
+    install -Dm755 ${FILESDIR}/be-runtime.sh \
+        ${DESTDIR}/usr/bin/be-runtime
+    
+    # Install BattlEye Wine prefix setup
+    install -Dm755 ${FILESDIR}/setup_be_wineprefix.sh \
+        ${DESTDIR}/usr/bin/setup_be_wineprefix
+    
+    # Install BattlEye configuration
+    install -Dm644 ${FILESDIR}/battleye.conf \
+        ${DESTDIR}/etc/battleye.conf
+    install -Dm644 ${FILESDIR}/battleye.env \
+        ${DESTDIR}/usr/share/battleye/battleye.env
+    
+    # Install udev rules for BattlEye devices
+    install -Dm644 ${FILESDIR}/70-battleye.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-battleye.rules
+    
+    # Install systemd service for BattlEye daemon
+    install -Dm644 ${FILESDIR}/battleye-daemon.service \
+        ${DESTDIR}/usr/lib/systemd/system/battleye-daemon.service
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/anti-cheat-battleye.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/anti-cheat-battleye
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/anti-cheat-battleye.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_anti-cheat-battleye
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/anti-cheat-battleye.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/anti-cheat-battleye.fish
+    
+    # Install man page
+    install -Dm644 ${FILESDIR}/anti-cheat-battleye.1 \
+        ${DESTDIR}/usr/share/man/man1/anti-cheat-battleye.1
+}
+
+post_install() {
+    udevadm control --reload-rules 2>/dev/null || true
+    udevadm trigger --subsystem-match=usb 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+    
+    echo "BattlEye userspace support installed."
+    echo ""
+    echo "NOTE: BattlEye kernel module is required for full functionality."
+    echo "Install 'anti-cheat-battleye-dkms' for kernel module support."
+    echo ""
+    echo "To use BattlEye with Wine/Proton:"
+    echo "  be-wrapper <game-executable>"
+    echo "  be-launcher <game-executable>"
+    echo ""
+    echo "To setup Wine prefix for BattlEye:"
+    echo "  setup_be_wineprefix ~/.wine-battleye"
+    echo ""
+    echo "Environment variables:"
+    echo "  export BE_RUNTIME=1"
+    echo "  export BE_LAUNCHER=1"
+    echo "  export WINEPREFIX=~/.wine-battleye"
+    echo ""
+    echo "For Steam games with BattlEye:"
+    echo "  Add to launch options: be-wrapper %command%"
+    echo ""
+    echo "For Lutris games with BattlEye:"
+    echo "  Set 'be-wrapper' as Wine executable in game config"
+}
+
+post_remove() {
+    udevadm control --reload-rules 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+}
+
+# File: files/be-wrapper.sh
+#!/bin/bash
+# BattlEye Wrapper for Wine/Proton
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: be-wrapper [OPTIONS] <game-executable> [ARGS...]
+Run a game with BattlEye support.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -w, --wine PREFIX   Wine prefix (default: \$WINEPREFIX or ~/.wine-battleye)
+  -p, --proton PATH   Proton path (default: auto-detect)
+  -d, --debug         Enable debug output
+  --no-be             Disable BattlEye (for testing)
+  --no-dxvk           Disable DXVK
+  --no-vkd3d          Disable VKD3D-Proton
+  --no-gamemode       Disable GameMode
+  --no-mangohud       Disable MangoHud
+
+Environment:
+  BE_RUNTIME=1        Enable BattlEye runtime
+  BE_LAUNCHER=1       Enable BattlEye launcher
+  WINEPREFIX          Wine prefix path
+  STEAM_COMPAT_DATA_PATH  Steam compat data path
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine-battleye}"
+    local proton_path=""
+    local debug=false
+    local no_be=false
+    local no_dxvk=false
+    local no_vkd3d=false
+    local no_gamemode=false
+    local no_mangohud=false
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "be-wrapper 1.0.0"; exit 0 ;;
+            -w|--wine) wineprefix="$2"; shift ;;
+            -p|--proton) proton_path="$2"; shift ;;
+            -d|--debug) debug=true ;;
+            --no-be) no_be=true ;;
+            --no-dxvk) no_dxvk=true ;;
+            --no-vkd3d) no_vkd3d=true ;;
+            --no-gamemode) no_gamemode=true ;;
+            --no-mangohud) no_mangohud=true ;;
+            *) break ;;
+        esac
+        shift
+    done
+    
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+    
+    local game_exe="$1"
+    shift
+    
+    export WINEPREFIX="$wineprefix"
+    export BE_RUNTIME=1
+    export BE_LAUNCHER=1
+    
+    if [[ -n "$proton_path" ]]; then
+        export STEAM_COMPAT_CLIENT_INSTALL_PATH="$proton_path"
+    fi
+    
+    if [[ "$no_dxvk" == false ]]; then
+        export DXVK_ASYNC=1
+    fi
+    
+    if [[ "$no_vkd3d" == false ]]; then
+        export VKD3D_CONFIG=dxr11,multi_queue
+    fi
+    
+    if [[ "$no_gamemode" == false ]]; then
+        export GAME_MODE=1
+    fi
+    
+    if [[ "$no_mangohud" == false ]]; then
+        export MANGOHUD=1
+        export MANGOHUD_CONFIG=font_size=24,position=top-right,gpu_stats,vram,ram,fps,cpu_stats
+    fi
+    
+    if [[ "$debug" == true ]]; then
+        export DXVK_LOG_LEVEL=info
+        export VKD3D_DEBUG=info
+        export WINEDEBUG=+all
+    fi
+    
+    if [[ "$no_be" == true ]]; then
+        export BE_RUNTIME=0
+        export BE_LAUNCHER=0
+    fi
+    
+    exec wine "$game_exe" "$@"
+}
+
+main "$@"
+
+# File: files/be-launcher.sh
+#!/bin/bash
+# BattlEye Launcher for Steam/Lutris
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: be-launcher [OPTIONS] <game-executable> [ARGS...]
+Launch a game with BattlEye (for Steam/Lutris integration).
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -w, --wine PREFIX   Wine prefix (default: \$WINEPREFIX or ~/.wine-battleye)
+  -p, --proton PATH   Proton path (default: auto-detect)
+  -s, --steam-appid   Steam AppID
+  -l, --lutris        Lutris mode
+  --no-be             Disable BattlEye
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine-battleye}"
+    local proton_path=""
+    local steam_appid=""
+    local lutris_mode=false
+    local no_be=false
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "be-launcher 1.0.0"; exit 0 ;;
+            -w|--wine) wineprefix="$2"; shift ;;
+            -p|--proton) proton_path="$2"; shift ;;
+            -s|--steam-appid) steam_appid="$2"; shift ;;
+            -l|--lutris) lutris_mode=true ;;
+            --no-be) no_be=true ;;
+            *) break ;;
+        esac
+        shift
+    done
+    
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+    
+    local game_exe="$1"
+    shift
+    
+    export WINEPREFIX="$wineprefix"
+    export BE_RUNTIME=1
+    export BE_LAUNCHER=1
+    
+    if [[ -n "$steam_appid" ]]; then
+        export SteamAppId="$steam_appid"
+        export SteamGameId="$steam_appid"
+    fi
+    
+    if [[ "$lutris_mode" == true ]]; then
+        export LUTRIS_RUNTIME=1
+    fi
+    
+    export DXVK_ASYNC=1
+    export VKD3D_CONFIG=dxr11,multi_queue
+    export GAME_MODE=1
+    export MANGOHUD=1
+    export MANGOHUD_CONFIG=font_size=24,position=top-right,gpu_stats,vram,ram,fps,cpu_stats
+    
+    if [[ "$no_be" == true ]]; then
+        export BE_RUNTIME=0
+        export BE_LAUNCHER=0
+    fi
+    
+    if [[ -n "$proton_path" ]]; then
+        exec "$proton_path/proton" run "$game_exe" "$@"
+    else
+        exec wine "$game_exe" "$@"
+    fi
+}
+
+main "$@"
+
+# File: files/be-runtime.sh
+#!/bin/bash
+# BattlEye Runtime Environment
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: be-runtime [OPTIONS] <command> [ARGS...]
+Run a command in BattlEye runtime environment.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -w, --wine PREFIX   Wine prefix (default: \$WINEPREFIX or ~/.wine-battleye)
+  --no-be             Disable BattlEye
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine-battleye}"
+    local no_be=false
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "be-runtime 1.0.0"; exit 0 ;;
+            -w|--wine) wineprefix="$2"; shift ;;
+            --no-be) no_be=true ;;
+            *) break ;;
+        esac
+        shift
+    done
+    
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+    
+    export WINEPREFIX="$wineprefix"
+    export BE_RUNTIME=1
+    export BE_LAUNCHER=1
+    export DXVK_ASYNC=1
+    export VKD3D_CONFIG=dxr11,multi_queue
+    export GAME_MODE=1
+    export MANGOHUD=1
+    
+    if [[ "$no_be" == true ]]; then
+        export BE_RUNTIME=0
+        export BE_LAUNCHER=0
+    fi
+    
+    exec "$@"
+}
+
+main "$@"
+
+# File: files/setup_be_wineprefix.sh
+#!/bin/bash
+# Setup Wine prefix for BattlEye
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: setup_be_wineprefix [OPTIONS] <WINEPREFIX>
+Create and configure a Wine prefix for BattlEye.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -f, --force         Force recreate
+  -32, --32-bit       Create 32-bit prefix
+  -64, --64-bit       Create 64-bit prefix (default)
+  --no-dxvk           Don't install DXVK
+  --no-vkd3d          Don't install VKD3D-Proton
+  --no-gamemode       Don't install GameMode
+  --no-mangohud       Don't install MangoHud
+  --no-be             Don't install BattlEye components
+
+Arguments:
+  WINEPREFIX          Wine prefix path
+EOF
+}
+
+main() {
+    local wineprefix=""
+    local force=false
+    local arch="win64"
+    local install_dxvk=true
+    local install_vkd3d=true
+    local install_gamemode=true
+    local install_mangohud=true
+    local install_be=true
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "setup_be_wineprefix 1.0.0"; exit 0 ;;
+            -f|--force) force=true ;;
+            --32|--32-bit) arch="win32" ;;
+            --64|--64-bit) arch="win64" ;;
+            --no-dxvk) install_dxvk=false ;;
+            --no-vkd3d) install_vkd3d=false ;;
+            --no-gamemode) install_gamemode=false ;;
+            --no-mangohud) install_mangohud=false ;;
+            --no-be) install_be=false ;;
+            *) wineprefix="$1" ;;
+        esac
+        shift
+    done
+    
+    if [[ -z "$wineprefix" ]]; then
+        usage
+        exit 1
+    fi
+    
+    echo "Setting up BattlEye Wine prefix: $wineprefix (arch: $arch)"
+    
+    if [[ "$force" == true && -d "$wineprefix" ]]; then
+        rm -rf "$wineprefix"
+    fi
+    
+    export WINEPREFIX="$wineprefix"
+    export WINEARCH="$arch"
+    
+    # Initialize prefix
+    wineboot -u
+    
+    # Install DXVK
+    if [[ "$install_dxvk" == true ]]; then
+        setup_dxvk --${arch} "$wineprefix"
+    fi
+    
+    # Install VKD3D-Proton
+    if [[ "$install_vkd3d" == true ]]; then
+        setup_vkd3d_proton --${arch} "$wineprefix"
+    fi
+    
+    # Install GameMode
+    if [[ "$install_gamemode" == true ]]; then
+        echo "GameMode: system-wide installation required"
+    fi
+    
+    # Install MangoHud
+    if [[ "$install_mangohud" == true ]]; then
+        echo "MangoHud: system-wide installation required"
+    fi
+    
+    # Install BattlEye components
+    if [[ "$install_be" == true ]]; then
+        mkdir -p "$wineprefix/drive_c/windows/system32"
+        mkdir -p "$wineprefix/drive_c/windows/syswow64"
+        cp -r /usr/lib/battleye/* "$wineprefix/drive_c/windows/system32/" 2>/dev/null || true
+        cp -r /usr/lib32/battleye/* "$wineprefix/drive_c/windows/syswow64/" 2>/dev/null || true
+    fi
+    
+    # Configure Wine for BattlEye
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "BattlEye" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "BattlEye_x64" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "BEClient" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "BEClient_x64" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "BEService" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "BEService_x64" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    
+    echo "BattlEye Wine prefix setup complete: $wineprefix"
+}
+
+main "$@"
+
+# File: files/battleye.conf
+# BattlEye Configuration
+# Place at /etc/battleye.conf or ~/.config/battleye/battleye.conf
+
+[battleye]
+# Enable BattlEye runtime (default: true)
+enabled = true
+
+# BattlEye library path (default: auto-detect)
+# library_path = /usr/lib/battleye
+
+# BattlEye 32-bit library path (default: auto-detect)
+# library_path_32 = /usr/lib32/battleye
+
+# Wine prefix (default: ~/.wine-battleye)
+# wine_prefix = ~/.wine-battleye
+
+# Proton path (default: auto-detect)
+# proton_path = /usr/share/steam/compatibilitytools.d/GE-Proton9-21
+
+# Debug logging (default: false)
+debug = false
+
+# Log file (default: stderr)
+# log_file = /tmp/battleye.log
+
+# DXVK integration (default: true)
+dxvk = true
+
+# VKD3D-Proton integration (default: true)
+vkd3d_proton = true
+
+# GameMode integration (default: true)
+gamemode = true
+
+# MangoHud integration (default: true)
+mangohud = true
+
+# Steam integration (default: true)
+steam = true
+
+# Lutris integration (default: true)
+lutris = true
+
+# File: files/battleye.env
+#!/bin/bash
+# BattlEye Environment Variables
+export BE_RUNTIME=1
+export BE_LAUNCHER=1
+export BE_DEBUG=0
+export BE_LOG_FILE=
+export BE_LIBRARY_PATH=/usr/lib/battleye
+export BE_LIBRARY_PATH_32=/usr/lib32/battleye
+
+# File: files/70-battleye.rules
+# BattlEye udev rules
+# BattlEye USB devices
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="028e", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="028f", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02d1", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02dd", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02e0", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02e3", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02ea", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02fd", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Generic HID devices for BattlEye
+KERNEL=="hidraw*", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="uhid*", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/battleye-daemon.service
+[Unit]
+Description=BattlEye Daemon
+Documentation=man:anti-cheat-battleye(1)
+After=network.target dbus.service
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/battleye-daemon
+Restart=on-failure
+RestartSec=5
+User=root
+Group=root
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SYS_RAWIO CAP_NET_ADMIN CAP_NET_RAW
+AmbientCapabilities=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SYS_RAWIO CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/battleye /var/log/battleye /run/battleye
+
+[Install]
+WantedBy=multi-user.target
+
+# File: files/anti-cheat-battleye.bash-completion
+# Anti-Cheat BattlEye bash completion
+_anti_cheat_battleye() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --wine --proton --debug --no-be --no-dxvk --no-vkd3d --no-gamemode --no-mangohud --steam-appid --lutris --force --32-bit --64-bit --no-dxvk --no-vkd3d --no-gamemode --no-mangohud --no-be"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _anti_cheat_battleye be-wrapper
+complete -F _anti_cheat_battleye be-launcher
+complete -F _anti_cheat_battleye be-runtime
+complete -F _anti_cheat_battleye setup_be_wineprefix
+
+# File: files/anti-cheat-battleye.zsh-completion
+# Anti-Cheat BattlEye zsh completion
+#compdef be-wrapper be-launcher be-runtime setup_be_wineprefix
+_anti_cheat_battleye() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--wine:Wine prefix'
+        '--proton:Proton path'
+        '--debug:Enable debug'
+        '--no-be:Disable BattlEye'
+        '--no-dxvk:Disable DXVK'
+        '--no-vkd3d:Disable VKD3D'
+        '--no-gamemode:Disable GameMode'
+        '--no-mangohud:Disable MangoHud'
+        '--steam-appid:Steam AppID'
+        '--lutris:Lutris mode'
+        '--force:Force recreate'
+        '--32-bit:32-bit prefix'
+        '--64-bit:64-bit prefix'
+    )
+    _describe -t options 'anti-cheat-battleye options' options
+}
+_anti_cheat_battleye
+
+# File: files/anti-cheat-battleye.fish-completion
+# Anti-Cheat BattlEye fish completion
+complete -c be-wrapper -s h -l help -d "Show help"
+complete -c be-wrapper -s v -l version -d "Show version"
+complete -c be-wrapper -s w -l wine -d "Wine prefix"
+complete -c be-wrapper -s p -l proton -d "Proton path"
+complete -c be-wrapper -s d -l debug -d "Enable debug"
+complete -c be-wrapper -l no-be -d "Disable BattlEye"
+complete -c be-wrapper -l no-dxvk -d "Disable DXVK"
+complete -c be-wrapper -l no-vkd3d -d "Disable VKD3D"
+complete -c be-wrapper -l no-gamemode -d "Disable GameMode"
+complete -c be-wrapper -l no-mangohud -d "Disable MangoHud"
+
+complete -c be-launcher -s h -l help -d "Show help"
+complete -c be-launcher -s v -l version -d "Show version"
+complete -c be-launcher -s w -l wine -d "Wine prefix"
+complete -c be-launcher -s p -l proton -d "Proton path"
+complete -c be-launcher -s s -l steam-appid -d "Steam AppID"
+complete -c be-launcher -s l -l lutris -d "Lutris mode"
+complete -c be-launcher -l no-be -d "Disable BattlEye"
+
+complete -c be-runtime -s h -l help -d "Show help"
+complete -c be-runtime -s v -l version -d "Show version"
+complete -c be-runtime -s w -l wine -d "Wine prefix"
+complete -c be-runtime -l no-be -d "Disable BattlEye"
+
+complete -c setup_be_wineprefix -s h -l help -d "Show help"
+complete -c setup_be_wineprefix -s v -l version -d "Show version"
+complete -c setup_be_wineprefix -s f -l force -d "Force recreate"
+complete -c setup_be_wineprefix -l 32-bit -d "32-bit prefix"
+complete -c setup_be_wineprefix -l 64-bit -d "64-bit prefix"
+complete -c setup_be_wineprefix -l no-dxvk -d "Skip DXVK"
+complete -c setup_be_wineprefix -l no-vkd3d -d "Skip VKD3D"
+complete -c setup_be_wineprefix -l no-gamemode -d "Skip GameMode"
+complete -c setup_be_wineprefix -l no-mangohud -d "Skip MangoHud"
+complete -c setup_be_wineprefix -l no-be -d "Skip BattlEye"
+complete -c setup_be_wineprefix -f -d "Wine prefix"
+
+# File: files/anti-cheat-battleye.1
+.TH ANTI-CHEAT-BATTLEYE 1 "2024-01-01" "Anti-Cheat BattlEye" "User Commands"
+.SH NAME
+anti-cheat-battleye \- BattlEye userspace support
+.SH SYNOPSIS
+.B be-wrapper
+[\fIoptions\fR] \fIgame-executable\fR [\fIargs\fR...]
+.br
+.B be-launcher
+[\fIoptions\fR] \fIgame-executable\fR [\fIargs\fR...]
+.br
+.B be-runtime
+[\fIoptions\fR] \fIcommand\fR [\fIargs\fR...]
+.br
+.B setup_be_wineprefix
+[\fIoptions\fR] \fIWINEPREFIX\fR
+.SH DESCRIPTION
+BattlEye userspace support for Wine/Proton gaming on Linux.
+.SH COMMANDS
+.TP
+.B be-wrapper
+Run a game with BattlEye support
+.TP
+.B be-launcher
+Launch a game with BattlEye (Steam/Lutris integration)
+.TP
+.B be-runtime
+Run command in BattlEye runtime environment
+.TP
+.B setup_be_wineprefix
+Setup Wine prefix for BattlEye
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-w, \-\-wine PREFIX
+Wine prefix path
+.TP
+.B \-p, \-\-proton PATH
+Proton path
+.TP
+.B \-d, \-\-debug
+Enable debug
+.TP
+.B \-\-no-be
+Disable BattlEye
+.TP
+.B \-\-no-dxvk
+Disable DXVK
+.TP
+.B \-\-no-vkd3d
+Disable VKD3D-Proton
+.TP
+.B \-\-no-gamemode
+Disable GameMode
+.TP
+.B \-\-no-mangohud
+Disable MangoHud
+.TP
+.B \-s, \-\-steam-appid
+Steam AppID
+.TP
+.B \-l, \-\-lutris
+Lutris mode
+.TP
+.B \-f, \-\-force
+Force recreate
+.TP
+.B \-\-32-bit
+32-bit prefix
+.TP
+.B \-\-64-bit
+64-bit prefix
+.SH ENVIRONMENT
+.TP
+.B BE_RUNTIME
+Enable BattlEye runtime (default: 1)
+.TP
+.B BE_LAUNCHER
+Enable BattlEye launcher (default: 1)
+.TP
+.B BE_DEBUG
+Enable debug logging (default: 0)
+.TP
+.B BE_LOG_FILE
+Log file path
+.TP
+.B BE_LIBRARY_PATH
+BattlEye library path (default: /usr/lib/battleye)
+.TP
+.B BE_LIBRARY_PATH_32
+BattlEye 32-bit library path (default: /usr/lib32/battleye)
+.TP
+.B WINEPREFIX
+Wine prefix path
+.TP
+.B STEAM_COMPAT_DATA_PATH
+Steam compat data path
+.SH FILES
+.TP
+.I /etc/battleye.conf
+System configuration
+.TP
+.I ~/.config/battleye/battleye.conf
+User configuration
+.TP
+.I /usr/lib/udev/rules.d/70-battleye.rules
+Udev rules
+.TP
+.I /usr/lib/systemd/system/battleye-daemon.service
+Systemd service

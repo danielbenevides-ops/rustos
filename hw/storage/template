@@ -1,0 +1,14 @@
+pkgname=rustos-storage
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="Storage meta-package (nvme-cli, hdparm, smartctl, fstrim)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org"
+depends="nvme-cli hdparm smartmontools fstrim cronie"
+
+do_install() {
+    # Meta-package - no files to install
+    :
+}

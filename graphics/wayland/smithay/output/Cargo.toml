@@ -1,0 +1,23 @@
+[package]
+name = "smithay-output"
+version = "0.1.0"
+edition = "2024"
+description = "Smithay output management"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+smithay-utils = { path = "../utils" }
+smithay-delegate = { path = "../delegate" }
+wayland-server-rs = { path = "../../../server" }
+wayland-protocols-rs = { path = "../../../protocols" }
+drm-kms = { workspace = true, package = "drm-kms" }
+drm-atomic = { workspace = true, package = "drm-atomic" }
+tokio = { version = "1.40", features = ["macros", "sync", "time"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["drm"]
+drm = []
+headless = []

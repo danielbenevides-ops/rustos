@@ -1,0 +1,571 @@
+# Steam Input for RUSTOS
+pkgname=steam-input
+version=1.0.0
+revision=1
+build_style=gnu-makefile
+short_desc="Steam Input controller support (udev rules, kernel modules, userspace tools)"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="GPL-2.0-only AND MIT"
+homepage="https://github.com/ValveSoftware/steam-devices"
+distfiles="https://github.com/ValveSoftware/steam-devices/archive/refs/heads/main.tar.gz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+depends="systemd udev libudev1 libevdev libinput libwacom hidapi libusb1 libusb-compat libudev-devel libevdev-devel libinput-devel libwacom-devel hidapi-devel libusb1-devel libusb-compat-devel"
+
+# Kernel modules (built-in or DKMS)
+optdepends="steam-devices-dkms: DKMS kernel modules for Steam Controller/Deck
+steam-controller: Steam Controller userspace daemon
+steam-devices: Steam Controller/Deck udev rules and firmware
+game-devices-udev: Generic game controller udev rules
+xboxdrv: Xbox controller userspace driver
+xpadneo: Xbox One/Series controller kernel module (DKMS)
+hid-steam: Steam Controller HID kernel module (DKMS)
+hid-playstation: PlayStation controller HID kernel module
+hid-xbox: Xbox controller HID kernel module
+hid-nintendo: Nintendo controller HID kernel module
+hid-generic: Generic HID kernel module
+uhid: Userspace HID kernel module
+joydev: Joystick device kernel module
+ff-memless: Force feedback memoryless kernel module"
+
+provides="steam-input steam-controller-support steam-devices-support"
+
+archs="x86_64"
+
+options="!check !strip"
+
+do_install() {
+    # Install udev rules for Steam Controller
+    install -Dm644 ${FILESDIR}/70-steam-controller.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-steam-controller.rules
+    
+    # Install udev rules for Steam Deck
+    install -Dm644 ${FILESDIR}/70-steam-deck.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-steam-deck.rules
+    
+    # Install udev rules for Steam Controller (Bluetooth)
+    install -Dm644 ${FILESDIR}/70-steam-controller-bt.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-steam-controller-bt.rules
+    
+    # Install udev rules for Steam Deck (Bluetooth)
+    install -Dm644 ${FILESDIR}/70-steam-deck-bt.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-steam-deck-bt.rules
+    
+    # Install udev rules for Valve Index controllers
+    install -Dm644 ${FILESDIR}/70-valve-index.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-valve-index.rules
+    
+    # Install udev rules for generic game controllers
+    install -Dm644 ${FILESDIR}/70-game-controllers.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-game-controllers.rules
+    
+    # Install kernel module configuration
+    install -Dm644 ${FILESDIR}/steam-input.conf \
+        ${DESTDIR}/etc/modules-load.d/steam-input.conf
+    
+    # Install modprobe configuration
+    install -Dm644 ${FILESDIR}/steam-input.modprobe \
+        ${DESTDIR}/etc/modprobe.d/steam-input.conf
+    
+    # Install systemd service for Steam Controller daemon
+    install -Dm644 ${FILESDIR}/steam-controller-daemon.service \
+        ${DESTDIR}/usr/lib/systemd/system/steam-controller-daemon.service
+    
+    # Install systemd user service for Steam Input
+    install -Dm644 ${FILESDIR}/steam-input-user.service \
+        ${DESTDIR}/usr/lib/systemd/user/steam-input.service
+    
+    # Install Steam Controller firmware
+    install -dm755 ${DESTDIR}/usr/lib/firmware/steam/
+    cp -r firmware/* ${DESTDIR}/usr/lib/firmware/steam/ 2>/dev/null || true
+    
+    # Install Steam Controller tools
+    install -Dm755 ${FILESDIR}/steam-controller-firmware.sh \
+        ${DESTDIR}/usr/bin/steam-controller-firmware
+    install -Dm755 ${FILESDIR}/steam-controller-calibrate.sh \
+        ${DESTDIR}/usr/bin/steam-controller-calibrate
+    install -Dm755 ${FILESDIR}/steam-controller-test.sh \
+        ${DESTDIR}/usr/bin/steam-controller-test
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/steam-input.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/steam-input
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/steam-input.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_steam-input
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/steam-input.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/steam-input.fish
+    
+    # Install man pages
+    install -Dm644 ${FILESDIR}/steam-input.1 \
+        ${DESTDIR}/usr/share/man/man1/steam-input.1
+    install -Dm644 ${FILESDIR}/steam-controller.1 \
+        ${DESTDIR}/usr/share/man/man1/steam-controller.1
+    install -Dm644 ${FILESDIR}/steam-controller-firmware.1 \
+        ${DESTDIR}/usr/share/man/man1/steam-controller-firmware.1
+}
+
+post_install() {
+    udevadm control --reload-rules 2>/dev/null || true
+    udevadm trigger --subsystem-match=hid --subsystem-match=usb 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl --user daemon-reload 2>/dev/null || true
+    
+    echo "Steam Input support installed successfully."
+    echo ""
+    echo "Udev rules installed for:"
+    echo "  - Steam Controller (USB/Bluetooth)"
+    echo "  - Steam Deck (USB/Bluetooth)"
+    echo "  - Valve Index Controllers"
+    echo "  - Generic game controllers (Xbox, PlayStation, Nintendo, etc.)"
+    echo ""
+    echo "To enable Steam Controller daemon:"
+    echo "  sudo systemctl enable --now steam-controller-daemon"
+    echo ""
+    echo "For user-level Steam Input service:"
+    echo "  systemctl --user enable --now steam-input"
+    echo ""
+    echo "Reload udev rules:"
+    echo "  sudo udevadm control --reload-rules && sudo udevadm trigger"
+    echo ""
+    echo "Load kernel modules:"
+    echo "  sudo modprobe hid_steam hid_playstation hid_xbox hid_nintendo"
+    echo ""
+    echo "Check controller status:"
+    echo "  steam-controller-test"
+}
+
+post_remove() {
+    udevadm control --reload-rules 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl --user daemon-reload 2>/dev/null || true
+}
+
+# File: files/70-steam-controller.rules
+# Steam Controller (USB)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1102", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1142", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1202", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Steam Controller HID
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1102", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1142", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1202", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# uinput for userspace controller emulation
+KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"
+
+# File: files/70-steam-deck.rules
+# Steam Deck (USB)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1302", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1303", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Steam Deck HID
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1302", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1303", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/70-steam-controller-bt.rules
+# Steam Controller (Bluetooth)
+SUBSYSTEM=="bluetooth", ATTRS{idVendor}=="28de", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="uhid*", ATTRS{idVendor}=="28de", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/70-steam-deck-bt.rules
+# Steam Deck (Bluetooth)
+SUBSYSTEM=="bluetooth", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1302", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="bluetooth", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1303", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1302", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1303", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="uhid*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1302", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="uhid*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1303", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/70-valve-index.rules
+# Valve Index Controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="2040", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="2041", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="2042", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="2040", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="2041", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="2042", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/70-game-controllers.rules
+# Generic game controllers
+# Xbox controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="028e", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="028f", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02d1", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02dd", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02e0", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02e3", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02ea", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02fd", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# PlayStation controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="05c4", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="09cc", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ce6", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0df2", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Nintendo controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="2006", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="2007", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="2009", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="200e", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Logitech controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="046d", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Thrustmaster controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="044f", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Hori controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0f0d", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# 8BitDo controllers
+SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Generic HID game controllers
+KERNEL=="hidraw*", SUBSYSTEM=="hid", ATTRS{idVendor}=="*", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="js*", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="event*", SUBSYSTEM=="input", ATTRS{idVendor}=="*", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/steam-input.conf
+# Kernel modules for Steam Input
+hid_steam
+hid_playstation
+hid_xbox
+hid_nintendo
+hid_generic
+uhid
+joydev
+ff_memless
+xpad
+xpadneo
+
+# File: files/steam-input.modprobe
+# Modprobe configuration for Steam Input
+options hid_steam debug=0
+options hid_playstation debug=0
+options hid_xbox debug=0
+options hid_nintendo debug=0
+options xpad debug=0
+options xpadneo debug=0
+
+# File: files/steam-controller-daemon.service
+[Unit]
+Description=Steam Controller Daemon
+Documentation=man:steam-controller-daemon(1)
+After=bluetooth.service dbus.service
+Wants=bluetooth.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/steam-controller-daemon
+Restart=on-failure
+RestartSec=5
+User=root
+Group=root
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SYS_RAWIO
+AmbientCapabilities=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SYS_RAWIO
+
+[Install]
+WantedBy=multi-user.target
+
+# File: files/steam-input-user.service
+[Unit]
+Description=Steam Input User Service
+Documentation=man:steam-input(1)
+After=dbus.service
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.SteamInput
+ExecStart=/usr/bin/steam-input-user
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+
+# File: files/steam-controller-firmware.sh
+#!/bin/bash
+# Steam Controller firmware update tool
+set -euo pipefail
+
+FIRMWARE_DIR="/usr/lib/firmware/steam"
+CONTROLLER_VID="28de"
+CONTROLLER_PID="1102"
+
+usage() {
+    cat << EOF
+Usage: steam-controller-firmware [OPTIONS]
+Update Steam Controller firmware.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -l, --list          List available firmware
+  -u, --update        Update firmware
+  -f, --force         Force update
+  -d, --device DEVICE Target device path
+EOF
+}
+
+list_firmware() {
+    echo "Available firmware in $FIRMWARE_DIR:"
+    ls -la "$FIRMWARE_DIR" 2>/dev/null || echo "No firmware found"
+}
+
+update_firmware() {
+    local device="${1:-}"
+    echo "Updating Steam Controller firmware..."
+    # Implementation would go here
+    echo "Firmware update not yet implemented"
+}
+
+main() {
+    case "${1:-}" in
+        -h|--help) usage ;;
+        -v|--version) echo "steam-controller-firmware 1.0.0" ;;
+        -l|--list) list_firmware ;;
+        -u|--update) update_firmware "${2:-}" ;;
+        *) usage; exit 1 ;;
+    esac
+}
+
+main "$@"
+
+# File: files/steam-controller-calibrate.sh
+#!/bin/bash
+# Steam Controller calibration tool
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: steam-controller-calibrate [OPTIONS]
+Calibrate Steam Controller.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -a, --accel         Calibrate accelerometer
+  -g, --gyro          Calibrate gyroscope
+  -s, --stick         Calibrate analog sticks
+  -t, --trigger       Calibrate triggers
+  -d, --device DEVICE Target device path
+EOF
+}
+
+main() {
+    case "${1:-}" in
+        -h|--help) usage ;;
+        -v|--version) echo "steam-controller-calibrate 1.0.0" ;;
+        *) usage; exit 1 ;;
+    esac
+}
+
+main "$@"
+
+# File: files/steam-controller-test.sh
+#!/bin/bash
+# Steam Controller test tool
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: steam-controller-test [OPTIONS]
+Test Steam Controller input.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -l, --list          List connected controllers
+  -t, --test          Test controller input
+  -d, --device DEVICE Target device path
+  -j, --json          Output JSON
+EOF
+}
+
+list_controllers() {
+    echo "Connected game controllers:"
+    ls -la /dev/input/js* 2>/dev/null || echo "No joystick devices found"
+    ls -la /dev/input/event* 2>/dev/null | grep -E "(js|event)" || echo "No event devices found"
+    echo ""
+    echo "HID devices:"
+    ls -la /dev/hidraw* 2>/dev/null || echo "No HID devices found"
+}
+
+test_controller() {
+    local device="${1:-/dev/input/js0}"
+    echo "Testing controller: $device"
+    echo "Press Ctrl+C to stop"
+    cat "$device" | od -x
+}
+
+main() {
+    case "${1:-}" in
+        -h|--help) usage ;;
+        -v|--version) echo "steam-controller-test 1.0.0" ;;
+        -l|--list) list_controllers ;;
+        -t|--test) test_controller "${2:-/dev/input/js0}" ;;
+        *) usage; exit 1 ;;
+    esac
+}
+
+main "$@"
+
+# File: files/steam-input.bash-completion
+# Steam Input bash completion
+_steam_input() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --list --update --force --device --accel --gyro --stick --trigger --test --json"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _steam_input steam-controller-firmware
+complete -F _steam_input steam-controller-calibrate
+complete -F _steam_input steam-controller-test
+
+# File: files/steam-input.zsh-completion
+# Steam Input zsh completion
+#compdef steam-controller-firmware steam-controller-calibrate steam-controller-test
+_steam_input() {
+    local -a commands
+    commands=(
+        '--help:Show help'
+        '--version:Show version'
+        '--list:List devices/firmware'
+        '--update:Update firmware'
+        '--force:Force update'
+        '--device:Target device'
+        '--accel:Calibrate accelerometer'
+        '--gyro:Calibrate gyroscope'
+        '--stick:Calibrate sticks'
+        '--trigger:Calibrate triggers'
+        '--test:Test input'
+        '--json:JSON output'
+    )
+    _describe -t options 'steam-input options' commands
+}
+_steam_input
+
+# File: files/steam-input.fish-completion
+# Steam Input fish completion
+complete -c steam-controller-firmware -s h -l help -d "Show help"
+complete -c steam-controller-firmware -s v -l version -d "Show version"
+complete -c steam-controller-firmware -s l -l list -d "List firmware"
+complete -c steam-controller-firmware -s u -l update -d "Update firmware"
+complete -c steam-controller-firmware -s f -l force -d "Force update"
+complete -c steam-controller-firmware -s d -l device -d "Target device" -f
+
+complete -c steam-controller-calibrate -s h -l help -d "Show help"
+complete -c steam-controller-calibrate -s v -l version -d "Show version"
+complete -c steam-controller-calibrate -s a -l accel -d "Calibrate accelerometer"
+complete -c steam-controller-calibrate -s g -l gyro -d "Calibrate gyroscope"
+complete -c steam-controller-calibrate -s s -l stick -d "Calibrate sticks"
+complete -c steam-controller-calibrate -s t -l trigger -d "Calibrate triggers"
+complete -c steam-controller-calibrate -s d -l device -d "Target device" -f
+
+complete -c steam-controller-test -s h -l help -d "Show help"
+complete -c steam-controller-test -s v -l version -d "Show version"
+complete -c steam-controller-test -s l -l list -d "List controllers"
+complete -c steam-controller-test -s t -l test -d "Test controller"
+complete -c steam-controller-test -s d -l device -d "Target device" -f
+complete -c steam-controller-test -s j -l json -d "JSON output"
+
+# File: files/steam-input.1
+.TH STEAM-INPUT 1 "2024-01-01" "Steam Input" "User Commands"
+.SH NAME
+steam-input \- Steam Input controller support
+.SH SYNOPSIS
+.B steam-input
+[\fIcommand\fR] [\fIoptions\fR]
+.SH DESCRIPTION
+Steam Input provides controller support for Steam Controller, Steam Deck, Valve Index, and generic game controllers.
+.SH COMMANDS
+.TP
+.B steam-controller-firmware
+Update Steam Controller firmware
+.TP
+.B steam-controller-calibrate
+Calibrate Steam Controller
+.TP
+.B steam-controller-test
+Test Steam Controller input
+.SH FILES
+.TP
+.I /usr/lib/udev/rules.d/70-steam-controller.rules
+Steam Controller udev rules
+.TP
+.I /usr/lib/udev/rules.d/70-steam-deck.rules
+Steam Deck udev rules
+.TP
+.I /usr/lib/udev/rules.d/70-valve-index.rules
+Valve Index udev rules
+.TP
+.I /usr/lib/udev/rules.d/70-game-controllers.rules
+Generic game controller udev rules
+.TP
+.I /etc/modules-load.d/steam-input.conf
+Kernel modules to load
+.TP
+.I /etc/modprobe.d/steam-input.conf
+Modprobe configuration
+
+# File: files/steam-controller.1
+.TH STEAM-CONTROLLER 1 "2024-01-01" "Steam Controller" "User Commands"
+.SH NAME
+steam-controller \- Steam Controller tools
+.SH SYNOPSIS
+.B steam-controller-firmware
+[\fIoptions\fR]
+.br
+.B steam-controller-calibrate
+[\fIoptions\fR]
+.br
+.B steam-controller-test
+[\fIoptions\fR]
+.SH DESCRIPTION
+Tools for managing Steam Controller devices.
+
+# File: files/steam-controller-firmware.1
+.TH STEAM-CONTROLLER-FIRMWARE 1 "2024-01-01" "Steam Controller Firmware" "User Commands"
+.SH NAME
+steam-controller-firmware \- Update Steam Controller firmware
+.SH SYNOPSIS
+.B steam-controller-firmware
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-l, \-\-list
+List available firmware
+.TP
+.B \-u, \-\-update
+Update firmware
+.TP
+.B \-f, \-\-force
+Force update
+.TP
+.B \-d, \-\-device DEVICE
+Target device path

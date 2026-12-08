@@ -1,0 +1,413 @@
+name: Cross-Build ARM64/RISC-V64
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: '0 2 * * 0'  # Weekly on Sunday
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target architecture'
+        required: false
+        type: choice
+        options:
+          - all
+          - aarch64-musl
+          - aarch64-glibc
+          - riscv64-musl
+          - riscv64-glibc
+      packages:
+        description: 'Packages to build'
+        required: false
+        default: 'all'
+
+env:
+  MAKE_JOBS: 4
+  TEST_TIMEOUT: 120
+
+jobs:
+  # Setup and cache
+  setup:
+    name: Setup Build Environment
+    runs-on: ubuntu-latest
+    outputs:
+      cache-key: ${{ steps.cache.outputs.cache-primary-key }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Setup cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /opt/cross
+            /opt/chroot
+            ~/.cargo
+            ~/.rustup
+          key: rustos-cross-${{ runner.os }}-${{ hashFiles('scripts/bootstrap/**') }}
+          restore-keys: |
+            rustos-cross-${{ runner.os }}-
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential git wget curl \
+            bc flex bison libssl-dev libelf-dev \
+            pkg-config libgmp-dev libmpfr-dev libmpc-dev libisl-dev \
+            zlib1g-dev libncurses-dev libarchive-dev \
+            libfetch-dev libcurl4-openssl-dev \
+            qemu-system-arm qemu-system-riscv64 \
+            qemu-efi-aarch64 qemu-efi-riscv64 \
+            xorriso grub-efi-arm64-bin grub-efi-riscv64-bin \
+            u-boot-tools device-tree-compiler \
+            dosfstools mtools parted gdisk \
+            xbps createrepo_c gnupg2
+      
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: |
+            aarch64-unknown-linux-musl
+            aarch64-unknown-linux-gnu
+            riscv64gc-unknown-linux-musl
+            riscv64gc-unknown-linux-gnu
+      
+      - name: Save cache key
+        run: echo "cache-key=${{ steps.cache.outputs.cache-primary-key }}" >> $GITHUB_OUTPUT
+
+  # Build musl cross toolchains
+  build-musl-toolchains:
+    name: Build musl Toolchains
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        target: [aarch64, riscv64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Build musl-cross-make for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./01-musl-cross-make.sh
+        env:
+          TARGETS: "${{ matrix.target }}-linux-musl"
+      
+      - name: Verify toolchain
+        run: |
+          /opt/cross/${{ matrix.target }}-linux-musl/bin/${{ matrix.target }}-linux-musl-gcc --version
+      
+      - name: Save toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross/${{ matrix.target }}-linux-musl
+          key: rustos-toolchain-${{ matrix.target }}-musl-${{ hashFiles('scripts/bootstrap/01-musl-cross-make.sh') }}
+
+  # Build glibc cross toolchains
+  build-glibc-toolchains:
+    name: Build glibc Toolchains
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      matrix:
+        target: [aarch64, riscv64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Build GCC cross for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./02-gcc-cross.sh
+        env:
+          TARGETS: "${{ matrix.target }}-linux-gnu"
+      
+      - name: Verify toolchain
+        run: |
+          /opt/cross/${{ matrix.target }}-linux-gnu/bin/${{ matrix.target }}-linux-gnu-gcc --version
+      
+      - name: Save toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross/${{ matrix.target }}-linux-gnu
+          key: rustos-toolchain-${{ matrix.target }}-glibc-${{ hashFiles('scripts/bootstrap/02-gcc-cross.sh') }}
+
+  # Build kernels
+  build-kernels:
+    name: Build Kernels
+    needs: [build-musl-toolchains, build-glibc-toolchains]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        target: [aarch64, riscv64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore toolchains
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Build kernel for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./03-linux-kernel.sh
+        env:
+          TARGETS: "${{ matrix.target }}"
+
+  # Build userspace
+  build-userspace:
+    name: Build Userspace (BusyBox, xbps)
+    needs: [build-musl-toolchains, build-glibc-toolchains]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        target: [aarch64-musl, aarch64-glibc, riscv64-musl, riscv64-glibc]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore toolchains
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Build BusyBox for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./04-busybox.sh
+        env:
+          TARGETS: "${{ matrix.target }}"
+      
+      - name: Build xbps for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./05-xbps-cross.sh
+        env:
+          TARGETS: "${{ matrix.target }}"
+
+  # Build QEMU user-mode
+  build-qemu-user:
+    name: Build QEMU User-Mode
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        target: [aarch64, riscv64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/cross/qemu-user
+          key: rustos-qemu-user-${{ matrix.target }}-${{ hashFiles('scripts/bootstrap/06-qemu-user.sh') }}
+      
+      - name: Build QEMU user for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./06-qemu-user.sh
+        env:
+          TARGETS: "${{ matrix.target }}"
+
+  # Setup chroots
+  setup-chroots:
+    name: Setup Chroots
+    needs: [build-userspace, build-qemu-user]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        target: [aarch64-musl, aarch64-glibc, riscv64-musl, riscv64-glibc]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /opt/cross
+            /opt/chroot
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Setup chroot for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          sudo ./07-chroot-setup.sh
+        env:
+          TARGETS: "${{ matrix.target }}"
+          CHROOT_BASE: /opt/chroot
+
+  # Build ISOs
+  build-isos:
+    name: Build ISOs
+    needs: [build-kernels, build-userspace, setup-chroots]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        arch: [arm64, riscv64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /opt/cross
+            /opt/chroot
+            /opt/rustos/dist
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Build ISO for ${{ matrix.arch }}
+        run: |
+          cd scripts/bootstrap
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            ./08-mkiso-arm64.sh
+          else
+            ./09-mkiso-riscv64.sh
+          fi
+      
+      - name: Upload ISO artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustos-${{ matrix.arch }}-iso
+          path: dist/iso/${{ matrix.arch }}/*.iso
+          retention-days: 30
+
+  # Test with QEMU
+  test-qemu:
+    name: Test with QEMU
+    needs: build-isos
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        arch: [arm64, riscv64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Download ISO artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: rustos-${{ matrix.arch }}-iso
+          path: dist/iso/${{ matrix.arch }}/
+      
+      - name: Test ${{ matrix.arch }} ISO
+        run: |
+          cd scripts/bootstrap
+          ./10-qemu-test.sh
+        env:
+          TEST_ARCH: "${{ matrix.arch }}"
+          TEST_TIMEOUT: 120
+
+  # Build packages
+  build-packages:
+    name: Build Base Packages
+    needs: [setup-chroots]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      matrix:
+        target: [aarch64-musl, aarch64-glibc, riscv64-musl, riscv64-glibc]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /opt/cross
+            /opt/chroot
+            /opt/rustos/dist
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: rustos-cross-${{ runner.os }}-
+      
+      - name: Build packages for ${{ matrix.target }}
+        run: |
+          cd scripts/bootstrap
+          ./12-cross-build-packages.sh
+        env:
+          TARGETS: "${{ matrix.target }}"
+      
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustos-${{ matrix.target }}-packages
+          path: dist/repo/${{ matrix.target }}/**/*.xbps
+          retention-days: 30
+
+  # Publish release
+  publish-release:
+    name: Publish Release
+    needs: [test-qemu, build-packages]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      
+      - name: Create release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            artifacts/**/*.iso
+            artifacts/**/*.img.xz
+            artifacts/**/*.xbps
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Notify
+  notify:
+    name: Notify
+    needs: [test-qemu, build-packages, publish-release]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send notification
+        run: |
+          echo "Build completed with status: ${{ job.status }}"
+          # Add Slack/Discord/Email notification here

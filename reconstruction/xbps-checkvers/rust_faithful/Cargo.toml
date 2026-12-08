@@ -1,0 +1,20 @@
+[package]
+name = "xbps-checkvers"
+version = "0.1.0"
+edition = "2021"
+description = "Faithful pure-Rust reconstruction of Void Linux xbps-checkvers (xbps b834536)"
+license = "BSD-2-Clause"
+
+[dependencies]
+plist = "1"
+tar = { version = "0.4", default-features = false }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+ruzstd = "0.8"
+lzma-rs = "0.3"
+
+[[bin]]
+name = "xbps-checkvers"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2

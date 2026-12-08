@@ -1,0 +1,24 @@
+[package]
+name = "drm-planes"
+version = "0.1.0"
+edition = "2024"
+description = "DRM plane/overlay support for compositing"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-rs = { path = "../libdrm" }
+drm-kms = { path = "../kms" }
+drm-atomic = { path = "../atomic" }
+drm-fourcc = { workspace = true }
+drm-format = { version = "0.1" }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["overlay", "cursor", "format-negotiation"]
+overlay = []
+cursor = []
+format-negotiation = ["drm-format"]
+async = ["drm-rs/async", "drm-kms/async", "drm-atomic/async"]

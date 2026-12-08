@@ -1,0 +1,47 @@
+[package]
+name = "rustos-crio"
+version = "0.1.0"
+edition = "2021"
+description = "CRI-O integration for Kubernetes container runtime interface"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-runc = { workspace = true }
+rustos-runc-runtime = { workspace = true }
+rustos-runc-spec = { workspace = true }
+rustos-containerd-images = { workspace = true }
+rustos-containerd-snapshots = { workspace = true }
+rustos-containerd-content = { workspace = true }
+rustos-containerd-metadata = { workspace = true }
+rustos-cni-plugins = { workspace = true }
+# CRI
+cri = { version = "0.1", features = ["server"] }
+# OCI
+oci-spec = { workspace = true }
+oci-distribution = { workspace = true }
+# Config
+config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Logging
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# HTTP
+tonic = { version = "0.11", features = ["tls", "transport"] }
+prost = "0.12"
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }
+# Metrics
+prometheus = { workspace = true }
+# CLI
+clap = { workspace = true }

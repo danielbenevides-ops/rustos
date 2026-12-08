@@ -1,0 +1,26 @@
+# SELinux - checkpolicy
+pkgname=checkpolicy
+version=3.6
+revision=1
+build_style=makefile
+make_build_args="
+	PYTHON=python3
+"
+make_install_args="
+	PYTHON=python3
+	SHLIBDIR=/usr/lib
+"
+hostmakedepends="
+	pkgconf
+	python3
+"
+makedepends="
+	libsepol-devel
+"
+depends="
+	libsepol
+"
+short_desc="SELinux policy compiler"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/SELinuxProject/selinux"

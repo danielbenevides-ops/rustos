@@ -1,0 +1,19 @@
+[package]
+name = "rustos-containerd-images"
+version = "0.1.0"
+edition = "2021"
+description = "Image management for rustos-containerd (OCI, Docker)"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+oci-spec = { version = "0.17", features = ["image", "runtime"] }
+oci-distribution = { version = "0.7", features = ["client", "async"] }
+tokio = { version = "1.38", features = ["full"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+sha2 = "0.10"
+digest = "0.10"
+rustos-containerd-content = { path = "../content" }
+rustos-containerd-snapshots = { path = "../snapshots" }
+rustos-containerd-metadata = { path = "../metadata" }

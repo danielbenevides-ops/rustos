@@ -1,0 +1,745 @@
+#!/bin/bash
+# rustos-theme-switcher - Switch between Catppuccin/Dracula/Nord themes
+# Installed to /usr/local/bin/rustos-theme-switcher
+
+set -euo pipefail
+
+# Theme directory (can be overridden)
+THEME_DIR="${RUSTOS_THEME_DIR:-${HOME}/.local/share/rustos/themes}"
+CONFIG_DIR="${HOME}/.config"
+STATE_DIR="${HOME}/.local/state/rustos"
+CURRENT_THEME_FILE="${STATE_DIR}/current-theme"
+
+# Colors for output
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+log_info() { echo -e "${BLUE}[INFO]${NC} $*"; }
+log_success() { echo -e "${GREEN}[OK]${NC} $*"; }
+log_warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
+log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
+
+# =============================================================================
+# Built-in themes (fallback if theme files not found)
+# =============================================================================
+
+declare -A THEME_CATPPUCCIN=(
+    ["name"]="catppuccin-mocha"
+    ["TERMINAL_BG"]="#1e1e2e"
+    ["TERMINAL_FG"]="#cdd6f4"
+    ["TERMINAL_CURSOR"]="#f5e0dc"
+    ["TERMINAL_BLACK"]="#181825"
+    ["TERMINAL_RED"]="#f38ba8"
+    ["TERMINAL_GREEN"]="#a6e3a1"
+    ["TERMINAL_YELLOW"]="#f9e2af"
+    ["TERMINAL_BLUE"]="#89b4fa"
+    ["TERMINAL_MAGENTA"]="#f5c2e7"
+    ["TERMINAL_CYAN"]="#94e2d5"
+    ["TERMINAL_WHITE"]="#bac2de"
+    ["TERMINAL_BRIGHT_BLACK"]="#313244"
+    ["TERMINAL_BRIGHT_RED"]="#f38ba8"
+    ["TERMINAL_BRIGHT_GREEN"]="#a6e3a1"
+    ["TERMINAL_BRIGHT_YELLOW"]="#f9e2af"
+    ["TERMINAL_BRIGHT_BLUE"]="#89b4fa"
+    ["TERMINAL_BRIGHT_MAGENTA"]="#f5c2e7"
+    ["TERMINAL_BRIGHT_CYAN"]="#94e2d5"
+    ["TERMINAL_BRIGHT_WHITE"]="#a6adc8"
+    ["BAR_BG"]="rgba(30,30,46,0.75)"
+    ["BAR_BORDER"]="rgba(49,50,68,0.6)"
+    ["BAR_TEXT"]="#cdd6f4"
+    ["ACCENT_MAUVE"]="#cba6f7"
+    ["ACCENT_BLUE"]="#89b4fa"
+    ["ACCENT_GREEN"]="#a6e3a1"
+    ["ACCENT_YELLOW"]="#f9e2af"
+    ["ACCENT_RED"]="#f38ba8"
+    ["ACCENT_PINK"]="#f5c2e7"
+    ["ACCENT_TEAL"]="#94e2d5"
+    ["ACCENT_SKY"]="#89dceb"
+    ["LAUNCHER_BG"]="#1e1e2ee6"
+    ["LAUNCHER_FG"]="#cdd6f4"
+    ["LAUNCHER_MATCH"]="#f5c2e7"
+    ["LAUNCHER_SELECTION_BG"]="#cba6f7"
+    ["LAUNCHER_SELECTION_FG"]="#1e1e2e"
+    ["LAUNCHER_BORDER"]="#cba6f7"
+    ["LOCK_BG"]="#07060c"
+    ["LOCK_RING"]="#d9577c"
+    ["LOCK_INSIDE"]="#07060c88"
+    ["LOCK_TEXT"]="#ece6ff"
+    ["LOCK_WRONG"]="#f38ba8"
+    ["LOCK_VER"]="#f2c35a"
+    ["LOCK_CLEAR"]="#a6e3a1"
+    ["GTK_THEME"]="Catppuccin-Mocha-Standard-Mauve-Dark"
+    ["ICON_THEME"]="Papirus-Dark"
+    ["CURSOR_THEME"]="Bibata-Modern-Ice"
+)
+
+declare -A THEME_DRACULA=(
+    ["name"]="dracula"
+    ["TERMINAL_BG"]="#282a36"
+    ["TERMINAL_FG"]="#f8f8f2"
+    ["TERMINAL_CURSOR"]="#f8f8f2"
+    ["TERMINAL_BLACK"]="#21222c"
+    ["TERMINAL_RED"]="#ff5555"
+    ["TERMINAL_GREEN"]="#50fa7b"
+    ["TERMINAL_YELLOW"]="#f1fa8c"
+    ["TERMINAL_BLUE"]="#bd93f9"
+    ["TERMINAL_MAGENTA"]="#ff79c6"
+    ["TERMINAL_CYAN"]="#8be9fd"
+    ["TERMINAL_WHITE"]="#f8f8f2"
+    ["TERMINAL_BRIGHT_BLACK"]="#6272a4"
+    ["TERMINAL_BRIGHT_RED"]="#ff6e6e"
+    ["TERMINAL_BRIGHT_GREEN"]="#69ff94"
+    ["TERMINAL_BRIGHT_YELLOW"]="#ffffa5"
+    ["TERMINAL_BRIGHT_BLUE"]="#d6acff"
+    ["TERMINAL_BRIGHT_MAGENTA"]="#ff92df"
+    ["TERMINAL_BRIGHT_CYAN"]="#a4ffff"
+    ["TERMINAL_BRIGHT_WHITE"]="#ffffff"
+    ["BAR_BG"]="rgba(40,42,54,0.8)"
+    ["BAR_BORDER"]="rgba(98,114,164,0.6)"
+    ["BAR_TEXT"]="#f8f8f2"
+    ["ACCENT_MAUVE"]="#bd93f9"
+    ["ACCENT_BLUE"]="#bd93f9"
+    ["ACCENT_GREEN"]="#50fa7b"
+    ["ACCENT_YELLOW"]="#f1fa8c"
+    ["ACCENT_RED"]="#ff5555"
+    ["ACCENT_PINK"]="#ff79c6"
+    ["ACCENT_TEAL"]="#8be9fd"
+    ["ACCENT_SKY"]="#8be9fd"
+    ["LAUNCHER_BG"]="#282a36e6"
+    ["LAUNCHER_FG"]="#f8f8f2"
+    ["LAUNCHER_MATCH"]="#ff79c6"
+    ["LAUNCHER_SELECTION_BG"]="#bd93f9"
+    ["LAUNCHER_SELECTION_FG"]="#282a36"
+    ["LAUNCHER_BORDER"]="#bd93f9"
+    ["LOCK_BG"]="#1e1f29"
+    ["LOCK_RING"]="#bd93f9"
+    ["LOCK_INSIDE"]="#1e1f29cc"
+    ["LOCK_TEXT"]="#f8f8f2"
+    ["LOCK_WRONG"]="#ff5555"
+    ["LOCK_VER"]="#f1fa8c"
+    ["LOCK_CLEAR"]="#50fa7b"
+    ["GTK_THEME"]="Dracula"
+    ["ICON_THEME"]="Papirus-Dark"
+    ["CURSOR_THEME"]="Bibata-Modern-Ice"
+)
+
+declare -A THEME_NORD=(
+    ["name"]="nord"
+    ["TERMINAL_BG"]="#2e3440"
+    ["TERMINAL_FG"]="#d8dee9"
+    ["TERMINAL_CURSOR"]="#d8dee9"
+    ["TERMINAL_BLACK"]="#3b4252"
+    ["TERMINAL_RED"]="#bf616a"
+    ["TERMINAL_GREEN"]="#a3be8c"
+    ["TERMINAL_YELLOW"]="#ebcb8b"
+    ["TERMINAL_BLUE"]="#81a1c1"
+    ["TERMINAL_MAGENTA"]="#b48ead"
+    ["TERMINAL_CYAN"]="#88c0d0"
+    ["TERMINAL_WHITE"]="#e5e9f0"
+    ["TERMINAL_BRIGHT_BLACK"]="#4c566a"
+    ["TERMINAL_BRIGHT_RED"]="#bf616a"
+    ["TERMINAL_BRIGHT_GREEN"]="#a3be8c"
+    ["TERMINAL_BRIGHT_YELLOW"]="#ebcb8b"
+    ["TERMINAL_BRIGHT_BLUE"]="#81a1c1"
+    ["TERMINAL_BRIGHT_MAGENTA"]="#b48ead"
+    ["TERMINAL_BRIGHT_CYAN"]="#8fbcbb"
+    ["TERMINAL_BRIGHT_WHITE"]="#eceff4"
+    ["BAR_BG"]="rgba(46,52,64,0.8)"
+    ["BAR_BORDER"]="rgba(76,86,106,0.6)"
+    ["BAR_TEXT"]="#d8dee9"
+    ["ACCENT_MAUVE"]="#b48ead"
+    ["ACCENT_BLUE"]="#81a1c1"
+    ["ACCENT_GREEN"]="#a3be8c"
+    ["ACCENT_YELLOW"]="#ebcb8b"
+    ["ACCENT_RED"]="#bf616a"
+    ["ACCENT_PINK"]="#b48ead"
+    ["ACCENT_TEAL"]="#88c0d0"
+    ["ACCENT_SKY"]="#88c0d0"
+    ["LAUNCHER_BG"]="#2e3440e6"
+    ["LAUNCHER_FG"]="#d8dee9"
+    ["LAUNCHER_MATCH"]="#b48ead"
+    ["LAUNCHER_SELECTION_BG"]="#81a1c1"
+    ["LAUNCHER_SELECTION_FG"]="#2e3440"
+    ["LAUNCHER_BORDER"]="#81a1c1"
+    ["LOCK_BG"]="#242933"
+    ["LOCK_RING"]="#81a1c1"
+    ["LOCK_INSIDE"]="#242933cc"
+    ["LOCK_TEXT"]="#d8dee9"
+    ["LOCK_WRONG"]="#bf616a"
+    ["LOCK_VER"]="#ebcb8b"
+    ["LOCK_CLEAR"]="#a3be8c"
+    ["GTK_THEME"]="Nordic"
+    ["ICON_THEME"]="Papirus-Dark"
+    ["CURSOR_THEME"]="Bibata-Modern-Ice"
+)
+
+# =============================================================================
+# Helper functions
+# =============================================================================
+
+list_themes() {
+    echo "Available themes:"
+    echo "  catppuccin-mocha (default)"
+    echo "  dracula"
+    echo "  nord"
+    if [[ -d "${THEME_DIR}" ]]; then
+        for theme in "${THEME_DIR}"/*.conf; do
+            [[ -f "$theme" ]] || continue
+            local name=$(basename "$theme" .conf)
+            [[ "$name" != "catppuccin-mocha" && "$name" != "dracula" && "$name" != "nord" ]] && echo "  $name (custom)"
+        done
+    fi
+}
+
+get_current_theme() {
+    if [[ -f "${CURRENT_THEME_FILE}" ]]; then
+        cat "${CURRENT_THEME_FILE}"
+    else
+        echo "catppuccin-mocha"
+    fi
+}
+
+load_theme() {
+    local theme_name="$1"
+    local theme_file="${THEME_DIR}/${theme_name}.conf"
+    
+    # Try to load from file first
+    if [[ -f "${theme_file}" ]]; then
+        source "${theme_file}"
+        return 0
+    fi
+    
+    # Fallback to built-in themes
+    case "${theme_name}" in
+        catppuccin-mocha)
+            for key in "${!THEME_CATPPUCCIN[@]}"; do
+                eval "export ${key}=\"${THEME_CATPPUCCIN[$key]}\""
+            done
+            return 0
+            ;;
+        dracula)
+            for key in "${!THEME_DRACULA[@]}"; do
+                eval "export ${key}=\"${THEME_DRACULA[$key]}\""
+            done
+            return 0
+            ;;
+        nord)
+            for key in "${!THEME_NORD[@]}"; do
+                eval "export ${key}=\"${THEME_NORD[$key]}\""
+            done
+            return 0
+            ;;
+    esac
+    
+    return 1
+}
+
+apply_foot() {
+    local config_dir="${CONFIG_DIR}/foot"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    cat > "${config_dir}/foot.ini" << EOF
+[main]
+term=xterm-256color
+font=JetBrainsMono Nerd Font:size=10
+bold-text-in-bright=yes
+letter-spacing=0
+line-height=1.2
+
+[colors]
+background=${TERMINAL_BG}
+foreground=${TERMINAL_FG}
+
+black=${TERMINAL_BLACK}
+red=${TERMINAL_RED}
+green=${TERMINAL_GREEN}
+yellow=${TERMINAL_YELLOW}
+blue=${TERMINAL_BLUE}
+magenta=${TERMINAL_MAGENTA}
+cyan=${TERMINAL_CYAN}
+white=${TERMINAL_WHITE}
+
+bright-black=${TERMINAL_BRIGHT_BLACK}
+bright-red=${TERMINAL_BRIGHT_RED}
+bright-green=${TERMINAL_BRIGHT_GREEN}
+bright-yellow=${TERMINAL_BRIGHT_YELLOW}
+bright-blue=${TERMINAL_BRIGHT_BLUE}
+bright-magenta=${TERMINAL_BRIGHT_MAGENTA}
+bright-cyan=${TERMINAL_BRIGHT_CYAN}
+bright-white=${TERMINAL_BRIGHT_WHITE}
+
+cursor=${TERMINAL_CURSOR}
+cursor-text=${TERMINAL_BG}
+
+selection=${TERMINAL_BRIGHT_BLACK}
+
+[scrollback]
+lines=10000
+multiplier=3
+
+[mouse]
+hide-when-typing=yes
+
+[keyboard]
+EOF
+    log_success "Updated foot config"
+}
+
+apply_alacritty() {
+    local config_dir="${CONFIG_DIR}/alacritty"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    cat > "${config_dir}/alacritty.toml" << EOF
+[env]
+TERM = "xterm-256color"
+
+[font]
+normal = { family = "JetBrainsMono Nerd Font", style = "Regular" }
+bold = { family = "JetBrainsMono Nerd Font", style = "Bold" }
+italic = { family = "JetBrainsMono Nerd Font", style = "Italic" }
+bold_italic = { family = "JetBrainsMono Nerd Font", style = "Bold Italic" }
+size = 10.0
+
+[colors.primary]
+background = '${TERMINAL_BG}'
+foreground = '${TERMINAL_FG}'
+
+[colors.normal]
+black   = '${TERMINAL_BLACK}'
+red     = '${TERMINAL_RED}'
+green   = '${TERMINAL_GREEN}'
+yellow  = '${TERMINAL_YELLOW}'
+blue    = '${TERMINAL_BLUE}'
+magenta = '${TERMINAL_MAGENTA}'
+cyan    = '${TERMINAL_CYAN}'
+white   = '${TERMINAL_WHITE}'
+
+[colors.bright]
+black   = '${TERMINAL_BRIGHT_BLACK}'
+red     = '${TERMINAL_BRIGHT_RED}'
+green   = '${TERMINAL_BRIGHT_GREEN}'
+yellow  = '${TERMINAL_BRIGHT_YELLOW}'
+blue    = '${TERMINAL_BRIGHT_BLUE}'
+magenta = '${TERMINAL_BRIGHT_MAGENTA}'
+cyan    = '${TERMINAL_BRIGHT_CYAN}'
+white   = '${TERMINAL_BRIGHT_WHITE}'
+
+[colors.cursor]
+text = '${TERMINAL_BG}'
+cursor = '${TERMINAL_CURSOR}'
+
+[window]
+opacity = 0.95
+decorations = "none"
+padding = { x = 12, y = 12 }
+
+[scrolling]
+history = 10000
+multiplier = 3
+EOF
+    log_success "Updated alacritty config"
+}
+
+apply_kitty() {
+    local config_dir="${CONFIG_DIR}/kitty"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    cat > "${config_dir}/kitty.conf" << EOF
+font_family JetBrainsMono Nerd Font
+bold_font auto
+italic_font auto
+bold_italic_font auto
+font_size 10.0
+
+background ${TERMINAL_BG}
+foreground ${TERMINAL_FG}
+cursor ${TERMINAL_CURSOR}
+
+color0 ${TERMINAL_BLACK}
+color1 ${TERMINAL_RED}
+color2 ${TERMINAL_GREEN}
+color3 ${TERMINAL_YELLOW}
+color4 ${TERMINAL_BLUE}
+color5 ${TERMINAL_MAGENTA}
+color6 ${TERMINAL_CYAN}
+color7 ${TERMINAL_WHITE}
+color8 ${TERMINAL_BRIGHT_BLACK}
+color9 ${TERMINAL_BRIGHT_RED}
+color10 ${TERMINAL_BRIGHT_GREEN}
+color11 ${TERMINAL_BRIGHT_YELLOW}
+color12 ${TERMINAL_BRIGHT_BLUE}
+color13 ${TERMINAL_BRIGHT_MAGENTA}
+color14 ${TERMINAL_BRIGHT_CYAN}
+color15 ${TERMINAL_BRIGHT_WHITE}
+
+selection_foreground ${TERMINAL_BG}
+selection_background ${TERMINAL_CURSOR}
+
+window_padding_width 12
+background_opacity 0.95
+EOF
+    log_success "Updated kitty config"
+}
+
+apply_fuzzel() {
+    local config_dir="${CONFIG_DIR}/fuzzel"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    cat > "${config_dir}/fuzzel.ini" << EOF
+[main]
+run=true
+drun=true
+window=false
+clipboard=false
+
+background=${LAUNCHER_BG}
+text=${LAUNCHER_FG}
+match=${LAUNCHER_MATCH}
+selection_background=${LAUNCHER_SELECTION_BG}
+selection_text=${LAUNCHER_SELECTION_FG}
+input_text=${LAUNCHER_FG}
+prompt_text=${LAUNCHER_MATCH}
+border=${LAUNCHER_BORDER}
+scroll_indicator=${LAUNCHER_BORDER}
+
+width=60
+lines=15
+max-entries=15
+anchor=center
+margin=0,0,0,0
+padding=24,16,24,16
+
+font=JetBrains Mono Nerd Font 11
+prompt-font=JetBrains Mono Nerd Font 11
+
+border-width=2
+border-radius=16
+layer=overlay
+
+animation-duration=150
+animation-easing=ease-out-cubic
+
+fuzzy=true
+fuzzy-min-length=1
+fuzzy-max-distance=3
+case-insensitive=true
+
+[bindings]
+down=Down,Ctrl+n,Ctrl+j
+up=Up,Ctrl+p,Ctrl+k
+select=Return,Ctrl+m
+quit=Escape,Ctrl+g,Ctrl+c
+delete=BackSpace,Ctrl+h
+delete-word=Ctrl+w
+delete-line=Ctrl+u
+move-start=Home,Ctrl+a
+move-end=End,Ctrl+e
+move-word-left=Ctrl+Left,Alt+b
+move-word-right=Ctrl+Right,Alt+f
+move-char-left=Left,Ctrl+b
+move-char-right=Right,Ctrl+f
+page-down=Page_Down,Ctrl+f
+page-up=Page_Up,Ctrl+b
+select-and-exit=Return
+select-and-type=Ctrl+Return
+toggle-run=Ctrl+r
+toggle-drun=Ctrl+d
+toggle-window=Ctrl+w
+toggle-clipboard=Ctrl+y
+exec-script=Ctrl+Shift+Return
+
+[drun]
+show-generic=true
+show-description=true
+description-max-length=60
+sort=true
+terminal=foot -e
+
+[window]
+format={app_id}: {title}
+minimize=false
+
+[clipboard]
+max-history=100
+
+[input-method]
+enabled=true
+
+[log]
+level=warn
+file=/tmp/fuzzel.log
+EOF
+    log_success "Updated fuzzel config"
+}
+
+apply_wofi() {
+    local config_dir="${CONFIG_DIR}/wofi"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    cat > "${config_dir}/config" << EOF
+[main]
+font=JetBrainsMono Nerd Font 10
+width=600
+height=400
+location=center
+anchor=center
+margin=0,0,0,0
+padding=16,16,16,16
+border-width=2
+border-radius=12
+layer=overlay
+opacity=0.95
+
+background-color=${LAUNCHER_BG}
+text-color=${LAUNCHER_FG}
+selection-color=${LAUNCHER_SELECTION_BG}
+selection-text-color=${LAUNCHER_SELECTION_FG}
+input-color=${LAUNCHER_BG}
+input-text-color=${LAUNCHER_FG}
+prompt-color=${LAUNCHER_MATCH}
+border-color=${LAUNCHER_BORDER}
+scrollbar-color=${LAUNCHER_BORDER}
+scrollbar-handle-color=${TERMINAL_BRIGHT_BLACK}
+separator-color=${LAUNCHER_BORDER}
+
+mode=drun
+show-icons=true
+icon-theme=Papirus-Dark
+icon-size=24
+case-sensitive=false
+fuzzy=true
+allow-images=true
+allow-markup=true
+drun-categories=true
+drun-show-actions=true
+run-command={cmd}
+run-shell-command=foot -e {cmd}
+window-command=close
+
+prompt=▶
+placeholder=Search applications, files, commands...
+lines=10
+columns=1
+fixed-height=true
+dynamic=true
+require-input=false
+
+[bindings]
+bind=Escape=exit
+bind=Ctrl+c=exit
+bind=Ctrl+g=exit
+bind=Return=accept
+bind=Ctrl+j=accept
+bind=Ctrl+m=accept
+bind=Ctrl+Return=accept-alt
+bind=Ctrl+Shift+Return=accept-custom
+bind=Tab=complete
+bind=Shift+Tab=complete-prev
+bind=Ctrl+n=down
+bind=Ctrl+p=up
+bind=Down=down
+bind=Up=up
+bind=Right=right
+bind=Left=left
+bind=Home=home
+bind=End=end
+bind=Ctrl+w=delete-word
+bind=Ctrl+u=delete-line
+bind=Ctrl+k=delete-line-end
+bind=Ctrl+y=paste
+bind=Ctrl+d=delete-char
+bind=Backspace=backspace
+bind=Delete=delete-char
+EOF
+    log_success "Updated wofi config"
+}
+
+apply_swaylock() {
+    local config_dir="${CONFIG_DIR}/swaylock"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    cat > "${config_dir}/config" << EOF
+# swaylock-effects configuration - Theme: $(basename "${THEME_DIR}/${1}.conf" 2>/dev/null || echo "$1")
+
+daemonize=false
+ignore-empty-password=true
+show-failed-attempts=true
+hide-keyboard-layout=false
+
+color=${LOCK_BG}
+image=~/Pictures/wallpapers/yamiwall_lock.png
+scaling=fill
+
+clock=true
+time-format=%H:%M
+date-format=%A, %B %d, %Y
+font=JetBrains Mono Nerd Font
+font-size=72
+
+indicator=true
+indicator-radius=120
+indicator-thickness=8
+
+inside-color=${LOCK_INSIDE}
+inside-ver-color=${LOCK_VER}88
+inside-wrong-color=${LOCK_WRONG}88
+inside-clear-color=${LOCK_CLEAR}88
+inside-caps-lock-color=${ACCENT_YELLOW}88
+
+ring-color=${LOCK_RING}
+ring-ver-color=${LOCK_VER}
+ring-wrong-color=${LOCK_WRONG}
+ring-clear-color=${LOCK_CLEAR}
+ring-caps-lock-color=${ACCENT_YELLOW}
+
+line-color=00000000
+separator-color=00000000
+
+text-color=${LOCK_TEXT}
+text-ver-color=${LOCK_TEXT}
+text-wrong-color=${LOCK_TEXT}
+text-clear-color=${LOCK_TEXT}
+text-caps-lock-color=${LOCK_TEXT}
+
+key-hl-color=${LOCK_RING}
+bshl-color=${LOCK_WRONG}
+
+grace=2
+fade-in=0.3
+EOF
+    log_success "Updated swaylock config"
+}
+
+apply_gtk_qt() {
+    # GTK via gsettings
+    if command -v gsettings >/dev/null 2>&1; then
+        gsettings set org.gnome.desktop.interface gtk-theme "${GTK_THEME}" 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface icon-theme "${ICON_THEME}" 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface cursor-theme "${CURSOR_THEME}" 2>/dev/null || true
+    fi
+    
+    # Qt5ct
+    mkdir -p "${CONFIG_DIR}/qt5ct"
+    cat > "${CONFIG_DIR}/qt5ct/qt5ct.conf" << EOF
+[Appearance]
+style=${GTK_THEME}
+icon_theme=${ICON_THEME}
+font="JetBrains Mono,10,-1,5,50,0,0,0,0,0"
+palette=dark
+EOF
+    
+    # Qt6ct
+    mkdir -p "${CONFIG_DIR}/qt6ct"
+    cat > "${CONFIG_DIR}/qt6ct/qt6ct.conf" << EOF
+[Appearance]
+style=${GTK_THEME}
+icon_theme=${ICON_THEME}
+font="JetBrains Mono,10,-1,5,50,0,0,0,0,0"
+palette=dark
+EOF
+    
+    log_success "Updated GTK/Qt themes"
+}
+
+apply_waybar() {
+    local config_dir="${CONFIG_DIR}/waybar"
+    [[ -d "${config_dir}" ]] || return 0
+    
+    # Regenerate style.css with new theme colors
+    # This is a simplified version - full regeneration would use a template
+    if [[ -f "${config_dir}/style.css" ]]; then
+        # Replace key CSS variables
+        sed -i "s/--rosewater: #[0-9a-f]*/--rosewater: #f5e0dc/g" "${config_dir}/style.css"
+        sed -i "s/--mauve: #[0-9a-f]*/--mauve: ${ACCENT_MAUVE}/g" "${config_dir}/style.css"
+        sed -i "s/--blue: #[0-9a-f]*/--blue: ${ACCENT_BLUE}/g" "${config_dir}/style.css"
+        sed -i "s/--green: #[0-9a-f]*/--green: ${ACCENT_GREEN}/g" "${config_dir}/style.css"
+        sed -i "s/--yellow: #[0-9a-f]*/--yellow: ${ACCENT_YELLOW}/g" "${config_dir}/style.css"
+        sed -i "s/--red: #[0-9a-f]*/--red: ${ACCENT_RED}/g" "${config_dir}/style.css"
+        sed -i "s/--pink: #[0-9a-f]*/--pink: ${ACCENT_PINK}/g" "${config_dir}/style.css"
+        sed -i "s/--teal: #[0-9a-f]*/--teal: ${ACCENT_TEAL}/g" "${config_dir}/style.css"
+        sed -i "s/--sky: #[0-9a-f]*/--sky: ${ACCENT_SKY}/g" "${config_dir}/style.css"
+        sed -i "s/--text: #[0-9a-f]*/--text: ${BAR_TEXT}/g" "${config_dir}/style.css"
+        sed -i "s/--base: #[0-9a-f]*/--base: ${TERMINAL_BG}/g" "${config_dir}/style.css"
+        sed -i "s/--mantle: #[0-9a-f]*/--mantle: ${TERMINAL_BLACK}/g" "${config_dir}/style.css"
+        sed -i "s/--crust: #[0-9a-f]*/--crust: ${TERMINAL_BRIGHT_BLACK}/g" "${config_dir}/style.css"
+        log_success "Updated waybar CSS variables"
+    fi
+}
+
+reload_apps() {
+    # Reload niri
+    if command -v niri >/dev/null 2>&1 && pgrep -x niri >/dev/null; then
+        niri msg action reload-config 2>/dev/null || log_warn "Could not reload niri"
+    fi
+    
+    # Reload waybar
+    if pgrep -x waybar >/dev/null; then
+        pkill -SIGUSR2 waybar 2>/dev/null || log_warn "Could not reload waybar"
+    fi
+    
+    # Reload mako
+    if pgrep -x mako >/dev/null; then
+        makoctl reload 2>/dev/null || log_warn "Could not reload mako"
+    fi
+}
+
+# =============================================================================
+# Main
+# =============================================================================
+
+apply_theme() {
+    local theme_name="$1"
+    
+    log_info "Applying theme: ${theme_name}"
+    
+    if ! load_theme "${theme_name}"; then
+        log_error "Theme not found: ${theme_name}"
+        list_themes
+        return 1
+    fi
+    
+    # Save current theme
+    mkdir -p "${STATE_DIR}"
+    echo "${theme_name}" > "${CURRENT_THEME_FILE}"
+    
+    # Apply to all configured applications
+    apply_foot
+    apply_alacritty
+    apply_kitty
+    apply_fuzzel
+    apply_wofi
+    apply_swaylock "${theme_name}"
+    apply_gtk_qt
+    apply_waybar
+    
+    # Reload running applications
+    reload_apps
+    
+    log_success "Theme '${theme_name}' applied successfully!"
+    log_info "Some changes may require restarting applications (foot, waybar, etc.)"
+}
+
+# =============================================================================
+# Command handling
+# =============================================================================
+
+case "${1:-}" in
+    list)
+        list_themes
+        ;;
+    current)
+        get_current_theme
+        ;;
+    "")
+        log_error "Usage: $0 [theme-name|list|current]"
+        log_error "Example: $0 catppuccin-mocha"
+        list_themes
+        exit 1
+        ;;
+    *)
+        apply_theme "$1"
+        ;;
+esac

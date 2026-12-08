@@ -1,0 +1,18 @@
+[package]
+name = "rustos-podman-systemd"
+version = "0.1.0"
+edition = "2021"
+description = "Systemd integration for rustos-podman"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+systemd = { version = "0.1", features = ["journald"] }
+tokio = { version = "1.38", features = ["full"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+rustos-podman-pod = { path = "../pod" }
+rustos-podman-container = { path = "../container" }

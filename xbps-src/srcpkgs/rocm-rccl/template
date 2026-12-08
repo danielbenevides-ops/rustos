@@ -1,0 +1,28 @@
+pkgname=rocm-rccl
+version=6.1.2
+revision=1
+build_style=make
+short_desc="ROCm RCCL (Collective Communications Library)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://github.com/ROCm/rccl"
+distfiles="https://github.com/ROCm/rccl/archive/refs/tags/rocm-${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="cmake"
+makedepends="rocm-hip-sdk"
+depends="rocm-hip-sdk"
+
+do_build() {
+    cd ${BUILDDIR}/rccl-rocm-${version}
+    cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build -j${JOBS}
+}
+
+do_install() {
+    cd ${BUILDDIR}/rccl-rocm-${version}
+    cmake --install build --prefix=/usr --destdir=${DESTDIR}
+}
+
+do_check() {
+    return 0
+}

@@ -1,0 +1,42 @@
+# Sanoid Configuration Template
+# Copy to /etc/sanoid/sanoid.conf
+
+[backup/root]
+    use_template = production
+    recursive = true
+
+[backup/home]
+    use_template = production
+    recursive = true
+
+[backup/var-lib]
+    use_template = production
+    recursive = true
+
+[backup/opt]
+    use_template = production
+    recursive = true
+
+#############################
+# templates below this line #
+#############################
+
+[template_production]
+    frequently = 0
+    hourly = 24
+    daily = 30
+    weekly = 12
+    monthly = 12
+    yearly = 5
+    autosnap = yes
+    autoprune = yes
+
+[template_frequent]
+    frequently = 4
+    hourly = 12
+    daily = 7
+    weekly = 4
+    monthly = 3
+    yearly = 1
+    autosnap = yes
+    autoprune = yes

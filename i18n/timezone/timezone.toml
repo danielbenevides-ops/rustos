@@ -1,0 +1,354 @@
+# Timezone Database Configuration for rustOS
+# tzdata configuration and management
+
+[timezone]
+# Enable timezone support
+enabled = true
+# Timezone database directory
+tzdata_dir = "/usr/share/zoneinfo"
+# Local timezone file
+localtime_file = "/etc/localtime"
+# Timezone configuration file
+timezone_file = "/etc/timezone"
+# Zone.tab file
+zone_tab = "/usr/share/zoneinfo/zone.tab"
+# Zone1970.tab file
+zone1970_tab = "/usr/share/zoneinfo/zone1970.tab"
+
+# Default timezone
+default_timezone = "UTC"
+# Fallback timezone
+fallback_timezone = "UTC"
+
+# Timezone detection
+detection = {
+    # Enable automatic detection
+    enabled = true
+    # Use GeoIP for detection
+    geoip = true
+    # Use systemd-timedated
+    systemd_timedated = true
+    # Use NetworkManager
+    networkmanager = true
+    # Fallback to UTC
+    fallback_to_utc = true
+}
+
+# NTP configuration
+ntp = {
+    enabled = true
+    servers = [
+        "time.cloudflare.com",
+        "time.google.com",
+        "time.apple.com",
+        "pool.ntp.org",
+    ]
+    # Allow manual override
+    allow_manual = true
+}
+
+# Common timezones for UI
+common_timezones = [
+    # UTC
+    "UTC",
+    "GMT",
+    
+    # Americas
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Anchorage",
+    "America/Honolulu",
+    "America/Toronto",
+    "America/Vancouver",
+    "America/Mexico_City",
+    "America/Sao_Paulo",
+    "America/Argentina/Buenos_Aires",
+    "America/Santiago",
+    "America/Lima",
+    "America/Bogota",
+    "America/Caracas",
+    
+    # Europe
+    "Europe/London",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Rome",
+    "Europe/Madrid",
+    "Europe/Amsterdam",
+    "Europe/Brussels",
+    "Europe/Vienna",
+    "Europe/Warsaw",
+    "Europe/Stockholm",
+    "Europe/Oslo",
+    "Europe/Copenhagen",
+    "Europe/Helsinki",
+    "Europe/Moscow",
+    "Europe/Istanbul",
+    "Europe/Athens",
+    "Europe/Lisbon",
+    "Europe/Dublin",
+    "Europe/Zurich",
+    "Europe/Prague",
+    "Europe/Budapest",
+    "Europe/Bucharest",
+    "Europe/Sofia",
+    "Europe/Belgrade",
+    "Europe/Zagreb",
+    "Europe/Ljubljana",
+    "Europe/Bratislava",
+    "Europe/Vilnius",
+    "Europe/Riga",
+    "Europe/Tallinn",
+    "Europe/Kiev",
+    "Europe/Minsk",
+    "Europe/Chisinau",
+    
+    # Africa
+    "Africa/Cairo",
+    "Africa/Johannesburg",
+    "Africa/Lagos",
+    "Africa/Nairobi",
+    "Africa/Casablanca",
+    "Africa/Algiers",
+    "Africa/Tunis",
+    "Africa/Tripoli",
+    "Africa/Khartoum",
+    "Africa/Addis_Ababa",
+    "Africa/Dar_es_Salaam",
+    "Africa/Kampala",
+    "Africa/Lusaka",
+    "Africa/Harare",
+    "Africa/Maputo",
+    "Africa/Windhoek",
+    "Africa/Gaborone",
+    
+    # Asia
+    "Asia/Shanghai",
+    "Asia/Hong_Kong",
+    "Asia/Taipei",
+    "Asia/Tokyo",
+    "Asia/Seoul",
+    "Asia/Singapore",
+    "Asia/Bangkok",
+    "Asia/Jakarta",
+    "Asia/Manila",
+    "Asia/Kuala_Lumpur",
+    "Asia/Ho_Chi_Minh",
+    "Asia/Dubai",
+    "Asia/Riyadh",
+    "Asia/Tehran",
+    "Asia/Tel_Aviv",
+    "Asia/Jerusalem",
+    "Asia/Beirut",
+    "Asia/Amman",
+    "Asia/Damascus",
+    "Asia/Baghdad",
+    "Asia/Kuwait",
+    "Asia/Qatar",
+    "Asia/Bahrain",
+    "Asia/Muscat",
+    "Asia/Sanaa",
+    "Asia/Karachi",
+    "Asia/Dhaka",
+    "Asia/Kolkata",
+    "Asia/Colombo",
+    "Asia/Kathmandu",
+    "Asia/Thimphu",
+    "Asia/Dili",
+    "Asia/Yangon",
+    "Asia/Phnom_Penh",
+    "Asia/Vientiane",
+    "Asia/Ulaanbaatar",
+    "Asia/Almaty",
+    "Asia/Bishkek",
+    "Asia/Dushanbe",
+    "Asia/Ashgabat",
+    "Asia/Tashkent",
+    
+    # Oceania
+    "Australia/Sydney",
+    "Australia/Melbourne",
+    "Australia/Brisbane",
+    "Australia/Perth",
+    "Australia/Adelaide",
+    "Australia/Darwin",
+    "Australia/Hobart",
+    "Pacific/Auckland",
+    "Pacific/Fiji",
+    "Pacific/Guam",
+    "Pacific/Honolulu",
+    "Pacific/Majuro",
+    "Pacific/Noumea",
+    "Pacific/Pago_Pago",
+    "Pacific/Port_Moresby",
+    "Pacific/Tarawa",
+]
+
+# Region to timezone mapping
+region_timezones = {
+    "US" = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "America/Honolulu"]
+    "CA" = ["America/Toronto", "America/Vancouver", "America/Edmonton", "America/Winnipeg", "America/Halifax", "America/St_Johns"]
+    "BR" = ["America/Sao_Paulo", "America/Manaus", "America/Belem", "America/Fortaleza", "America/Recife"]
+    "AR" = ["America/Argentina/Buenos_Aires", "America/Argentina/Cordoba", "America/Argentina/Mendoza"]
+    "GB" = ["Europe/London"]
+    "IE" = ["Europe/Dublin"]
+    "FR" = ["Europe/Paris"]
+    "DE" = ["Europe/Berlin"]
+    "IT" = ["Europe/Rome"]
+    "ES" = ["Europe/Madrid", "Europe/Canary"]
+    "NL" = ["Europe/Amsterdam"]
+    "BE" = ["Europe/Brussels"]
+    "AT" = ["Europe/Vienna"]
+    "CH" = ["Europe/Zurich", "Europe/Genève"]
+    "PL" = ["Europe/Warsaw"]
+    "SE" = ["Europe/Stockholm"]
+    "NO" = ["Europe/Oslo"]
+    "DK" = ["Europe/Copenhagen"]
+    "FI" = ["Europe/Helsinki"]
+    "RU" = ["Europe/Moscow", "Europe/Kaliningrad", "Europe/Samara", "Asia/Yekaterinburg", "Asia/Omsk", "Asia/Krasnoyarsk", "Asia/Irkutsk", "Asia/Yakutsk", "Asia/Vladivostok", "Asia/Magadan", "Asia/Kamchatka"]
+    "CN" = ["Asia/Shanghai", "Asia/Urumqi"]
+    "TW" = ["Asia/Taipei"]
+    "HK" = ["Asia/Hong_Kong"]
+    "MO" = ["Asia/Macau"]
+    "JP" = ["Asia/Tokyo"]
+    "KR" = ["Asia/Seoul"]
+    "SG" = ["Asia/Singapore"]
+    "MY" = ["Asia/Kuala_Lumpur"]
+    "TH" = ["Asia/Bangkok"]
+    "ID" = ["Asia/Jakarta", "Asia/Pontianak", "Asia/Makassar", "Asia/Jayapura"]
+    "PH" = ["Asia/Manila"]
+    "VN" = ["Asia/Ho_Chi_Minh"]
+    "IN" = ["Asia/Kolkata"]
+    "PK" = ["Asia/Karachi"]
+    "BD" = ["Asia/Dhaka"]
+    "LK" = ["Asia/Colombo"]
+    "NP" = ["Asia/Kathmandu"]
+    "BT" = ["Asia/Thimphu"]
+    "MM" = ["Asia/Yangon"]
+    "KH" = ["Asia/Phnom_Penh"]
+    "LA" = ["Asia/Vientiane"]
+    "MN" = ["Asia/Ulaanbaatar"]
+    "KZ" = ["Asia/Almaty", "Asia/Qyzylorda", "Asia/Aqtobe", "Asia/Aqtau", "Asia/Oral"]
+    "KG" = ["Asia/Bishkek"]
+    "TJ" = ["Asia/Dushanbe"]
+    "TM" = ["Asia/Ashgabat"]
+    "UZ" = ["Asia/Tashkent"]
+    "AF" = ["Asia/Kabul"]
+    "IR" = ["Asia/Tehran"]
+    "IQ" = ["Asia/Baghdad"]
+    "SA" = ["Asia/Riyadh"]
+    "AE" = ["Asia/Dubai"]
+    "QA" = ["Asia/Qatar"]
+    "BH" = ["Asia/Bahrain"]
+    "KW" = ["Asia/Kuwait"]
+    "OM" = ["Asia/Muscat"]
+    "YE" = ["Asia/Aden"]
+    "IL" = ["Asia/Jerusalem", "Asia/Tel_Aviv"]
+    "PS" = ["Asia/Gaza", "Asia/Hebron"]
+    "JO" = ["Asia/Amman"]
+    "LB" = ["Asia/Beirut"]
+    "SY" = ["Asia/Damascus"]
+    "TR" = ["Europe/Istanbul"]
+    "CY" = ["Asia/Nicosia"]
+    "AU" = ["Australia/Sydney", "Australia/Melbourne", "Australia/Brisbane", "Australia/Perth", "Australia/Adelaide", "Australia/Darwin", "Australia/Hobart", "Australia/Lord_Howe"]
+    "NZ" = ["Pacific/Auckland", "Pacific/Chatham"]
+    "FJ" = ["Pacific/Fiji"]
+    "PG" = ["Pacific/Port_Moresby"]
+    "SB" = ["Pacific/Guadalcanal"]
+    "VU" = ["Pacific/Efate"]
+    "NC" = ["Pacific/Noumea"]
+    "PF" = ["Pacific/Tahiti", "Pacific/Marquesas", "Pacific/Gambier"]
+    "WS" = ["Pacific/Apia"]
+    "TO" = ["Pacific/Tongatapu"]
+    "TV" = ["Pacific/Funafuti"]
+    "KI" = ["Pacific/Tarawa", "Pacific/Enderbury", "Pacific/Kiritimati"]
+    "MH" = ["Pacific/Majuro", "Pacific/Kwajalein"]
+    "FM" = ["Pacific/Chuuk", "Pacific/Pohnpei", "Pacific/Kosrae"]
+    "PW" = ["Pacific/Palau"]
+    "NR" = ["Pacific/Nauru"]
+    "TV" = ["Pacific/Funafuti"]
+    "ZA" = ["Africa/Johannesburg"]
+    "EG" = ["Africa/Cairo"]
+    "NG" = ["Africa/Lagos"]
+    "KE" = ["Africa/Nairobi"]
+    "MA" = ["Africa/Casablanca"]
+    "DZ" = ["Africa/Algiers"]
+    "TN" = ["Africa/Tunis"]
+    "LY" = ["Africa/Tripoli"]
+    "SD" = ["Africa/Khartoum"]
+    "ET" = ["Africa/Addis_Ababa"]
+    "TZ" = ["Africa/Dar_es_Salaam"]
+    "UG" = ["Africa/Kampala"]
+    "ZM" = ["Africa/Lusaka"]
+    "ZW" = ["Africa/Harare"]
+    "MZ" = ["Africa/Maputo"]
+    "NA" = ["Africa/Windhoek"]
+    "BW" = ["Africa/Gaborone"]
+}
+
+# Timezone aliases
+aliases = {
+    "UCT" = "UTC"
+    "GMT" = "UTC"
+    "GMT0" = "UTC"
+    "GMT-0" = "UTC"
+    "GMT+0" = "UTC"
+    "Greenwich" = "UTC"
+    "Universal" = "UTC"
+    "Zulu" = "UTC"
+    "WET" = "Europe/Lisbon"
+    "CET" = "Europe/Paris"
+    "EET" = "Europe/Helsinki"
+    "MET" = "Europe/Berlin"
+    "WST" = "Australia/Perth"
+    "CST" = "Asia/Shanghai"
+    "EST" = "America/New_York"
+    "MST" = "America/Denver"
+    "PST" = "America/Los_Angeles"
+    "AST" = "America/Halifax"
+    "NST" = "America/St_Johns"
+    "HST" = "Pacific/Honolulu"
+    "AKST" = "America/Anchorage"
+}
+
+# tzdata package versions
+packages = {
+    void = ["tzdata"]
+    arch = ["tzdata"]
+    debian = ["tzdata"]
+    fedora = ["tzdata"]
+    alpine = ["tzdata"]
+}
+
+# Update settings
+update = {
+    # Check for updates
+    check_updates = true
+    # Update interval (days)
+    interval = 30
+    # Auto-update
+    auto_update = false
+    # Mirror
+    mirror = "https://data.iana.org/time-zones/releases/"
+}
+
+# Validation
+validation = {
+    # Validate timezone files
+    validate_files = true
+    # Check zone.tab integrity
+    check_zone_tab = true
+    # Test with zdump
+    test_zdump = true
+}
+
+[mkiso_overlay]
+enabled = true
+files = [
+    "/usr/share/zoneinfo",
+    "/etc/localtime",
+    "/etc/timezone",
+    "/etc/profile.d/timezone.sh",
+]

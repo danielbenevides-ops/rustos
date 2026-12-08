@@ -1,0 +1,20 @@
+#!/bin/sh
+# Jaeger runit service (all-in-one)
+
+exec 2>&1
+
+# Environment
+export JAEGER_CONFIG_FILE=/etc/jaeger/config.yml
+export SPAN_STORAGE_TYPE=grpc-plugin
+export GRPC_PLUGIN_BINARY=/go/bin/jaeger-grpc-plugin
+export GRPC_PLUGIN_CONFIG=/etc/jaeger/plugin-config.yml
+
+# Check config
+if [ ! -f "$JAEGER_CONFIG_FILE" ]; then
+    echo "ERROR: Jaeger config not found at $JAEGER_CONFIG_FILE"
+    exit 1
+fi
+
+# Run Jaeger all-in-one
+exec jaeger-all-in-one \
+    --config-file="$JAEGER_CONFIG_FILE"

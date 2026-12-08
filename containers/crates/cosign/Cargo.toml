@@ -1,0 +1,41 @@
+[package]
+name = "rustos-cosign"
+version = "0.1.0"
+edition = "2021"
+description = "Container image signing and verification (cosign compatible)"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-containerd-images = { workspace = true }
+rustos-containerd-content = { workspace = true }
+# OCI
+oci-distribution = { workspace = true }
+oci-spec = { workspace = true }
+# Crypto
+ring = { workspace = true }
+rsa = { workspace = true }
+p256 = { workspace = true }
+x509-parser = { workspace = true }
+pem = "1.0"
+# Signature
+cosign = { version = "2.0", features = ["keyless", "verify"] }
+sigstore = { version = "0.1", features = ["verify"] }
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# CLI
+clap = { workspace = true }
+# HTTP
+reqwest = { workspace = true }
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }

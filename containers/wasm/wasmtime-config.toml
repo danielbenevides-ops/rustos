@@ -1,0 +1,127 @@
+# Wasmtime configuration for WASM/WASI container support
+# Used as OCI runtime for WebAssembly workloads
+
+[wasmtime]
+# Cranelift compiler settings
+cranelift_opt_level = "speed"
+cranelift_debug_verifier = false
+cranelift_nan_canonicalization = true
+
+# WASI configuration
+wasi = true
+wasi_preview1 = true
+wasi_preview2 = true
+
+# Feature flags
+features = [
+  "threads",
+  "reference-types",
+  "bulk-memory",
+  "simd",
+  "relaxed-simd",
+  "tail-call",
+  "function-references",
+  "gc",
+  "component-model",
+  "component-model-async"
+]
+
+# Cache configuration
+cache_config = "directory"
+cache_directory = "/run/user/1000/wasmtime/cache"
+
+# Module limits
+max_wasm_stack = 524288
+max_wasm_memory = 1073741824
+max_wasm_table_size = 10000
+
+# Profiling
+profiling_strategy = "jitdump"
+profiler = false
+
+# Fuel (execution limits)
+consume_fuel = false
+epoch_interruption = false
+
+# Component model
+component_model = true
+component_model_async = true
+
+[wasmtime.runtime]
+# Runtime limits
+max_core_instances = 100
+max_component_instances = 50
+async_stack_size = 1048576
+
+# Memory management
+memory_init_cow = true
+memory_guard_size = 65536
+dynamic_memory_guard_size = 65536
+
+# Host functions
+allow_host_functions = true
+
+[wasmtime.wasi]
+# WASI capabilities
+inherit_network = false
+inherit_env = false
+inherit_stdio = true
+
+# Preopened directories
+preopened_directories = [
+  "/tmp:/tmp",
+  "/home:/home",
+  "/var:/var"
+]
+
+# Environment variables
+env_vars = [
+  "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+  "HOME=/home/wasm",
+  "USER=wasm"
+]
+
+# Command line arguments
+args = []
+
+[wasmtime.oci]
+# OCI runtime integration
+runtime_type = "oci"
+runtime_root = "/run/user/1000/wasmtime"
+socket_path = "/run/user/1000/wasmtime/wasmtime.sock"
+
+# Annotations for WASM workloads
+required_annotations = [
+  "module.wasm.image/variant=wasm",
+  "module.wasm.image/entrypoint"
+]
+
+# Default entrypoint for WASM modules
+default_entrypoint = "_start"
+
+[wasmtime.oci.runtime_config]
+# Overrideable at container level
+default_env = [
+  "WASMTIME_BACKTRACE_DETAILS=1",
+  "WASMTIME_CRANELIFT_OPT_LEVEL=speed"
+]
+
+# Resource limits
+default_memory_limit = "1Gi"
+default_cpu_limit = "1000m"
+
+[wasmtime.cranelift]
+# Cranelift codegen settings
+opt_level = "speed"
+debug_verifier = false
+nan_canonicalization = true
+is_pic = true
+enable_simd = true
+enable_relaxed_simd = true
+enable_tail_call = true
+enable_threads = true
+enable_reference_types = true
+enable_bulk_memory = true
+enable_gc = true
+enable_function_references = true
+enable_component_model = true

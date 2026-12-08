@@ -1,0 +1,30 @@
+{
+  "name": "rustos-git-hooks",
+  "version": "0.1.0",
+  "description": "Git hooks for rustOS projects (pre-commit, commitlint, conventional commits)",
+  "main": "index.js",
+  "scripts": {
+    "install": "node install-hooks.js",
+    "uninstall": "node uninstall-hooks.js",
+    "test": "node test-hooks.js"
+  },
+  "keywords": [
+    "git",
+    "hooks",
+    "pre-commit",
+    "commitlint",
+    "conventional-commits",
+    "rustOS"
+  ],
+  "author": "rustOS Team",
+  "license": "MIT",
+  "dependencies": {
+    "conventional-changelog-conventionalcommits": "^7.0.0"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^18.0.0",
+    "@commitlint/config-conventional": "^18.0.0",
+    "husky": "^8.0.0",
+    "lint-staged": "^15.0.0"
+  }
+}

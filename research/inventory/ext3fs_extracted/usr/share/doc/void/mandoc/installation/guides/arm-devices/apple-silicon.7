@@ -1,0 +1,78 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "apple-silicon" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Apple Silicon
+.LP
+Void\(cqs Apple Silicon support is based on Asahi Linux. See their
+.UR https://asahilinux.org
+website
+.UE
+and
+.UR https://github.com/AsahiLinux/docs/wiki
+documentation
+.UE
+for more information.
+.SS
+Installation
+.LP
+Before installing, use the Asahi Linux install script to install \(lqUEFI
+environment only\(rq from macOS:
+.LP
+.EX
+macos $ curl https://alx.sh > alx.sh
+macos $ sh ./alx.sh
+.EE
+.PP
+Then, \c
+.UR ../../live-images/prep.md
+create a Live USB
+.UE
+using an \c
+.UR https://voidlinux.org/download/#arm%20platforms
+Apple Silicon
+Void Linux ISO
+.UE \c
+\&. U-Boot
+(installed by the Asahi installer) should show the external USB as a boot
+option. If it does not, run these commands in the U-Boot prompt to boot:
+.LP
+.EX
+U-Boot> setenv boot_targets \(dqusb\(dq
+U-Boot> setenv bootmeths \(dqefi\(dq
+U-Boot> boot
+.EE
+.PP
+To install, follow the \c
+.UR ../chroot.md
+chroot install guide
+.UE \c
+, using the \(lqXBPS
+method\(rq, observing the following modifications:
+.PP
+For the base installation, install \f(CRbase-system\fR, \f(CRasahi-base\fR, and
+\f(CRasahi-scripts\fR. These packages provide important configurations and install the
+necessary dependencies. When running \f(CRgrub-install\fR, add the \f(CR--removable\fR flag.
+.PP
+To use another bootloader with \f(CRm1n1\fR, ensure it installs the bootloader EFI
+executable at \f(CREFI/BOOT/BOOTAA64.EFI\fR within the EFI system partition. \f(CRm1n1\fR
+can also be configured to boot a kernel and initramfs directly, without a
+bootloader. To do this, change the \f(CRPAYLOAD\fR in \f(CR/etc/default/m1n1-kernel-hook\fR
+to \f(CRkernel\fR.
+.SS
+Audio
+.LP
+The \f(CRasahi-audio\fR package is required for audio. Ensure the speakersafetyd
+service is \c
+.UR ../../../config/services/index.md#enabling-services
+enabled
+.UE \c
+, and
+set up \c
+.UR ../../../config/media/pipewire.md
+pipewire and wireplumber
+.UE \c
+\&.
+.SS
+Firmware
+.LP
+Firmware can be updated with \f(CRasahi-fwupdate\fR from \f(CRasahi-scripts\fR. It is
+recommended to do so whenever the \f(CRasahi-firmware\fR package is updated.

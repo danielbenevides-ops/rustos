@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+    <!-- =============================================================================
+         Thunar Custom Actions - Catppuccin Theme
+         ============================================================================= -->
+
+    <!-- Open Terminal Here -->
+    <action>
+        <icon>terminal</icon>
+        <name>Open Terminal Here</name>
+        <unique-id>1698765432101</unique-id>
+        <command>foot --working-directory=%f</command>
+        <description>Open foot terminal in current directory</description>
+        <patterns>*</patterns>
+        <directories/>
+        <audio-files/>
+        <image-files/>
+        <other-files/>
+        <text-files/>
+        <video-files/>
+    </action>
+
+    <!-- Open Terminal Here (Alacritty) -->
+    <action>
+        <icon>terminal</icon>
+        <name>Open Alacritty Here</name>
+        <unique-id>1698765432102</unique-id>
+        <command>alacritty --working-directory %f</command>
+        <description>Open Alacritty terminal in current directory</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <!-- Open Terminal Here (Kitty) -->
+    <action>
+        <icon>terminal</icon>
+        <name>Open Kitty Here</name>
+        <unique-id>1698765432103</unique-id>
+        <command>kitty --directory %f</command>
+        <description>Open Kitty terminal in current directory</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <!-- Open in VS Code -->
+    <action>
+        <icon>code</icon>
+        <name>Open in VS Code</name>
+        <unique-id>1698765432104</unique-id>
+        <command>code %f</command>
+        <description>Open file/folder in VS Code</description>
+        <patterns>*</patterns>
+        <directories/>
+        <other-files/>
+    </action>
+
+    <!-- Open in Neovim -->
+    <action>
+        <icon>nvim</icon>
+        <name>Open in Neovim</name>
+        <unique-id>1698765432105</unique-id>
+        <command>foot -e nvim %f</command>
+        <description>Open file in Neovim</description>
+        <patterns>*</patterns>
+        <text-files/>
+        <other-files/>
+    </action>
+
+    <!-- Open in Helix -->
+    <action>
+        <icon>helix</icon>
+        <name>Open in Helix</name>
+        <unique-id>1698765432106</unique-id>
+        <command>foot -e hx %f</command>
+        <description>Open file in Helix editor</description>
+        <patterns>*</patterns>
+        <text-files/>
+        <other-files/>
+    </action>
+
+    <!-- Open in Lapce -->
+    <action>
+        <icon>lapce</icon>
+        <name>Open in Lapce</name>
+        <unique-id>1698765432107</unique-id>
+        <command>lapce %f</command>
+        <description>Open file/folder in Lapce</description>
+        <patterns>*</patterns>
+        <directories/>
+        <other-files/>
+    </action>
+
+    <!-- Copy Path to Clipboard -->
+    <action>
+        <icon>edit-copy</icon>
+        <name>Copy Path</name>
+        <unique-id>1698765432108</unique-id>
+        <command>echo -n %f | wl-copy</command>
+        <description>Copy file/folder path to clipboard</description>
+        <patterns>*</patterns>
+        <directories/>
+        <audio-files/>
+        <image-files/>
+        <other-files/>
+        <text-files/>
+        <video-files/>
+    </action>
+
+    <!-- Copy Name to Clipboard -->
+    <action>
+        <icon>edit-copy</icon>
+        <name>Copy Name</name>
+        <unique-id>1698765432109</unique-id>
+        <command>echo -n %n | wl-copy</command>
+        <description>Copy file/folder name to clipboard</description>
+        <patterns>*</patterns>
+        <directories/>
+        <audio-files/>
+        <image-files/>
+        <other-files/>
+        <text-files/>
+        <video-files/>
+    </action>
+
+    <!-- Create Archive -->
+    <action>
+        <icon>package-x-generic</icon>
+        <name>Create Archive (.tar.gz)</name>
+        <unique-id>1698765432110</unique-id>
+        <command>tar -czf %n.tar.gz %N</command>
+        <description>Create compressed tar.gz archive</description>
+        <patterns>*</patterns>
+        <directories/>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon>package-x-generic</icon>
+        <name>Create Archive (.zip)</name>
+        <unique-id>1698765432111</unique-id>
+        <command>zip -r %n.zip %N</command>
+        <description>Create zip archive</description>
+        <patterns>*</patterns>
+        <directories/>
+        <other-files/>
+    </action>
+
+    <!-- Extract Archive -->
+    <action>
+        <icon>package-x-generic</icon>
+        <name>Extract Here</name>
+        <unique-id>1698765432112</unique-id>
+        <command>tar -xf %f</command>
+        <description>Extract archive to current directory</description>
+        <patterns>*.tar;*.tar.gz;*.tgz;*.tar.bz2;*.tbz2;*.tar.xz;*.txz;*.zip;*.rar;*.7z</patterns>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=package-x-generic</icon>
+        <name>Extract to Folder</name>
+        <unique-id>1698765432113</unique-id>
+        <command>mkdir -p %n_extracted && tar -xf %f -C %n_extracted</command>
+        <description>Extract archive to named folder</description>
+        <patterns>*.tar;*.tar.gz;*.tgz;*.tar.bz2;*.tbz2;*.tar.xz;*.txz;*.zip;*.rar;*.7z</patterns>
+        <other-files/>
+    </action>
+
+    <!-- Convert Image -->
+    <action>
+        <icon=image-x-generic</icon>
+        <name>Convert to PNG</name>
+        <unique-id>1698765432114</unique-id>
+        <command>magick %f %n.png</command>
+        <description>Convert image to PNG format</description>
+        <patterns>*.jpg;*.jpeg;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.heic;*.avif</patterns>
+        <image-files/>
+    </action>
+
+    <action>
+        <icon=image-x-generic</icon>
+        <name>Convert to WebP</name>
+        <unique-id>1698765432115</unique-id>
+        <command=magick %f -quality 85 %n.webp</command>
+        <description=Convert image to WebP format</description>
+        <patterns>*.jpg;*.jpeg;*.png;*.bmp;*.tiff;*.tif;*.gif;*.heic;*.avif</patterns>
+        <image-files/>
+    </action>
+
+    <action>
+        <icon=image-x-generic</icon>
+        <name>Resize Image (50%)</name>
+        <unique-id>1698765432116</unique-id>
+        <command=magick %f -resize 50% %n_resized.%e</command>
+        <description=Resize image to 50%</description>
+        <patterns>*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif</patterns>
+        <image-files/>
+    </action>
+
+    <action>
+        <icon=image-x-generic</icon>
+        <name>Optimize Image</name>
+        <unique-id>1698765432117</unique-id>
+        <command=magick %f -strip -interlace Plane -quality 85 %n_optimized.%e</command>
+        <description=Optimize image for web</description>
+        <patterns>*.jpg;*.jpeg;*.png;*.webp</patterns>
+        <image-files/>
+    </action>
+
+    <!-- Video Operations -->
+    <action>
+        <icon=video-x-generic</icon>
+        <name=Convert to MP4 (H.264)</name>
+        <unique-id=1698765432118</unique-id>
+        <command=ffmpeg -i %f -c:v libx264 -crf 23 -preset medium -c:a aac -b:a 128k %n.mp4</command>
+        <description=Convert video to MP4 with H.264</description>
+        <patterns>*.mkv;*.avi;*.mov;*.flv;*.wmv;*.webm;*.m4v;*.ts;*.mpg;*.mpeg</patterns>
+        <video-files/>
+    </action>
+
+    <action>
+        <icon=video-x-generic</icon>
+        <name=Convert to WebM (VP9)</name>
+        <unique-id=1698765432119</unique-id>
+        <command=ffmpeg -i %f -c:v libvpx-vp9 -crf 30 -b:v 0 -c:a libopus %n.webm</command>
+        <description=Convert video to WebM with VP9</description>
+        <patterns>*.mkv;*.avi;*.mov;*.flv;*.wmv;*.mp4;*.m4v;*.ts;*.mpg;*.mpeg</patterns>
+        <video-files/>
+    </action>
+
+    <action>
+        <icon=video-x-generic</icon>
+        <name=Extract Audio (MP3)</name>
+        <unique-id=1698765432120</unique-id>
+        <command=ffmpeg -i %f -vn -c:a libmp3lame -q:a 2 %n.mp3</command>
+        <description=Extract audio as MP3</description>
+        <patterns>*.mp4;*.mkv;*.avi;*.mov;*.flv;*.webm;*.m4v;*.ts;*.mpg;*.mpeg;*.wav;*.flac;*.ogg;*.m4a</patterns>
+        <video-files/>
+        <audio-files/>
+    </action>
+
+    <action>
+        <icon=video-x-generic</icon>
+        <name=Extract Audio (FLAC)</name>
+        <unique-id=1698765432121</unique-id>
+        <command=ffmpeg -i %f -vn -c:a flac %n.flac</command>
+        <description=Extract audio as FLAC (lossless)</description>
+        <patterns>*.mp4;*.mkv;*.avi;*.mov;*.flv;*.webm;*.m4v;*.ts;*.mpg;*.mpeg;*.wav;*.flac;*.ogg;*.m4a</patterns>
+        <video-files/>
+        <audio-files/>
+    </action>
+
+    <!-- Git Operations -->
+    <action>
+        <icon=vcs-normal</icon>
+        <name=Git Init Here</name>
+        <unique-id=1698765432122</unique-id>
+        <command=foot -e git init</command>
+        <description=Initialize git repository in current directory</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=vcs-modified</icon>
+        <name=Git Status</name>
+        <unique-id=1698765432123</unique-id>
+        <command=foot -e git status</command>
+        <description=Show git status</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=vcs-committing</icon>
+        <name=Git Commit</name>
+        <unique-id=1698765432124</unique-id>
+        <command=foot -e git add . && git commit</command>
+        <description=Stage all changes and commit</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=vcs-pushing</icon>
+        <name=Git Push</name>
+        <unique-id=1698765432125</unique-id>
+        <command=foot -e git push</command>
+        <description=Push commits to remote</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=vcs-pulling</icon>
+        <name=Git Pull</name>
+        <unique-id=1698765432126</unique-id>
+        <command=foot -e git pull</command>
+        <description=Pull changes from remote</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=vcs-branch</icon>
+        <name=Git Log</name>
+        <unique-id=1698765432127</unique-id>
+        <command=foot -e git log --oneline --graph --all -20</command>
+        <description=Show git log graph</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=vcs-conflicting</icon>
+        <name=Open in Lazygit</name>
+        <unique-id=1698765432128</unique-id>
+        <command=foot -e lazygit</command>
+        <description=Open Lazygit TUI</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <!-- File Operations -->
+    <action>
+        <icon=document-properties</icon>
+        <name=File Info (ExifTool)</name>
+        <unique-id=1698765432129</unique-id>
+        <command=foot -e exiftool %f</command>
+        <description=Show detailed file metadata</description>
+        <patterns>*</patterns>
+        <audio-files/>
+        <image-files/>
+        <other-files/>
+        <text-files/>
+        <video-files/>
+    </action>
+
+    <action>
+        <icon=edit-find</icon>
+        <name=Find in Files (ripgrep)</name>
+        <unique-id=1698765432130</unique-id>
+        <command=foot -e rg --files-with-matches %f</command>
+        <description=Search for text in files</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=system-run</icon>
+        <name=Run Executable</name>
+        <unique-id=1698765432131</unique-id>
+        <command=foot -e %f</command>
+        <description=Run executable file in terminal</description>
+        <patterns>*</patterns>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=preferences-system</icon>
+        <name=Edit with Sudo</name>
+        <unique-id=1698765432132</unique-id>
+        <command=foot -e sudo nvim %f</command>
+        <description=Edit file with sudo privileges</description>
+        <patterns>*</patterns>
+        <text-files/>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=emblem-symbolic-link</icon>
+        <name=Create Symlink</name>
+        <unique-id=1698765432133</unique-id>
+        <command=ln -s %f %n_link</command>
+        <description=Create symbolic link to file/folder</description>
+        <patterns>*</patterns>
+        <directories/>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=emblem-shared</icon>
+        <name=Share via KDE Connect</name>
+        <unique-id=1698765432134</unique-id>
+        <command=kdeconnect-cli --share %f</command>
+        <description=Share file via KDE Connect</description>
+        <patterns>*</patterns>
+        <audio-files/>
+        <image-files/>
+        <other-files/>
+        <text-files/>
+        <video-files/>
+    </action>
+
+    <!-- Checksums -->
+    <action>
+        <icon=dialog-password</icon>
+        <name=Generate SHA256</name>
+        <unique-id=1698765432135</unique-id>
+        <command=sha256sum %f | wl-copy && notify-send "SHA256 copied to clipboard"</command>
+        <description=Generate and copy SHA256 checksum</description>
+        <patterns>*</patterns>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=dialog-password</icon>
+        <name=Generate MD5</name>
+        <unique-id=1698765432136</unique-id>
+        <command=md5sum %f | wl-copy && notify-send "MD5 copied to clipboard"</command>
+        <description=Generate and copy MD5 checksum</description>
+        <patterns>*</patterns>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=dialog-password</icon>
+        <name=Verify Checksum</name>
+        <unique-id=1698765432137</unique-id>
+        <command=foot -e sh -c 'echo "Enter expected checksum:" && read expected && sha256sum %f | grep -q "$expected" && echo "✓ Match" || echo "✗ Mismatch" && read'</command>
+        <description=Verify file checksum</description>
+        <patterns>*</patterns>
+        <other-files/>
+    </action>
+
+    <!-- Permissions -->
+    <action>
+        <icon=preferences-system</icon>
+        <name=Make Executable</name>
+        <unique-id=1698765432138</unique-id>
+        <command=chmod +x %f</command>
+        <description=Make file executable</description>
+        <patterns>*</patterns>
+        <other-files/>
+    </action>
+
+    <action>
+        <icon=preferences-system</icon>
+        <name=Fix Permissions (755/644)</name>
+        <unique-id=1698765432139</unique-id>
+        <command=find %f -type d -exec chmod 755 {} + && find %f -type f -exec chmod 644 {} +</command>
+        <description=Fix directory (755) and file (644) permissions</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <!-- Batch Rename -->
+    <action>
+        <icon=edit-rename</icon>
+        <name=Bulk Rename (Thunar Bulk Rename)</name>
+        <unique-id=1698765432140</unique-id>
+        <command=thunar --bulk-rename %F</command>
+        <description=Open Thunar bulk rename dialog</description>
+        <patterns>*</patterns>
+        <audio-files/>
+        <image-files/>
+        <other-files/>
+        <text-files/>
+        <video-files/>
+    </action>
+
+    <!-- Open as Root -->
+    <action>
+        <icon=system-run</icon>
+        <name=Open as Root (Thunar)</name>
+        <unique-id=1698765432141</unique-id>
+        <command=pkexec thunar %f</command>
+        <description=Open folder as root</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <!-- Disk Usage -->
+    <action>
+        <icon=drive-harddisk</icon>
+        <name=Disk Usage (ncdu)</name>
+        <unique-id=1698765432142</unique-id>
+        <command=foot -e ncdu %f</command>
+        <description=Analyze disk usage with ncdu</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+
+    <action>
+        <icon=drive-harddisk</icon>
+        <name=Disk Usage (duf)</name>
+        <unique-id=1698765432143</unique-id>
+        <command=foot -e duf %f</command>
+        <description=Show disk usage with duf</description>
+        <patterns>*</patterns>
+        <directories/>
+    </action>
+</actions>

@@ -1,0 +1,517 @@
+# Bottom - Cross-platform system monitor
+# yamiwall theme (Catppuccin Mocha)
+
+[flags]
+# General
+default_widget_type = "cpu"
+default_widget_count = 1
+show_time = true
+show_table_scroll_position = false
+hide_time = false
+current_time_format = "%H:%M:%S"
+time_delta = "local"
+rate = 1000
+default_time_value = 60
+default_widget_count = 1
+disable_click = false
+disable_key_events = false
+enable_cache = true
+cache_dir = ""
+log_level = "info"
+log_file = ""
+log_format = "text"
+no_config = false
+config_file = ""
+config_dir = ""
+
+# Colors - Catppuccin Mocha
+[colors]
+# Main
+background = "#1e1e2e"
+text = "#cdd6f4"
+border = "#313244"
+title = "#cdd6f4"
+title_bg = "#181825"
+inactive_text = "#6c7086"
+
+# Widgets
+cpu = "#89b4fa"
+mem = "#a6e3a1"
+swap = "#f9e2af"
+net_down = "#89b4fa"
+net_up = "#f5c2e7"
+gpu = "#fab387"
+gpu_mem = "#f5c2e7"
+disk_read = "#a6e3a1"
+disk_write = "#f38ba8"
+bat = "#f9e2af"
+temp = "#f38ba8"
+process = "#cdd6f4"
+process_cpu = "#89b4fa"
+process_mem = "#a6e3a1"
+process_pid = "#bac2de"
+process_user = "#f5c2e7"
+process_time = "#f9e2af"
+process_io = "#94e2d5"
+process_cmd = "#cdd6f4"
+process_thread = "#6c7086"
+
+# Highlights
+highlight_fg = "#1e1e2e"
+highlight_bg = "#89b4fa"
+highlight_border = "#89b4fa"
+
+# Selection
+selection_fg = "#1e1e2e"
+selection_bg = "#f5e0dc"
+selection_border = "#f5e0dc"
+
+# Warning
+warning_fg = "#1e1e2e"
+warning_bg = "#f9e2af"
+warning_border = "#f9e2af"
+
+# Error
+error_fg = "#1e1e2e"
+error_bg = "#f38ba8"
+error_border = "#f38ba8"
+
+# Dialog
+dialog_bg = "#181825"
+dialog_fg = "#cdd6f4"
+dialog_border = "#89b4fa"
+dialog_title = "#cdd6f4"
+dialog_title_bg = "#181825"
+dialog_button_bg = "#313244"
+dialog_button_fg = "#cdd6f4"
+dialog_button_hi_bg = "#89b4fa"
+dialog_button_hi_fg = "#1e1e2e"
+dialog_button_sel_bg = "#f5e0dc"
+dialog_button_sel_fg = "#1e1e2e"
+
+# Menu
+menu_bg = "#181825"
+menu_fg = "#cdd6f4"
+menu_border = "#313244"
+menu_title = "#cdd6f4"
+menu_title_bg = "#181825"
+menu_sel_bg = "#313244"
+menu_sel_fg = "#cdd6f4"
+menu_sel_border = "#313244"
+menu_scroll_bg = "#313244"
+menu_scroll_fg = "#6c7086"
+
+# Input
+input_bg = "#181825"
+input_fg = "#cdd6f4"
+input_border = "#313244"
+input_sel_bg = "#313244"
+input_sel_fg = "#cdd6f4"
+input_placeholder = "#6c7086"
+
+# Log
+log_bg = "#181825"
+log_fg = "#cdd6f4"
+log_border = "#313244"
+log_error = "#f38ba8"
+log_warn = "#f9e2af"
+log_info = "#89b4fa"
+log_debug = "#94e2d5"
+log_trace = "#6c7086"
+
+# Table
+table_header_bg = "#181825"
+table_header_fg = "#cdd6f4"
+table_row_even_bg = "#1e1e2e"
+table_row_even_fg = "#cdd6f4"
+table_row_odd_bg = "#313244"
+table_row_odd_fg = "#cdd6f4"
+table_row_sel_bg = "#89b4fa"
+table_row_sel_fg = "#1e1e2e"
+table_border = "#313244"
+table_scrollbar_bg = "#313244"
+table_scrollbar_fg = "#585b70"
+
+# Chart
+chart_bg = "#1e1e2e"
+chart_fg = "#cdd6f4"
+chart_border = "#313244"
+chart_axis = "#6c7086"
+chart_grid = "#313244"
+chart_label = "#bac2de"
+chart_value = "#cdd6f4"
+chart_avg = "#f9e2af"
+chart_min = "#a6e3a1"
+chart_max = "#f38ba8"
+chart_current = "#89b4fa"
+
+# Gauge
+gauge_bg = "#1e1e2e"
+gauge_fg = "#cdd6f4"
+gauge_border = "#313244"
+gauge_fill = "#89b4fa"
+gauge_empty = "#313244"
+gauge_label = "#bac2de"
+gauge_value = "#cdd6f4"
+gauge_warn = "#f9e2af"
+gauge_crit = "#f38ba8"
+
+# Sparkline
+sparkline_bg = "#1e1e2e"
+sparkline_fg = "#cdd6f4"
+sparkline_border = "#313244"
+sparkline_fill = "#89b4fa"
+sparkline_empty = "#313244"
+
+# Tree
+tree_bg = "#1e1e2e"
+tree_fg = "#cdd6f4"
+tree_border = "#313244"
+tree_branch = "#6c7086"
+tree_leaf = "#bac2de"
+tree_sel_bg = "#313244"
+tree_sel_fg = "#cdd6f4"
+
+# Tab
+tab_bg = "#181825"
+tab_fg = "#6c7086"
+tab_sel_bg = "#313244"
+tab_sel_fg = "#cdd6f4"
+tab_border = "#313244"
+tab_active_bg = "#89b4fa"
+tab_active_fg = "#1e1e2e"
+
+# Scrollbar
+scrollbar_bg = "#1e1e2e"
+scrollbar_fg = "#313244"
+scrollbar_handle_bg = "#585b70"
+scrollbar_handle_fg = "#cdd6f4"
+
+# Progress bar
+progress_bg = "#1e1e2e"
+progress_fg = "#cdd6f4"
+progress_border = "#313244"
+progress_fill = "#89b4fa"
+progress_empty = "#313244"
+progress_label = "#bac2de"
+progress_value = "#cdd6f4"
+
+# Battery
+battery_charging = "#a6e3a1"
+battery_discharging = "#f9e2af"
+battery_low = "#fab387"
+battery_critical = "#f38ba8"
+battery_full = "#a6e3a1"
+
+# Temperature
+temp_normal = "#a6e3a1"
+temp_warm = "#f9e2af"
+temp_hot = "#fab387"
+temp_critical = "#f38ba8"
+
+# Network
+net_download = "#89b4fa"
+net_upload = "#f5c2e7"
+net_total_down = "#89b4fa"
+net_total_up = "#f5c2e7"
+
+# Disk
+disk_read_color = "#a6e3a1"
+disk_write_color = "#f38ba8"
+disk_total_read = "#a6e3a1"
+disk_total_write = "#f38ba8"
+
+# CPU
+cpu_user = "#89b4fa"
+cpu_system = "#f5c2e7"
+cpu_nice = "#f9e2af"
+cpu_idle = "#313244"
+cpu_iowait = "#fab387"
+cpu_irq = "#f38ba8"
+cpu_softirq = "#f38ba8"
+cpu_steal = "#94e2d5"
+cpu_guest = "#a6e3a1"
+cpu_guest_nice = "#a6e3a1"
+
+# Memory
+mem_used = "#89b4fa"
+mem_cached = "#a6e3a1"
+mem_buffers = "#94e2d5"
+mem_free = "#313244"
+mem_swap_used = "#f9e2af"
+mem_swap_free = "#313244"
+mem_swap_cached = "#94e2d5"
+
+# GPU
+gpu_used = "#fab387"
+gpu_mem_used = "#f5c2e7"
+gpu_temp = "#f38ba8"
+gpu_power = "#f9e2af"
+gpu_clock = "#89b4fa"
+
+# Process table
+proc_table_header_bg = "#181825"
+proc_table_header_fg = "#cdd6f4"
+proc_table_row_even_bg = "#1e1e2e"
+proc_table_row_even_fg = "#cdd6f4"
+proc_table_row_odd_bg = "#313244"
+proc_table_row_odd_fg = "#cdd6f4"
+proc_table_row_sel_bg = "#89b4fa"
+proc_table_row_sel_fg = "#1e1e2e"
+proc_table_border = "#313244"
+proc_table_scrollbar_bg = "#313244"
+proc_table_scrollbar_fg = "#585b70"
+
+# Widget specific
+[cpu]
+enabled = true
+type = "cpu"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "CPU"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_avg = true
+show_cores = true
+show_graph = true
+graph_type = "braille"
+graph_scale = 100
+graph_height = 15
+graph_width = 0
+color = "#89b4fa"
+avg_color = "#f9e2af"
+core_colors = ["#89b4fa", "#a6e3a1", "#f9e2af", "#f5c2e7", "#94e2d5", "#fab387", "#f38ba8", "#b4befe"]
+
+[mem]
+enabled = true
+type = "mem"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Memory"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_graph = true
+graph_type = "braille"
+graph_scale = 100
+graph_height = 10
+graph_width = 0
+color = "#a6e3a1"
+cached_color = "#94e2d5"
+buffers_color = "#b4befe"
+free_color = "#313244"
+
+[swap]
+enabled = true
+type = "swap"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Swap"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_graph = true
+graph_type = "braille"
+graph_scale = 100
+graph_height = 8
+graph_width = 0
+color = "#f9e2af"
+cached_color = "#fab387"
+free_color = "#313244"
+
+[net]
+enabled = true
+type = "net"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Network"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_graph = true
+graph_type = "braille"
+graph_scale = 0
+graph_height = 10
+graph_width = 0
+auto_scale = true
+sync = true
+show_totals = true
+show_rates = true
+unit = "auto"
+down_color = "#89b4fa"
+up_color = "#f5c2e7"
+total_down_color = "#89b4fa"
+total_up_color = "#f5c2e7"
+
+[gpu]
+enabled = false
+type = "gpu"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "GPU"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_graph = true
+graph_type = "braille"
+graph_scale = 100
+graph_height = 10
+graph_width = 0
+show_mem = true
+show_temp = true
+show_power = true
+show_clock = true
+color = "#fab387"
+mem_color = "#f5c2e7"
+temp_color = "#f38ba8"
+power_color = "#f9e2af"
+clock_color = "#89b4fa"
+
+[bat]
+enabled = true
+type = "bat"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Battery"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_percent = true
+show_time = true
+show_power = true
+show_capacity = true
+low_threshold = 15
+critical_threshold = 5
+charging_color = "#a6e3a1"
+discharging_color = "#f9e2af"
+low_color = "#fab387"
+critical_color = "#f38ba8"
+full_color = "#a6e3a1"
+
+[temp]
+enabled = true
+type = "temp"
+position = "top"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Temperature"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+sensor = ""
+unit = "celsius"
+high_threshold = 80
+critical_threshold = 90
+normal_color = "#a6e3a1"
+warm_color = "#f9e2af"
+hot_color = "#fab387"
+critical_color = "#f38ba8"
+
+[disk]
+enabled = true
+type = "disk"
+position = "bottom"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Disk"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+show_read = true
+show_write = true
+show_util = true
+show_free = true
+show_total = true
+filter = ""
+read_color = "#a6e3a1"
+write_color = "#f38ba8"
+total_read_color = "#a6e3a1"
+total_write_color = "#f38ba8"
+
+[proc]
+enabled = true
+type = "proc"
+position = "bottom"
+horizontal = false
+border = true
+border_color = "#313244"
+title = "Processes"
+title_color = "#cdd6f4"
+title_bg = "#181825"
+sorting = "cpu"
+reverse = true
+tree = false
+per_cpu = false
+show_cmdline = true
+show_threads = false
+show_user = true
+show_pid = true
+show_cpu = true
+show_mem = true
+show_time = true
+show_io = true
+filter = ""
+match_case = false
+match_whole = false
+color = "#cdd6f4"
+cpu_color = "#89b4fa"
+mem_color = "#a6e3a1"
+pid_color = "#bac2de"
+user_color = "#f5c2e7"
+time_color = "#f9e2af"
+io_color = "#94e2d5"
+cmd_color = "#cdd6f4"
+thread_color = "#6c7086"
+
+# Key bindings
+[keybindings]
+quit = ["q", "Esc"]
+pause = ["Space"]
+help = ["h", "?"]
+filter = ["f", "/"]
+tree = ["t"]
+kill = ["k", "K", "F9"]
+nice_minus = ["-", "_"]
+nice_plus = ["+", "="]
+sort_cpu = ["c", "C"]
+sort_mem = ["m", "M"]
+sort_pid = ["p", "P"]
+sort_time = ["T"]
+sort_io = ["i", "I"]
+sort_name = ["n", "N"]
+sort_user = ["u", "U"]
+proc_cmdline = ["Enter"]
+proc_tree = ["Tab"]
+proc_thread = ["."]
+proc_scroll_up = ["Up", "PgUp"]
+proc_scroll_down = ["Down", "PgDn"]
+proc_page_up = ["PgUp"]
+proc_page_down = ["PgDn"]
+proc_home = ["Home"]
+proc_end = ["End"]
+proc_search = ["s", "S"]
+proc_search_next = ["n", "N"]
+proc_search_prev = ["Shift+n", "Shift+N"]
+proc_kill = ["K"]
+proc_terminate = ["T"]
+proc_interrupt = ["I"]
+proc_hangup = ["H"]
+proc_quit = ["Q"]
+proc_kill9 = ["9"]
+proc_renice_minus = ["_"]
+proc_renice_plus = ["+"]
+proc_open_files = ["o", "O"]
+proc_environ = ["e", "E"]
+proc_limits = ["l", "L"]
+proc_cwd = ["w", "W"]
+proc_root = ["r", "R"]
+proc_exe = ["x", "X"]
+proc_ns = ["N"]
+proc_cgroup = ["g", "G"]

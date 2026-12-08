@@ -1,0 +1,49 @@
+#!ipxe
+
+set base-url http://%%SERVER_IP%%:8000
+set iso rustos-recovery.iso
+
+:start
+menu RustOS iPXE Boot Menu
+item --gap -- ------------------------- Operating Systems -------------------------
+item rustos        RustOS Recovery Live
+item rustos-toram  RustOS Recovery Live (Toram)
+item --gap -- ------------------------- Tools -------------------------
+item memtest       Memtest86+
+item hdt           Hardware Detection Tool
+item shell         iPXE Shell
+item --gap -- ------------------------- Advanced -------------------------
+item netbootxyz    netboot.xyz
+item local         Boot from local disk
+choose --default local --timeout 30000 target && goto ${target}
+
+:rustos
+kernel ${base-url}/rustos-recovery/vmlinuz root=live:${base-url}/${iso} rd.live.image quiet loglevel=3 || goto failed
+initrd ${base-url}/rustos-recovery/initramfs.img || goto failed
+boot || goto failed
+
+:rustos-toram
+kernel ${base-url}/rustos-recovery/vmlinuz root=live:${base-url}/${iso} rd.live.image toram quiet loglevel=3 || goto failed
+initrd ${base-url}/rustos-recovery/initramfs.img || goto failed
+boot || goto failed
+
+:memtest
+kernel ${base-url}/memtest86+/memtest.bin || goto failed
+boot || goto failed
+
+:hdt
+kernel ${base-url}/hdt.c32 || goto failed
+boot || goto failed
+
+:shell
+shell || goto failed
+
+:netbootxyz
+chain ${base-url}/netboot.xyz.kpxe || goto failed
+
+:local
+exit || goto failed
+
+:failed
+echo Boot failed, dropping to shell
+shell

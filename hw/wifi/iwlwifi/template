@@ -1,0 +1,62 @@
+pkgname=iwlwifi-firmware
+version=20240315
+revision=1
+build_style=meta
+short_desc="Intel Wireless (iwlwifi) firmware and kernel module"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:linux-firmware"
+homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+depends="linux linux-firmware"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/firmware/iwlwifi
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+
+    # udev rules for iwlwifi
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-iwlwifi.rules << 'EOF'
+# Intel Wireless iwlwifi
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="iwlwifi", NAME="wlan%k"
+EOF
+
+    # modprobe configuration for iwlwifi
+    cat > $DESTDIR/etc/modprobe.d/iwlwifi.conf << 'EOF'
+# Intel iwlwifi kernel module options
+options iwlwifi power_save=1
+options iwlwifi uapsd_disable=0
+options iwlwifi bt_coex_active=1
+options iwlwifi led_mode=1
+options iwlwifi 11n_disable=0
+options iwlwifi 11ac_disable=0
+options iwlwifi amsdu_size=3
+options iwlwifi fw_restart=1
+options iwlwifi nvm_file=""
+options iwlwifi lar_disable=0
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/iwlwifi-init.service << 'EOF'
+[Unit]
+Description=Intel Wireless (iwlwifi) Initialization
+After=systemd-udev-settle.service
+Before=network.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe iwlwifi
+RemainAfterExit=yes
+
+[Install]
+WantedBy=network.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/iwlwifi
+    cat > $DESTDIR/etc/runit/sv/iwlwifi/run << 'EOF'
+#!/bin/sh
+exec modprobe iwlwifi
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/iwlwifi/run
+}

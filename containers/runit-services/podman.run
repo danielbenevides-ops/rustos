@@ -1,0 +1,28 @@
+#!/bin/sh
+# runit service for Podman rootless socket
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000/podman
+mkdir -p /home/user/.local/share/containers
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+export CONTAINERS_CONF="/etc/containers/containers.conf"
+export CONTAINERS_STORAGE_CONF="/etc/containers/storage.conf"
+export CONTAINERS_REGISTRIES_CONF="/etc/containers/registries.conf"
+export CONTAINERS_POLICY_JSON="/etc/containers/policy.json"
+
+# Wait for containerd if needed
+if [ ! -S /run/user/1000/containerd/containerd.sock ]; then
+    echo "Waiting for containerd..."
+    while [ ! -S /run/user/1000/containerd/containerd.sock ]; do
+        sleep 1
+    done
+fi
+
+# Start podman system service (REST API)
+exec podman system service \
+    --time=0 \
+    unix:///run/user/1000/podman/podman.sock

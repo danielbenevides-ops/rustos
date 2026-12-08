@@ -1,0 +1,114 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "{{name}}"
+version = "{{version}}"
+description = "{{description}}"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "rustOS Team", email = "team@rustos.org"}
+]
+keywords = ["rustos", "python"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+requires-python = ">=3.11"
+dependencies = [
+    # Add dependencies here
+    # "click>=8.0",
+    # "pydantic>=2.0",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "pytest-asyncio>=0.21",
+    "ruff>=0.1",
+    "mypy>=1.0",
+    "pre-commit>=3.0",
+]
+docs = [
+    "sphinx>=7.0",
+    "furo>=2023.0",
+    "myst-parser>=2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/rustos/{{name}}"
+Repository = "https://github.com/rustos/{{name}}"
+Issues = "https://github.com/rustos/{{name}}/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["{{name}}*"]
+
+[tool.setuptools_scm]
+version_scheme = "release-branch-semver"
+tag_regex = "^v(?P<version>[^+]+)$"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+select = ["E", "F", "I", "W", "C90", "UP", "B", "A", "C4", "DTZ", "T10", "ICN", "PIE", "PT", "Q", "RET", "SIM", "TID", "ARG", "PTH", "ERA", "PL", "TRY", "NPY", "RSE", "RUF", "ASYNC", "LOG", "PD", "PGH", "TCH", "INT", "FLY", "NPY", "PERF", "FURB"]
+ignore = ["E501", "B008", "C901", "PLR0913", "PLR0915"]
+exclude = ["build", "dist", ".git", "__pycache__", ".venv", "venv"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+indent-size = 4
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+show_error_codes = true
+pretty = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --strict-markers --strict-config"
+markers = [
+    "slow: marks tests as slow",
+    "integration: marks tests as integration tests",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.coverage.run]
+source = ["src/{{name}}"]
+omit = ["tests/*", "*/conftest.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.sphinx]
+source_dir = "docs"
+build_dir = "docs/_build"

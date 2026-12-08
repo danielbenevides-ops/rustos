@@ -1,0 +1,49 @@
+#!/bin/bash
+# mkinitcpio install hook for ZFS
+
+build() {
+    # Add ZFS kernel modules
+    add_module zfs
+    add_module spl
+    add_module zunicode
+    add_module zavl
+    add_module zcommon
+    add_module znvpair
+    add_module zlib
+    add_module icp
+
+    # Add ZFS binaries
+    add_binary zpool
+    add_binary zfs
+    add_binary zdb
+    add_binary zstreamdump
+    add_binary zinject
+
+    # Add ZFS libraries
+    add_library libzfs
+    add_library libnvpair
+    add_library libuutil
+    add_library libzpool
+    add_library libzfs_core
+
+    # Add udev rules
+    add_udev_rule 60-zvol.rules
+    add_udev_rule 69-vdev.rules
+    add_udev_rule 90-zfs.rules
+
+    # Add zpool.cache
+    add_file /etc/zfs/zpool.cache
+
+    # Add hostid
+    add_file /etc/hostid
+
+    # Add run hook
+    add_runscript
+}
+
+help() {
+    cat <<HELPEOF
+This hook adds ZFS support to the initramfs, including kernel modules,
+userspace tools, and pool import/mount functionality.
+HELPEOF
+}

@@ -1,0 +1,500 @@
+# ci_integration.yml - GitHub Actions workflow for QEMU/KVM testing
+# Place this in .github/workflows/qemu-tests.yml
+
+name: QEMU Tests
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '**.iso'
+      - 'tests/qemu/**'
+      - '.github/workflows/qemu-tests.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '**.iso'
+      - 'tests/qemu/**'
+      - '.github/workflows/qemu-tests.yml'
+  workflow_dispatch:
+    inputs:
+      iso_path:
+        description: 'Path to ISO file (relative to repo root)'
+        required: false
+        default: 'rustos.iso'
+      tests:
+        description: 'Comma-separated test names (boot,login,service,network,package,logs,all)'
+        required: false
+        default: 'all'
+      max_parallel:
+        description: 'Maximum parallel VMs'
+        required: false
+        default: '2'
+
+env:
+  QEMU_BIN: qemu-system-x86_64
+  TEST_DIR: tests/qemu
+  ARTIFACT_DIR: test-results
+
+jobs:
+  # Check if ISO exists or needs to be built
+  check-iso:
+    name: Check ISO
+    runs-on: ubuntu-latest
+    outputs:
+      iso_path: ${{ steps.find_iso.outputs.iso_path }}
+      iso_exists: ${{ steps.find_iso.outputs.exists }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Find ISO file
+        id: find_iso
+        run: |
+          # Check for ISO in common locations
+          ISO_PATHS=(
+            "rustos.iso"
+            "build/rustos.iso"
+            "out/rustos.iso"
+            "target/rustos.iso"
+            "iso/rustos.iso"
+          )
+          
+          FOUND_ISO=""
+          for iso in "${ISO_PATHS[@]}"; do
+            if [ -f "$iso" ]; then
+              FOUND_ISO="$iso"
+              break
+            fi
+          done
+          
+          if [ -n "$FOUND_ISO" ]; then
+            echo "iso_path=$FOUND_ISO" >> $GITHUB_OUTPUT
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Found ISO: $FOUND_ISO"
+          else
+            echo "iso_path=rustos.iso" >> $GITHUB_OUTPUT
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "No ISO found in standard locations"
+          fi
+
+  # Build ISO if needed (customize for your build system)
+  build-iso:
+    name: Build ISO
+    runs-on: ubuntu-latest
+    needs: check-iso
+    if: needs.check-iso.outputs.iso_exists == 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            ovmf \
+            xorriso \
+            grub-pc-bin \
+            grub-efi-amd64-bin \
+            mtools \
+            dosfstools \
+            squashfs-tools
+      
+      - name: Build ISO
+        run: |
+          # TODO: Replace with your actual build command
+          # Example for a typical Rust OS:
+          # cargo build --release --target x86_64-unknown-none
+          # ./build_iso.sh
+          echo "Please implement your ISO build step here"
+          exit 1
+      
+      - name: Verify ISO
+        run: |
+          if [ -f rustos.iso ]; then
+            echo "ISO built successfully"
+            ls -lh rustos.iso
+          else
+            echo "ISO build failed"
+            exit 1
+          fi
+
+  # Main test matrix
+  qemu-tests:
+    name: QEMU Tests (${{ matrix.test }})
+    runs-on: ubuntu-latest
+    needs: [check-iso, build-iso]
+    if: always() && (needs.check-iso.outputs.iso_exists == 'true' || needs.build-iso.result == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [boot, login, service, network, package, logs]
+        include:
+          - test: boot
+            timeout: 120
+            requires_kvm: true
+          - test: login
+            timeout: 180
+            requires_kvm: true
+          - test: service
+            timeout: 180
+            requires_kvm: true
+          - test: network
+            timeout: 180
+            requires_kvm: true
+          - test: package
+            timeout: 300
+            requires_kvm: true
+          - test: logs
+            timeout: 180
+            requires_kvm: true
+    timeout-minutes: ${{ matrix.timeout }}
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up QEMU/KVM
+        uses: vatertot/qemu-action@v1
+        with:
+          platform: linux/amd64
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            qemu-utils \
+            ovmf \
+            netcat-openbsd \
+            sshpass \
+            expect \
+            python3 \
+            python3-pip \
+            ffmpeg
+          
+          pip3 install --user pillow vncdotool || true
+      
+      - name: Verify KVM
+        run: |
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM available"
+            ls -la /dev/kvm
+          else
+            echo "KVM not available, using TCG"
+          fi
+      
+      - name: Get ISO path
+        id: iso
+        run: |
+          ISO="${{ needs.check-iso.outputs.iso_path }}"
+          if [ ! -f "$ISO" ] && [ -f "rustos.iso" ]; then
+            ISO="rustos.iso"
+          fi
+          echo "iso_path=$ISO" >> $GITHUB_OUTPUT
+          echo "Using ISO: $ISO"
+          ls -lh "$ISO"
+      
+      - name: Make test scripts executable
+        run: |
+          chmod +x ${{ env.TEST_DIR }}/*.sh
+          chmod +x ${{ env.TEST_DIR }}/*.py
+      
+      - name: Run ${{ matrix.test }} test
+        id: test
+        run: |
+          TEST_NAME="${{ matrix.test }}"
+          ISO="${{ steps.iso.outputs.iso_path }}"
+          TIMEOUT="${{ matrix.timeout }}"
+          
+          # Map test name to script
+          case "$TEST_NAME" in
+            boot) SCRIPT="boot_test.sh" ;;
+            login) SCRIPT="login_test.sh" ;;
+            service) SCRIPT="service_test.sh" ;;
+            network) SCRIPT="network_test.sh" ;;
+            package) SCRIPT="package_test.sh" ;;
+            logs) SCRIPT="log_collector.sh" ;;
+            *) echo "Unknown test: $TEST_NAME"; exit 1 ;;
+          esac
+          
+          echo "Running $TEST_NAME test with $SCRIPT..."
+          echo "ISO: $ISO, Timeout: ${TIMEOUT}s"
+          
+          # Run test
+          cd ${{ env.TEST_DIR }}
+          if timeout $((TIMEOUT + 60)) bash "./$SCRIPT" "$ISO" "$TIMEOUT"; then
+            echo "status=passed" >> $GITHUB_OUTPUT
+            TEST_RESULT=0
+          else
+            TEST_RESULT=$?
+            echo "status=failed" >> $GITHUB_OUTPUT
+          fi
+          
+          # Capture screenshot on failure
+          if [ $TEST_RESULT -ne 0 ]; then
+            echo "Test failed, capturing screenshot..."
+            VNC_PORT=$((5900 + ${{ matrix.test_index }}))
+            python3 ../screenshot.py $VNC_PORT ../${{ env.ARTIFACT_DIR }} \
+              --test "$TEST_NAME" --status FAILED --timeout 15 || true
+          fi
+          
+          exit $TEST_RESULT
+        env:
+          QEMU_BIN: ${{ env.QEMU_BIN }}
+      
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.test }}-artifacts
+          path: |
+            ${{ env.ARTIFACT_DIR }}/**
+            ${{ env.TEST_DIR }}/*.log
+          retention-days: 7
+      
+      - name: Upload serial logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.test }}-serial
+          path: |
+            **/serial.log
+            **/*serial*.log
+          retention-days: 7
+
+  # Parallel test runner (runs multiple tests concurrently)
+  parallel-tests:
+    name: Parallel Test Runner
+    runs-on: ubuntu-latest
+    needs: [check-iso, build-iso]
+    if: always() && (needs.check-iso.outputs.iso_exists == 'true' || needs.build-iso.result == 'success')
+    timeout-minutes: 30
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up QEMU/KVM
+        uses: vatertot/qemu-action@v1
+        with:
+          platform: linux/amd64
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            qemu-utils \
+            ovmf \
+            netcat-openbsd \
+            python3 \
+            python3-pip \
+            ffmpeg
+          
+          pip3 install --user pillow vncdotool || true
+      
+      - name: Get ISO path
+        id: iso
+        run: |
+          ISO="${{ needs.check-iso.outputs.iso_path }}"
+          if [ ! -f "$ISO" ] && [ -f "rustos.iso" ]; then
+            ISO="rustos.iso"
+          fi
+          echo "iso_path=$ISO" >> $GITHUB_OUTPUT
+      
+      - name: Make test scripts executable
+        run: |
+          chmod +x ${{ env.TEST_DIR }}/*.sh
+          chmod +x ${{ env.TEST_DIR }}/*.py
+      
+      - name: Run parallel tests
+        run: |
+          cd ${{ env.TEST_DIR }}
+          python3 parallel_runner.py \
+            --iso "${{ steps.iso.outputs.iso_path }}" \
+            --tests boot,login,service,network \
+            --max-parallel 2 \
+            --artifacts ../${{ env.ARTIFACT_DIR }} \
+            --output-json ../${{ env.ARTIFACT_DIR }}/parallel_results.json \
+            --output-junit ../${{ env.ARTIFACT_DIR }}/parallel_results.xml \
+            --verbose
+      
+      - name: Upload parallel test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallel-test-results
+          path: |
+            ${{ env.ARTIFACT_DIR }}/parallel_results.json
+            ${{ env.ARTIFACT_DIR }}/parallel_results.xml
+            ${{ env.ARTIFACT_DIR }}/**/*
+          retention-days: 7
+
+  # Generate test report
+  generate-report:
+    name: Generate Report
+    runs-on: ubuntu-latest
+    needs: [qemu-tests, parallel-tests]
+    if: always()
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all-results
+          pattern: *-artifacts
+          merge-multiple: true
+      
+      - name: Generate HTML report
+        run: |
+          cd tests/qemu
+          python3 report_generator.py \
+            --input-dir ../../all-results \
+            --output ../../test-report.html \
+            --format html \
+            --title "RustOS QEMU Test Report"
+      
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-html
+          path: test-report.html
+          retention-days: 30
+      
+      - name: Generate JSON summary
+        run: |
+          cd tests/qemu
+          python3 report_generator.py \
+            --input-dir ../../all-results \
+            --output ../../test-summary.json \
+            --format json
+      
+      - name: Upload JSON summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-summary-json
+          path: test-summary.json
+          retention-days: 30
+      
+      - name: Post summary to workflow
+        run: |
+          if [ -f test-summary.json ]; then
+            cat test-summary.json | jq -r '
+              "## Test Summary\n",
+              "| Test | Status | Duration |",
+              "|------|--------|----------|",
+              (.results[] | "| \(.test_name) | \(.status) | \(.duration)s |")
+            ' >> $GITHUB_STEP_SUMMARY
+          fi
+
+  # Windows-specific tests (using Windows runner)
+  windows-tests:
+    name: Windows QEMU Tests
+    runs-on: windows-latest
+    needs: [check-iso, build-iso]
+    if: always() && (needs.check-iso.outputs.iso_exists == 'true' || needs.build-iso.result == 'success')
+    timeout-minutes: 30
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: rustos
+      
+      - name: Install QEMU on Windows
+        run: |
+          choco install qemu -y --version 8.2.0
+          echo "C:\Program Files\qemu" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      
+      - name: Get ISO path
+        id: iso
+        run: |
+          $ISO = "${{ needs.check-iso.outputs.iso_path }}"
+          if (-not (Test-Path $ISO) -and (Test-Path "rustos.iso")) {
+            $ISO = "rustos.iso"
+          }
+          echo "iso_path=$ISO" >> $env:GITHUB_OUTPUT
+      
+      - name: Run boot test on Windows
+        run: |
+          cd rustos/tests/qemu
+          $env:QEMU_BIN = "qemu-system-x86_64.exe"
+          $env:VNC_PORT = "5900"
+          $env:SSH_PORT = "2222"
+          bash ./boot_test.sh "${{ steps.iso.outputs.iso_path }}" 120
+      
+      - name: Upload Windows test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-logs
+          path: rustos/tests/qemu/*.log
+          retention-days: 7
+
+# Reusable workflow for external use
+# Place in .github/workflows/qemu-test-reusable.yml
+---
+name: Reusable QEMU Test
+
+on:
+  workflow_call:
+    inputs:
+      iso_path:
+        description: 'Path to ISO file'
+        required: true
+        type: string
+      tests:
+        description: 'Comma-separated test names'
+        required: false
+        default: 'boot,login,service,network'
+        type: string
+      max_parallel:
+        description: 'Maximum parallel VMs'
+        required: false
+        default: '2'
+        type: string
+    outputs:
+      test_results:
+        description: 'JSON test results'
+        value: ${{ jobs.parallel-tests.outputs.results }}
+    secrets:
+      GH_TOKEN:
+        required: false
+
+jobs:
+  parallel-tests:
+    name: Parallel Tests
+    runs-on: ubuntu-latest
+    outputs:
+      results: ${{ steps.run_tests.outputs.results }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Set up QEMU
+        uses: vatertot/qemu-action@v1
+      
+      - name: Install deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y \
+            qemu-system-x86 netcat-openbsd python3 python3-pip ffmpeg
+      
+      - name: Run tests
+        id: run_tests
+        run: |
+          cd ${{ github.workspace }}/tests/qemu
+          python3 parallel_runner.py \
+            --iso "${{ inputs.iso_path }}" \
+            --tests "${{ inputs.tests }}" \
+            --max-parallel ${{ inputs.max_parallel }} \
+            --output-json results.json \
+            --verbose
+          
+          echo "results=$(cat results.json | jq -c .)" >> $GITHUB_OUTPUT
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-test-results
+          path: tests/qemu/results.json

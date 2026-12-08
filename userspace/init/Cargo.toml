@@ -1,0 +1,23 @@
+[package]
+name = "rustos-init"
+version = "0.1.0"
+edition = "2021"
+description = "Rust init system for rustos"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+nix = { version = "0.28", features = ["fs", "process", "user", "signal", "termios", "pty", "mount"] }
+libc = "0.2"
+thiserror = "1.0"
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive", "env"] }
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+dirs = "5.0"
+signal-hook = { version = "0.3", features = ["const-default"] }
+tokio = { version = "1.38", features = ["full", "signal", "process"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+vergen = { version = "7", features = ["cargo"] }

@@ -1,0 +1,15 @@
+[package]
+name = "rustos-containerd-csi"
+version = "0.1.0"
+edition = "2021"
+description = "CSI (Container Storage Interface) implementation for rustos-containerd"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+tonic = { version = "0.10", features = ["tls", "transport"] }
+prost = { version = "0.12", features = ["std", "serde", "bytes"] }
+tokio = { version = "1.38", features = ["full"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+uuid = { version = "1.6", features = ["v4", "serde"] }

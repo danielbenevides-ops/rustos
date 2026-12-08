@@ -1,0 +1,20 @@
+# ZFS RAID Management Package
+pkgname=zfs-raid
+version=2.2.6
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash"
+depends="zfs-tools"
+short_desc="ZFS RAID-Z pool creation and management tools"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+
+post_install() {
+    install -Dm755 ${FILESDIR}/zfs-raid.sh ${DESTDIR}/usr/bin/zfs-raid.sh
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/usr/bin/zfs-raid.sh
+}

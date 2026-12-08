@@ -1,0 +1,48 @@
+# Pre-commit hooks for initramfs-rust
+# Install with: pre-commit install
+
+repos:
+  - repo: https://github.com/rust-lang/rustfmt
+    rev: stable
+    hooks:
+      - id: rustfmt
+        name: rustfmt
+        entry: rustfmt
+        types: [rust]
+        args: ["--check"]
+
+  - repo: https://github.com/rust-lang/clippy
+    rev: stable
+    hooks:
+      - id: clippy
+        name: clippy
+        entry: cargo clippy
+        types: [rust]
+        args: ["--", "-D", "warnings"]
+        pass_filenames: false
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: debug-logger
+
+  - repo: https://github.com/doublify/pre-commit-rust
+    rev: v1.0
+    hooks:
+      - id: cargo-check
+        name: cargo check
+        entry: cargo check
+        types: [rust]
+        pass_filenames: false
+
+      - id: cargo-test
+        name: cargo test
+        entry: cargo test
+        types: [rust]
+        pass_filenames: false

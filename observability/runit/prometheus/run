@@ -1,0 +1,31 @@
+#!/bin/sh
+# Prometheus runit service
+
+exec 2>&1
+
+# Environment
+export PROMETHEUS_CONFIG_DIR=/etc/prometheus
+export PROMETHEUS_DATA_DIR=/var/lib/prometheus
+export PROMETHEUS_RULES_DIR=/etc/prometheus/rules
+
+# Create directories if they don't exist
+mkdir -p "$PROMETHEUS_DATA_DIR" "$PROMETHEUS_RULES_DIR"
+
+# Check if config exists
+if [ ! -f "$PROMETHEUS_CONFIG_DIR/prometheus.yml" ]; then
+    echo "ERROR: Prometheus config not found at $PROMETHEUS_CONFIG_DIR/prometheus.yml"
+    exit 1
+fi
+
+# Run Prometheus
+exec prometheus \
+    --config.file="$PROMETHEUS_CONFIG_DIR/prometheus.yml" \
+    --storage.tsdb.path="$PROMETHEUS_DATA_DIR" \
+    --storage.tsdb.retention.time=30d \
+    --storage.tsdb.retention.size=50GB \
+    --storage.tsdb.wal-compression \
+    --web.listen-address=0.0.0.0:9090 \
+    --web.enable-lifecycle \
+    --web.enable-admin-api \
+    --log.level=info \
+    --log.format=json

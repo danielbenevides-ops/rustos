@@ -1,0 +1,25 @@
+[package]
+name = "svlogd"
+version = "0.1.0"
+edition = "2021"
+description = "Log daemon for runit services (svlogd-compatible)"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "svlogd"
+path = "src/main.rs"
+
+[dependencies]
+runit-core = { path = "../runit-core" }
+runit-log = { path = "../runit-log" }
+anyhow = { workspace = true }
+clap = { workspace = true }
+clap_complete = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+notify = { workspace = true }
+flate2 = "1.0"
+chrono = { workspace = true }

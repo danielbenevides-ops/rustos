@@ -1,0 +1,38 @@
+[package]
+name = "rustos-buildah"
+version = "0.1.0"
+edition = "2021"
+description = "Buildah integration for xbps-src - Build container images from source packages"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-oci-builder = { path = "../oci-builder" }
+rustos-distroless = { path = "../distroless" }
+rustos-runc = { workspace = true }
+rustos-runc-runtime = { workspace = true }
+rustos-runc-spec = { workspace = true }
+rustos-containerd-images = { workspace = true }
+rustos-buildkit-frontend = { workspace = true }
+rustos-buildkit-backend = { workspace = true }
+# OCI
+oci-spec = { workspace = true }
+oci-distribution = { workspace = true }
+# xbps-src integration
+xbps-src = { path = "../../../xbps-src/build" }
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }
+# CLI
+clap = { workspace = true }

@@ -1,0 +1,66 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "rc-files" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH rc.conf, rc.local and rc.shutdown
+.LP
+The files \f(CR/etc/rc.conf\fR, \f(CR/etc/rc.local\fR and \f(CR/etc/rc.shutdown\fR can be used to
+configure certain parts of your Void system. \f(CRrc.conf\fR is often configured by
+\f(CRvoid-installer\fR.
+.SS
+rc.conf
+.LP
+Sourced in runit stages 1 and 3. This file can be used to set variables,
+including the following:
+.SS
+KEYMAP
+.LP
+Specifies which keymap to use for the Linux console. Available keymaps are
+listed in \f(CR/usr/share/kbd/keymaps\fR. For example:
+.LP
+.EX
+KEYMAP=fr
+.EE
+.PP
+For further details, refer to
+.UR https://man.voidlinux.org/loadkeys.1
+loadkeys(1)
+.UE \c
+\&.
+.SS
+HARDWARECLOCK
+.LP
+Specifies whether the hardware clock is set to UTC or local time.
+.PP
+By default this is set to \f(CRutc\fR. However, Windows sets the hardware clock to
+local time, so if you are dual-booting with Windows, you need to either
+configure Windows to use UTC, or set this variable to \f(CRlocaltime\fR.
+.PP
+For further details, refer to \c
+.UR https://man.voidlinux.org/hwclock.8
+hwclock(8)
+.UE \c
+\&.
+.SS
+FONT
+.LP
+Specifies which font to use for the Linux console. Available fonts are listed in
+\f(CR/usr/share/kbd/consolefonts\fR. For example:
+.LP
+.EX
+FONT=eurlatgr
+.EE
+.PP
+For further details, refer to \c
+.UR https://man.voidlinux.org/setfont.8
+setfont(8)
+.UE \c
+\&.
+.SS
+rc.local
+.LP
+Sourced in runit stage 2. A shell script which can be used to specify
+configuration to be done prior to login.
+.SS
+rc.shutdown
+.LP
+Sourced in runit stage 3. A shell script which can be used to specify tasks to
+be done during shutdown.

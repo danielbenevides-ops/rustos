@@ -1,0 +1,18 @@
+[package]
+name = "runit-deps"
+version = "0.1.0"
+edition = "2021"
+description = "Service dependency graph for runit"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+runit-core = { path = "../runit-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+petgraph = "0.6"
+indexmap = "2.0"
+dashmap = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }

@@ -1,0 +1,12 @@
+# ZFS udev rules for automatic device handling
+# Load ZFS module when zpool devices appear
+KERNEL=="sd*|nvme*|vd*|dm-*|md*", ENV{ID_FS_TYPE}=="zfs_member", RUN+="/usr/sbin/zpool import -a -f"
+
+# Handle ZFS events
+SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="zfs_member", TAG+="systemd"
+
+# ZFS zvol devices
+KERNEL=="zd*", GROUP="disk", MODE="0660"
+
+# ZFS event daemon socket
+KERNEL=="zfs", GROUP="zfs", MODE="0660"

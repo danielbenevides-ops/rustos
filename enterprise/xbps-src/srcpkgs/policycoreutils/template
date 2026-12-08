@@ -1,0 +1,40 @@
+# SELinux - policycoreutils
+pkgname=policycoreutils
+version=3.6
+revision=1
+build_style=makefile
+make_build_args="
+	PYTHON=python3
+"
+make_install_args="
+	PYTHON=python3
+	SHLIBDIR=/usr/lib
+"
+hostmakedepends="
+	pkgconf
+	python3
+	setools-devel
+"
+makedepends="
+	libselinux-devel
+	libsepol-devel
+	libcap-devel
+	pcre2-devel
+	selinux-policy-devel
+	dbus-devel
+	libaudit-devel
+"
+depends="
+	libselinux
+	libsepol
+	libcap
+	pcre2
+	selinux-policy
+	dbus
+	libaudit
+	setools
+"
+short_desc="SELinux core utilities"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/SELinuxProject/selinux"

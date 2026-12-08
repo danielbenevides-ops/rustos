@@ -1,0 +1,25 @@
+[package]
+name = "mesa-util"
+version = "0.1.0"
+edition = "2024"
+description = "Mesa utility library"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+gpu-alloc = { workspace = true }
+gpu-allocator = { workspace = true }
+parking_lot = "0.12"
+crossbeam = "0.8"
+glam = "0.26"
+nalgebra = { version = "0.33", optional = true }
+serde = { version = "1.0", features = ["derive"] }
+bincode = "1.3"
+tracing = "0.1"
+libc = "0.2"
+thiserror = "1.0"
+bitflags = "2.5"
+
+[features]
+default = []
+nalgebra = ["nalgebra"]

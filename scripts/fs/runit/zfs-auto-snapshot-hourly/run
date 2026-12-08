@@ -1,0 +1,11 @@
+#!/bin/sh
+# ZFS hourly auto-snapshot
+
+exec 2>&1
+
+echo "Running ZFS hourly snapshot..."
+
+/usr/bin/zfs-auto-snapshot --label=hourly --keep=24 --recursive --quiet //
+
+echo "ZFS hourly snapshot complete."
+exit 0

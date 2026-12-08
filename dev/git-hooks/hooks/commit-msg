@@ -1,0 +1,67 @@
+#!/bin/sh
+# rustOS commit-msg hook
+# Validates commit messages follow Conventional Commits specification
+
+set -e
+
+COMMIT_MSG_FILE="$1"
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+# Conventional commit regex
+# type(scope): subject
+# type: subject
+CONVENTIONAL_REGEX='^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert)(\(.+\))?: .{1,50}'
+
+# Check if commit message follows conventional format
+if echo "$COMMIT_MSG" | grep -qE "$CONVENTIONAL_REGEX"; then
+    echo "${GREEN}✓ Commit message follows Conventional Commits format${NC}"
+    exit 0
+fi
+
+# Allow merge commits
+if echo "$COMMIT_MSG" | grep -qE "^Merge (branch|pull request|remote-tracking branch)"; then
+    echo "${GREEN}✓ Merge commit${NC}"
+    exit 0
+fi
+
+# Allow revert commits
+if echo "$COMMIT_MSG" | grep -qE "^Revert \""; then
+    echo "${GREEN}✓ Revert commit${NC}"
+    exit 0
+fi
+
+echo "${RED}✗ Commit message does not follow Conventional Commits format${NC}"
+echo ""
+echo "Expected format:"
+echo "  <type>(<scope>): <subject>"
+echo ""
+echo "Types:"
+echo "  feat      - A new feature"
+echo "  fix       - A bug fix"
+echo "  docs      - Documentation only changes"
+echo "  style     - Changes that do not affect the meaning of the code"
+echo "  refactor  - A code change that neither fixes a bug nor adds a feature"
+echo "  perf      - A code change that improves performance"
+echo "  test      - Adding missing tests or correcting existing tests"
+echo "  chore     - Changes to the build process or auxiliary tools"
+echo "  build     - Changes that affect the build system or external dependencies"
+echo "  ci        - Changes to CI configuration files and scripts"
+echo "  revert    - Reverts a previous commit"
+echo ""
+echo "Examples:"
+echo "  feat(auth): add OAuth2 support"
+echo "  fix: resolve memory leak in parser"
+echo "  docs: update API documentation"
+echo "  refactor(core): simplify error handling"
+echo ""
+echo "Your commit message:"
+echo "  $COMMIT_MSG"
+echo ""
+
+exit 1

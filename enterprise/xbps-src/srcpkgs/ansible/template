@@ -1,0 +1,45 @@
+# Config management - Ansible
+pkgname=ansible
+version=2.15.10
+revision=1
+build_style=python-module
+hostmakedepends="
+	python3
+	python3-setuptools
+	python3-pip
+"
+makedepends="
+	python3
+	python3-jinja2
+	python3-yaml
+	python3-paramiko
+	python3-cryptography
+	python3-pynacl
+	python3-bcrypt
+	python3-passlib
+	python3-packaging
+	python3-resolvelib
+	python3-markupsafe
+"
+depends="
+	python3
+	python3-jinja2
+	python3-yaml
+	python3-paramiko
+	python3-cryptography
+	python3-pynacl
+	python3-bcrypt
+	python3-passlib
+	python3-packaging
+	python3-resolvelib
+	python3-markupsafe
+	sshpass
+"
+short_desc="Ansible automation platform"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-3.0-or-later"
+homepage="https://www.ansible.com/"
+
+post_install() {
+	install -Dm644 ${FILESDIR}/ansible.cfg ${DESTDIR}/etc/ansible/ansible.cfg
+}

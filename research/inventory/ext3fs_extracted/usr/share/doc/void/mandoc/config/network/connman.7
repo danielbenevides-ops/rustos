@@ -1,0 +1,69 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "connman" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH ConnMan
+.LP
+.UR https://man.voidlinux.org/connman.8
+ConnMan(8)
+.UE
+is a daemon that manages
+network connections, is designed to be slim and to use as few resources as
+possible. The \f(CRconnman\fR package contains the basic utilities to run ConnMan.
+.SS
+Starting ConnMan
+.LP
+To enable the ConnMan daemon, first \c
+.UR ../services/index.md
+disable
+.UE
+any other
+network managing services like \c
+.UR ./index.md#dhcpcd
+dhcpcd
+.UE \c
+,
+.UR ./wpa_supplicant.md
+wpa_supplicant
+.UE \c
+, or \f(CRwicd\fR. These services all control
+network interface configuration, and interfere with each other.
+.PP
+Finally, enable the \f(CRconnmand\fR service.
+.SS
+Configuring ConnMan
+.SS
+ConnMan CLI
+.LP
+The \f(CRconnman\fR package includes a command line tool,
+.UR https://man.voidlinux.org/connmanctl.1
+connmanctl(1)
+.UE
+to control network
+settings. If you do not provide any commands, \f(CRconnmanctl\fR starts as an
+interactive shell.
+.PP
+Establishing a connection to an access point using the \f(CRconnmanctl\fR interactive
+shell might look as follows:
+.LP
+.EX
+# connmanctl
+> enable wifi
+> agent on
+> scan wifi
+> services
+> connect wifi_<uniqueid>
+> exit
+.EE
+.SS
+ConnMan Front-End Tools
+.LP
+There are many other front-ends to ConnMan, including \f(CRconnman-ui\fR for system
+trays, \f(CRconnman-gtk\fR for GTK, \f(CRcmst\fR for QT and \f(CRconnman-ncurses\fR for ncurses
+based UI.
+.SS
+Preventing DNS overrides by ConnMan
+.LP
+Create \f(CR/etc/sv/connmand/conf\fR with the following content:
+.LP
+.EX
+OPTS=\(dq--nodnsproxy\(dq
+.EE

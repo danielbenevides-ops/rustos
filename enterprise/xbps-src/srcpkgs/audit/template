@@ -1,0 +1,52 @@
+# Audit - auditd, auditctl, augeas
+pkgname=audit
+version=4.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-io_uring=yes
+	--with-libcap-ng=yes
+	--with-python3
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+	swig
+	python3
+"
+makedepends="
+	libcap-ng-devel
+	liburing-devel
+	libauparse-devel
+	krb5-devel
+	libselinux-devel
+	libapparmor-devel
+	zlib-devel
+	libunistring-devel
+	glib2-devel
+"
+depends="
+	libcap-ng
+	liburing
+	libauparse
+	krb5
+	libselinux
+	libapparmor
+	zlib
+	libunistring
+	glib2
+"
+short_desc="Linux Audit daemon and tools"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/linux-audit/audit-userspace"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/auditd.run ${DESTDIR}/etc/sv/auditd/run
+	install -Dm644 ${FILESDIR}/auditd.conf ${DESTDIR}/etc/audit/auditd.conf
+	install -Dm644 ${FILESDIR}/audit.rules ${DESTDIR}/etc/audit/rules.d/audit.rules
+}

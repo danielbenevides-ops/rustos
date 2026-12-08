@@ -1,0 +1,107 @@
+pkgname=udev-rules-usb
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="udev rules for USB devices (storage, serial, audio, video, HID)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org"
+depends="udev"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # USB storage
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-storage.rules << 'EOF'
+# USB storage devices
+SUBSYSTEM=="block", SUBSYSTEMS=="usb", GROUP="disk", MODE="0660"
+SUBSYSTEM=="scsi", SUBSYSTEMS=="usb", GROUP="disk", MODE="0660"
+KERNEL=="sd[a-z]*", SUBSYSTEMS=="usb", GROUP="disk", MODE="0660"
+EOF
+
+    # USB serial
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-serial.rules << 'EOF'
+# USB serial devices
+SUBSYSTEM=="tty", SUBSYSTEMS=="usb", GROUP="dialout", MODE="0660"
+SUBSYSTEM=="usb", ATTR{bInterfaceClass}=="02", GROUP="dialout", MODE="0660"
+KERNEL=="ttyUSB*", GROUP="dialout", MODE="0660"
+KERNEL=="ttyACM*", GROUP="dialout", MODE="0660"
+EOF
+
+    # USB audio
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-audio.rules << 'EOF'
+# USB audio devices
+SUBSYSTEM=="sound", SUBSYSTEMS=="usb", GROUP="audio", MODE="0660"
+KERNEL=="controlC*", SUBSYSTEMS=="usb", GROUP="audio", MODE="0660"
+KERNEL=="pcmC*D*c", SUBSYSTEMS=="usb", GROUP="audio", MODE="0660"
+KERNEL=="pcmC*D*p", SUBSYSTEMS=="usb", GROUP="audio", MODE="0660"
+KERNEL=="midiC*D*", SUBSYSTEMS=="usb", GROUP="audio", MODE="0660"
+EOF
+
+    # USB video
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-video.rules << 'EOF'
+# USB video devices (webcams)
+SUBSYSTEM=="video4linux", SUBSYSTEMS=="usb", GROUP="video", MODE="0660"
+KERNEL=="video*", SUBSYSTEMS=="usb", GROUP="video", MODE="0660"
+KERNEL=="v4l-subdev*", SUBSYSTEMS=="usb", GROUP="video", MODE="0660"
+KERNEL=="media*", SUBSYSTEMS=="usb", GROUP="video", MODE="0660"
+EOF
+
+    # USB HID
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-hid.rules << 'EOF'
+# USB HID devices
+SUBSYSTEM=="hid", SUBSYSTEMS=="usb", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", SUBSYSTEMS=="usb", GROUP="input", MODE="0660"
+KERNEL=="hidraw*", GROUP="input", MODE="0660"
+KERNEL=="hiddev*", GROUP="input", MODE="0660"
+EOF
+
+    # USB printer
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-printer.rules << 'EOF'
+# USB printer devices
+SUBSYSTEM=="usbmisc", SUBSYSTEMS=="usb", GROUP="lp", MODE="0660"
+KERNEL=="lp*", SUBSYSTEMS=="usb", GROUP="lp", MODE="0660"
+KERNEL=="usb/lp*", GROUP="lp", MODE="0660"
+EOF
+
+    # USB Bluetooth
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-bluetooth.rules << 'EOF'
+# USB Bluetooth devices
+SUBSYSTEM=="bluetooth", SUBSYSTEMS=="usb", GROUP="bluetooth", MODE="0660"
+KERNEL=="hci*", GROUP="bluetooth", MODE="0660"
+EOF
+
+    # USB network
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-network.rules << 'EOF'
+# USB network devices (tethering, ethernet, wifi)
+SUBSYSTEM=="net", SUBSYSTEMS=="usb", NAME="usb%n"
+SUBSYSTEM=="usb", ATTR{bInterfaceClass}=="0a", GROUP="network", MODE="0660"
+EOF
+
+    # USB mass storage
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-mass-storage.rules << 'EOF'
+# USB mass storage devices
+SUBSYSTEM=="scsi", SUBSYSTEMS=="usb", ATTRS{type}=="0", GROUP="disk", MODE="0660"
+SUBSYSTEM=="block", SUBSYSTEMS=="usb", GROUP="disk", MODE="0660"
+EOF
+
+    # USB modem
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-modem.rules << 'EOF'
+# USB modem devices
+SUBSYSTEM=="tty", SUBSYSTEMS=="usb", ATTRS{bInterfaceClass}=="02", GROUP="dialout", MODE="0660"
+SUBSYSTEM=="usb", ATTR{bDeviceClass}=="02", GROUP="dialout", MODE="0660"
+EOF
+
+    # USB smart card
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-smartcard.rules << 'EOF'
+# USB smart card readers
+SUBSYSTEM=="usb", ATTR{bInterfaceClass}=="0b", GROUP="smartcard", MODE="0660"
+EOF
+
+    # Generic USB device permissions
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-usb-permissions.rules << 'EOF'
+# Generic USB device permissions
+SUBSYSTEM=="usb", GROUP="usb", MODE="0664"
+SUBSYSTEM=="usb_device", GROUP="usb", MODE="0664"
+EOF
+}

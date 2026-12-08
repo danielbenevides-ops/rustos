@@ -1,0 +1,236 @@
+# Cross-compilation toolchain target configuration
+# Supported targets: x86_64, aarch64, riscv64, ppc64le, s390x
+
+[global]
+# Base installation prefix
+prefix = "H:/rustos/toolchain"
+# Number of parallel build jobs (0 = auto-detect)
+jobs = 0
+# Download cache directory
+cache_dir = "H:/rustos/toolchain/cache"
+# Build log directory
+log_dir = "H:/rustos/toolchain/logs"
+# Enable verbose output
+verbose = true
+# Skip already built components
+skip_existing = true
+
+[musl_cross_make]
+version = "0.9.9"
+repository = "https://github.com/richfelker/musl-cross-make"
+# Additional configure flags per target
+configure_flags = [
+    "--disable-shared",
+    "--enable-static",
+    "--disable-werror",
+]
+
+[llvm_clang]
+version = "18.1.8"
+repository = "https://github.com/llvm/llvm-project"
+# Build type: Release, RelWithDebInfo, Debug
+build_type = "Release"
+# Enable projects
+projects = ["clang", "lld", "compiler-rt", "libcxx", "libcxxabi", "libunwind"]
+# Target architectures to build
+targets = ["X86", "AArch64", "RISCV", "PowerPC", "SystemZ"]
+# Use ccache if available
+ccache = true
+
+[rust]
+version = "stable"
+# Rustup targets to install
+targets = [
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+    "riscv64gc-unknown-linux-musl",
+    "powerpc64le-unknown-linux-musl",
+    "s390x-unknown-linux-musl",
+]
+# Additional components
+components = ["rust-src", "rust-analysis", "rustfmt", "clippy"]
+# Profile: minimal, default, complete
+profile = "default"
+
+[gcc]
+version = "14.1.0"
+binutils_version = "2.42"
+glibc_version = "2.39"
+gmp_version = "6.3.0"
+mpfr_version = "4.2.1"
+mpc_version = "1.3.1"
+isl_version = "0.26"
+# Languages to build
+languages = ["c", "c++", "fortran", "lto"]
+# Build stages: bootstrap, stage1, stage2, stage3
+stages = 3
+# Enable plugins
+enable_plugins = true
+# Enable gold linker
+enable_gold = true
+# Enable LTO
+enable_lto = true
+
+[sysroot]
+# Generate sysroots for each target
+generate = true
+# Include kernel headers
+kernel_headers = true
+# Include C library headers
+libc_headers = true
+# Include CRT objects
+crt_objects = true
+# Strip debug symbols from libraries
+strip = true
+
+[qemu]
+version = "9.0.0"
+# User-mode emulation targets
+user_targets = [
+    "x86_64",
+    "aarch64",
+    "riscv64",
+    "ppc64le",
+    "s390x",
+]
+# System-mode emulation targets
+system_targets = [
+    "x86_64",
+    "aarch64",
+    "riscv64",
+    "ppc64le",
+    "s390x",
+]
+# Enable KVM acceleration
+kvm = true
+# Enable slirp networking
+slirp = true
+
+[cargo]
+# Cargo target specification directory
+target_dir = "H:/rustos/toolchain/cargo/targets"
+# Default linker per target
+linkers = { }
+# Default runner per target (for cross-testing)
+runners = { }
+# Profile settings
+[build]
+jobs = 0
+incremental = true
+
+[pkg_config]
+# pkg-config wrapper configuration
+# Search paths for .pc files
+search_paths = [
+    "H:/rustos/toolchain/sysroots/${target}/usr/lib/pkgconfig",
+    "H:/rustos/toolchain/sysroots/${target}/usr/share/pkgconfig",
+    "H:/rustos/toolchain/sysroots/${target}/lib/pkgconfig",
+]
+# System library paths to exclude
+system_lib_dirs = [
+    "/usr/lib",
+    "/usr/lib64",
+    "/lib",
+    "/lib64",
+]
+
+[cmake]
+# CMake toolchain file directory
+toolchain_dir = "H:/rustos/toolchain/cmake"
+# Default generator
+generator = "Ninja"
+# Build type
+build_type = "Release"
+# CMake variables per target
+variables = { }
+
+[ci]
+# CI configuration
+platform = "github-actions"  # github-actions, gitlab-ci, azure-pipelines, jenkins
+# Matrix configuration
+matrix = { }
+# Artifact retention days
+artifact_retention = 30
+# Cache key prefix
+cache_prefix = "rustos-toolchain"
+
+# Per-target configuration
+[target.x86_64]
+triple = "x86_64-linux-musl"
+arch = "x86_64"
+cpu = "x86-64-v3"
+tune = "generic"
+abi = "lp64"
+endian = "little"
+kernel_arch = "x86"
+qemu_arch = "x86_64"
+gcc_multilib = ["m32", "m64"]
+llvm_target = "X86"
+rust_target = "x86_64-unknown-linux-musl"
+cflags = "-O2 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security -fstack-clash-protection -fcf-protection"
+cxxflags = "${cflags} -Wp,-D_GLIBCXX_ASSERTIONS"
+ldflags = "-Wl,-O1 -Wl,--as-needed -Wl,-z,now -Wl,-z,relro"
+
+[target.aarch64]
+triple = "aarch64-linux-musl"
+arch = "aarch64"
+cpu = "neoverse-n1"
+tune = "neoverse-n1"
+abi = "lp64"
+endian = "little"
+kernel_arch = "arm64"
+qemu_arch = "aarch64"
+gcc_multilib = ["mabi=lp64"]
+llvm_target = "AArch64"
+rust_target = "aarch64-unknown-linux-musl"
+cflags = "-O2 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security -fstack-clash-protection -fcf-protection"
+cxxflags = "${cflags} -Wp,-D_GLIBCXX_ASSERTIONS"
+ldflags = "-Wl,-O1 -Wl,--as-needed -Wl,-z,now -Wl,-z,relro"
+
+[target.riscv64]
+triple = "riscv64-linux-musl"
+arch = "riscv64"
+cpu = "generic-rv64"
+tune = "generic-rv64"
+abi = "lp64d"
+endian = "little"
+kernel_arch = "riscv"
+qemu_arch = "riscv64"
+gcc_multilib = ["march=rv64gc", "mabi=lp64d"]
+llvm_target = "RISCV"
+rust_target = "riscv64gc-unknown-linux-musl"
+cflags = "-O2 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security -fstack-clash-protection"
+cxxflags = "${cflags} -Wp,-D_GLIBCXX_ASSERTIONS"
+ldflags = "-Wl,-O1 -Wl,--as-needed -Wl,-z,now -Wl,-z,relro"
+
+[target.ppc64le]
+triple = "powerpc64le-linux-musl"
+arch = "ppc64le"
+cpu = "power10"
+tune = "power10"
+abi = "elfv2"
+endian = "little"
+kernel_arch = "powerpc"
+qemu_arch = "ppc64le"
+gcc_multilib = ["mabi=elfv2"]
+llvm_target = "PowerPC"
+rust_target = "powerpc64le-unknown-linux-musl"
+cflags = "-O2 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security -fstack-clash-protection"
+cxxflags = "${cflags} -Wp,-D_GLIBCXX_ASSERTIONS"
+ldflags = "-Wl,-O1 -Wl,--as-needed -Wl,-z,now -Wl,-z,relro"
+
+[target.s390x]
+triple = "s390x-linux-musl"
+arch = "s390x"
+cpu = "z15"
+tune = "z15"
+abi = "lp64"
+endian = "big"
+kernel_arch = "s390"
+qemu_arch = "s390x"
+gcc_multilib = ["march=z15"]
+llvm_target = "SystemZ"
+rust_target = "s390x-unknown-linux-musl"
+cflags = "-O2 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security -fstack-clash-protection"
+cxxflags = "${cflags} -Wp,-D_GLIBCXX_ASSERTIONS"
+ldflags = "-Wl,-O1 -Wl,--as-needed -Wl,-z,now -Wl,-z,relro"

@@ -1,0 +1,93 @@
+name: "Thumbnail Design Contribution"
+about: "Contribute custom thumbnail designs for tutorials"
+labels: ["thumbnail-design"]
+body:
+  - type: input
+    id: tutorial_id
+    attributes:
+      label: "Tutorial ID"
+      description: "Which tutorial? (e.g., 01-installation)"
+      placeholder: "01-installation"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: "Platforms Designed For"
+      description: "Which platform sizes did you create?"
+      options:
+        - youtube: "YouTube (1280x720)"
+        - youtube_shorts: "YouTube Shorts (1080x1920)"
+        - twitter: "Twitter/X (1280x670)"
+        - linkedin: "LinkedIn (1200x627)"
+        - all: "All platforms"
+      options_type: checkboxes
+
+  - type: textarea
+    id: design_links
+    attributes:
+      label: "Design Files"
+      description: "Links to your design files (Canva, Figma, PSD, PNG exports)"
+      placeholder: |
+        Canva: https://www.canva.com/design/...
+        Figma: https://www.figma.com/file/...
+        PNG exports: https://drive.google.com/drive/folders/...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: brand_compliance
+    attributes:
+      label: "Brand Compliance"
+      options:
+        - label: "Uses RustOS colors (#DEA584, #1A1A2E, #FF6B35)"
+          required: true
+        - label: "Uses approved fonts (Rajdhani, Inter)"
+          required: true
+        - label: "Includes RustOS logo (bottom-right)"
+          required: true
+        - label: "Includes watermark (subtle, bottom-center)"
+          required: true
+        - label: "Follows category template style"
+          required: true
+        - label: "Episode number badge (top-left)"
+          required: false
+        - label: "Difficulty badge (top-right)"
+          required: false
+        - label: "Duration text (bottom-center)"
+          required: false
+
+  - type: textarea
+    id: concept
+    attributes:
+      label: "Design Concept"
+      description: "Explain your design approach and key visual elements"
+      placeholder: |
+        Concept: "Clean code-focused design"
+        - Background: Diagonal gradient from dark navy to RustOS orange
+        - Left side: Terminal window showing key command
+        - Right side: Large episode number in accent color
+        - Title centered with strong hierarchy
+        - Minimal, high contrast for small screens
+
+  - type: checkboxes
+    id: formats
+    attributes:
+      label: "File Formats Provided"
+      options:
+        - label: "PNG (final, optimized)"
+          required: true
+        - label: "Source file (Canva/Figma/PSD)"
+          required: false
+        - label: "All platform sizes"
+          required: false
+        - label: "Version without text (for localization)"
+          required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Designer Notes"
+      description: "Any notes for the production team"
+      placeholder: "Text layers are editable in source file. Safe zones marked for YouTube overlay."

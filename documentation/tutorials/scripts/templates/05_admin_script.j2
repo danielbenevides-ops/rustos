@@ -1,0 +1,288 @@
+{# System Administration Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "05-admin",
+  title: "RustOS System Administration",
+  category: "administration",
+  estimated_duration: "35:00",
+  difficulty: "advanced",
+  tags: ["admin", "systemd", "services", "logs", "monitoring", "security", "backup", "btrfs"],
+  playlist: "RustOS System Administration"
+} %}
+
+{% set chapters = [
+  {
+    id: "systemd-mastery",
+    title: "systemd Mastery",
+    duration: "8:00",
+    type: "demo",
+    description: "Service management, unit files, timers, and debugging",
+    steps: [
+      {
+        action: "Service lifecycle basics",
+        command: "systemctl status sshd",
+        explanation: "status, start, stop, restart, enable, disable, mask",
+        visual_cue: "Terminal showing systemctl status with explanation of each state",
+        narration: "systemctl is your primary service tool. Status shows current state, logs, and process tree. Start/stop are immediate. Enable/disable control boot persistence. Mask prevents manual start entirely.",
+        duration: "1:30",
+        code_example: "$ systemctl status sshd\n● sshd.service - OpenSSH Daemon\n   Loaded: loaded (/usr/lib/systemd/system/sshd.service; enabled)\n   Active: active (running) since Mon 2024-01-15 10:00:00 UTC\n   Process: 1234 ExecStartPre=/usr/bin/sshd -t (code=exited, status=0/SUCCESS)\n   Main PID: 1235 (sshd)\n   Tasks: 1 (limit: 4915)\n   Memory: 4.2M\n   CPU: 120ms\n   CGroup: /system.slice/sshd.service\n           └─1235 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
+      },
+      {
+        action: "Analyze boot performance",
+        command: "systemd-analyze blame && systemd-analyze critical-chain",
+        explanation: "Identify slow services and boot dependencies",
+        visual_cue: "Terminal showing blame output and critical chain visualization",
+        narration: "systemd-analyze blame shows each service's startup time. Critical-chain shows the dependency chain that determined total boot time. Target the top items for optimization.",
+        duration: "1:00",
+        code_example: "$ systemd-analyze blame\n    2.345s NetworkManager-wait-online.service\n    1.234s plymouth-quit-wait.service\n    890ms  docker.service\n    567ms  rustos-updater.service\n    ...\n\n$ systemd-analyze critical-chain\ngraphical.target @3.200s\n└─multi-user.target @3.200s\n  └─docker.service @2.300s +890ms\n    └─network-online.target @2.290s\n      └─NetworkManager-wait-online.service @2.280s +2.345s"
+      },
+      {
+        action: "Create custom service unit",
+        command: "$EDITOR /etc/systemd/system/myapp.service",
+        explanation: "Unit file structure: [Unit], [Service], [Install]",
+        visual_cue: "Show complete unit file with comments",
+        narration: "Create custom services in /etc/systemd/system/. The [Unit] section has metadata and dependencies. [Service] defines execution: Type, ExecStart, Restart, Environment, User. [Install] controls enable behavior.",
+        duration: "2:00",
+        code_example: "# /etc/systemd/system/myapp.service\n[Unit]\nDescription=My Awesome Application\nDocumentation=https://github.com/me/myapp\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=notify\nExecStart=/usr/bin/myapp --config /etc/myapp/config.toml\nExecReload=/bin/kill -HUP $MAINPID\nRestart=on-failure\nRestartSec=5\nTimeoutStartSec=30\nTimeoutStopSec=10\nUser=myapp\nGroup=myapp\nEnvironment=RUST_LOG=info\nEnvironmentFile=-/etc/myapp/environment\n\n# Security hardening\nNoNewPrivileges=yes\nPrivateTmp=yes\nProtectSystem=strict\nProtectHome=yes\nReadWritePaths=/var/lib/myapp\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\n\n[Install]\nWantedBy=multi-user.target"
+      },
+      {
+        action: "Systemd timers vs cron",
+        command: "systemctl list-timers --all",
+        explanation: "Timers are more powerful: dependencies, logging, activation",
+        visual_cue: "Show timer list and example timer unit pair",
+        narration: "Systemd timers replace cron. They support: monotonic/calendar events, dependency ordering, proper logging, activation conditions, and random delay. Each timer needs a matching .service unit.",
+        duration: "1:30",
+        code_example: "# /etc/systemd/system/backup.timer\n[Unit]\nDescription=Daily backup timer\n\n[Timer]\nOnCalendar=daily\nPersistent=yes\nRandomizedDelaySec=1h\n\n[Install]\nWantedBy=timers.target\n\n# /etc/systemd/system/backup.service\n[Unit]\nDescription=Run backup script\n\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/backup.sh\n\n# Enable: systemctl enable --now backup.timer"
+      },
+      {
+        action: "Debug failed services",
+        command: "systemctl status failed-service && journalctl -u failed-service -f",
+        explanation: "Check status, view logs, use systemd-analyze verify",
+        visual_cue: "Terminal debugging a failing service step by step",
+        narration: "For failed services: check status for error code, view logs with journalctl -u, verify unit syntax with systemd-analyze verify, check permissions and paths. Use systemd-delta to see overrides.",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "logging-journald",
+    title: "Centralized Logging with journald",
+    duration: "5:00",
+    type: "demo",
+    description: "Query, filter, export, and forward logs",
+    steps: [
+      {
+        action: "Basic journalctl usage",
+        command: "journalctl -f",
+        explanation: "Follow live logs, filter by unit, priority, time, user",
+        visual_cue: "Terminal showing journalctl -f and various filters",
+        narration: "journalctl is the primary log viewer. -f follows live. -u filters by unit. -p filters by priority (err, warning, info). --since/--until for time ranges. -o json for structured output.",
+        duration: "1:30",
+        code_example: "$ journalctl -u nginx -p err --since \"1 hour ago\" -o json\n$ journalctl -u sshd -g \"Failed password\" --since yesterday\n$ journalctl --disk-usage\n$ journalctl --vacuum-size=500M"
+      },
+      {
+        action: "Persistent journal storage",
+        command: "mkdir -p /var/log/journal && systemd-tmpfiles --create --prefix /var/log/journal",
+        explanation: "Enable persistent logs across reboots",
+        visual_cue: "Show /etc/systemd/journald.conf with Storage=persistent",
+        narration: "By default, logs are in memory. Enable persistent storage in /etc/systemd/journald.conf with Storage=persistent. Set SystemMaxUse to limit disk usage. Logs survive reboots.",
+        duration: "1:00",
+        code_example: "# /etc/systemd/journald.conf\n[Journal]\nStorage=persistent\nCompress=yes\nSystemMaxUse=2G\nSystemKeepFree=1G\nSystemMaxFileSize=200M\nMaxRetentionSec=1month\nForwardToSyslog=no"
+      },
+      {
+        action: "Forward logs to remote syslog",
+        command: "",
+        explanation: "Configure journald to forward to remote log server",
+        visual_cue: "Show ForwardToSyslog=yes and syslog server config",
+        narration: "For centralized logging, enable ForwardToSyslog=yes in journald.conf. Configure rsyslog or syslog-ng on the receiving server. Use TLS for secure transport.",
+        duration: "1:00"
+      },
+      {
+        action: "Log analysis with rustos-log-analyzer",
+        command: "rustos-log-analyzer --since 24h --format html > report.html",
+        explanation: "RustOS tool for security and performance log analysis",
+        visual_cue: "Terminal running analyzer and showing generated HTML report",
+        narration: "rustos-log-analyzer generates security and performance reports from journals. It detects: failed logins, sudo usage, service failures, OOM kills, disk pressure, and anomaly patterns.",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "btrfs-snapshots",
+    title: "Btrfs Snapshots & Rollback",
+    duration: "6:00",
+    type: "demo",
+    description: "Automatic snapshots, manual snapshots, rollback, and maintenance",
+    steps: [
+      {
+        action: "Understand snapper configuration",
+        command: "cat /etc/snapper/configs/root",
+        explanation: "Timeline and numbered snapshots, cleanup algorithms",
+        visual_cue: "Show snapper config with timeline and cleanup settings",
+        narration: "Snapper manages Btrfs snapshots. Two configs typically: root (/) and home (/home). Timeline snapshots hourly. Numbered snapshots for explicit events (pre/post package changes). Cleanup algorithms remove old snapshots based on count/age/space.",
+        duration: "1:30",
+        code_example: "# /etc/snapper/configs/root\nSUBVOLUME=\"/\"\nFSTYPE=\"btrfs\"\nALLOW_USERS=\"\"\nSYNC_ACL=\"no\"\nBACKGROUND_COMPARISON=\"yes\"\nNUMBER_CLEANUP=\"yes\"\nNUMBER_MIN_AGE=\"1800\"\nNUMBER_LIMIT=\"50\"\nNUMBER_LIMIT_IMPORTANT=\"10\"\nTIMELINE_CLEANUP=\"yes\"\nTIMELINE_MIN_AGE=\"1800\"\nTIMELINE_LIMIT_HOURLY=\"10\"\nTIMELINE_LIMIT_DAILY=\"10\"\nTIMELINE_LIMIT_WEEKLY=\"0\"\nTIMELINE_LIMIT_MONTHLY=\"10\"\nTIMELINE_LIMIT_YEARLY=\"10\"\nEMPTY_PRE_POST_CLEANUP=\"yes\"\nEMPTY_PRE_POST_MIN_AGE=\"1800\"\nSPACE_LIMIT=\"0.5\""
+      },
+      {
+        action: "List and inspect snapshots",
+        command: "snapper list && snapper status 42..43",
+        explanation: "View all snapshots, compare differences between two",
+        visual_cue: "Terminal showing snapper list and status output",
+        narration: "snapper list shows all snapshots with type (pre/post/single), cleanup, and description. snapper status shows file-level changes between snapshots. Use diff for content changes.",
+        duration: "1:00",
+        code_example: "$ snapper list\n  # | Type   | Pre # | Date                    | Description\n 42 | pre    |       | 2024-01-15 10:30:00     | rustos-pkg upgrade\n 43 | post   | 42    | 2024-01-15 10:35:00     | rustos-pkg upgrade\n 44 | single |       | 2024-01-15 12:00:00     | timeline\n\n$ snapper status 42..43\n+   /usr/bin/new-tool\n-   /usr/bin/old-tool\nM   /etc/config.toml"
+      },
+      {
+        action: "Manual snapshot before risky changes",
+        command: "snapper create --description \"Before kernel config change\" --cleanup-algorithm=numbered",
+        explanation: "Create explicit snapshot with description",
+        visual_cue: "Terminal creating snapshot and verifying",
+        narration: "Before risky operations (kernel config, major edits), create a manual snapshot. Use --cleanup-algorithm=numbered so it's managed by numbered cleanup policy.",
+        duration: "1:00"
+      },
+      {
+        action: "Rollback to previous snapshot",
+        command: "snapper rollback 42 && reboot",
+        explanation: "Rollback creates new snapshot of current state, then reverts",
+        visual_cue: "Show rollback process and reboot",
+        narration: "Rollback is safe: it snapshots current state first, then makes the target snapshot the new default subvolume. Reboot activates it. Your previous state is preserved as a snapshot.",
+        duration: "1:00",
+        code_example: "$ sudo snapper rollback 42\nCreating read-only snapshot of current system (snapshot 45).\nSetting default subvolume to snapshot 42.\nRollback complete. Reboot to activate.\n\n$ reboot"
+      },
+      {
+        action: "Boot into snapshot via GRUB",
+        command: "",
+        explanation: "GRUB-btrfs integration for snapshot boot menu",
+        visual_cue: "Show GRUB menu with snapshot entries",
+        narration: "RustOS includes grub-btrfs. At boot, GRUB shows snapshot entries. Select one to boot into that snapshot read-only. Use 'snapper rollback' from there to make it permanent.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "security-hardening",
+    title: "Security Hardening",
+    duration: "7:00",
+    type: "demo",
+    description: "Firewall, mandatory access control, auditing, and monitoring",
+    steps: [
+      {
+        action: "Configure nftables firewall",
+        command: "nft list ruleset",
+        explanation: "Modern firewall: tables, chains, rules, sets, maps",
+        visual_cue: "Show nftables config with input/forward chains",
+        narration: "RustOS uses nftables. Tables contain chains. Chains have rules. Use sets for IP lists, maps for dynamic data. Default policy: drop input, accept forward/out. Allow established/related, SSH, and needed services.",
+        duration: "2:00",
+        code_example: "# /etc/nftables.conf\nflush ruleset\n\ntable inet filter {\n  set allowed_ips {\n    type ipv4_addr\n    elements = { 192.168.1.0/24, 10.0.0.0/8 }\n  }\n\n  chain input {\n    type filter hook input priority 0; policy drop;\n    iif lo accept\n    ct state established,related accept\n    ct state invalid drop\n    tcp dport 22 ip saddr @allowed_ips accept\n    tcp dport 80 accept\n    tcp dport 443 accept\n    icmp type echo-request limit rate 5/second accept\n  }\n\n  chain forward {\n    type filter hook forward priority 0; policy drop;\n    ct state established,related accept\n  }\n}"
+      },
+      {
+        action: "Enable AppArmor profiles",
+        command: "systemctl enable --now apparmor && aa-status",
+        explanation: "Mandatory access control for application confinement",
+        visual_cue: "Terminal showing aa-status with enforced profiles",
+        narration: "AppArmor confines applications to specific capabilities. RustOS ships profiles for common services. aa-status shows loaded profiles and mode (enforce/complain). Use aa-genprof to create custom profiles.",
+        duration: "1:30"
+      },
+      {
+        action: "Audit daemon for security events",
+        command: "systemctl enable --now auditd && auditctl -l",
+        explanation: "Track security-relevant events: file access, syscalls, logins",
+        visual_cue: "Show audit rules and ausearch output",
+        narration: "auditd logs security events. Rules in /etc/audit/rules.d/. Monitor: file modifications in /etc, privilege escalation, login events, network changes. Use ausearch and aureport for analysis.",
+        duration: "1:30"
+      },
+      {
+        action: "System integrity with AIDE",
+        command: "aide --init && mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db",
+        explanation: "File integrity monitoring - detect unauthorized changes",
+        visual_cue: "Terminal running aide init and check",
+        narration: "AIDE creates a database of file hashes and attributes. Run aide --check regularly (via timer) to detect changes. Configure in /etc/aide.conf - monitor /etc, /usr/bin, /boot, exclude logs and variable data.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "monitoring-alerting",
+    title: "Monitoring & Alerting",
+    duration: "5:00",
+    type: "demo",
+    description: "Metrics collection, dashboards, and alerting",
+    steps: [
+      {
+        action: "Install Prometheus node exporter",
+        command: "sudo rustos-pkg install prometheus-node-exporter && systemctl enable --now prometheus-node-exporter",
+        explanation: "Export system metrics for Prometheus scraping",
+        visual_cue: "Terminal installing and checking metrics endpoint",
+        narration: "node_exporter exposes hardware and OS metrics on :9100/metrics. Metrics: CPU, memory, disk, network, systemd, btrfs. Enable the service and configure Prometheus to scrape.",
+        duration: "1:00"
+      },
+      {
+        action: "Set up Grafana dashboards",
+        command: "sudo rustos-pkg install grafana && systemctl enable --now grafana",
+        explanation: "Visualize metrics with pre-built RustOS dashboards",
+        visual_cue: "Show Grafana UI with RustOS dashboard imported",
+        narration: "Grafana connects to Prometheus. Import RustOS dashboards (JSON) for: system overview, Btrfs health, package updates, service status, security events. Access at :3000.",
+        duration: "1:30"
+      },
+      {
+        action: "Configure alerting with Alertmanager",
+        command: "",
+        explanation: "Route alerts to email, Discord, PagerDuty, etc.",
+        visual_cue: "Show alertmanager.yml with receivers and routes",
+        narration: "Alertmanager deduplicates, groups, and routes alerts. Define receivers (email, webhook, Discord). Routes match on labels (severity, instance). Inhibit rules prevent notification storms.",
+        duration: "1:00"
+      },
+      {
+        action: "Log-based alerting with Loki",
+        command: "sudo rustos-pkg install loki promtail && systemctl enable --now loki promtail",
+        explanation: "Aggregate logs and alert on log patterns",
+        visual_cue: "Show Loki query and alert rule for failed logins",
+        narration: "Loki indexes logs by labels. Promtail ships journals to Loki. Alert on patterns: 'Failed password' rate > 5/min, 'OOM killer' events, 'segfault' spikes. Query with LogQL in Grafana.",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "backup-disaster-recovery",
+    title: "Backup & Disaster Recovery",
+    duration: "4:00",
+    type: "demo",
+    description: "Btrfs send/receive, borgbackup, and recovery procedures",
+    steps: [
+      {
+        action: "Btrfs send/receive for offsite backup",
+        command: "btrfs send /snapshots/43.snap | btrfs receive /mnt/backup/",
+        explanation: "Incremental snapshot transfer to remote storage",
+        visual_cue: "Terminal showing send/receive with progress",
+        narration: "Btrfs send/receive transfers snapshots efficiently. Send creates a stream. Receive applies it. Use incremental: 'btrfs send -p 42 43 | btrfs receive /mnt/backup/'. Works over SSH: 'btrfs send ... | ssh user@host btrfs receive ...'.",
+        duration: "1:30"
+      },
+      {
+        action: "BorgBackup for encrypted deduplicated backups",
+        command: "borg init --encryption=repokey user@backup:/repo && borg create --compression lz4 user@backup/repo::rustos-{now} /etc /home /var/lib",
+        explanation: "Encrypted, deduplicated, compressed backups to any target",
+        visual_cue: "Terminal running borg init and create",
+        narration: "BorgBackup provides: encryption (repokey/keyfile), deduplication, compression, mountable archives. Create repo, then create archives with patterns. Prune old archives with borg prune. Mount with borg mount.",
+        duration: "1:30"
+      },
+      {
+        action: "Disaster recovery procedure",
+        command: "",
+        explanation: "Boot live USB -> mount btrfs -> rollback or restore from backup",
+        visual_cue: "Show step-by-step recovery flowchart",
+        narration: "Recovery: 1) Boot RustOS live USB. 2) Mount Btrfs root. 3) If snapshots exist: chroot and snapper rollback. 4) If not: restore from borg/btrfs backup. 5) Reinstall bootloader. 6) Reboot. Document and test this quarterly!",
+        duration: "1:00"
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record actual systemd service creation and debugging
+- Show nftables config with live firewall testing
+- Demonstrate snapper rollback from GRUB menu
+- Show BorgBackup encryption and mount
+- Include Prometheus/Grafana dashboard setup
+- Record disaster recovery simulation
+" %}

@@ -1,0 +1,147 @@
+name: 'Setup Kernel'
+description: 'Download, configure, and build Linux kernel with Rust support'
+author: 'Rust-for-Linux'
+
+inputs:
+  version:
+    description: 'Kernel version (e.g., 6.6, mainline)'
+    required: true
+  arch:
+    description: 'Target architecture (x86_64, aarch64, riscv64)'
+    required: true
+    default: 'x86_64'
+  cross_compile:
+    description: 'Cross-compiler prefix'
+    required: false
+    default: ''
+  rust_toolchain:
+    description: 'Rust toolchain for kernel build'
+    required: false
+    default: 'nightly'
+
+outputs:
+  kernel_src:
+    description: 'Path to kernel source'
+    value: ${{ steps.set-kernel-src.outputs.kernel_src }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install kernel build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential \
+          libssl-dev \
+          libelf-dev \
+          bison \
+          flex \
+          bc \
+          dwarves \
+          pahole \
+          cpio \
+          rsync \
+          clang \
+          llvm \
+          libclang-dev
+
+    - name: Install cross-compilation toolchain
+      if: inputs.cross_compile != ''
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          gcc-${{ inputs.cross_compile%- }} \
+          libc6-dev-${{ inputs.cross_compile%- }}-cross \
+          linux-libc-dev-${{ inputs.cross_compile%- }}-cross
+
+    - name: Download kernel source
+      id: download-kernel
+      shell: bash
+      run: |
+        VERSION="${{ inputs.version }}"
+        ARCH="${{ inputs.arch }}"
+        
+        if [ "$VERSION" = "mainline" ]; then
+          echo "Cloning mainline Rust-for-Linux kernel..."
+          git clone --depth 1 --branch rust https://github.com/Rust-for-Linux/linux /tmp/linux
+          KERNEL_SRC="/tmp/linux"
+        else
+          echo "Downloading kernel $VERSION..."
+          wget -q "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${VERSION}.tar.xz" -O /tmp/linux.tar.xz
+          tar -xf /tmp/linux.tar.xz -C /tmp/
+          KERNEL_SRC="/tmp/linux-${VERSION}"
+        fi
+        
+        echo "kernel_src=$KERNEL_SRC" >> $GITHUB_OUTPUT
+
+    - name: Configure kernel for Rust
+      shell: bash
+      run: |
+        cd ${{ steps.download-kernel.outputs.kernel_src }}
+        
+        # Base config
+        make ARCH=${{ inputs.arch }} defconfig
+        
+        # Enable Rust support
+        cat >> .config << 'EOF'
+CONFIG_RUST=y
+CONFIG_MODULES=y
+CONFIG_MODULE_SIG=y
+CONFIG_MODULE_SIG_ALL=y
+CONFIG_MODULE_SIG_SHA512=y
+CONFIG_DEBUG_INFO=y
+CONFIG_DEBUG_INFO_DWARF5=y
+CONFIG_GDB_SCRIPTS=y
+CONFIG_KGDB=y
+CONFIG_KGDB_SERIAL_CONSOLE=y
+CONFIG_KGDB_KDB=y
+CONFIG_KDB_KEYBOARD=y
+CONFIG_MAGIC_SYSRQ=y
+CONFIG_KALLSYMS=y
+CONFIG_KALLSYMS_ALL=y
+EOF
+        
+        # Architecture-specific options
+        case "${{ inputs.arch }}" in
+          x86_64)
+            echo "CONFIG_X86_64=y" >> .config
+            ;;
+          aarch64)
+            echo "CONFIG_ARM64=y" >> .config
+            ;;
+          riscv64)
+            echo "CONFIG_RISCV=y" >> .config
+            ;;
+        esac
+        
+        make ARCH=${{ inputs.arch }} olddefconfig
+
+    - name: Build kernel
+      shell: bash
+      run: |
+        cd ${{ steps.download-kernel.outputs.kernel_src }}
+        make -j$(nproc) \
+          ARCH=${{ inputs.arch }} \
+          ${INPUTS_CROSS_COMPILE:+CROSS_COMPILE=${{ inputs.cross_compile }}}
+        
+        # Build modules
+        make -j$(nproc) modules \
+          ARCH=${{ inputs.arch }} \
+          ${INPUTS_CROSS_COMPILE:+CROSS_COMPILE=${{ inputs.cross_compile }}}
+
+    - name: Set kernel source output
+      id: set-kernel-src
+      shell: bash
+      run: |
+        echo "kernel_src=${{ steps.download-kernel.outputs.kernel_src }}" >> $GITHUB_OUTPUT
+
+    - name: Cache kernel build
+      uses: actions/cache@v4
+      with:
+        path: |
+          ${{ steps.download-kernel.outputs.kernel_src }}
+        key: kernel-${{ inputs.version }}-${{ inputs.arch }}-${{ hashFiles('.github/actions/setup-kernel/action.yml') }}
+        restore-keys: |
+          kernel-${{ inputs.version }}-${{ inputs.arch }}-

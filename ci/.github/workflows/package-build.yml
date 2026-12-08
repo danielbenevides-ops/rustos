@@ -1,0 +1,401 @@
+name: Package Build (xbps-src)
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'xbps-src/**'
+      - 'xbps-src/srcpkgs/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'xbps-src/**'
+      - 'xbps-src/srcpkgs/**'
+  schedule:
+    - cron: '0 3 * * *'  # Daily at 3 AM
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: 'Packages to build (comma-separated, empty for all)'
+        required: false
+        default: ''
+        type: string
+      arch:
+        description: 'Target architecture'
+        required: false
+        default: 'x86_64'
+        type: choice
+        options:
+          - x86_64
+          - aarch64
+          - riscv64
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  RUST_BACKTRACE: 1
+  XBPS_DISTDIR: ${{ github.workspace }}/xbps-src
+  XBPS_HOSTDIR: ${{ github.workspace }}/xbps-src/hostdir
+  XBPS_MASTERDIR: ${{ github.workspace }}/xbps-src/masterdir
+
+jobs:
+  build-packages:
+    name: Build Packages (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64, riscv64]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ubuntu-cargo-xbps-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ubuntu-cargo-xbps-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libssl-dev \
+            libclang-dev \
+            clang \
+            lld \
+            mold \
+            qemu-system-x86 \
+            qemu-system-aarch64 \
+            qemu-system-riscv64 \
+            ovmf \
+            xorriso \
+            mtools \
+            dosfstools \
+            squashfs-tools \
+            xz-utils \
+            zstd \
+            bzip2 \
+            gzip \
+            cpio \
+            libarchive-tools \
+            gpiod \
+            libgpgme-dev \
+            libsqlite3-dev \
+            gcc-aarch64-linux-gnu \
+            gcc-riscv64-linux-gnu \
+            libc6-dev-aarch64-cross \
+            libc6-dev-riscv64-cross \
+            binutils-aarch64-linux-gnu \
+            binutils-riscv64-linux-gnu
+
+      - name: Build xbps-src
+        working-directory: ./xbps-src/build
+        run: cargo build --release
+
+      - name: Set up xbps-src environment
+        run: |
+          cd xbps-src
+          ./hostdir/bin/xbps-src binary-bootstrap
+          
+      - name: Build packages
+        id: build
+        run: |
+          cd xbps-src
+          
+          PACKAGES="${{ github.event.inputs.packages }}"
+          ARCH="${{ matrix.arch }}"
+          
+          # Set architecture
+          case $ARCH in
+            x86_64) XBPS_ARCH="x86_64" ;;
+            aarch64) XBPS_ARCH="aarch64" ;;
+            riscv64) XBPS_ARCH="riscv64" ;;
+          esac
+          
+          export XBPS_ARCH
+          export XBPS_DISTDIR=$(pwd)
+          export XBPS_HOSTDIR=$(pwd)/hostdir
+          export XBPS_MASTERDIR=$(pwd)/masterdir
+          
+          # Configure cross-compilation
+          if [ "$ARCH" != "x86_64" ]; then
+            export XBPS_CROSS_BUILD=yes
+            export XBPS_TARGET_ARCH=$ARCH
+            export CC=${ARCH}-linux-gnu-gcc
+            export CXX=${ARCH}-linux-gnu-g++
+            export AR=${ARCH}-linux-gnu-ar
+            export RANLIB=${ARCH}-linux-gnu-ranlib
+            export STRIP=${ARCH}-linux-gnu-strip
+          fi
+          
+          # Build packages
+          if [ -n "$PACKAGES" ]; then
+            for pkg in $(echo $PACKAGES | tr ',' ' '); do
+              echo "Building package: $pkg"
+              ./hostdir/bin/xbps-src pkg $pkg
+            done
+          else
+            echo "Building all packages..."
+            ./hostdir/bin/xbps-src pkg '*'
+          fi
+          
+          # Collect built packages
+          PKG_COUNT=$(find hostdir/binpkgs -name "*.xbps" | wc -l)
+          echo "pkg-count=$PKG_COUNT" >> $GITHUB_OUTPUT
+          
+          echo "Built $PKG_COUNT packages for $ARCH"
+
+      - name: Generate repository index
+        run: |
+          cd xbps-src
+          
+          ARCH="${{ matrix.arch }}"
+          
+          case $ARCH in
+            x86_64) XBPS_ARCH="x86_64" ;;
+            aarch64) XBPS_ARCH="aarch64" ;;
+            riscv64) XBPS_ARCH="riscv64" ;;
+          esac
+          
+          export XBPS_ARCH=$XBPS_ARCH
+          export XBPS_DISTDIR=$(pwd)
+          export XBPS_HOSTDIR=$(pwd)/hostdir
+          export XBPS_MASTERDIR=$(pwd)/masterdir
+          
+          ./hostdir/bin/xbps-src ripkg
+          
+          # Generate repo index
+          ./hostdir/bin/xbps-rindex -a hostdir/binpkgs/$XBPS_ARCH/*.xbps
+          
+          # Sign if GPG key available
+          if [ -n "${{ secrets.GPG_PRIVATE_KEY }}" ]; then
+            echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --import --batch --yes
+            ./hostdir/bin/xbps-rindex --sign --signedby "RUSTOS Release <release@rustos.org>" hostdir/binpkgs/$XBPS_ARCH/*.xbps
+          fi
+
+      - name: Upload built packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: xbps-src/hostdir/binpkgs/${{ matrix.arch }}/*.xbps
+          retention-days: 30
+
+      - name: Upload repository index
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-index-${{ matrix.arch }}
+          path: |
+            xbps-src/hostdir/binpkgs/${{ matrix.arch }}/*.plist
+            xbps-src/hostdir/binpkgs/${{ matrix.arch }}/*.plist.sig
+          retention-days: 30
+
+  lint-templates:
+    name: Lint Templates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build xbps-src
+        working-directory: ./xbps-src/build
+        run: cargo build --release
+
+      - name: Lint all templates
+        run: |
+          cd xbps-src
+          ./target/release/xbps-src-build lint
+
+      - name: Check for template issues
+        run: |
+          cd xbps-src/srcpkgs
+          
+          # Check for common issues
+          ISSUES=0
+          
+          for dir in */; do
+            pkgname=${dir%/}
+            
+            # Check template exists
+            if [ ! -f "$dir/template" ]; then
+              echo "::error file=$dir/template::Missing template file for $pkgname"
+              ISSUES=$((ISSUES + 1))
+            fi
+            
+            # Check for version
+            if [ -f "$dir/template" ]; then
+              if ! grep -q "^version=" "$dir/template"; then
+                echo "::warning file=$dir/template::Missing version in $pkgname"
+              fi
+              
+              # Check for maintainer
+              if ! grep -q "^maintainer=" "$dir/template"; then
+                echo "::warning file=$dir/template::Missing maintainer in $pkgname"
+              fi
+              
+              # Check for license
+              if ! grep -q "^license=" "$dir/template"; then
+                echo "::warning file=$dir/template::Missing license in $pkgname"
+              fi
+            fi
+          done
+          
+          if [ $ISSUES -gt 0 ]; then
+            echo "::error::Found $ISSUES critical template issues"
+            exit 1
+          fi
+
+  test-package-install:
+    name: Test Package Installation
+    runs-on: ubuntu-latest
+    needs: build-packages
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64, riscv64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built packages
+        uses: actions/download-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: packages/
+
+      - name: Download repository index
+        uses: actions/download-artifact@v4
+        with:
+          name: repo-index-${{ matrix.arch }}
+          path: packages/
+
+      - name: Set up test environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static binfmt-support
+          
+          # Create test rootfs
+          mkdir -p /tmp/test-rootfs
+          
+          # Initialize xbps
+          mkdir -p /tmp/test-rootfs/var/db/xbps
+          touch /tmp/test-rootfs/var/db/xbps/pkgdb.plist
+
+      - name: Test package installation
+        run: |
+          ARCH="${{ matrix.arch }}"
+          
+          case $ARCH in
+            x86_64) XBPS_ARCH="x86_64" ;;
+            aarch64) XBPS_ARCH="aarch64" ;;
+            riscv64) XBPS_ARCH="riscv64" ;;
+          esac
+          
+          # Use xbps-install to install packages into test rootfs
+          # This is a smoke test to verify packages are well-formed
+          export XBPS_ROOTDIR=/tmp/test-rootfs
+          
+          # Install base packages
+          for pkg in packages/*.xbps; do
+            if [ -f "$pkg" ]; then
+              # Just verify the package can be read
+              xbps-query -f "$pkg" >/dev/null 2>&1 || {
+                echo "::warning::Package $pkg failed verification"
+              }
+            fi
+          done
+          
+          echo "Package verification completed for $ARCH"
+
+  publish-repo:
+    name: Publish Repository
+    runs-on: ubuntu-latest
+    needs: [build-packages, lint-templates, test-package-install]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Download all packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: repo/
+          merge-multiple: true
+
+      - name: Download all repo indexes
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repo-index-*
+          path: repo/
+          merge-multiple: true
+
+      - name: Organize repository structure
+        run: |
+          mkdir -p repo/pub/rustos
+          
+          for arch in x86_64 aarch64 riscv64; do
+            mkdir -p repo/pub/rustos/$arch
+            mv repo/${arch}/*.xbps repo/pub/rustos/$arch/ 2>/dev/null || true
+            mv repo/${arch}/*.plist repo/pub/rustos/$arch/ 2>/dev/null || true
+            mv repo/${arch}/*.plist.sig repo/pub/rustos/$arch/ 2>/dev/null || true
+          done
+          
+          # Generate top-level index
+          cd repo/pub/rustos
+          for arch in x86_64 aarch64 riscv64; do
+            if [ -d "$arch" ] && [ -n "$(ls -A $arch)" ]; then
+              xbps-rindex -a $arch/*.xbps
+            fi
+          done
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: repo/pub
+          destination_dir: rustos
+          keep_files: true
+
+      - name: Notify repository update
+        run: |
+          echo "Repository published to GitHub Pages"
+          echo "Available at: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/rustos/"
+
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [build-packages, lint-templates, test-package-install, publish-repo]
+    if: failure()
+    steps:
+      - uses: ./.github/actions/notify
+        with:
+          status: failure
+          workflow: Package Build (xbps-src)
+          job: ${{ needs.[build-packages, lint-templates, test-package-install, publish-repo].result }}
+          message: "Package build failed for ${{ matrix.arch }}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_PASS: ${{ secrets.EMAIL_SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}

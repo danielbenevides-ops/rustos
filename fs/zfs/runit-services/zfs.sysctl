@@ -1,0 +1,52 @@
+# ZFS sysctl tuning parameters
+# ARC (Adaptive Replacement Cache) tuning
+vfs.zfs.arc_max = 0
+vfs.zfs.arc_min = 0
+vfs.zfs.arc_meta_limit = 0
+vfs.zfs.arc_meta_min = 0
+
+# Prefetch tuning
+vfs.zfs.prefetch_disable = 0
+vfs.zfs.mdcomp_disable = 0
+vfs.zfs.nopwrite_enabled = 1
+
+# Dirty data limits
+vfs.zfs.dirty_data_max = 4294967296
+vfs.zfs.dirty_data_max_max = 8589934592
+vfs.zfs.dirty_data_max_percent = 10
+
+# Deduplication
+vfs.zfs.dedup_prefetch = 1
+
+# Multihost import
+vfs.zfs.multihost_import_intervals = 0
+vfs.zfs.multihost_import_intervals_max = 0
+
+# TXG tuning
+vfs.zfs.txg_timeout = 5
+vfs.zfs.sync_pass_rewrite = 2
+vfs.zfs.sync_pass_dont_compress = 5
+
+# Scrub/resilver
+vfs.zfs.scrub_delay = 4
+vfs.zfs.resilver_delay = 2
+vfs.zfs.resilver_min_time_ms = 3000
+
+# VDEV tuning
+vfs.zfs.vdev_max_pending = 10
+vfs.zfs.vdev_async_read_max_active = 3
+vfs.zfs.vdev_async_write_max_active = 10
+vfs.zfs.vdev_sync_read_max_active = 10
+vfs.zfs.vdev_sync_write_max_active = 10
+vfs.zfs.vdev_trim_max_active = 1
+vfs.zfs.vdev_trim_min_active = 1
+
+# ZIL/SLOG
+vfs.zfs.zil_slog_bulk = 1
+vfs.zfs.zil_max_block_size = 131072
+
+# Compression
+vfs.zfs.compression_mode = 4
+
+# Checksum
+vfs.zfs.checksum = "fletcher4"

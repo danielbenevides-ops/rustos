@@ -1,0 +1,423 @@
+# Input Methods Configuration for rustOS
+# fcitx5, ibus, fcitx5-rime support
+
+[input_methods]
+# Default input method framework
+default_framework = "fcitx5"
+# Enable input methods globally
+enabled = true
+# Auto-start input method daemon
+autostart = true
+
+[fcitx5]
+# Fcitx5 configuration
+enabled = true
+# Configuration directory
+config_dir = "~/.config/fcitx5"
+# Global config directory
+global_config_dir = "/etc/fcitx5"
+
+# Addons to enable
+addons = [
+    "fcitx5-rime",
+    "fcitx5-chewing",
+    "fcitx5-hangul",
+    "fcitx5-mozc",
+    "fcitx5-anthy",
+    "fcitx5-kkc",
+    "fcitx5-skk",
+    "fcitx5-table",
+    "fcitx5-pinyin",
+    "fcitx5-bamboo",
+    "fcitx5-cloudpinyin",
+    "fcitx5-unikey",
+]
+
+# UI settings
+ui = {
+    # Use classic UI
+    classic_ui = true
+    # Show candidate window
+    show_candidate_window = true
+    # Candidate window style
+    candidate_window_style = "vertical"
+    # Number of candidates
+    candidate_count = 9
+    # Font for candidate window
+    font = "Noto Sans 10"
+    # Theme
+    theme = "default"
+}
+
+# Global hotkeys
+hotkeys = {
+    # Trigger input method
+    trigger = "Ctrl+Space"
+    # Switch input method
+    switch = "Ctrl+Shift"
+    # Switch input method forward
+    switch_forward = "Super+Space"
+    # Switch input method backward
+    switch_backward = "Super+Shift+Space"
+    # Toggle full/half width
+    full_half = "Shift+Space"
+    # Toggle Chinese/English punctuation
+    punctuation = "Ctrl+."
+}
+
+# Per-language input methods
+languages = {
+    zh_CN = {
+        default = "rime"
+        engines = ["rime", "pinyin", "cloudpinyin", "bamboo"]
+        rime = {
+            schema = "luna_pinyin"
+            schema_list = ["luna_pinyin", "luna_pinyin_simp", "luna_pinyin_fluency", "double_pinyin", "double_pinyin_flypy"]
+            ascii_mode = true
+            full_width_punctuation = false
+        }
+    }
+    zh_TW = {
+        default = "rime"
+        engines = ["rime", "chewing", "bopomofo"]
+        rime = {
+            schema = "bopomofo"
+            schema_list = ["bopomofo", "bopomofo_tw", "cangjie5", "cangjie5_tw", "quick5", "quick5_tw"]
+            ascii_mode = true
+        }
+    }
+    ja = {
+        default = "mozc"
+        engines = ["mozc", "anthy", "kkc", "skk"]
+        mozc = {
+            mode = "hiragana"
+            use_kana = true
+            preedit_method = "romaji"
+        }
+    }
+    ko = {
+        default = "hangul"
+        engines = ["hangul"]
+        hangul = {
+            use_hanja = true
+            hanja_mode = "auto"
+        }
+    }
+    vi = {
+        default = "unikey"
+        engines = ["unikey", "bamboo"]
+        unikey = {
+            mode = "telex"
+            auto_compose = true
+        }
+    }
+    th = {
+        default = "thai"
+        engines = ["thai"]
+    }
+    ar = {
+        default = "table"
+        engines = ["table"]
+        table = {
+            layout = "arabic"
+        }
+    }
+    he = {
+        default = "table"
+        engines = ["table"]
+        table = {
+            layout = "hebrew"
+        }
+    }
+    hi = {
+        default = "table"
+        engines = ["table"]
+        table = {
+            layout = "devanagari"
+        }
+    }
+}
+
+# Virtual keyboard layouts
+virtual_keyboard = {
+    enabled = true
+    layouts = ["us", "us-intl", "de", "fr", "jp", "kr", "cn", "tw", "ar", "he", "hi", "th", "vi"]
+}
+
+[ibus]
+# IBus configuration
+enabled = false
+# Configuration directory
+config_dir = "~/.config/ibus"
+# Global config directory
+global_config_dir = "/etc/ibus"
+
+# Engines
+engines = [
+    "ibus-rime",
+    "ibus-mozc",
+    "ibus-anthy",
+    "ibus-hangul",
+    "ibus-chewing",
+    "ibus-bamboo",
+    "ibus-unikey",
+    "ibus-table",
+    "ibus-typing-booster",
+]
+
+# UI settings
+ui = {
+    # Panel position
+    panel_position = "bottom"
+    # Show language icon
+    show_icon = true
+    # Use system theme
+    use_system_theme = true
+}
+
+# Hotkeys
+hotkeys = {
+    trigger = "Ctrl+Space"
+    switch = "Super+Space"
+    next_engine = "Ctrl+Shift"
+    prev_engine = "Ctrl+Alt+Shift"
+}
+
+# Per-language engines
+languages = {
+    zh_CN = ["rime", "pinyin", "bamboo"]
+    zh_TW = ["rime", "chewing", "bopomofo"]
+    ja = ["mozc", "anthy"]
+    ko = ["hangul"]
+    vi = ["unikey", "bamboo"]
+    th = ["thai"]
+    ar = ["table"]
+    he = ["table"]
+    hi = ["table"]
+}
+
+[rime]
+# Rime configuration (used by both fcitx5-rime and ibus-rime)
+enabled = true
+# User data directory
+user_data_dir = "~/.local/share/rime"
+# Shared data directory
+shared_data_dir = "/usr/share/rime-data"
+# Build directory
+build_dir = "~/.cache/rime"
+
+# Default schema
+default_schema = "luna_pinyin"
+
+# Schema list
+schemas = [
+    "luna_pinyin",
+    "luna_pinyin_simp",
+    "luna_pinyin_fluency",
+    "double_pinyin",
+    "double_pinyin_flypy",
+    "double_pinyin_mspy",
+    "double_pinyin_abc",
+    "bopomofo",
+    "bopomofo_tw",
+    "cangjie5",
+    "cangjie5_tw",
+    "quick5",
+    "quick5_tw",
+    "stroke",
+    "stroke_tw",
+    "wubi86",
+    "wubi86_tw",
+    "wubi_pinyin",
+    "terra_pinyin",
+    "terra_pinyin_simp",
+]
+
+# Custom dictionaries
+dictionaries = {
+    # Custom user dictionary
+    custom = {
+        enabled = true
+        path = "~/.config/rime/custom.dict.yaml"
+        format = "text"
+    }
+    # Extended dictionary
+    extended = {
+        enabled = true
+        path = "/usr/share/rime-data/luna_pinyin.extended.dict.yaml"
+        format = "yaml"
+    }
+}
+
+# Key bindings
+key_bindings = {
+    # Page up/down for candidates
+    page_up = "Page_Up"
+    page_down = "Page_Down"
+    # Select candidate by number
+    select_1 = "1"
+    select_2 = "2"
+    select_3 = "3"
+    select_4 = "4"
+    select_5 = "5"
+    select_6 = "6"
+    select_7 = "7"
+    select_8 = "8"
+    select_9 = "9"
+    # Confirm selection
+    confirm = "space"
+    # Cancel
+    cancel = "Escape"
+    # Toggle ASCII mode
+    ascii_mode = "Shift_L"
+    # Toggle full/half width
+    full_half = "Shift+Space"
+    # Toggle Chinese/English punctuation
+    punctuation = "Control+period"
+}
+
+# Style
+style = {
+    # Font for candidate window
+    font_face = "Noto Sans"
+    font_point = 10
+    # Candidate window layout
+    horizontal = false
+    inline_preedit = true
+    # Candidate spacing
+    candidate_spacing = 5
+    # Border
+    border = 2
+    # Round corners
+    round_corner = 5
+    # Colors (GTK theme)
+    use_system_theme = true
+}
+
+[packages]
+# Package names for different distributions
+void = [
+    "fcitx5",
+    "fcitx5-rime",
+    "fcitx5-chewing",
+    "fcitx5-hangul",
+    "fcitx5-mozc",
+    "fcitx5-anthy",
+    "fcitx5-kkc",
+    "fcitx5-skk",
+    "fcitx5-table",
+    "fcitx5-pinyin",
+    "fcitx5-bamboo",
+    "fcitx5-cloudpinyin",
+    "fcitx5-unikey",
+    "fcitx5-gtk",
+    "fcitx5-qt",
+    "rime-data",
+    "librime",
+    "rime-prelude",
+    "rime-essay",
+    "rime-ipa",
+]
+
+arch = [
+    "fcitx5-im",
+    "fcitx5-rime",
+    "fcitx5-chewing",
+    "fcitx5-hangul",
+    "fcitx5-mozc",
+    "fcitx5-anthy",
+    "fcitx5-kkc",
+    "fcitx5-skk",
+    "fcitx5-table-other",
+    "fcitx5-pinyin-zhuyin",
+    "fcitx5-bamboo",
+    "fcitx5-cloudpinyin",
+    "fcitx5-unikey",
+    "fcitx5-gtk",
+    "fcitx5-qt",
+    "rime-data",
+    "librime",
+    "rime-prelude",
+    "rime-essay",
+]
+
+debian = [
+    "fcitx5",
+    "fcitx5-rime",
+    "fcitx5-chewing",
+    "fcitx5-hangul",
+    "fcitx5-mozc",
+    "fcitx5-anthy",
+    "fcitx5-kkc",
+    "fcitx5-skk",
+    "fcitx5-table",
+    "fcitx5-pinyin",
+    "fcitx5-bamboo",
+    "fcitx5-cloudpinyin",
+    "fcitx5-unikey",
+    "fcitx5-gtk",
+    "fcitx5-qt",
+    "rime-data",
+    "librime",
+    "rime-prelude",
+    "rime-essay",
+]
+
+fedora = [
+    "fcitx5",
+    "fcitx5-rime",
+    "fcitx5-chewing",
+    "fcitx5-hangul",
+    "fcitx5-mozc",
+    "fcitx5-anthy",
+    "fcitx5-kkc",
+    "fcitx5-skk",
+    "fcitx5-table",
+    "fcitx5-pinyin",
+    "fcitx5-bamboo",
+    "fcitx5-cloudpinyin",
+    "fcitx5-unikey",
+    "fcitx5-gtk",
+    "fcitx5-qt",
+    "rime-data",
+    "librime",
+    "rime-prelude",
+    "rime-essay",
+]
+
+[environment]
+# Environment variables for input methods
+GTK_IM_MODULE = "fcitx"
+QT_IM_MODULE = "fcitx"
+XMODIFIERS = "@im=fcitx"
+SDL_IM_MODULE = "fcitx"
+GLFW_IM_MODULE = "fcitx"
+
+# For IBus (if used)
+# GTK_IM_MODULE = "ibus"
+# QT_IM_MODULE = "ibus"
+# XMODIFIERS = "@im=ibus"
+
+[autostart]
+# Desktop autostart entries
+desktop_files = [
+    "/usr/share/applications/fcitx5.desktop",
+    "/etc/xdg/autostart/fcitx5.desktop"
+]
+
+# Wayland support
+wayland = {
+    enabled = true
+    # Input method protocol
+    text_input_protocol = "text-input-v3"
+    # Virtual keyboard
+    virtual_keyboard = "wvkbd"
+}
+
+[X11]
+# X11 settings
+xim = {
+    enabled = true
+    # Use XIM for legacy apps
+    legacy_apps = true
+}

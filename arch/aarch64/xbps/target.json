@@ -1,0 +1,18 @@
+{
+  "architecture": "aarch64",
+  "endian": "little",
+  "bits": 64,
+  "libc": "musl",
+  "default_cflags": "-O2 -pipe -fno-plt -fexceptions -fstack-protector-strong -fstack-clash-protection -fcf-protection",
+  "default_cxxflags": "-O2 -pipe -fno-plt -fexceptions -fstack-protector-strong -fstack-clash-protection -fcf-protection",
+  "default_ldflags": "-Wl,-O1,--sort-common,--as-needed,-z,relro,-z,now",
+  "default_rustflags": "-C opt-level=2 -C target-feature=+neon,+fp-armv8,+strict-align -C linker=clang -C link-arg=-fuse-ld=lld",
+  "cross_compile_prefix": "aarch64-linux-musl",
+  "qemu_user": "qemu-aarch64",
+  "kernel_arch": "arm64",
+  "kernel_defconfig": "defconfig",
+  "bootloader": "grub-efi-arm64",
+  "firmware": ["arm-trusted-firmware", "edk2-aarch64"],
+  "device_trees": ["bcm2711-rpi-4-b.dtb", "bcm2711-rpi-400.dtb", "bcm2711-rpi-cm4.dtb", "qemu-virt.dtb"],
+  "packages_bootstrap": ["musl", "busybox", "linux", "base-files", "base-system", "grub", "efibootmgr", "linux-firmware"]
+}

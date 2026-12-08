@@ -1,0 +1,26 @@
+[Unit]
+Description=WG-Easy - Simple WireGuard VPN Management
+Documentation=https://github.com/wg-easy/wg-easy
+After=network.target
+
+[Service]
+Type=simple
+User=wg-easy
+Group=wg-easy
+WorkingDirectory=/var/lib/wg-easy
+EnvironmentFile=/etc/wg-easy/wg-easy.env
+ExecStart=/usr/bin/wg-easy
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=wg-easy
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/etc/wireguard /var/lib/wg-easy
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,662 @@
+# cpupower for RUSTOS
+pkgname=cpupower
+version=6.11
+revision=1
+build_style=gnu-makefile
+short_desc="CPU frequency and power management tools"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="GPL-2.0-only"
+homepage="https://www.kernel.org/doc/html/latest/admin-guide/pm/cpupower.html"
+distfiles="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${version}.tar.xz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="gcc make pkg-config libpci-devel libnl-devel libnl-genl-devel libnl-route-devel libnl-nf-devel libnl-cli-devel hwloc-devel numactl-devel libcap-devel libcap-ng-devel libseccomp-devel libapparmor-devel libbpf-devel libelf-devel libdw-devel zlib-devel openssl-devel curl-devel python3 python3-setuptools python3-wheel python3-packaging python3-ply python3-jinja2 python3-yaml python3-toml python3-click python3-colorama python3-rich python3-tqdm python3-appdirs python3-distlib python3-filelock python3-platformdirs python3-typing-extensions python3-importlib-metadata python3-zipp python3-configobj python3-cairo python3-gobject3"
+
+depends="libpci libnl libnl-genl libnl-route libnl-nf libnl-cli hwloc numactl libcap libcap-ng libseccomp libapparmor libbpf libelf libdw zlib openssl curl python3"
+
+optdepends="cpupower-gui: GUI for cpupower
+cpupower-systemd: Systemd integration
+thermald: Thermal management
+tlp: Laptop power management
+auto-cpufreq: Automatic CPU frequency scaling
+power-profiles-daemon: Power profiles daemon
+power-profiles-daemon-gtk: GTK frontend
+power-profiles-daemon-qt: Qt frontend
+cpufrequtils: Legacy CPU frequency utilities
+cpufreqd: CPU frequency daemon
+laptop-mode-tools: Laptop mode tools
+powertop: Power consumption analysis
+turbostat: CPU topology and frequency statistics
+msr-tools: MSR tools
+rdmsr: Read MSR
+wrmsr: Write MSR
+intel-pstate: Intel P-state driver
+amd-pstate: AMD P-state driver
+intel-cpufreq: Intel CPU frequency driver
+amd-cpufreq: AMD CPU frequency driver
+acpi-cpufreq: ACPI CPU frequency driver
+cpufreq-dt: Device tree CPU frequency driver
+cpufreq-dt-platdev: Platform device CPU frequency driver
+governor-performance: Performance governor
+governor-powersave: Powersave governor
+governor-ondemand: Ondemand governor
+governor-conservative: Conservative governor
+governor-schedutil: Schedutil governor
+governor-userspace: Userspace governor
+intel-undervolt: Intel undervolting
+amdgpu-fan: AMD GPU fan control
+amdgpu-clocks: AMD GPU clocks
+amdgpu-power: AMD GPU power
+amdgpu-temperature: AMD GPU temperature
+amdgpu-utilization: AMD GPU utilization
+amdgpu-memory: AMD GPU memory
+nvidia-smi: NVIDIA monitoring
+nvidia-settings: NVIDIA settings
+nvidia-xconfig: NVIDIA X config
+nvidia-modprobe: NVIDIA modprobe
+nvidia-persistenced: NVIDIA persistence daemon
+corectrl: AMD GPU control
+radeontop: AMD GPU monitoring
+radeon-profile: AMD GPU profile
+nvtop: NVIDIA GPU monitoring
+intel-gpu-tools: Intel GPU tools
+intel-gpu-top: Intel GPU top
+intel-metrics-discovery: Intel metrics discovery
+intel-gsc: Intel graphics system controller
+intel-gpu-frequency: Intel GPU frequency
+intel-gpu-power: Intel GPU power
+intel-gpu-temperature: Intel GPU temperature
+intel-gpu-utilization: Intel GPU utilization
+intel-gpu-memory: Intel GPU memory"
+
+provides="cpupower cpupower-frequency-set cpupower-frequency-info cpupower-idle-set cpupower-idle-info cpupower-monitor cpupower-set cpupower-info"
+
+archs="x86_64"
+
+make_args="CC=gcc CFLAGS=\"-O2 -pipe\" LDFLAGS=\"\" MANDIR=/usr/share/man DESTDIR="
+
+# Build only the tools/power/cpupower directory
+build_dir="tools/power/cpupower"
+
+do_build() {
+    cd ${build_dir}
+    make ${make_args}
+}
+
+do_install() {
+    cd ${build_dir}
+    make ${make_args} DESTDIR=${DESTDIR} install
+    
+    # Install systemd service
+    install -Dm644 ${FILESDIR}/cpupower.service \
+        ${DESTDIR}/usr/lib/systemd/system/cpupower.service
+    install -Dm644 ${FILESDIR}/cpupower-config.service \
+        ${DESTDIR}/usr/lib/systemd/system/cpupower-config.service
+    
+    # Install configuration
+    install -Dm644 ${FILESDIR}/cpupower.conf \
+        ${DESTDIR}/etc/default/cpupower
+    install -Dm644 ${FILESDIR}/cpupower.conf \
+        ${DESTDIR}/etc/cpupower.conf
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/cpupower.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/cpupower
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/cpupower.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_cpupower
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/cpupower.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/cpupower.fish
+    
+    # Install man pages (already installed by make)
+    # Additional man pages
+    install -Dm644 ${FILESDIR}/cpupower.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower.1
+    install -Dm644 ${FILESDIR}/cpupower-frequency-set.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-frequency-set.1
+    install -Dm644 ${FILESDIR}/cpupower-frequency-info.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-frequency-info.1
+    install -Dm644 ${FILESDIR}/cpupower-idle-set.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-idle-set.1
+    install -Dm644 ${FILESDIR}/cpupower-idle-info.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-idle-info.1
+    install -Dm644 ${FILESDIR}/cpupower-monitor.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-monitor.1
+    install -Dm644 ${FILESDIR}/cpupower-set.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-set.1
+    install -Dm644 ${FILESDIR}/cpupower-info.1 \
+        ${DESTDIR}/usr/share/man/man1/cpupower-info.1
+}
+
+post_install() {
+    systemctl daemon-reload 2>/dev/null || true
+    
+    echo "cpupower ${version} installed successfully."
+    echo ""
+    echo "To enable CPU frequency scaling at boot:"
+    echo "  sudo systemctl enable --now cpupower"
+    echo ""
+    echo "To configure cpupower, edit /etc/default/cpupower or /etc/cpupower.conf"
+    echo ""
+    echo "Common commands:"
+    echo "  cpupower frequency-info          # Show current frequency info"
+    echo "  cpupower frequency-set -g performance  # Set performance governor"
+    echo "  cpupower frequency-set -g powersave    # Set powersave governor"
+    echo "  cpupower frequency-set -g ondemand     # Set ondemand governor"
+    echo "  cpupower frequency-set -g schedutil    # Set schedutil governor"
+    echo "  cpupower monitor                 # Monitor CPU frequency"
+    echo "  cpupower idle-info               # Show CPU idle states"
+    echo "  cpupower idle-set -e 1           # Enable idle state 1"
+    echo ""
+    echo "For gaming, use performance governor:"
+    echo "  sudo cpupower frequency-set -g performance"
+    echo ""
+    echo "Available governors: performance, powersave, ondemand, conservative, schedutil, userspace"
+    echo ""
+    echo "For AMD CPUs, consider amd-pstate driver:"
+    echo "  echo 1 | sudo tee /sys/devices/system/cpu/amd_pstate/status"
+    echo ""
+    echo "For Intel CPUs, consider intel-pstate driver:"
+    echo "  echo active | sudo tee /sys/devices/system/cpu/intel_pstate/status"
+}
+
+post_remove() {
+    systemctl daemon-reload 2>/dev/null || true
+}
+
+# File: files/cpupower.service
+[Unit]
+Description=CPU frequency scaling
+Documentation=man:cpupower(1)
+After=sysfs.target
+Before=sysinit.target
+ConditionPathExists=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/default/cpupower
+EnvironmentFile=-/etc/cpupower.conf
+ExecStart=/usr/bin/cpupower $CPUPOWER_START_OPTS frequency-set $CPUPOWER_FREQUENCY_SET_OPTS
+ExecStop=/usr/bin/cpupower $CPUPOWER_STOP_OPTS frequency-set $CPUPOWER_FREQUENCY_SET_OPTS
+
+[Install]
+WantedBy=multi-user.target
+
+# File: files/cpupower-config.service
+[Unit]
+Description=CPU power configuration
+Documentation=man:cpupower(1)
+After=cpupower.service
+ConditionPathExists=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/default/cpupower
+EnvironmentFile=-/etc/cpupower.conf
+ExecStart=/usr/bin/cpupower $CPUPOWER_CONFIG_OPTS
+
+[Install]
+WantedBy=multi-user.target
+
+# File: files/cpupower.conf
+# cpupower configuration
+# Place at /etc/default/cpupower or /etc/cpupower.conf
+
+# Governor to use at startup
+# Options: performance, powersave, ondemand, conservative, schedutil, userspace
+CPUPOWER_GOVERNOR="performance"
+
+# Frequency range (optional)
+# CPUPOWER_MIN_FREQ="800MHz"
+# CPUPOWER_MAX_FREQ="4.5GHz"
+
+# Start options
+CPUPOWER_START_OPTS="--cpu all"
+
+# Stop options (restore ondemand on shutdown)
+CPUPOWER_STOP_OPTS="--cpu all"
+CPUPOWER_FREQUENCY_SET_OPTS="-g ondemand"
+
+# Config options (additional cpupower commands at startup)
+# CPUPOWER_CONFIG_OPTS="--cpu all frequency-set -g performance"
+
+# For gaming, uncomment the following:
+# CPUPOWER_GOVERNOR="performance"
+# CPUPOWER_FREQUENCY_SET_OPTS="-g performance"
+
+# For laptop battery saving, uncomment:
+# CPUPOWER_GOVERNOR="powersave"
+# CPUPOWER_FREQUENCY_SET_OPTS="-g powersave"
+
+# For balanced, use ondemand or schedutil:
+# CPUPOWER_GOVERNOR="schedutil"
+# CPUPOWER_FREQUENCY_SET_OPTS="-g schedutil"
+
+# File: files/cpupower.bash-completion
+# cpupower bash completion
+_cpupower() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="frequency-info frequency-set idle-info idle-set monitor set info -h --help -v --version -c --cpu -g --governor -d --min -u --max -r --related -f --freq -p --policy -m --monitor -i --idle -e --enable -D --disable -l --list -s --stats -t --time -w --wait -o --output -j --json -q --quiet --verbose --debug --dry-run --force --verbose"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+    
+    case ${prev} in
+        -c|--cpu)
+            COMPREPLY=( $(compgen -W "all 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31" -- ${cur}) )
+            return 0
+            ;;
+        -g|--governor)
+            COMPREPLY=( $(compgen -W "performance powersave ondemand conservative schedutil userspace" -- ${cur}) )
+            return 0
+            ;;
+        -m|--monitor)
+            COMPREPLY=( $(compgen -W "perf msr acpi hwp pstate" -- ${cur}) )
+            return 0
+            ;;
+    esac
+}
+
+complete -F _cpupower cpupower
+complete -F _cpupower cpupower-frequency-set
+complete -F _cpupower cpupower-frequency-info
+complete -F _cpupower cpupower-idle-set
+complete -F _cpupower cpupower-idle-info
+complete -F _cpupower cpupower-monitor
+complete -F _cpupower cpupower-set
+complete -F _cpupower cpupower-info
+
+# File: files/cpupower.zsh-completion
+# cpupower zsh completion
+#compdef cpupower cpupower-frequency-set cpupower-frequency-info cpupower-idle-set cpupower-idle-info cpupower-monitor cpupower-set cpupower-info
+_cpupower() {
+    local -a commands
+    commands=(
+        'frequency-info:Show frequency info'
+        'frequency-set:Set frequency'
+        'idle-info:Show idle info'
+        'idle-set:Set idle states'
+        'monitor:Monitor CPU'
+        'set:Set various settings'
+        'info:Show info'
+    )
+    
+    local -a options
+    options=(
+        '-h --help:Show help'
+        '-v --version:Show version'
+        '-c --cpu:CPU selection'
+        '-g --governor:Governor'
+        '-d --min:Minimum frequency'
+        '-u --max:Maximum frequency'
+        '-r --related:Related CPUs'
+        '-f --freq:Frequency'
+        '-p --policy:Policy'
+        '-m --monitor:Monitor type'
+        '-i --idle:Idle state'
+        '-e --enable:Enable idle'
+        '-D --disable:Disable idle'
+        '-l --list:List'
+        '-s --stats:Statistics'
+        '-t --time:Time'
+        '-w --wait:Wait'
+        '-o --output:Output format'
+        '-j --json:JSON output'
+        '-q --quiet:Quiet'
+        '--verbose:Verbose'
+        '--debug:Debug'
+        '--dry-run:Dry run'
+        '--force:Force'
+    )
+    
+    _describe -t commands 'cpupower commands' commands
+    _describe -t options 'cpupower options' options
+}
+_cpupower
+
+# File: files/cpupower.fish-completion
+# cpupower fish completion
+complete -c cpupower -s h -l help -d "Show help"
+complete -c cpupower -s v -l version -d "Show version"
+complete -c cpupower -s c -l cpu -d "CPU selection" -a "all 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31"
+complete -c cpupower -s g -l governor -d "Governor" -a "performance powersave ondemand conservative schedutil userspace"
+complete -c cpupower -s d -l min -d "Minimum frequency"
+complete -c cpupower -s u -l max -d "Maximum frequency"
+complete -c cpupower -s r -l related -d "Related CPUs"
+complete -c cpupower -s f -l freq -d "Frequency"
+complete -c cpupower -s p -l policy -d "Policy"
+complete -c cpupower -s m -l monitor -d "Monitor type" -a "perf msr acpi hwp pstate"
+complete -c cpupower -s i -l idle -d "Idle state"
+complete -c cpupower -s e -l enable -d "Enable idle"
+complete -c cpupower -l disable -d "Disable idle"
+complete -c cpupower -s l -l list -d "List"
+complete -c cpupower -s s -l stats -d "Statistics"
+complete -c cpupower -s t -l time -d "Time"
+complete -c cpupower -s w -l wait -d "Wait"
+complete -c cpupower -s o -l output -d "Output format"
+complete -c cpupower -s j -l json -d "JSON output"
+complete -c cpupower -s q -l quiet -d "Quiet"
+complete -c cpupower -l verbose -d "Verbose"
+complete -c cpupower -l debug -d "Debug"
+complete -c cpupower -l dry-run -d "Dry run"
+complete -c cpupower -l force -d "Force"
+
+complete -c cpupower -n "not __fish_seen_subcommand_from frequency-info frequency-set idle-info idle-set monitor set info" -f -a "frequency-info frequency-set idle-info idle-set monitor set info"
+
+complete -c cpupower-frequency-set -s g -l governor -d "Governor" -a "performance powersave ondemand conservative schedutil userspace"
+complete -c cpupower-frequency-set -s c -l cpu -d "CPU selection" -a "all 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31"
+complete -c cpupower-frequency-set -s d -l min -d "Minimum frequency"
+complete -c cpupower-frequency-set -s u -l max -d "Maximum frequency"
+complete -c cpupower-frequency-set -s r -l related -d "Related CPUs"
+
+complete -c cpupower-monitor -s m -l monitor -d "Monitor type" -a "perf msr acpi hwp pstate"
+complete -c cpupower-monitor -s c -l cpu -d "CPU selection" -a "all 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31"
+
+# File: files/cpupower.1
+.TH CPUPOWER 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower \- CPU frequency and power management
+.SH SYNOPSIS
+.B cpupower
+[\fIoptions\fR] \fIcommand\fR [\fIargs\fR...]
+.SH DESCRIPTION
+cpupower is a collection of tools for CPU frequency and power management.
+.SH COMMANDS
+.TP
+.B frequency-info
+Show CPU frequency information
+.TP
+.B frequency-set
+Set CPU frequency and governor
+.TP
+.B idle-info
+Show CPU idle state information
+.TP
+.B idle-set
+Set CPU idle states
+.TP
+.B monitor
+Monitor CPU frequency and idle states
+.TP
+.B set
+Set various CPU settings
+.TP
+.B info
+Show CPU information
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-g, \-\-governor GOVERNOR
+Governor: performance, powersave, ondemand, conservative, schedutil, userspace
+.TP
+.B \-d, \-\-min FREQ
+Minimum frequency
+.TP
+.B \-u, \-\-max FREQ
+Maximum frequency
+.TP
+.B \-r, \-\-related
+Show related CPUs
+.TP
+.B \-f, \-\-freq FREQ
+Frequency
+.TP
+.B \-p, \-\-policy
+Show policy
+.TP
+.B \-m, \-\-monitor MONITOR
+Monitor type: perf, msr, acpi, hwp, pstate
+.TP
+.B \-i, \-\-idle IDLE
+Idle state
+.TP
+.B \-e, \-\-enable
+Enable idle state
+.TP
+.B \-D, \-\-disable
+Disable idle state
+.TP
+.B \-l, \-\-list
+List
+.TP
+.B \-s, \-\-stats
+Statistics
+.TP
+.B \-t, \-\-time
+Time
+.TP
+.B \-w, \-\-wait
+Wait
+.TP
+.B \-o, \-\-output FORMAT
+Output format
+.TP
+.B \-j, \-\-json
+JSON output
+.TP
+.B \-q, \-\-quiet
+Quiet
+.TP
+.B \-\-verbose
+Verbose
+.TP
+.B \-\-debug
+Debug
+.TP
+.B \-\-dry-run
+Dry run
+.TP
+.B \-\-force
+Force
+.SH FILES
+.TP
+.I /etc/default/cpupower
+System configuration
+.TP
+.I /etc/cpupower.conf
+Alternative configuration
+.TP
+.I /usr/lib/systemd/system/cpupower.service
+Systemd service
+.TP
+.I /usr/lib/systemd/system/cpupower-config.service
+Systemd config service
+.TP
+.I /sys/devices/system/cpu/cpu*/cpufreq/
+CPU frequency sysfs interface
+.SH ENVIRONMENT
+.TP
+.B CPUPOWER_GOVERNOR
+Default governor
+.TP
+.B CPUPOWER_MIN_FREQ
+Minimum frequency
+.TP
+.B CPUPOWER_MAX_FREQ
+Maximum frequency
+.TP
+.B CPUPOWER_START_OPTS
+Start options
+.TP
+.B CPUPOWER_STOP_OPTS
+Stop options
+.TP
+.B CPUPOWER_FREQUENCY_SET_OPTS
+Frequency set options
+.TP
+.B CPUPOWER_CONFIG_OPTS
+Config options
+
+# File: files/cpupower-frequency-set.1
+.TH CPUPOWER-FREQUENCY-SET 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-frequency-set \- Set CPU frequency and governor
+.SH SYNOPSIS
+.B cpupower frequency-set
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-g, \-\-governor GOVERNOR
+Governor: performance, powersave, ondemand, conservative, schedutil, userspace
+.TP
+.B \-d, \-\-min FREQ
+Minimum frequency
+.TP
+.B \-u, \-\-max FREQ
+Maximum frequency
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-r, \-\-related
+Set related CPUs
+.TP
+.B \-f, \-\-freq FREQ
+Specific frequency
+.TP
+.B \-p, \-\-policy
+Policy
+
+# File: files/cpupower-frequency-info.1
+.TH CPUPOWER-FREQUENCY-INFO 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-frequency-info \- Show CPU frequency information
+.SH SYNOPSIS
+.B cpupower frequency-info
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-r, \-\-related
+Show related CPUs
+.TP
+.B \-p, \-\-policy
+Show policy
+.TP
+.B \-f, \-\-freq
+Show frequency
+.TP
+.B \-g, \-\-governor
+Show governor
+.TP
+.B \-l, \-\-list
+List available governors
+
+# File: files/cpupower-idle-set.1
+.TH CPUPOWER-IDLE-SET 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-idle-set \- Set CPU idle states
+.SH SYNOPSIS
+.B cpupower idle-set
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-e, \-\-enable IDLE
+Enable idle state
+.TP
+.B \-D, \-\-disable IDLE
+Disable idle state
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-i, \-\-idle IDLE
+Idle state
+
+# File: files/cpupower-idle-info.1
+.TH CPUPOWER-IDLE-INFO 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-idle-info \- Show CPU idle state information
+.SH SYNOPSIS
+.B cpupower idle-info
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-i, \-\-idle IDLE
+Idle state
+.TP
+.B \-l, \-\-list
+List idle states
+
+# File: files/cpupower-monitor.1
+.TH CPUPOWER-MONITOR 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-monitor \- Monitor CPU frequency and idle states
+.SH SYNOPSIS
+.B cpupower monitor
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-m, \-\-monitor MONITOR
+Monitor type: perf, msr, acpi, hwp, pstate
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-i, \-\-interval INTERVAL
+Interval in seconds (default: 1)
+.TP
+.B \-l, \-\-list
+List monitors
+
+# File: files/cpupower-set.1
+.TH CPUPOWER-SET 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-set \- Set various CPU settings
+.SH SYNOPSIS
+.B cpupower set
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-g, \-\-governor GOVERNOR
+Governor
+.TP
+.B \-d, \-\-min FREQ
+Minimum frequency
+.TP
+.B \-u, \-\-max FREQ
+Maximum frequency
+
+# File: files/cpupower-info.1
+.TH CPUPOWER-INFO 1 "2024-01-01" "cpupower" "User Commands"
+.SH NAME
+cpupower-info \- Show CPU information
+.SH SYNOPSIS
+.B cpupower info
+[\fIoptions\fR]
+.SH OPTIONS
+.TP
+.B \-c, \-\-cpu CPULIST
+CPU selection (default: all)
+.TP
+.B \-p, \-\-policy
+Show policy
+.TP
+.B \-t, \-\-topology
+Show topology

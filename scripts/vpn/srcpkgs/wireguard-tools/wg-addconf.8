@@ -1,0 +1,70 @@
+.\" Man page for wg-addconf
+.\" SPDX-License-Identifier: GPL-2.0-only
+.TH WG-ADDCONF 8 "2024-06-17" "wireguard-tools" "System Administration"
+.SH NAME
+wg-addconf \- Add peer configuration to a running WireGuard interface
+.SH SYNOPSIS
+.B wg-addconf
+.I INTERFACE PEER_CONFIG_FILE
+.SH DESCRIPTION
+.B wg-addconf
+adds a peer configuration to an already running WireGuard interface.
+This allows dynamic peer management without restarting the interface.
+
+The peer configuration file uses a subset of the WireGuard configuration
+format containing only a
+.B [Peer]
+section.
+.SH ARGUMENTS
+.TP
+.I INTERFACE
+Name of the WireGuard interface (e.g., wg0).
+.TP
+.I PEER_CONFIG_FILE
+Path to a file containing the peer configuration.
+.SH PEER CONFIGURATION FORMAT
+The peer configuration file must contain a
+.B [Peer]
+section with the following keys:
+.TP
+.B PublicKey
+Base64-encoded public key of the peer. Required.
+.TP
+.B PresharedKey
+Base64-encoded preshared key for additional symmetric encryption. Optional.
+.TP
+.B AllowedIPs
+Comma-separated list of IP ranges (v4 or v6 with CIDR) that this peer
+is allowed to send/receive. Required.
+.TP
+.B Endpoint
+Endpoint of the peer in
+.I host:port
+format. Optional.
+.TP
+.B PersistentKeepalive
+Seconds between keepalive packets to maintain NAT traversal. Optional.
+
+.SH EXAMPLE
+Peer configuration file
+.I /etc/wireguard/peers/client1.conf:
+.IP
+.EX
+[Peer]
+PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=
+PresharedKey = YjkmRZqWZJkZzZzZzZzZzZzZzZzZzZzZzZzZzZzZz=
+AllowedIPs = 10.0.0.2/32, 192.168.1.0/24
+Endpoint = 203.0.113.1:51820
+PersistentKeepalive = 25
+.EE
+
+Add this peer to interface wg0:
+.IP
+$ wg-addconf wg0 /etc/wireguard/peers/client1.conf
+.RE
+.SH SEE ALSO
+.BR wg (8),
+.BR wg-quick (8)
+
+.SH AUTHORS
+rustos <maintainer@rustos.org>

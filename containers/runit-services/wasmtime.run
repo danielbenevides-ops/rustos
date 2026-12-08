@@ -1,0 +1,23 @@
+#!/bin/sh
+# runit service for wasmtime (WASM/WASI runtime)
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /run/user/1000/wasmtime
+mkdir -p /home/user/.local/share/wasmtime/cache
+
+# Set up environment
+export XDG_RUNTIME_DIR="/run/user/1000"
+export WASMTIME_CONFIG="/etc/wasmtime/config.toml"
+export WASMTIME_CACHE_DIR="/home/user/.local/share/wasmtime/cache"
+
+# Start wasmtime as OCI runtime server (if running in server mode)
+# Note: wasmtime typically runs as a library, not a daemon
+# This service ensures the runtime is available and configured
+echo "wasmtime runtime configured at /usr/bin/wasmtime"
+echo "Cache directory: /home/user/.local/share/wasmtime/cache"
+
+# Keep service running (wasmtime doesn't run as daemon normally)
+# This is a placeholder for future wasmtime server mode
+exec sleep infinity

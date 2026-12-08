@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPL DKMS module build service
+
+exec 2>&1
+
+echo "Starting SPL DKMS build service..."
+
+# Wait for kernel headers to be available
+while [ ! -d /usr/src/linux ]; do
+    echo "Waiting for kernel headers..."
+    sleep 5
+done
+
+# Check if DKMS is available
+if ! command -v dkms >/dev/null 2>&1; then
+    echo "DKMS not found, exiting"
+    exit 1
+fi
+
+# Build and install SPL module
+dkms add -m spl -v 2.2.6 2>/dev/null || true
+dkms build -m spl -v 2.2.6
+dkms install -m spl -v 2.2.6
+
+# Load module
+modprobe spl
+
+echo "SPL DKMS build complete. Service will exit."
+# This is a oneshot service, so we exit after building
+exit 0

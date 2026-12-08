@@ -1,0 +1,4 @@
+#!/bin/sh
+# Log run script for repo-server runit service
+
+exec chpst -u repo-server:repo-server svlogd -tt /var/log/repo-server

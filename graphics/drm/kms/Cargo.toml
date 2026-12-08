@@ -1,0 +1,23 @@
+[package]
+name = "drm-kms"
+version = "0.1.0"
+edition = "2024"
+description = "Kernel Mode Setting (KMS) abstractions"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-rs = { path = "../libdrm" }
+drm-fourcc = { workspace = true }
+udev = { version = "0.9", features = ["tokio1"] }
+tokio = { version = "1.40", features = ["fs", "io-util", "macros", "sync"] }
+mio = { version = "0.9", features = ["os-poll"] }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["legacy", "atomic"]
+legacy = []
+atomic = ["drm-atomic"]
+async = ["drm-rs/async"]

@@ -1,0 +1,275 @@
+# Cross-Compilation Configuration for Rust Kernel Modules
+# Supports x86_64, aarch64 (ARM64), and riscv64
+
+[target.x86_64]
+# Native x86_64 compilation
+rust_target = "x86_64-unknown-linux-gnu"
+kernel_arch = "x86"
+cross_compile = ""
+gcc_prefix = "x86_64-linux-gnu-"
+clang_target = "x86_64-linux-gnu"
+qemu_system = "qemu-system-x86_64"
+qemu_cpu = "host"
+kernel_image = "arch/x86/boot/bzImage"
+initrd_path = "/boot/initrd.img-$(uname -r)"
+kernel_cmdline = "console=ttyS0 root=/dev/sda1 kgdboc=ttyS0,115200 kgdbwait"
+gdb_port = 1234
+
+[target.x86_64.rustflags]
+# x86_64 specific flags
+rustflags = [
+    "-C", "target-cpu=x86-64",
+    "-C", "target-feature=+crt-static",
+    "-C", "panic=abort",
+    "-C", "link-arg=-Tkernel.ld",
+    "-C", "link-arg=-nostdlib",
+]
+# Features for x86_64
+features = ["kernel/alloc"]
+
+[target.x86_64.kernel_config]
+# Required kernel config options
+required = [
+    "CONFIG_RUST=y",
+    "CONFIG_MODULES=y",
+    "CONFIG_MODULE_SIG=y",
+    "CONFIG_MODULE_SIG_ALL=y",
+    "CONFIG_MODULE_SIG_SHA512=y",
+    "CONFIG_KGDB=y",
+    "CONFIG_KGDB_SERIAL_CONSOLE=y",
+]
+# Optional but recommended
+recommended = [
+    "CONFIG_DEBUG_INFO=y",
+    "CONFIG_DEBUG_INFO_DWARF5=y",
+    "CONFIG_KALLSYMS=y",
+    "CONFIG_KALLSYMS_ALL=y",
+]
+
+[target.aarch64]
+# ARM64 / aarch64 cross-compilation
+rust_target = "aarch64-unknown-linux-gnu"
+kernel_arch = "arm64"
+cross_compile = "aarch64-linux-gnu-"
+gcc_prefix = "aarch64-linux-gnu-"
+clang_target = "aarch64-linux-gnu"
+qemu_system = "qemu-system-aarch64"
+qemu_cpu = "cortex-a57"
+kernel_image = "arch/arm64/boot/Image"
+initrd_path = "/boot/initrd.img-$(uname -r)"
+kernel_cmdline = "console=ttyAMA0 root=/dev/sda1 kgdboc=ttyAMA0,115200 kgdbwait"
+gdb_port = 1234
+
+[target.aarch64.toolchain]
+# Toolchain packages needed
+apt_packages = [
+    "gcc-aarch64-linux-gnu",
+    "libc6-dev-arm64-cross",
+    "linux-libc-dev-arm64-cross",
+]
+dnf_packages = [
+    "gcc-aarch64-linux-gnu",
+    "glibc-devel.aarch64",
+    "kernel-headers.aarch64",
+]
+arch_packages = [
+    "aarch64-linux-gnu-gcc",
+    "aarch64-linux-gnu-glibc",
+]
+
+[target.aarch64.rustflags]
+rustflags = [
+    "-C", "target-cpu=generic",
+    "-C", "target-feature=+crt-static",
+    "-C", "panic=abort",
+    "-C", "link-arg=-Tkernel.ld",
+    "-C", "link-arg=-nostdlib",
+]
+features = ["kernel/alloc"]
+
+[target.aarch64.kernel_config]
+required = [
+    "CONFIG_RUST=y",
+    "CONFIG_MODULES=y",
+    "CONFIG_MODULE_SIG=y",
+    "CONFIG_MODULE_SIG_ALL=y",
+    "CONFIG_MODULE_SIG_SHA512=y",
+    "CONFIG_KGDB=y",
+    "CONFIG_KGDB_SERIAL_CONSOLE=y",
+]
+recommended = [
+    "CONFIG_DEBUG_INFO=y",
+    "CONFIG_DEBUG_INFO_DWARF5=y",
+    "CONFIG_KALLSYMS=y",
+    "CONFIG_KALLSYMS_ALL=y",
+]
+
+[target.riscv64]
+# RISC-V 64-bit cross-compilation
+rust_target = "riscv64gc-unknown-linux-gnu"
+kernel_arch = "riscv"
+cross_compile = "riscv64-linux-gnu-"
+gcc_prefix = "riscv64-linux-gnu-"
+clang_target = "riscv64-linux-gnu"
+qemu_system = "qemu-system-riscv64"
+qemu_cpu = "rv64gcb"
+kernel_image = "arch/riscv/boot/Image"
+initrd_path = "/boot/initrd.img-$(uname -r)"
+kernel_cmdline = "console=ttyS0 root=/dev/sda1 kgdboc=ttyS0,115200 kgdbwait"
+gdb_port = 1234
+
+[target.riscv64.toolchain]
+apt_packages = [
+    "gcc-riscv64-linux-gnu",
+    "libc6-dev-riscv64-cross",
+    "linux-libc-dev-riscv64-cross",
+]
+dnf_packages = [
+    "gcc-riscv64-linux-gnu",
+    "glibc-devel.riscv64",
+    "kernel-headers.riscv64",
+]
+arch_packages = [
+    "riscv64-linux-gnu-gcc",
+    "riscv64-linux-gnu-glibc",
+]
+
+[target.riscv64.rustflags]
+rustflags = [
+    "-C", "target-cpu=generic",
+    "-C", "target-feature=+crt-static",
+    "-C", "panic=abort",
+    "-C", "link-arg=-Tkernel.ld",
+    "-C", "link-arg=-nostdlib",
+]
+features = ["kernel/alloc"]
+
+[target.riscv64.kernel_config]
+required = [
+    "CONFIG_RUST=y",
+    "CONFIG_MODULES=y",
+    "CONFIG_MODULE_SIG=y",
+    "CONFIG_MODULE_SIG_ALL=y",
+    "CONFIG_MODULE_SIG_SHA512=y",
+    "CONFIG_KGDB=y",
+    "CONFIG_KGDB_SERIAL_CONSOLE=y",
+]
+recommended = [
+    "CONFIG_DEBUG_INFO=y",
+    "CONFIG_DEBUG_INFO_DWARF5=y",
+    "CONFIG_KALLSYMS=y",
+    "CONFIG_KALLSYMS_ALL=y",
+]
+
+# Common build configuration
+[build]
+# Cargo build-std configuration
+build_std = ["core", "alloc"]
+build_std_features = ["panic_immediate_abort"]
+
+# Common rustc flags for all targets
+common_rustflags = [
+    "--edition=2021",
+    "-C", "opt-level=1",
+    "-C", "debuginfo=2",
+    "-Z", "panic_abort_tests",
+    "--cfg=kernel_module",
+]
+
+# Output directory structure
+target_dir = "target"
+output_dir = "dist"
+
+# Bindgen configuration per target
+[bindgen]
+# Common clang args
+common_clang_args = [
+    "-D__KERNEL__",
+    "-D__LINUX_KERNEL__",
+    "-nostdinc",
+    "-Wno-unused-command-line-argument",
+    "-Wno-invalid-noreturn",
+    "-Wno-pointer-sign",
+    "-Wno-format-security",
+]
+
+[bindgen.target.x86_64]
+clang_args = [
+    "-DCONFIG_X86_64",
+    "-D__x86_64__",
+    "-m64",
+    "-march=x86-64",
+]
+
+[bindgen.target.aarch64]
+clang_args = [
+    "-DCONFIG_ARM64",
+    "-D__aarch64__",
+    "-march=armv8-a",
+]
+
+[bindgen.target.riscv64]
+clang_args = [
+    "-DCONFIG_RISCV",
+    "-D__riscv",
+    "-march=rv64gc",
+    "-mabi=lp64d",
+]
+
+# QEMU test configuration
+[qemu]
+# Default memory and CPU
+memory = "2G"
+smp = 2
+
+# Network configuration for testing
+network = "user"
+netdev = "user,id=net0"
+nic = "virtio-net-pci,netdev=net0"
+
+# Virtio devices for testing
+virtio_devices = [
+    "virtio-blk-pci,drive=hd0",
+    "virtio-rng-pci",
+    "virtio-serial-pci",
+]
+
+# Drive configuration
+drives = [
+    "file=test.img,format=raw,if=virtio,id=hd0",
+]
+
+# Serial console
+serial = "stdio"
+
+# GDB stub
+gdb_stub = true
+gdb_port = 1234
+
+# Kernel command line additions for testing
+test_cmdline = "console=ttyS0 earlyprintk=serial"
+
+# CI configuration
+[ci]
+# Test matrix
+test_matrix = [
+    { target = "x86_64", kernel = "6.6", toolchain = "stable" },
+    { target = "x86_64", kernel = "6.7", toolchain = "stable" },
+    { target = "x86_64", kernel = "mainline", toolchain = "nightly" },
+    { target = "aarch64", kernel = "6.6", toolchain = "stable" },
+    { target = "aarch64", kernel = "mainline", toolchain = "nightly" },
+    { target = "riscv64", kernel = "mainline", toolchain = "nightly" },
+]
+
+# GitHub Actions runners
+github_runners = [
+    "ubuntu-latest",      # x86_64
+    "ubuntu-24.04-arm",   # aarch64
+]
+
+# Pre-built kernel images for testing (optional)
+kernel_images = {
+    x86_64 = "https://kernel.org/pub/linux/kernel/v6.x/linux-6.6.tar.xz",
+    aarch64 = "https://kernel.org/pub/linux/kernel/v6.x/linux-6.6.tar.xz",
+    riscv64 = "https://kernel.org/pub/linux/kernel/v6.x/linux-6.6.tar.xz",
+}

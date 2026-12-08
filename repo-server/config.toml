@@ -1,0 +1,88 @@
+[server]
+host = "0.0.0.0"
+port = 8080
+workers = 4
+max_body_size = 1073741824 # 1GB
+request_timeout = 300
+keep_alive = 60
+
+[repository]
+root_path = "H:/rustos/repo-server/packages"
+index_path = "H:/rustos/repo-server/repodata"
+compression = "zstd"
+compression_level = 3
+sign_repodata = true
+gpg_key_id = ""
+architectures = ["x86_64", "aarch64", "riscv64", "i686"]
+components = ["base", "extra", "community", "multilib"]
+
+[gpg]
+keyring_path = "H:/rustos/repo-server/gpg"
+auto_import = true
+verify_signatures = true
+signing_key = ""
+signing_passphrase = ""
+
+[mirror]
+enabled = true
+sync_interval = 3600 # 1 hour
+mirrors = [
+    { name = "primary", url = "https://mirror.rustos.org", priority = 1, protocol = "https" },
+    { name = "backup", url = "rsync://mirror2.rustos.org", priority = 2, protocol = "rsync" }
+]
+bandwidth_limit = 104857600 # 100 MB/s
+retry_attempts = 3
+retry_delay = 30
+
+[cdn]
+enabled = false
+provider = "cloudflare"
+zone_id = ""
+api_token = ""
+purge_on_update = true
+cache_ttl = 86400
+
+[auth]
+enabled = false
+type = "token" # token, basic, oauth
+token_header = "X-API-Token"
+tokens = []
+oauth_issuer = ""
+oauth_audience = ""
+jwt_secret = ""
+
+[rate_limit]
+enabled = true
+requests_per_minute = 100
+burst = 20
+whitelist_ips = ["127.0.0.1", "::1"]
+
+[database]
+url = "sqlite:H:/rustos/repo-server/repo.db"
+max_connections = 10
+connection_timeout = 30
+
+[redis]
+enabled = false
+url = "redis://127.0.0.1:6379"
+max_connections = 50
+
+[logging]
+level = "info"
+format = "json"
+output = "stdout"
+file_path = "H:/rustos/repo-server/logs/repo-server.log"
+rotation = "daily"
+max_files = 30
+
+[health]
+enabled = true
+path = "/health"
+check_interval = 30
+
+[stats]
+enabled = true
+track_downloads = true
+track_searches = true
+retention_days = 90
+aggregation_interval = 3600

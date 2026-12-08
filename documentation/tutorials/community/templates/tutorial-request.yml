@@ -1,0 +1,68 @@
+name: "Tutorial Request"
+about: "Request a new tutorial topic for RustOS"
+labels: ["tutorial-request"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: "Tutorial Topic"
+      description: "What should the tutorial cover? (e.g., 'Setting up RustOS on Raspberry Pi')"
+      placeholder: "RustOS on Raspberry Pi 4"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Detailed Description"
+      description: "Explain what you want to learn, why it's useful, and any specific scenarios"
+      placeholder: |
+        I'd like a tutorial on installing RustOS on Raspberry Pi 4...
+        - Target audience: Embedded developers
+        - Prerequisites: Basic Linux knowledge
+        - Should cover: SD card prep, boot config, GPIO access
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: "Target Difficulty"
+      description: "What experience level is this for?"
+      options:
+        - beginner
+        - intermediate
+        - advanced
+        - expert
+    validations:
+      required: true
+
+  - type: input
+    id: prerequisites
+    attributes:
+      label: "Prerequisites"
+      description: "What should viewers know before watching?"
+      placeholder: "Basic Linux CLI, Raspberry Pi hardware"
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: "How can you contribute?"
+      options:
+        - label: "I can help write the script"
+          required: false
+        - label: "I can record narration"
+          required: false
+        - label: "I can create thumbnails"
+          required: false
+        - label: "I can test the tutorial steps"
+          required: false
+        - label: "I can translate to other languages"
+          required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: "Additional Context"
+      description: "Links, references, or any other information"
+      placeholder: "https://example.com/reference-guide"

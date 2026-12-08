@@ -1,0 +1,212 @@
+#!/bin/bash
+# btrfs-auto-snapshot - Automatic btrfs snapshot management
+
+set -euo pipefail
+
+PROGNAME=$(basename "$0")
+VERSION="1.0"
+
+# Default values
+LABEL=""
+KEEP=0
+RECURSIVE=false
+QUIET=false
+DRY_RUN=false
+VERBOSE=false
+EXCLUDE=""
+MOUNT_POINT="/"
+
+usage() {
+    cat <<EOF
+Usage: $PROGNAME [OPTIONS] [MOUNT_POINT]
+
+Automatic btrfs snapshot management.
+
+Options:
+    -l, --label LABEL       Snapshot label (hourly, daily, weekly, monthly)
+    -k, --keep COUNT        Number of snapshots to keep
+    -r, --recursive         Snapshot subvolumes recursively
+    -q, --quiet             Suppress output
+    -n, --dry-run           Show what would be done without doing it
+    -v, --verbose           Verbose output
+    -e, --exclude PATTERN   Exclude subvolumes matching pattern
+    -h, --help              Show this help
+    -V, --version           Show version
+
+Examples:
+    $PROGNAME --label=hourly --keep=24 --recursive /
+    $PROGNAME --label=daily --keep=31 /home
+    $PROGNAME --label=weekly --keep=8 --exclude='*cache*' /
+EOF
+}
+
+version() {
+    echo "$PROGNAME $VERSION"
+}
+
+log() {
+    [ "$QUIET" = false ] && echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
+}
+
+verbose() {
+    [ "$VERBOSE" = true ] && log "DEBUG: $*"
+}
+
+error() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: $*" >&2
+}
+
+# Parse arguments
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -l|--label)
+            LABEL="$2"
+            shift 2
+            ;;
+        -k|--keep)
+            KEEP="$2"
+            shift 2
+            ;;
+        -r|--recursive)
+            RECURSIVE=true
+            shift
+            ;;
+        -q|--quiet)
+            QUIET=true
+            shift
+            ;;
+        -n|--dry-run)
+            DRY_RUN=true
+            shift
+            ;;
+        -v|--verbose)
+            VERBOSE=true
+            shift
+            ;;
+        -e|--exclude)
+            EXCLUDE="$2"
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -V|--version)
+            version
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            error "Unknown option: $1"
+            usage
+            exit 1
+            ;;
+        *)
+            MOUNT_POINT="$1"
+            shift
+            ;;
+    esac
+done
+
+# Validate required arguments
+if [ -z "$LABEL" ]; then
+    error "Label is required (--label)"
+    exit 1
+fi
+
+if [ "$KEEP" -le 0 ]; then
+    error "Keep count must be positive (--keep)"
+    exit 1
+fi
+
+# Verify mount point is btrfs
+if ! findmnt -T "$MOUNT_POINT" -o FSTYPE -n 2>/dev/null | grep -q btrfs; then
+    error "Mount point $MOUNT_POINT is not a btrfs filesystem"
+    exit 1
+fi
+
+# Get the btrfs filesystem root
+BTRFS_ROOT=$(findmnt -T "$MOUNT_POINT" -o SOURCE -n 2>/dev/null)
+verbose "Btrfs root device: $BTRFS_ROOT"
+
+# Generate snapshot name
+SNAPSHOT_NAME="${LABEL}-$(date '+%Y-%m-%d-%H%M%S')"
+verbose "Snapshot name: $SNAPSHOT_NAME"
+
+# Find subvolumes to snapshot
+if [ "$RECURSIVE" = true ]; then
+    subvolumes=$(btrfs subvolume list -o "$MOUNT_POINT" 2>/dev/null | awk '{print $NF}' | sort)
+else
+    # Just the root subvolume
+    subvolumes=$(btrfs subvolume list -o "$MOUNT_POINT" 2>/dev/null | awk '$2 == 5 {print $NF}' | head -1)
+fi
+
+# Process each subvolume
+for subvol in $subvolumes; do
+    # Check exclude pattern
+    if [ -n "$EXCLUDE" ] && [[ "$subvol" == $EXCLUDE ]]; then
+        verbose "Excluding: $subvol"
+        continue
+    fi
+
+    # Get subvolume path
+    subvol_path="$MOUNT_POINT/$subvol"
+    if [ "$subvol" = "@" ] || [ "$subvol" = "@root" ] || [ -z "$subvol" ]; then
+        subvol_path="$MOUNT_POINT"
+    fi
+
+    # Verify subvolume exists
+    if [ ! -d "$subvol_path" ]; then
+        verbose "Subvolume path not found: $subvol_path"
+        continue
+    fi
+
+    # Create snapshot directory if it doesn't exist
+    snapshot_dir="$MOUNT_POINT/.snapshots"
+    if [ ! -d "$snapshot_dir" ]; then
+        if [ "$DRY_RUN" = true ]; then
+            log "DRY RUN: Would create snapshot directory $snapshot_dir"
+        else
+            mkdir -p "$snapshot_dir"
+            log "Created snapshot directory: $snapshot_dir"
+        fi
+    fi
+
+    # Create snapshot
+    snapshot_path="$snapshot_dir/${subvol//\//_}_$SNAPSHOT_NAME"
+    verbose "Creating snapshot: $snapshot_path"
+
+    if [ "$DRY_RUN" = true ]; then
+        log "DRY RUN: Would create snapshot $snapshot_path from $subvol_path"
+    else
+        if btrfs subvolume snapshot -r "$subvol_path" "$snapshot_path" 2>/dev/null; then
+            log "Created snapshot: $snapshot_path"
+        else
+            error "Failed to create snapshot: $snapshot_path"
+        fi
+    fi
+
+    # Prune old snapshots for this subvolume
+    verbose "Pruning old snapshots for $subvol (keep=$KEEP)"
+    snapshot_prefix="${subvol//\//_}_${LABEL}-"
+    old_snapshots=$(ls -1dt "$snapshot_dir"/${snapshot_prefix}* 2>/dev/null | tail -n +$((KEEP + 1)))
+
+    for old_snap in $old_snapshots; do
+        verbose "Destroying old snapshot: $old_snap"
+        if [ "$DRY_RUN" = true ]; then
+            log "DRY RUN: Would destroy snapshot $old_snap"
+        else
+            if btrfs subvolume delete "$old_snap" 2>/dev/null; then
+                log "Destroyed old snapshot: $old_snap"
+            else
+                error "Failed to destroy snapshot: $old_snap"
+            fi
+        fi
+    done
+done
+
+log "btrfs auto-snapshot ($LABEL) completed"
+exit 0

@@ -1,0 +1,91 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "iwd" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH IWD
+.LP
+.UR https://iwd.wiki.kernel.org/
+IWD
+.UE
+(iNet Wireless Daemon) is a wireless daemon
+for Linux that aims to replace \c
+.UR ./wpa_supplicant.md
+WPA supplicant
+.UE \c
+\&.
+.SS
+Installation
+.LP
+Install the \f(CRiwd\fR package and enable the \f(CRdbus\fR and \f(CRiwd\fR services.
+.SS
+Usage
+.LP
+The command-line client \c
+.UR https://man.voidlinux.org/iwctl.1
+iwctl(1)
+.UE
+can be
+used to add, remove, and configure network connections. Commands can be passed
+as arguments; when run without arguments, it provides an interactive session. To
+list available commands, run \f(CRiwctl help\fR, or run \f(CRiwctl\fR and enter \f(CRhelp\fR at
+the interactive prompt.
+.PP
+By default, only the root user and those in the \f(CRwheel\fR group have permission to
+operate \f(CRiwctl\fR.
+.SS
+Configuration
+.SS
+Daemon configuration
+.LP
+The main configuration file is located in \f(CR/etc/iwd/main.conf\fR. If it does not
+exist, you may create it. It is documented in
+.UR https://man.voidlinux.org/iwd.config.5
+iwd.config(5)
+.UE \c
+\&.
+.SS
+Network configuration
+.LP
+Network configuration, including examples, is documented in
+.UR https://man.voidlinux.org/iwd.network.5
+iwd.network(5)
+.UE \c
+\&. IWD stores
+information on known networks, and reads information on pre-provisioned networks
+from network configuration files located in \f(CR/var/lib/iwd\fR; IWD monitors the
+directory for changes. Network configuration filenames consist of the encoding
+of the SSID followed by \f(CR.open\fR, \f(CR.psk\fR, or \f(CR.8021x\fR as determined by the
+security type.
+.PP
+As an example, a basic configuration file for a WPA2/PSK secured network would
+be called \f(CR<ssid>.psk\fR, and it would contain the plain text password:
+.LP
+.EX
+[Security]
+Passphrase=<password>
+.EE
+.SS
+Troubleshooting
+.LP
+By default, IWD will create and destroy the wireless interfaces (e.g. \f(CRwlan0\fR)
+that it manages. This can interfere with \f(CRudevd\fR, which may attempt to rename
+the interface using its rules for persistent network interface names. The
+following messages may be printed to your screen as a symptom of this
+interference:
+.LP
+.EX
+[   39.441723] udevd[1100]: Error changing net interface name wlan0 to wlp59s0: Device or resource busy
+[   39.442472] udevd[1100]: could not rename interface '3' from 'wlan0' to 'wlp59s0': Device or resource busy
+.EE
+.PP
+A simple fix is to prevent IWD from manipulating the network interfaces in this
+way by adding \f(CRUseDefaultInterface=true\fR to the \f(CR[General]\fR section of
+\f(CR/etc/iwd/main.conf\fR.
+.PP
+An alternative approach is to disable the use of persistent network interface
+names by \f(CRudevd\fR. This may be accomplished either by adding \f(CRnet.ifnames=0\fR to
+your kernel \c
+.UR ../kernel.md#cmdline
+cmdline
+.UE
+or by creating a symbolic link to
+\f(CR/dev/null\fR at \f(CR/etc/udev/rules.d/80-net-name-slot.rules\fR to mask the renaming
+rule. This alternative approach will affect the naming of all network devices.

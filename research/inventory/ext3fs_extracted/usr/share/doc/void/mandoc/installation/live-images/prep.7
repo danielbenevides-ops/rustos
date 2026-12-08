@@ -1,0 +1,110 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "prep" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Prepare Installation Media
+.LP
+After \c
+.UR ../index.md#downloading-installation-media
+downloading a live image
+.UE \c
+, it
+must be written to bootable media, such as a USB drive, SD card, or CD/DVD.
+.SS
+Create a bootable USB drive or SD card on Linux
+.SS
+Identify the Device
+.LP
+Before writing the image, identify the device you\(cqll write it to. You can do
+this using \c
+.UR https://man.voidlinux.org/man8/fdisk.8
+fdisk(8)
+.UE \c
+\&. After connecting
+the storage device, identify the device path by running:
+.LP
+.EX
+# fdisk -l
+Disk /dev/sda: 7.5 GiB, 8036286464 bytes, 15695872 sectors
+Disk model: Your USB Device's Model
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+.EE
+.PP
+In the example above, the output shows the USB device as \f(CR/dev/sda\fR. On Linux,
+the path to the device will typically be in the form of \f(CR/dev/sdX\fR (where X is a
+letter) for USB devices, \f(CR/dev/mmcblkX\fR for SD cards, or other variations
+depending on the device. You can use the model and size (\f(CR7.5GiB\fR above, after
+the path) to identify the device if you\(cqre not sure what path it will have.
+.PP
+Once you\(cqve identified the device you\(cqll use, ensure it\(cqs \fBnot\fR mounted by
+unmounting it with \c
+.UR https://man.voidlinux.org/man8/umount.8
+umount(8)
+.UE \c
+:
+.LP
+.EX
+# umount /dev/sdX
+umount: /dev/sdX: not mounted.
+.EE
+.SS
+Write the live image
+.LP
+The \c
+.UR https://man.voidlinux.org/man1/dd.1
+dd(1)
+.UE
+command can be used to copy a
+live image to a storage device. Using \f(CRdd\fR, write the live image to the device:
+.PP
+\fBWarning\fR: this will destroy any data currently on the referenced device.
+Exercise caution.
+.LP
+.EX
+# dd bs=4M if=/path/to/void-live-ARCH-DATE-VARIANT.iso of=/dev/sdX
+90+0 records in
+90+0 records out
+377487360 bytes (377 MB, 360 MiB) copied, 0.461442 s, 818 MB/s
+.EE
+.PP
+\f(CRdd\fR won\(cqt print anything until it\(cqs completed (or if it failed), so, depending
+on the device, this can take a few minutes or longer. You can enable printing by
+adding \f(CRstatus=progress\fR to the command if using GNU coreutils \f(CRdd\fR.
+.PP
+Finally, ensure all data is flushed before disconnecting the device:
+.LP
+.EX
+$ sync
+.EE
+.PP
+The number of records, amount copied, and rates will all vary depending on the
+device and the live image you chose.
+.SS
+Burning to a CD or DVD
+.LP
+Any disk burning application should be capable of writing the \f(CR.iso\fR file to a
+CD or DVD. The following free software applications are available
+(cross-platform support may vary):
+.IP "\(bu" 3
+.UR https://wiki.gnome.org/Apps/Brasero/
+Brasero
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://userbase.kde.org/K3b
+K3B
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://docs.xfce.org/apps/xfburn/start
+Xfburn
+.UE
+.LP
+It should be noted that, with a CD or DVD, live sessions will be less responsive
+than with a USB stick or hard drive.

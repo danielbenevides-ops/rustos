@@ -1,0 +1,6 @@
+# Template file for 'bar'
+_ver=2.3
+pkgname=bar
+version=${_ver} # upstream version
+revision=2
+distfiles="https://example.org/bar-${version}.tar.gz"

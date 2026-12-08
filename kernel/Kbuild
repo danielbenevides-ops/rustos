@@ -1,0 +1,65 @@
+# Kbuild for Rust kernel modules
+# This file integrates with the kernel's kbuild system
+
+# Object files for each module
+rust_driver-objs := src/driver/rust_driver.o
+rust_fs-objs := src/fs/rust_fs.o
+rust_net-objs := src/net/rust_net.o
+rust_char-objs := src/char/rust_char.o
+
+# Module targets
+obj-m += rust_driver.o
+obj-m += rust_fs.o
+obj-m += rust_net.o
+obj-m += rust_char.o
+
+# Compiler flags for Rust
+RUSTC_FLAGS := -C opt-level=z -C lto=thin -C codegen-units=1 -C panic=abort
+RUSTC_FLAGS += -Z build-std=core,alloc -Z build-std-features=compiler-builtins-mem
+
+# Architecture-specific flags
+ifeq ($(ARCH),x86_64)
+    RUSTC_FLAGS += --target x86_64-unknown-linux-gnu
+endif
+ifeq ($(ARCH),arm64)
+    RUSTC_FLAGS += --target aarch64-unknown-linux-gnu
+endif
+ifeq ($(ARCH),riscv64)
+    RUSTC_FLAGS += --target riscv64gc-unknown-linux-gnu
+endif
+
+# Kernel include paths
+ccflags-y += -I$(src)/include
+ccflags-y += -I$(KERNEL_HEADERS)
+ccflags-y += -I$(UAPI_HEADERS)
+
+# Rust-specific kbuild integration
+# The actual Rust compilation is handled by cargo-kbuild
+# This Kbuild file mainly declares the modules for the kernel build system
+
+# Module versioning
+MODULE_VERSION := 0.1.0
+
+# Module license
+MODULE_LICENSE := GPL-2.0-only
+
+# Module description
+MODULE_DESCRIPTION := Rust kernel modules for Linux
+
+# Module author
+MODULE_AUTHOR := Rust-for-Linux Team
+
+# Module alias
+MODULE_ALIAS := rust:driver
+MODULE_ALIAS += rust:fs
+MODULE_ALIAS += rust:net
+MODULE_ALIAS += rust:char
+
+# Build the Rust modules via cargo
+# This is a placeholder - actual build is done via Makefile
+$(rust_driver-objs) $(rust_fs-objs) $(rust_net-objs) $(rust_char-objs):
+	@echo "Building Rust modules via cargo..."
+	$(MAKE) -C $(srctree)/../.. modules
+
+# Clean
+clean-files := *.ko *.mod.c *.mod.o *.o .*.cmd .tmp_versions Module.symvers modules.order

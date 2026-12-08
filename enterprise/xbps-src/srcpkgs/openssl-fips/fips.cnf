@@ -1,0 +1,6 @@
+# OpenSSL FIPS configuration
+[provider_sect]
+fips = fips_sect
+
+[fips_sect]
+activate = 1

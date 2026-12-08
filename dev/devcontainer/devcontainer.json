@@ -1,0 +1,192 @@
+{
+  "name": "rustOS Development Container",
+  "description": "Complete development environment for rustOS with Rust, C/C++, XBPS tools, and desktop environment",
+  "image": "rustos/devcontainer:latest",
+
+  // Build from Dockerfile
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "RUST_VERSION": "1.79",
+      "UBUNTU_VERSION": "24.04",
+      "XBPS_VERSION": "0.60.5"
+    },
+    "context": ".."
+  },
+
+  // Container configuration
+  "runArgs": [
+    "--cap-add=SYS_ADMIN",
+    "--cap-add=CAP_DAC_OVERRIDE",
+    "--cap-add=CAP_SYS_RESOURCE",
+    "--security-opt=seccomp=unconfined",
+    "--device=/dev/kvm",
+    "--device=/dev/fuse",
+    "-v", "/run/user/$(id -u)/wayland-0:/run/user/$(id -u)/wayland-0",
+    "-e", "WAYLAND_DISPLAY",
+    "-e", "XDG_RUNTIME_DIR",
+    "--group-add", "kvm",
+    "--group-add", "render"
+  ],
+
+  // User configuration
+  "remoteUser": "developer",
+  "containerUser": "developer",
+  "userEnvProbe": "loginShell",
+
+  // Workspace
+  "workspaceFolder": "/workspaces/rustos",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/rustos,type=bind,consistency=cached",
+
+  // VS Code extensions
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml",
+        "llvm-vs-code-extensions.vscode-clangd",
+        "vadimcn.vscode-lldb",
+        "golang.go",
+        "sumneko.lua",
+        "redhat.vscode-yaml",
+        "ms-python.python",
+        "ms-python.debugpy",
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "mesonbuild.mesonbuild",
+        "zignd.html-css-class-completion",
+        "kdl.kdl",
+        "usernamehw.errorlens",
+        "streetsidesoftware.code-spell-checker",
+        "mhutchie.git-graph",
+        "eamodio.gitlens",
+        "github.vscode-github-actions",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "rust-analyzer.checkOnSave.command": "clippy",
+        "rust-analyzer.checkOnSave.allFeatures": true,
+        "rust-analyzer.cargo.allFeatures": true,
+        "rust-analyzer.cargo.buildScripts.enable": true,
+        "rust-analyzer.procMacro.enable": true,
+        "rust-analyzer.inlayHints.enable": true,
+        "rust-analyzer.inlayHints.typeHints.enable": true,
+        "rust-analyzer.inlayHints.lifetimeElisionHints.enable": "always",
+        "rust-analyzer.completion.autoimport.enable": true,
+        "rust-analyzer.diagnostics.enable": true,
+        "rust-analyzer.files.excludeDirs": ["target", ".git", "hostdir", "build"],
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "rust-lang.rust-analyzer",
+        "[c]": {
+          "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+        },
+        "[cpp]": {
+          "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+        },
+        "[toml]": {
+          "editor.defaultFormatter": "tamasfe.even-better-toml"
+        },
+        "[yaml]": {
+          "editor.defaultFormatter": "redhat.vscode-yaml"
+        },
+        "files.associations": {
+          "*.template": "xbps-template",
+          "*.kdl": "kdl",
+          "config.kdl": "kdl"
+        },
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "terminal.integrated.profiles.linux": {
+          "bash": {
+            "path": "/bin/bash",
+            "args": ["-l"]
+          },
+          "fish": {
+            "path": "/usr/bin/fish",
+            "args": ["-l"]
+          }
+        },
+        "git.enableSmartCommit": true,
+        "git.autofetch": true,
+        "git.confirmSync": false
+      }
+    }
+  },
+
+  // Forward ports
+  "forwardPorts": [
+    3000,  // Web dev server
+    8080,  // Alternative web port
+    2345,  // Delve debug port
+    1234,  // GDB remote debug
+    3333,  // OpenOCD
+    6600,  // MPD
+    8000   // Python HTTP server
+  ],
+
+  // Post-create commands
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  // Post-start commands
+  "postStartCommand": "bash .devcontainer/post-start.sh",
+
+  // Post-attach commands
+  "postAttachCommand": "bash .devcontainer/post-attach.sh",
+
+  // Features
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:1": {},
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "latest",
+      "profile": "full"
+    },
+    "ghcr.io/devcontainers/features/llvm:1": {
+      "version": "latest",
+      "clangd": true
+    },
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    }
+  },
+
+  // Remote development
+  "remoteEnv": {
+    "RUSTUP_HOME": "/usr/local/rustup",
+    "CARGO_HOME": "/usr/local/cargo",
+    "PATH": "/usr/local/cargo/bin:${PATH}",
+    "XBPS_DISTDIR": "/workspaces/rustos",
+    "XBPS_HOSTDIR": "/workspaces/rustos/hostdir"
+  },
+
+  // Mounts
+  "mounts": [
+    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind",
+    "source=${localEnv:HOME}/.ssh,target=/home/developer/.ssh,type=bind,readonly",
+    "source=${localEnv:HOME}/.gitconfig,target=/home/developer/.gitconfig,type=bind,readonly",
+    "source=${localEnv:HOME}/.cargo,target=/home/developer/.cargo,type=bind",
+    "source=${localEnv:HOME}/.rustup,target=/home/developer/.rustup,type=bind"
+  ],
+
+  // Environment variables
+  "containerEnv": {
+    "TERM": "xterm-256color",
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "DEBIAN_FRONTEND": "noninteractive",
+    "RUST_BACKTRACE": "1",
+    "CARGO_TERM_COLOR": "always"
+  },
+
+  // Override for specific platforms
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/docker-in-docker:1",
+    "ghcr.io/devcontainers/features/rust:1",
+    "ghcr.io/devcontainers/features/llvm:1",
+    "ghcr.io/devcontainers/features/go:1",
+    "ghcr.io/devcontainers/features/python:1"
+  ]
+}

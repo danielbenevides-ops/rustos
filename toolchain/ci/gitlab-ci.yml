@@ -1,0 +1,471 @@
+# GitLab CI Configuration for RustOS Cross-Compilation Toolchain
+# Place in: .gitlab-ci.yml
+
+stages:
+  - setup
+  - build-musl
+  - build-llvm
+  - build-gcc
+  - setup-rust
+  - generate-sysroots
+  - build-qemu
+  - generate-cmake
+  - test-cross-compile
+  - package
+  - cleanup
+
+variables:
+  # Toolchain configuration
+  RUSTOS_TOOLCHAIN_ROOT: "$CI_PROJECT_DIR/rustos/toolchain"
+  RUSTOS_CACHE_DIR: "$CI_PROJECT_DIR/rustos/toolchain/cache"
+  RUSTOS_LOG_DIR: "$CI_PROJECT_DIR/rustos/toolchain/logs"
+  RUSTOS_BUILD_DIR: "$CI_PROJECT_DIR/rustos/toolchain/build"
+
+  # Build configuration
+  BUILD_JOBS: "$(nproc)"
+  SKIP_EXISTING: "true"
+  VERBOSE: "true"
+  TOOLCHAIN_TYPE: "musl"
+
+  # Cache configuration
+  CACHE_KEY: "rustos-toolchain-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHA"
+  CACHE_PREFIX: "rustos-toolchain"
+
+  # Targets
+  TARGETS: "x86_64,aarch64,riscv64,ppc64le,s390x"
+
+  # Docker images
+  BUILD_IMAGE: "ubuntu:24.04"
+  RUST_IMAGE: "rust:1.80-slim"
+
+# =============================================================================
+# Cache Configuration
+# =============================================================================
+cache:
+  key: "$CACHE_KEY"
+  paths:
+    - rustos/toolchain/toolchains/
+    - rustos/toolchain/sysroots/
+    - rustos/toolchain/cache/
+    - rustos/toolchain/rustup/
+    - rustos/toolchain/cargo/
+  policy: pull-push
+
+# =============================================================================
+# Global Before Script
+# =============================================================================
+before_script:
+  - apt-get update -qq
+  - apt-get install -y -qq git cmake ninja-build python3 python3-pip wget curl tar xz-utils bzip2 gzip patch texinfo flex bison libgmp-dev libmpfr-dev libmpc-dev libisl-dev zlib1g-dev libssl-dev pkg-config meson libglib2.0-dev libpixman-1-dev libslirp-dev libcap-ng-dev libattr1-dev libfdt-dev libgnutls28-dev libnettle-dev libgcrypt20-dev
+  - mkdir -p $RUSTOS_TOOLCHAIN_ROOT/toolchains $RUSTOS_TOOLCHAIN_ROOT/sysroots $RUSTOS_TOOLCHAIN_ROOT/cache $RUSTOS_TOOLCHAIN_ROOT/logs $RUSTOS_TOOLCHAIN_ROOT/build
+
+# =============================================================================
+# Setup Stage
+# =============================================================================
+setup:
+  stage: setup
+  image: $BUILD_IMAGE
+  script:
+    - echo "Setup complete"
+    - ls -la $RUSTOS_TOOLCHAIN_ROOT/
+  artifacts:
+    reports:
+      dotenv: setup.env
+    expire_in: 1 hour
+
+# =============================================================================
+# musl-cross-make Build (Matrix)
+# =============================================================================
+build_musl_x86_64:
+  stage: build-musl
+  image: $BUILD_IMAGE
+  extends: .build_musl_template
+  variables:
+    TARGET: "x86_64"
+    TRIPLE: "x86_64-linux-musl"
+
+build_musl_aarch64:
+  stage: build-musl
+  image: $BUILD_IMAGE
+  extends: .build_musl_template
+  variables:
+    TARGET: "aarch64"
+    TRIPLE: "aarch64-linux-musl"
+
+build_musl_riscv64:
+  stage: build-musl
+  image: $BUILD_IMAGE
+  extends: .build_musl_template
+  variables:
+    TARGET: "riscv64"
+    TRIPLE: "riscv64-linux-musl"
+
+build_musl_ppc64le:
+  stage: build-musl
+  image: $BUILD_IMAGE
+  extends: .build_musl_template
+  variables:
+    TARGET: "ppc64le"
+    TRIPLE: "powerpc64le-linux-musl"
+
+build_musl_s390x:
+  stage: build-musl
+  image: $BUILD_IMAGE
+  extends: .build_musl_template
+  variables:
+    TARGET: "s390x"
+    TRIPLE: "s390x-linux-musl"
+
+.build_musl_template:
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/scripts
+    - pwsh ./build_musl_cross_make.ps1 -Targets $TARGET -Jobs $BUILD_JOBS -Verbose $([ "$SKIP_EXISTING" = "true" ] && echo "-SkipExisting")
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/$TRIPLE/bin/$TRIPLE-gcc --version
+  artifacts:
+    paths:
+      - rustos/toolchains/$TRIPLE/
+    expire_in: 30 days
+    when: always
+  timeout: 2h
+
+# =============================================================================
+# LLVM/Clang Build
+# =============================================================================
+build_llvm:
+  stage: build-llvm
+  image: $BUILD_IMAGE
+  timeout: 6h
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/scripts
+    - pwsh ./build_llvm_clang.ps1 -Targets $TARGETS -Jobs $BUILD_JOBS -Verbose $([ "$SKIP_EXISTING" = "true" ] && echo "-SkipExisting")
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/llvm/bin/clang --version
+  artifacts:
+    paths:
+      - rustos/toolchains/llvm/
+    expire_in: 30 days
+    when: always
+
+# =============================================================================
+# GCC Build (Matrix)
+# =============================================================================
+build_gcc_x86_64:
+  stage: build-gcc
+  image: $BUILD_IMAGE
+  extends: .build_gcc_template
+  variables:
+    TARGET: "x86_64"
+    TRIPLE: "x86_64-linux-musl"
+
+build_gcc_aarch64:
+  stage: build-gcc
+  image: $BUILD_IMAGE
+  extends: .build_gcc_template
+  variables:
+    TARGET: "aarch64"
+    TRIPLE: "aarch64-linux-musl"
+
+build_gcc_riscv64:
+  stage: build-gcc
+  image: $BUILD_IMAGE
+  extends: .build_gcc_template
+  variables:
+    TARGET: "riscv64"
+    TRIPLE: "riscv64-linux-musl"
+
+build_gcc_ppc64le:
+  stage: build-gcc
+  image: $BUILD_IMAGE
+  extends: .build_gcc_template
+  variables:
+    TARGET: "ppc64le"
+    TRIPLE: "powerpc64le-linux-musl"
+
+build_gcc_s390x:
+  stage: build-gcc
+  image: $BUILD_IMAGE
+  extends: .build_gcc_template
+  variables:
+    TARGET: "s390x"
+    TRIPLE: "s390x-linux-musl"
+
+.build_gcc_template:
+  timeout: 8h
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/scripts
+    - pwsh ./build_gcc_cross.ps1 -Targets $TARGET -Jobs $BUILD_JOBS -Verbose $([ "$SKIP_EXISTING" = "true" ] && echo "-SkipExisting")
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/$TRIPLE/bin/$TRIPLE-gcc --version
+  artifacts:
+    paths:
+      - rustos/toolchains/$TRIPLE/
+    expire_in: 30 days
+    when: always
+
+# =============================================================================
+# Rust Setup
+# =============================================================================
+setup_rust:
+  stage: setup-rust
+  image: $RUST_IMAGE
+  timeout: 1h
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/scripts
+    - pwsh ./setup_rust_cross.ps1 -Targets $TARGETS -Verbose $([ "$SKIP_EXISTING" = "true" ] && echo "-SkipExisting")
+    - source $RUSTOS_TOOLCHAIN_ROOT/cargo/env
+    - rustup target list --installed
+  artifacts:
+    paths:
+      - rustos/cargo/config.toml
+      - rustos/cargo/targets/
+    expire_in: 30 days
+    when: always
+
+# =============================================================================
+# Sysroot Generation (Matrix)
+# =============================================================================
+generate_sysroot_x86_64:
+  stage: generate-sysroots
+  image: $BUILD_IMAGE
+  extends: .generate_sysroot_template
+  variables:
+    TARGET: "x86_64"
+    TRIPLE: "x86_64-linux-musl"
+
+generate_sysroot_aarch64:
+  stage: generate-sysroots
+  image: $BUILD_IMAGE
+  extends: .generate_sysroot_template
+  variables:
+    TARGET: "aarch64"
+    TRIPLE: "aarch64-linux-musl"
+
+generate_sysroot_riscv64:
+  stage: generate-sysroots
+  image: $BUILD_IMAGE
+  extends: .generate_sysroot_template
+  variables:
+    TARGET: "riscv64"
+    TRIPLE: "riscv64-linux-musl"
+
+generate_sysroot_ppc64le:
+  stage: generate-sysroots
+  image: $BUILD_IMAGE
+  extends: .generate_sysroot_template
+  variables:
+    TARGET: "ppc64le"
+    TRIPLE: "powerpc64le-linux-musl"
+
+generate_sysroot_s390x:
+  stage: generate-sysroots
+  image: $BUILD_IMAGE
+  extends: .generate_sysroot_template
+  variables:
+    TARGET: "s390x"
+    TRIPLE: "s390x-linux-musl"
+
+.generate_sysroot_template:
+  timeout: 1h
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/scripts
+    - pwsh ./generate_sysroot.ps1 -Targets $TARGET -ToolchainType $TOOLCHAIN_TYPE -Verbose $([ "$SKIP_EXISTING" = "true" ] && echo "-SkipExisting")
+    - ls -la $RUSTOS_TOOLCHAIN_ROOT/sysroots/$TRIPLE/usr/include/
+    - ls -la $RUSTOS_TOOLCHAIN_ROOT/sysroots/$TRIPLE/usr/lib/pkgconfig/
+  artifacts:
+    paths:
+      - rustos/sysroots/$TRIPLE/
+    expire_in: 30 days
+    when: always
+
+# =============================================================================
+# QEMU Build
+# =============================================================================
+build_qemu:
+  stage: build-qemu
+  image: $BUILD_IMAGE
+  timeout: 3h
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/scripts
+    - pwsh ./build_qemu.ps1 -UserTargets $TARGETS -SystemTargets $TARGETS -Jobs $BUILD_JOBS -Verbose -EnableSlirp $([ "$SKIP_EXISTING" = "true" ] && echo "-SkipExisting")
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/qemu/bin/qemu-x86_64 --version
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/qemu/bin/qemu-aarch64 --version
+  artifacts:
+    paths:
+      - rustos/toolchains/qemu/
+    expire_in: 30 days
+    when: always
+
+# =============================================================================
+# CMake Toolchain Generation
+# =============================================================================
+generate_cmake:
+  stage: generate-cmake
+  image: $BUILD_IMAGE
+  timeout: 30m
+  script:
+    - cd $RUSTOS_TOOLCHAIN_ROOT/cmake
+    - pwsh ./generate_cmake_toolchains.ps1 -Targets $TARGETS -ToolchainType $TOOLCHAIN_TYPE -Verbose
+    - ls -la $RUSTOS_TOOLCHAIN_ROOT/cmake/*.cmake
+  artifacts:
+    paths:
+      - rustos/cmake/
+    expire_in: 30 days
+    when: always
+
+# =============================================================================
+# Cross-Compilation Tests (Matrix)
+# =============================================================================
+test_cross_compile_x86_64:
+  stage: test-cross-compile
+  image: $BUILD_IMAGE
+  extends: .test_cross_compile_template
+  variables:
+    TARGET: "x86_64"
+    TRIPLE: "x86_64-linux-musl"
+    RUST_TARGET: "x86_64-unknown-linux-musl"
+    QEMU_ARCH: "x86_64"
+
+test_cross_compile_aarch64:
+  stage: test-cross-compile
+  image: $BUILD_IMAGE
+  extends: .test_cross_compile_template
+  variables:
+    TARGET: "aarch64"
+    TRIPLE: "aarch64-linux-musl"
+    RUST_TARGET: "aarch64-unknown-linux-musl"
+    QEMU_ARCH: "aarch64"
+
+test_cross_compile_riscv64:
+  stage: test-cross-compile
+  image: $BUILD_IMAGE
+  extends: .test_cross_compile_template
+  variables:
+    TARGET: "riscv64"
+    TRIPLE: "riscv64-linux-musl"
+    RUST_TARGET: "riscv64gc-unknown-linux-musl"
+    QEMU_ARCH: "riscv64"
+
+test_cross_compile_ppc64le:
+  stage: test-cross-compile
+  image: $BUILD_IMAGE
+  extends: .test_cross_compile_template
+  variables:
+    TARGET: "ppc64le"
+    TRIPLE: "powerpc64le-linux-musl"
+    RUST_TARGET: "powerpc64le-unknown-linux-musl"
+    QEMU_ARCH: "ppc64le"
+
+test_cross_compile_s390x:
+  stage: test-cross-compile
+  image: $BUILD_IMAGE
+  extends: .test_cross_compile_template
+  variables:
+    TARGET: "s390x"
+    TRIPLE: "s390x-linux-musl"
+    RUST_TARGET: "s390x-unknown-linux-musl"
+    QEMU_ARCH: "s390x"
+
+.test_cross_compile_template:
+  timeout: 1h
+  needs:
+    - job: generate_sysroot_$TARGET
+      artifacts: true
+    - job: build_qemu
+      artifacts: true
+    - job: setup_rust
+      artifacts: true
+  script:
+    # Download artifacts from needs
+    - mkdir -p $RUSTOS_TOOLCHAIN_ROOT/toolchains $RUSTOS_TOOLCHAIN_ROOT/sysroots $RUSTOS_TOOLCHAIN_ROOT/cargo
+
+    # Test C cross-compilation
+    - |
+      cat > /tmp/test.c << 'EOF'
+      #include <stdio.h>
+      #include <pthread.h>
+      void* thread_func(void* arg) { printf("Thread running on %s\n", (char*)arg); return NULL; }
+      int main() { printf("Hello from C!\nTarget: $TRIPLE\n"); pthread_t t; pthread_create(&t, NULL, thread_func, "test"); pthread_join(t, NULL); return 0; }
+      EOF
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/$TRIPLE/bin/$TRIPLE-gcc -static -o /tmp/test_c_$TARGET /tmp/test.c -lpthread
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/qemu/wrappers/qemu-$QEMU_ARCH-user /tmp/test_c_$TARGET
+
+    # Test C++ cross-compilation
+    - |
+      cat > /tmp/test.cpp << 'EOF'
+      #include <iostream>
+      #include <thread>
+      #include <mutex>
+      std::mutex mtx; void thread_func(int id) { std::lock_guard<std::mutex> lock(mtx); std::cout << "Thread " << id << " on $TRIPLE" << std::endl; }
+      int main() { std::cout << "Hello from C++!\nTarget: $TRIPLE\n"; std::vector<std::thread> threads; for(int i=0;i<4;++i) threads.emplace_back(thread_func,i); for(auto& t:threads) t.join(); return 0; }
+      EOF
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/$TRIPLE/bin/$TRIPLE-g++ -static -o /tmp/test_cpp_$TARGET /tmp/test.cpp -lpthread -lstdc++
+    - $RUSTOS_TOOLCHAIN_ROOT/toolchains/qemu/wrappers/qemu-$QEMU_ARCH-user /tmp/test_cpp_$TARGET
+
+    # Test Rust cross-compilation
+    - |
+      source $RUSTOS_TOOLCHAIN_ROOT/cargo/env
+      export CARGO_HOME=$RUSTOS_TOOLCHAIN_ROOT/cargo
+      export RUSTUP_HOME=$RUSTOS_TOOLCHAIN_ROOT/rustup
+      cd /tmp && cargo new --bin test_rust_$TARGET && cd test_rust_$TARGET
+      cat > src/main.rs << 'EOF'
+      use std::thread; fn main() { println!("Hello from Rust!\nTarget: $TRIPLE"); let handles: Vec<_> = (0..4).map(|i| thread::spawn(move || println!("Thread {}", i))).collect(); for h in handles { h.join().unwrap(); } }
+      EOF
+      cat > .cargo/config.toml << EOF
+      [target.$RUST_TARGET]
+      linker = "$RUSTOS_TOOLCHAIN_ROOT/toolchains/$TRIPLE/bin/$TRIPLE-gcc"
+      runner = "$RUSTOS_TOOLCHAIN_ROOT/toolchains/qemu/wrappers/qemu-$QEMU_ARCH-user"
+      rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=-static"]
+      EOF
+      cargo build --target $RUST_TARGET --release
+      $RUSTOS_TOOLCHAIN_ROOT/toolchains/qemu/wrappers/qemu-$QEMU_ARCH-user target/$RUST_TARGET/release/test_rust_$TARGET
+
+    # Test CMake cross-compilation
+    - cmake -DCMAKE_TOOLCHAIN_FILE=$RUSTOS_TOOLCHAIN_ROOT/cmake/$TRIPLE.cmake -DCMAKE_BUILD_TYPE=Release -B /tmp/build_$TARGET $RUSTOS_TOOLCHAIN_ROOT/cmake/examples
+    - cmake --build /tmp/build_$TARGET --config Release
+
+# =============================================================================
+# Package
+# =============================================================================
+package:
+  stage: package
+  image: $BUILD_IMAGE
+  only:
+    - main
+    - tags
+  timeout: 30m
+  needs:
+    - job: test_cross_compile_x86_64
+      artifacts: true
+    - job: test_cross_compile_aarch64
+      artifacts: true
+    - job: test_cross_compile_riscv64
+      artifacts: true
+    - job: test_cross_compile_ppc64le
+      artifacts: true
+    - job: test_cross_compile_s390x
+      artifacts: true
+  script:
+    - mkdir -p $RUSTOS_TOOLCHAIN_ROOT/dist
+    - cd $RUSTOS_TOOLCHAIN_ROOT/dist
+    - tar -czf rustos-toolchain-$CI_COMMIT_SHA.tar.gz toolchains/ sysroots/ cmake/ cargo/ --exclude='*.log' --exclude='build/'
+    - sha256sum rustos-toolchain-$CI_COMMIT_SHA.tar.gz > rustos-toolchain-$CI_COMMIT_SHA.tar.gz.sha256
+  artifacts:
+    paths:
+      - rustos/toolchain/dist/rustos-toolchain-$CI_COMMIT_SHA.tar.gz
+      - rustos/toolchain/dist/rustos-toolchain-$CI_COMMIT_SHA.tar.gz.sha256
+    expire_in: 90 days
+    when: always
+
+# =============================================================================
+# Cleanup
+# =============================================================================
+cleanup:
+  stage: cleanup
+  image: alpine:latest
+  when: always
+  script:
+    - apk add --no-cache curl jq
+    - |
+      # Clean old cache entries (keep last 5)
+      curl -s -H "Authorization: Bearer $CI_JOB_TOKEN" \
+        "https://$CI_SERVER_HOST/api/v4/projects/$CI_PROJECT_ID/jobs/artifacts" \
+        | jq -r '.[] | select(.name | startswith("rustos-toolchain-")) | .id' \
+        | head -n -5 | xargs -I {} curl -X DELETE -H "Authorization: Bearer $CI_JOB_TOKEN" "https://$CI_SERVER_HOST/api/v4/projects/$CI_PROJECT_ID/jobs/{}/artifacts"

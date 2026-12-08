@@ -1,0 +1,9 @@
+[package]
+name = "initramfs-list"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+initramfs-core = { path = "../initramfs-core" }
+anyhow = { workspace = true }
+clap = { workspace = true }

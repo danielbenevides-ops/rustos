@@ -1,0 +1,78 @@
+[workspace]
+resolver = "2"
+members = [
+    "pipewire",
+    "alsa",
+    "pulse",
+    "bluetooth",
+    "jack",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/audio"
+authors = ["RustOS Audio Team"]
+categories = ["audio", "multimedia", "system"]
+keywords = ["pipewire", "alsa", "pulseaudio", "bluetooth", "jack", "audio"]
+
+[workspace.dependencies]
+# PipeWire
+pipewire = { version = "0.11", features = ["v0_3"] }
+spa = { version = "0.11", features = ["v0_2"] }
+
+# ALSA
+alsa = { version = "0.5", features = ["async"] }
+
+# PulseAudio
+libpulse-binding = { version = "2.0", features = ["async"] }
+libpulse-simple = "0.5"
+
+# BlueZ/D-Bus
+zbus = { version = "4.0", features = ["xml", "tokio"] }
+zvariant = { version = "5.0", features = ["serde"] }
+
+# JACK
+jack = { version = "0.6", features = ["client", "metadata"] }
+
+# System
+libc = "0.2"
+thiserror = "1.0"
+bitflags = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Configuration
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+
+# Async
+tokio = { version = "1.0", features = ["full"] }
+
+# Audio codecs
+sbc = "0.1"
+
+# Build
+pkg-config = "0.3"
+
+# Testing
+tempfile = "3.0"
+glob = "0.3"
+
+[workspace.lints]
+rust = "2021"
+clippy::all = "warn"
+clippy::pedantic = "warn"
+clippy::nursery = "warn"
+clippy::cargo = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+opt-level = 3
+
+[profile.dev]
+debug = true
+opt-level = 0

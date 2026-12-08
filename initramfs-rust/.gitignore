@@ -1,0 +1,35 @@
+# Cargo
+target/
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.img
+*.cpio
+*.zst
+*.gz
+*.xz
+*.lz4
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Logs
+*.log
+
+# Test output
+test-output/
+
+# Profile overrides
+local-profile.toml

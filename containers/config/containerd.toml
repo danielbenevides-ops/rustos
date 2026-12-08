@@ -1,0 +1,75 @@
+# containerd configuration for rootless operation
+version = 2
+
+[plugins]
+  [plugins."io.containerd.grpc.v1.cri"]
+    disable_tcp_service = true
+    stream_server_address = "127.0.0.1"
+    stream_server_port = "0"
+    enable_selinux = false
+    sandbox_image = "registry.k8s.io/pause:3.9"
+    stats_collect_period = 10
+    
+    [plugins."io.containerd.grpc.v1.cri".containerd]
+      snapshotter = "overlayfs"
+      default_runtime_name = "runc"
+      
+      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes]
+        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
+          runtime_type = "io.containerd.runc.v2"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
+            SystemdCgroup = false
+            BinaryName = "runc"
+            
+        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.crun]
+          runtime_type = "io.containerd.runc.v2"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.crun.options]
+            SystemdCgroup = false
+            BinaryName = "crun"
+            
+        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.youki]
+          runtime_type = "io.containerd.runc.v2"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.youki.options]
+            SystemdCgroup = false
+            BinaryName = "youki"
+            
+        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.wasmtime]
+          runtime_type = "io.containerd.wasmtime.v1"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.wasmtime.options]
+            SystemdCgroup = false
+
+  [plugins."io.containerd.internal.v1.restart"]
+    interval = "10s"
+
+  [plugins."io.containerd.metadata.v1.bolt"]
+    content_sharing_policy = "shared"
+
+  [plugins."io.containerd.snapshotter.v1.overlayfs"]
+    root_path = "/run/user/1000/containerd/snapshots"
+
+[proxy_plugins]
+  [proxy_plugins.fuse-overlayfs]
+    type = "snapshot"
+    address = "/run/user/1000/fuse-overlayfs.sock"
+
+[metrics]
+  address = "127.0.0.1:1338"
+  grpc_histogram = false
+
+[plugins."io.containerd.service.v1.introspection"]
+  host = "127.0.0.1"
+
+[root]
+  path = "/run/user/1000/containerd"
+
+[state]
+  path = "/run/user/1000/containerd"
+
+[grpc]
+  address = "/run/user/1000/containerd/containerd.sock"
+  uid = 1000
+  gid = 1000
+
+[debug]
+  address = "127.0.0.1:1339"
+  level = "info"

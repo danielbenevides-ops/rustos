@@ -1,0 +1,38 @@
+[Unit]
+Description=RustOS Package Repository Server
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=repo-server
+Group=repo-server
+WorkingDirectory=/var/lib/repo-server
+Environment=HOME=/var/lib/repo-server
+Environment=RUST_LOG=info
+Environment=REPO_SERVER_CONFIG=/etc/repo-server/config.toml
+ExecStart=/usr/local/bin/repo-server
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=repo-server
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/repo-server /var/log/repo-server /etc/repo-server
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+MemoryLimit=2G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

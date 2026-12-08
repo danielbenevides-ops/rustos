@@ -1,0 +1,35 @@
+[package]
+name = "rustos-graphics-hwaccel"
+version = "0.1.0"
+edition = "2024"
+description = "Hardware video acceleration (VA-API, VDPAU, NVDEC/NVENC)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "vaapi",
+    "vdpau",
+    "nvdec",
+    "nvenc",
+    "intel-vaapi",
+    "amd-vaapi",
+]
+
+[dependencies]
+libva = { workspace = true }
+vdpau = { workspace = true }
+drm-fourcc = { workspace = true }
+drm-amdgpu = { workspace = true, package = "drm-amdgpu", optional = true }
+drm-nouveau = { workspace = true, package = "drm-nouveau", optional = true }
+drm-intel = { workspace = true, package = "drm-intel", optional = true }
+ash = { workspace = true, optional = true }
+
+[features]
+default = ["vaapi", "vdpau", "intel-vaapi", "amd-vaapi"]
+vaapi = ["libva"]
+vdpau = ["vdpau"]
+nvdec = ["drm-nouveau", "ash"]
+nvenc = ["drm-nouveau", "ash"]
+intel-vaapi = ["drm-intel", "libva"]
+amd-vaapi = ["drm-amdgpu", "libva"]

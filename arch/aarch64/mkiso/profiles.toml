@@ -1,0 +1,314 @@
+# RUSTOS aarch64 mkiso Profiles
+# ISO build profiles for ARM64 UEFI
+
+[global]
+arch = "aarch64"
+default_profile = "arm64-uefi"
+output_dir = "."
+temp_dir = "/tmp/rustos-mkiso"
+jobs = 4
+verbose = false
+dry_run = false
+keep_temp = false
+kernel_path = "/h/rustos/kernel/rust"
+initramfs_path = "/h/rustos/initramfs-rust"
+yamiwall_path = "/h/rustos/userspace/desktop-rice/yamiwall_port"
+desktop_config_path = "/h/rustos/userspace/desktop-rice/.config"
+
+repositories = [
+    { url = "https://repo-default.voidlinux.org/current/aarch64-musl", name = "void-repo", enabled = true, signed = true },
+]
+
+[profiles.arm64-uefi]
+name = "arm64-uefi"
+description = "RUSTOS ARM64 UEFI Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "arm-trusted-firmware",
+    "edk2-aarch64",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyAMA0,115200", "console=tty0", "earlycon=pl011,mmio32,0x1c090000"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = true, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = []
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd"]
+disabled_services = []
+users = []
+groups = []
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_ARM64_UEFI"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS ARM64 UEFI Live"
+include_desktop = false
+include_dev = false
+repositories = []
+
+[profiles.arm64-uefi-desktop]
+name = "arm64-uefi-desktop"
+description = "RUSTOS ARM64 UEFI Desktop Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "arm-trusted-firmware",
+    "edk2-aarch64",
+    "niri",
+    "waybar",
+    "foot",
+    "wlroots",
+    "libseat",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "libpipewire",
+    "gtk4",
+    "gtk3",
+    "adwaita-icon-theme",
+    "fontconfig",
+    "noto-fonts",
+    "noto-fonts-emoji",
+    "polkit",
+    "dbus",
+    "elogind",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "curl",
+    "wget",
+    "git",
+    "htop",
+    "btop",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyAMA0,115200", "console=tty0", "earlycon=pl011,mmio32,0x1c090000"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = true, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = [
+    { source = "/h/rustos/userspace/desktop-rice/.config", destination = "/etc/skel/.config", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+    { source = "/h/rustos/userspace/desktop-rice/yamiwall_port", destination = "/opt/yamiwall", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+]
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd", "dbus", "seatd", "pipewire", "wireplumber", "NetworkManager", "elogind"]
+disabled_services = []
+users = [
+    { name = "rustos", uid = null, group = "users", groups = ["wheel", "video", "audio", "seat"], home = null, shell = "/bin/bash", password = null, password_algo = "sha512", ssh_keys = [], sudo = true },
+]
+groups = [
+    { name = "autologin", gid = null, members = ["rustos"] },
+]
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_ARM64_UEFI_DESKTOP"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS ARM64 UEFI Desktop Live"
+include_desktop = true
+include_dev = false
+repositories = []
+
+[profiles.arm64-uefi-dev]
+name = "arm64-uefi-dev"
+description = "RUSTOS ARM64 UEFI Development Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "arm-trusted-firmware",
+    "edk2-aarch64",
+    "niri",
+    "waybar",
+    "foot",
+    "wlroots",
+    "libseat",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "libpipewire",
+    "gtk4",
+    "gtk3",
+    "adwaita-icon-theme",
+    "fontconfig",
+    "noto-fonts",
+    "noto-fonts-emoji",
+    "polkit",
+    "dbus",
+    "elogind",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "curl",
+    "wget",
+    "git",
+    "htop",
+    "btop",
+    "rust",
+    "cargo",
+    "rustfmt",
+    "clippy",
+    "rust-analyzer",
+    "gcc",
+    "make",
+    "cmake",
+    "pkg-config",
+    "llvm",
+    "lldb",
+    "gdb",
+    "valgrind",
+    "strace",
+    "ltrace",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["quiet", "console=ttyAMA0,115200", "console=tty0", "earlycon=pl011,mmio32,0x1c090000"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = true, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = [
+    { source = "/h/rustos/userspace/desktop-rice/.config", destination = "/etc/skel/.config", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+    { source = "/h/rustos/userspace/desktop-rice/yamiwall_port", destination = "/opt/yamiwall", preserve_permissions = true, preserve_ownership = false, exclude = [] },
+]
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd", "dbus", "seatd", "pipewire", "wireplumber", "NetworkManager", "elogind"]
+disabled_services = []
+users = [
+    { name = "rustos", uid = null, group = "users", groups = ["wheel", "video", "audio", "seat"], home = null, shell = "/bin/bash", password = null, password_algo = "sha512", ssh_keys = [], sudo = true },
+]
+groups = [
+    { name = "autologin", gid = null, members = ["rustos"] },
+]
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_ARM64_UEFI_DEV"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS ARM64 UEFI Dev Live"
+include_desktop = true
+include_dev = true
+repositories = []
+
+[profiles.raspi4]
+name = "raspi4"
+description = "RUSTOS Raspberry Pi 4 Live ISO"
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "bcm2711-firmware",
+    "raspberrypi-bootloader",
+    "raspberrypi-kernel",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux-rpi"
+kernel_params = ["quiet", "console=ttyAMA0,115200", "console=tty1", "root=/dev/mmcblk0p2", "rootfstype=ext4", "rootwait"]
+initramfs_modules = []
+initramfs_hostonly = true
+
+bootloader = { grub_bios = false, grub_efi = true, grub_theme = null, grub_timeout = 10, default_entry = null, grub_modules = ["all_video", "png", "gfxterm", "efi_gop"], secure_boot = false, esp_size_mb = 100 }
+
+overlays = []
+system = { hostname = "rustos", timezone = "UTC", locale = "en_US.UTF-8", keymap = "us", root_password = null, root_password_algo = "sha512", sudo_wheel = true, network = { dhcp = true, static_ip = null, gateway = null, dns = [], hostname = null } }
+services = ["dhcpcd", "sshd", "udevd"]
+disabled_services = []
+users = []
+groups = []
+filesystem = { fs_type = "squashfs", fs_size_mb = 0, fs_label = "RUSTOS_ROOT", mount_options = [], squashfs_compression = "zstd", squashfs_block_size = 262144 }
+iso_label = "RUSTOS_RASPI4"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Raspberry Pi 4 Live"
+include_desktop = false
+include_dev = false
+repositories = []

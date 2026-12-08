@@ -1,0 +1,385 @@
+#!/bin/sh
+# wg-peer - WireGuard peer management
+
+set -e
+
+WG_CONF_DIR="/etc/wireguard"
+PEERS_DIR="/etc/wireguard/peers"
+
+usage() {
+  cat <<EOF
+Usage: wg-peer COMMAND [OPTIONS]
+
+Commands:
+  add INTERFACE PEER_NAME [OPTIONS]    Add a peer to an interface
+  remove INTERFACE PEER_NAME           Remove a peer from an interface
+  list INTERFACE                       List peers for an interface
+  show INTERFACE PEER_NAME             Show peer configuration
+  enable INTERFACE PEER_NAME           Enable a peer (add to running interface)
+  disable INTERFACE PEER_NAME          Disable a peer (remove from running interface)
+  export INTERFACE PEER_NAME [FILE]    Export peer config to file
+  import INTERFACE CONFIG_FILE         Import peer from config file
+  sync INTERFACE                       Sync running interface with config
+
+Options for add:
+  --public-key KEY         Peer public key (auto-generated if not provided)
+  --preshared-key KEY      Preshared key (auto-generated if not provided)
+  --allowed-ips IP/RANGE   Allowed IPs (required)
+  --endpoint HOST:PORT     Peer endpoint
+  --keepalive SECONDS      Persistent keepalive (default: 25)
+  --dns DNS_SERVERS        DNS servers for peer
+  --mtu MTU                MTU for peer
+  --persistent             Make peer persistent across reboots
+
+Examples:
+  wg-peer add wg0 client1 --allowed-ips 10.0.0.2/32 --endpoint vpn.example.com:51820
+  wg-peer add wg0 client2 --allowed-ips 10.0.0.3/32 --persistent
+  wg-peer list wg0
+  wg-peer enable wg0 client1
+  wg-peer disable wg0 client1
+  wg-peer export wg0 client1 /tmp/client1.conf
+  wg-peer import wg0 /tmp/client1.conf
+  wg-peer sync wg0
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+cmd_add() {
+  local interface="$1"
+  local peer_name="$2"
+  shift 2
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: add INTERFACE PEER_NAME [OPTIONS]"
+
+  local config_file="$WG_CONF_DIR/$interface.conf"
+  [ -f "$config_file" ] || die "Interface config not found: $config_file"
+
+  local public_key=""
+  local preshared_key=""
+  local allowed_ips=""
+  local endpoint=""
+  local keepalive="25"
+  local dns=""
+  local mtu=""
+  local persistent=false
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --public-key) public_key="$2"; shift 2 ;;
+      --preshared-key) preshared_key="$2"; shift 2 ;;
+      --allowed-ips) allowed_ips="$2"; shift 2 ;;
+      --endpoint) endpoint="$2"; shift 2 ;;
+      --keepalive) keepalive="$2"; shift 2 ;;
+      --dns) dns="$2"; shift 2 ;;
+      --mtu) mtu="$2"; shift 2 ;;
+      --persistent) persistent=true; shift ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  [ -n "$allowed_ips" ] || die "AllowedIPs is required"
+
+  # Generate keys if not provided
+  [ -n "$public_key" ] || public_key=$(wg genkey | wg pubkey)
+  [ -n "$preshared_key" ] || preshared_key=$(wg genpsk)
+
+  # Create peer config file
+  mkdir -p "$PEERS_DIR/$interface"
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+  cat > "$peer_conf" <<EOF
+[Peer]
+PublicKey = $public_key
+PresharedKey = $preshared_key
+AllowedIPs = $allowed_ips
+EOF
+  [ -n "$endpoint" ] && echo "Endpoint = $endpoint" >> "$peer_conf"
+  [ -n "$keepalive" ] && echo "PersistentKeepalive = $keepalive" >> "$peer_conf"
+  [ -n "$dns" ] && echo "# DNS = $dns" >> "$peer_conf"
+  [ -n "$mtu" ] && echo "# MTU = $mtu" >> "$peer_conf"
+
+  chmod 600 "$peer_conf"
+
+  # Add to main config if persistent
+  if [ "$persistent" = true ]; then
+    cat >> "$config_file" <<EOF
+
+[Peer]
+# $peer_name
+PublicKey = $public_key
+PresharedKey = $preshared_key
+AllowedIPs = $allowed_ips
+EOF
+    [ -n "$endpoint" ] && echo "Endpoint = $endpoint" >> "$config_file"
+    [ -n "$keepalive" ] && echo "PersistentKeepalive = $keepalive" >> "$config_file"
+  fi
+
+  echo "Peer $peer_name added to $interface"
+  echo "Config: $peer_conf"
+}
+
+cmd_remove() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: remove INTERFACE PEER_NAME"
+
+  local config_file="$WG_CONF_DIR/$interface.conf"
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  local public_key=$(grep "PublicKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  # Remove from main config
+  if [ -f "$config_file" ]; then
+    awk -v pk="$public_key" '
+      /^\[Peer\]/ { in_peer=1; peer_block=""; next }
+      in_peer { peer_block = peer_block $0 "\n"; next }
+      /^PublicKey = / && $3 == pk { skip=1; next }
+      skip && /^$/ { skip=0; next }
+      !skip { print }
+    ' "$config_file" > "${config_file}.tmp" && mv "${config_file}.tmp" "$config_file"
+  fi
+
+  # Remove peer config
+  rm -f "$peer_conf"
+
+  # Remove from running interface
+  wg set "$interface" peer "$public_key" remove 2>/dev/null || true
+
+  echo "Peer $peer_name removed from $interface"
+}
+
+cmd_list() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: list INTERFACE"
+
+  echo "Peers for $interface:"
+  echo ""
+
+  # Show persistent peers from main config
+  local config_file="$WG_CONF_DIR/$interface.conf"
+  if [ -f "$config_file" ]; then
+    echo "Persistent peers (from config):"
+    awk '
+      /^\[Peer\]/ { in_peer=1; name=""; pk=""; aips=""; ep=""; ka=""; next }
+      in_peer && /^#/ { name=$0; gsub(/^# */, "", name); next }
+      in_peer && /^PublicKey = / { pk=$3; next }
+      in_peer && /^AllowedIPs = / { aips=$0; gsub(/^AllowedIPs = /, "", aips); next }
+      in_peer && /^Endpoint = / { ep=$0; gsub(/^Endpoint = /, "", ep); next }
+      in_peer && /^PersistentKeepalive = / { ka=$3; next }
+      in_peer && /^$/ {
+        if (pk != "") {
+          printf "  %s\n", name != "" ? name : "(unnamed)"
+          printf "    PublicKey: %s\n", pk
+          printf "    AllowedIPs: %s\n", aips
+          if (ep != "") printf "    Endpoint: %s\n", ep
+          if (ka != "") printf "    Keepalive: %s\n", ka
+          print ""
+        }
+        in_peer=0
+      }
+    ' "$config_file"
+  fi
+
+  # Show running peers
+  echo "Running peers (from kernel):"
+  wg show "$interface" peers 2>/dev/null | while read peer; do
+    wg show "$interface" peer "$peer" allowed-ips endpoint persistent-keepalive 2>/dev/null | \
+      awk -v peer="$peer" '
+        /allowed-ips:/ { aips=$2 }
+        /endpoint:/ { ep=$2 }
+        /persistent-keepalive:/ { ka=$2 }
+        END {
+          printf "  %s\n", peer
+          printf "    AllowedIPs: %s\n", aips
+          if (ep != "(none)") printf "    Endpoint: %s\n", ep
+          if (ka != "off") printf "    Keepalive: %s\n", ka
+          print ""
+        }
+      '
+  done
+}
+
+cmd_show() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: show INTERFACE PEER_NAME"
+
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  cat "$peer_conf"
+}
+
+cmd_enable() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: enable INTERFACE PEER_NAME"
+
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  local public_key=$(grep "PublicKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  local preshared_key=$(grep "PresharedKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  local allowed_ips=$(grep "AllowedIPs" "$peer_conf" | cut -d'=' -f2- | tr -d ' ')
+  local endpoint=$(grep "Endpoint" "$peer_conf" | cut -d'=' -f2- | tr -d ' ')
+  local keepalive=$(grep "PersistentKeepalive" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  local wg_args="peer $public_key allowed-ips $allowed_ips"
+  [ -n "$preshared_key" ] && wg_args="$wg_args preshared-key $preshared_key"
+  [ -n "$endpoint" ] && wg_args="$wg_args endpoint $endpoint"
+  [ -n "$keepalive" ] && wg_args="$wg_args persistent-keepalive $keepalive"
+
+  wg set "$interface" $wg_args
+
+  echo "Peer $peer_name enabled on $interface"
+}
+
+cmd_disable() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: disable INTERFACE PEER_NAME"
+
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  local public_key=$(grep "PublicKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  wg set "$interface" peer "$public_key" remove
+
+  echo "Peer $peer_name disabled on $interface"
+}
+
+cmd_export() {
+  local interface="$1"
+  local peer_name="$2"
+  local output_file="${3:-/dev/stdout}"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: export INTERFACE PEER_NAME [FILE]"
+
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  # Get server config for complete client config
+  local server_conf="$WG_CONF_DIR/$interface.conf"
+  local server_public_key=""
+  local server_endpoint=""
+  local server_port=""
+
+  if [ -f "$server_conf" ]; then
+    server_public_key=$(grep -E '^PrivateKey\s*=' "$server_conf" | cut -d'=' -f2 | tr -d ' ' | wg pubkey)
+    server_port=$(grep -E '^ListenPort\s*=' "$server_conf" | cut -d'=' -f2 | tr -d ' ')
+    server_endpoint="YOUR_SERVER_IP:$server_port"
+  fi
+
+  local private_key=$(grep "PrivateKey" "$peer_conf" 2>/dev/null | cut -d'=' -f2 | tr -d ' ')
+  local public_key=$(grep "PublicKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  local preshared_key=$(grep "PresharedKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  local allowed_ips=$(grep "AllowedIPs" "$peer_conf" | cut -d'=' -f2- | tr -d ' ')
+  local endpoint=$(grep "Endpoint" "$peer_conf" | cut -d'=' -f2- | tr -d ' ')
+  local keepalive=$(grep "PersistentKeepalive" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  # If no private key in peer config, we can't export full client config
+  if [ -z "$private_key" ]; then
+    # Export peer config only (for server-side)
+    if [ "$output_file" = "/dev/stdout" ]; then
+      cat "$peer_conf"
+    else
+      cp "$peer_conf" "$output_file"
+      echo "Exported to $output_file"
+    fi
+    return
+  fi
+
+  # Generate full client config
+  cat > /tmp/client_export.conf <<EOF
+[Interface]
+PrivateKey = $private_key
+Address = $allowed_ips
+DNS = 1.1.1.1
+MTU = 1420
+
+[Peer]
+PublicKey = $server_public_key
+PresharedKey = $preshared_key
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = $server_endpoint
+PersistentKeepalive = $keepalive
+EOF
+
+  if [ "$output_file" = "/dev/stdout" ]; then
+    cat /tmp/client_export.conf
+  else
+    cp /tmp/client_export.conf "$output_file"
+    echo "Exported to $output_file"
+  fi
+  rm -f /tmp/client_export.conf
+}
+
+cmd_import() {
+  local interface="$1"
+  local config_file="$2"
+
+  [ -n "$interface" ] && [ -n "$config_file" ] || die "Usage: import INTERFACE CONFIG_FILE"
+  [ -f "$config_file" ] || die "Config file not found: $config_file"
+
+  local peer_name=$(basename "$config_file" .conf)
+  local public_key=$(grep "PublicKey" "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  local preshared_key=$(grep "PresharedKey" "$config_file" | cut -d'=' -f2 | tr -d ' ')
+  local allowed_ips=$(grep "AllowedIPs" "$config_file" | cut -d'=' -f2- | tr -d ' ')
+  local endpoint=$(grep "Endpoint" "$config_file" | cut -d'=' -f2- | tr -d ' ')
+  local keepalive=$(grep "PersistentKeepalive" "$config_file" | cut -d'=' -f2 | tr -d ' ')
+
+  [ -n "$public_key" ] || die "PublicKey not found in config"
+  [ -n "$allowed_ips" ] || die "AllowedIPs not found in config"
+
+  mkdir -p "$PEERS_DIR/$interface"
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+  cp "$config_file" "$peer_conf"
+  chmod 600 "$peer_conf"
+
+  echo "Peer $peer_name imported for $interface"
+}
+
+cmd_sync() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: sync INTERFACE"
+
+  local config_file="$WG_CONF_DIR/$interface.conf"
+  [ -f "$config_file" ] || die "Interface config not found: $config_file"
+
+  # Apply full config to running interface
+  wg-quick strip "$config_file" | wg setconf "$interface" /dev/stdin
+
+  echo "Interface $interface synced with config"
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    add) cmd_add "$1" "$2" "$@" ;;
+    remove) cmd_remove "$1" "$2" ;;
+    list) cmd_list "$1" ;;
+    show) cmd_show "$1" "$2" ;;
+    enable) cmd_enable "$1" "$2" ;;
+    disable) cmd_disable "$1" "$2" ;;
+    export) cmd_export "$1" "$2" "$3" ;;
+    import) cmd_import "$1" "$2" ;;
+    sync) cmd_sync "$1" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

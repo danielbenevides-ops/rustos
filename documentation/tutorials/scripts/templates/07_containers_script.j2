@@ -1,0 +1,244 @@
+{# Container Deployment Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "07-containers",
+  title: "Container Deployment on RustOS",
+  category: "containers",
+  estimated_duration: "30:00",
+  difficulty: "advanced",
+  tags: ["containers", "podman", "docker", "kubernetes", "orchestration", "rootless", "quadlet"],
+  playlist: "Container Workloads on RustOS"
+} %}
+
+{% set chapters = [
+  {
+    id: "container-fundamentals",
+    title: "Container Fundamentals on RustOS",
+    duration: "4:00",
+    type: "concept",
+    description: "Why Podman, rootless architecture, and RustOS integration",
+    steps: [
+      {
+        action: "Explain Podman vs Docker",
+        command: "",
+        explanation: "Daemonless, rootless, systemd integration, OCI compliant",
+        visual_cue: "Comparison table: Docker vs Podman architecture",
+        narration: "RustOS uses Podman as the default container engine. No daemon - each command runs directly. Rootless by default - containers run as your user. Native systemd integration with Quadlet. Fully OCI compliant - Docker images work unchanged.",
+        duration: "1:30"
+      },
+      {
+        action: "Rootless containers deep dive",
+        command: "cat /etc/subuid /etc/subgid",
+        explanation: "User namespaces, subuid/subgid mapping, root inside container",
+        visual_cue: "Show subuid/subgid files and explain mapping",
+        narration: "Rootless uses user namespaces. Your UID maps to 0 inside container. /etc/subuid defines subordinate UID ranges. Each user gets 65536 subordinate IDs. Container root is unprivileged on host. No setuid binaries needed.",
+        duration: "1:30",
+        code_example: "$ cat /etc/subuid\nuser:100000:65536\n$ cat /etc/subgid\nuser:100000:65536\n\n# Inside container: uid 0\n# On host: uid 100100 (100000 + 100)"
+      },
+      {
+        action: "RustOS container optimizations",
+        command: "",
+        explanation: "Btrfs snapshots, systemd integration, SELinux/AppArmor profiles",
+        visual_cue: "Diagram: Podman -> Btrfs -> systemd -> MAC",
+        narration: "RustOS enhances Podman: Btrfs storage driver for fast snapshots/layers. Quadlet for systemd-native container management. Pre-configured AppArmor profiles for containers. rustos-container-tools for lifecycle management.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "podman-basics",
+    title: "Podman Essentials",
+    duration: "6:00",
+    type: "demo",
+    description: "Images, containers, pods, networks, and volumes",
+    steps: [
+      {
+        action: "Install and configure Podman",
+        command: "sudo rustos-pkg install podman podman-compose crun && podman info",
+        explanation: "Install Podman, compose, crun runtime, verify setup",
+        visual_cue: "Terminal showing podman info with runtime and storage",
+        narration: "Install podman, podman-compose for Compose v2, crun for faster runtime. podman info shows: runtime (crun), storage (btrfs), cgroup v2, rootless config. Configure registries in /etc/containers/registries.conf.",
+        duration: "1:00"
+      },
+      {
+        action: "Image management",
+        command: "podman pull docker.io/library/alpine:latest && podman images",
+        explanation: "Pull, list, inspect, tag, save, load, remove images",
+        visual_cue: "Terminal showing pull, images, inspect, and tag commands",
+        narration: "Pull from Docker Hub, Quay, GHCR. podman images lists local images. inspect shows layers, config, manifest. Tag for local registry. Save/load for air-gapped transfer. Remove with rmi (force with -f).",
+        duration: "1:30",
+        code_example: "$ podman pull docker.io/library/alpine:latest\n$ podman images\nREPOSITORY                    TAG      IMAGE ID       CREATED     SIZE\ndocker.io/library/alpine      latest   abc123def456   2 weeks     7.8 MB\n\n$ podman inspect alpine:latest | jq '.[0].Config.Env'\n$ podman tag alpine:latest localhost/my-alpine:custom\n$ podman save -o alpine.tar localhost/my-alpine:custom"
+      },
+      {
+        action: "Run containers",
+        command: "podman run -d --name web -p 8080:80 docker.io/library/nginx:alpine",
+        explanation: "Detached, named, port mapping, environment, volumes",
+        visual_cue: "Terminal running container and verifying with curl",
+        narration: "podman run creates and starts. -d detached. --name for reference. -p host:container ports. -e for env vars. -v for volumes. --rm auto-remove on exit. --restart=unless-crash for resilience. Use --security-opt for AppArmor/SELinux labels.",
+        duration: "1:30",
+        code_example: "$ podman run -d --name web \\\n  -p 8080:80 \\\n  -e NGINX_PORT=80 \\\n  -v ./html:/usr/share/nginx/html:ro \\\n  --restart=unless-crash \\\n  --security-opt label=type:container_runtime_t \\\n  docker.io/library/nginx:alpine\n\n$ curl localhost:8080"
+      },
+      {
+        action: "Pods - Kubernetes-style groups",
+        command: "podman pod create --name myapp && podman run -d --pod myapp ...",
+        explanation: "Shared network, volumes, and lifecycle for related containers",
+        visual_cue: "Show pod create, add containers, podman pod ps",
+        narration: "Pods group containers sharing network namespace (localhost), volumes, and lifecycle. Create pod, add containers with --pod. Pause/unpause entire pod. Perfect for sidecar patterns (log shipper, metrics exporter).",
+        duration: "1:00"
+      },
+      {
+        action: "Networks and volumes",
+        command: "podman network create --driver bridge mynet && podman volume create mydata",
+        explanation: "Custom networks, volume management, bind mounts vs volumes",
+        visual_cue: "Terminal creating network/volume and using them",
+        narration: "Custom networks isolate container groups. Drivers: bridge (default), macvlan, ipvlan. Volumes: managed storage (podman volume create). Bind mounts: host paths (-v /host:/container). Volumes preferred for persistence - portable, managed, backupable.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "quadlet-systemd",
+    title: "Quadlet: systemd-Native Containers",
+    duration: "7:00",
+    type: "demo",
+    description: "Deploy containers as systemd units with .container/.kube/.volume files",
+    steps: [
+      {
+        action: "Introduction to Quadlet",
+        command: "",
+        explanation: "systemd generator: .container -> service, .kube -> pod, .volume -> mount",
+        visual_cue: "Diagram: Quadlet files -> systemd-generator -> units",
+        narration: "Quadlet is systemd's container integration. Drop .container, .kube, .volume, .network files in ~/.config/containers/systemd/ or /etc/containers/systemd/. systemd-generator creates service units. Enable/start like any service. Logs in journal. Dependencies via After/Requires.",
+        duration: "1:30"
+      },
+      {
+        action: "Simple .container unit",
+        command: "$EDITOR ~/.config/containers/systemd/web.container",
+        explanation: "Container definition with image, ports, volumes, environment",
+        visual_cue: "Show .container file content and resulting systemd unit",
+        narration: "A .container file is INI-style. [Container] section: Image, PublishPort, Volume, Environment, Exec. [Service] for systemd options. [Install] for WantedBy. Run 'systemctl --user daemon-reload' after creating.",
+        duration: "1:30",
+        code_example: "# ~/.config/containers/systemd/web.container\n[Container]\nImage=docker.io/library/nginx:alpine\nPublishPort=8080:80\nVolume=%h/html:/usr/share/nginx/html:ro\nEnvironment=NGINX_PORT=80\nAutoUpdate=registry\n\n[Service]\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n\n# Enable:\nsystemctl --user daemon-reload\nsystemctl --user enable --now web.container"
+      },
+      {
+        action: "Kubernetes YAML with .kube",
+        command: "$EDITOR ~/.config/containers/systemd/myapp.kube",
+        explanation: "Deploy full K8s manifests via Quadlet",
+        visual_cue: "Show .kube file referencing local YAML or inline",
+        narration: ".kube files reference Kubernetes YAML files. Supports: Deployment, Service, ConfigMap, Secret, PVC. Quadlet creates pod + containers + volumes. Use for: migrating K8s workloads, complex multi-container apps.",
+        duration: "1:30",
+        code_example: "# ~/.config/containers/systemd/myapp.kube\n[Kube]\nYAML=/home/user/manifests/myapp-deployment.yaml\nConfigMap=/home/user/manifests/configmap.yaml\nSecret=/home/user/manifests/secret.yaml\n\n# Or inline:\n# YAML=|\n#   apiVersion: v1\n#   kind: Pod\n#   ..."
+      },
+      {
+        action: "Volumes and networks with Quadlet",
+        command: "",
+        explanation: ".volume for named volumes, .network for custom networks",
+        visual_cue: "Show .volume and .network files",
+        narration: ".volume: [Volume] section with Driver, Options, Label. Creates podman volume. .network: [Network] with Driver, Options, Subnet, Gateway. Reference in .container with Volume=volname and Network=netname.",
+        duration: "1:00",
+        code_example: "# ~/.config/containers/systemd/appdata.volume\n[Volume]\nDriver=local\nOptions=type=btrfs,device=/dev/nvme0n1p2\nLabel=app=data\n\n# ~/.config/containers/systemd/appnet.network\n[Network]\nDriver=bridge\nSubnet=10.89.0.0/16\nGateway=10.89.0.1\n\n# In .container:\nVolume=appdata:/data\nNetwork=appnet"
+      },
+      {
+        action: "Auto-updates and healthchecks",
+        command: "",
+        explanation: "AutoUpdate=registry, healthcheck in container, systemd watchdog",
+        visual_cue: "Show AutoUpdate and healthcheck configuration",
+        narration: "AutoUpdate=registry pulls new images on timer. podman-auto-update.timer runs daily. Healthcheck: define in image or .container with HealthCmd/HealthInterval. systemd watches health via WatchdogSec. Unhealthy -> restart.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "kubernetes",
+    title: "Kubernetes on RustOS",
+    duration: "8:00",
+    type: "demo",
+    description: "Kind, k3s, kubeadm, and RustOS-specific operators",
+    steps: [
+      {
+        action: "Kind for local development",
+        command: "sudo rustos-pkg install kind && kind create cluster --name rustos-dev",
+        explanation: "Kubernetes in Docker/Podman for local testing",
+        visual_cue: "Terminal creating kind cluster and verifying nodes",
+        narration: "Kind runs K8s in containers. Perfect for development. Uses Podman on RustOS (kind --provider podman). Creates multi-node clusters. Load local images with kind load docker-image. Integrates with kubectl.",
+        duration: "1:30"
+      },
+      {
+        action: "k3s for lightweight production",
+        command: "curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644",
+        explanation: "Single-binary K8s, SQLite etcd, minimal resources",
+        visual_cue: "Terminal installing k3s and checking nodes/pods",
+        narration: "k3s is production-grade K8s in <100MB. Uses SQLite instead of etcd. Bundles: containerd, CNI, CoreDNS, Traefik ingress. RustOS packages k3s with Btrfs snapshot integration. Enable with systemctl enable k3s.",
+        duration: "2:00"
+      },
+      {
+        action: "kubeadm for HA clusters",
+        command: "",
+        explanation: "Standard K8s bootstrap: control plane, workers, etcd",
+        visual_cue: "Show kubeadm init/join commands and config",
+        narration: "kubeadm for production HA clusters. Bootstrap control plane with kubeadm init --config. Join workers with token. External etcd cluster. RustOS provides kubeadm config templates with Btrfs etcd data dir.",
+        duration: "2:00"
+      },
+      {
+        action: "RustOS Kubernetes operators",
+        command: "kubectl apply -f https://github.com/rustos/k8s-operators/releases/latest/download/rustos-operator.yaml",
+        explanation: "Custom controllers for Btrfs snapshots, rustos-pkg, kernel upgrades",
+        visual_cue: "Show CRDs: BtrfsSnapshot, RustOSPackage, KernelUpgrade",
+        narration: "RustOS operators extend K8s: BtrfsSnapshot CRD for volume snapshots. RustOSPackage CRD for system package management via K8s. KernelUpgrade CRD for coordinated kernel rolls. Managed by rustos-operator.",
+        duration: "2:30"
+      }
+    ]
+  },
+  {
+    id: "advanced-topics",
+    title: "Advanced Container Topics",
+    duration: "5:00",
+    type: "demo",
+    description: "Rootless networking, GPU, secrets, and CI/CD integration",
+    steps: [
+      {
+        action: "Rootless port binding < 1024",
+        command: "sysctl net.ipv4.ip_unprivileged_port_start=80 && podman run -p 80:80 ...",
+        explanation: "Allow unprivileged ports or use authbind/socat",
+        visual_cue: "Show sysctl and alternative methods",
+        narration: "Rootless can't bind <1024 by default. Options: 1) sysctl net.ipv4.ip_unprivileged_port_start=80 (persistent in /etc/sysctl.d/). 2) authbind (per-binary). 3) socat proxy. 4) Run as rootless systemd service with AmbientCapabilities=CAP_NET_BIND_SERVICE.",
+        duration: "1:00"
+      },
+      {
+        action: "GPU acceleration in containers",
+        command: "sudo rustos-pkg install nvidia-container-toolkit && podman run --device nvidia.com/gpu=all ...",
+        explanation: "NVIDIA GPU passthrough with container toolkit",
+        visual_cue: "Terminal running nvidia-smi inside container",
+        narration: "Install nvidia-container-toolkit. Configure /etc/nvidia-container-runtime/config.toml. Run with --device nvidia.com/gpu=all (all GPUs) or --device nvidia.com/gpu=0 (specific). Works rootless with proper cgroup setup. Verify with nvidia-smi in container.",
+        duration: "1:30"
+      },
+      {
+        action: "Secrets management",
+        command: "podman secret create db_password ./password.txt && podman run --secret db_password ...",
+        explanation: "Podman secrets, Kubernetes secrets, external secrets operator",
+        visual_cue: "Show secret create, mount in container at /run/secrets/",
+        narration: "Podman secrets: create from file/stdin, mount at /run/secrets/name. Kubernetes: Secret resources, mount as volume or env. External Secrets Operator syncs from Vault, AWS Secrets Manager, Azure Key Vault. Never bake secrets in images!",
+        duration: "1:00"
+      },
+      {
+        action: "CI/CD with Podman",
+        command: "",
+        explanation: "Build in CI, push to registry, deploy via Quadlet/ArgoCD",
+        visual_cue: "Show GitHub Actions workflow with podman build/push",
+        narration: "CI: podman build --format=oci, podman push to GHCR/registry. Sign with cosign. Deploy: Quadlet auto-update, ArgoCD for K8s, or ansible-podman for VMs. Scan with grype/trivy in pipeline.",
+        duration: "1:30"
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record Podman commands with real output
+- Show Quadlet file creation and systemctl enable
+- Demonstrate kind cluster creation on RustOS
+- Show k3s install with systemd integration
+- Record GPU passthrough with nvidia-smi
+- Demonstrate secret mounting in container
+- Include CI/CD pipeline example
+" %}

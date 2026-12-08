@@ -1,0 +1,23 @@
+{
+  "name": "rustos-debug-adapters",
+  "version": "0.1.0",
+  "description": "Debug adapter configurations for rustOS (CodeLLDB, GDB, Delve)",
+  "main": "index.js",
+  "scripts": {
+    "install:lldb": "xbps-install -Sy lldb",
+    "install:gdb": "xbps-install -Sy gdb",
+    "install:delve": "xbps-install -Sy delve",
+    "install:all": "npm run install:lldb && npm run install:gdb && npm run install:delve",
+    "config:generate": "node generate-launch.js"
+  },
+  "keywords": [
+    "debug",
+    "lldb",
+    "gdb",
+    "delve",
+    "debug-adapter",
+    "rustOS"
+  ],
+  "author": "rustOS Team",
+  "license": "MIT"
+}

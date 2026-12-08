@@ -1,0 +1,169 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "chroot" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Creating and using chroots and containers
+.LP
+chroots and containers can be set up and used for many purposes, including:
+.IP "\(bu" 3
+running glibc software on musl (and vice versa)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+running software in a more controlled or sandboxed environment
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+creating a rootfs for bootstrapping a system
+.SS
+Chroot Creation
+.SS
+xvoidstrap
+.LP
+.UR https://man.voidlinux.org/xvoidstrap.1
+\f(CRxvoidstrap(1)\fR
+.UE
+(from \f(CRxtools\fR) can be
+used to create the chroot:
+.LP
+.EX
+# mkdir <chroot_dir>
+# XBPS_ARCH=<chroot_arch> xvoidstrap <chroot_dir> base-container <other_pkgs>
+.EE
+.PP
+\f(CR<other_pkgs>\fR is only needed if you want to pre-install other packages in the
+chroot.
+.SS
+Manual Creation
+.LP
+Alternatively, this process can be done manually.
+.PP
+Create a directory that will contain the chroot, then install a base system in
+it via the \f(CRbase-container\fR package:
+.LP
+.EX
+# mkdir -p \(dq<chroot_dir>/var/db/xbps/keys\(dq
+# cp -a /var/db/xbps/keys/* \(dq<chroot_dir>/var/db/xbps/keys\(dq
+# XBPS_ARCH=<chroot_arch> xbps-install -S -r <chroot_dir> -R <repository> base-container <other_pkgs>
+.EE
+.PP
+The \f(CR<repository>\fR may \c
+.UR ../../xbps/repositories/index.md#the-main-repository
+vary depending on
+architecture
+.UE \c
+\&.
+.PP
+\f(CR<other_pkgs>\fR is only needed if you want to pre-install other packages in the
+chroot.
+.SS
+Chroot Usage
+.SS
+xchroot
+.LP
+.UR https://man.voidlinux.org/xchroot.1
+\f(CRxchroot(1)\fR
+.UE
+(from \f(CRxtools\fR) can be used
+to automatically set up and enter the chroot.
+.SS
+Manual Method
+.LP
+Alternatively, this process can be done manually.
+.PP
+If network access is required, copy \f(CR/etc/resolv.conf\fR into the chroot;
+\f(CR/etc/hosts\fR may need to be copied as well.
+.PP
+Several directories then need to be mounted as follows:
+.LP
+.EX
+# mount -t proc none <chroot_dir>/proc
+# mount -t sysfs none <chroot_dir>/sys
+# mount --rbind /dev <chroot_dir>/dev
+# mount --rbind /run <chroot_dir>/run
+.EE
+.PP
+Use \c
+.UR https://man.voidlinux.org/chroot.1
+chroot(1)
+.UE
+to change to the new root,
+then run programs and do tasks as usual. Once finished with the chroot, unmount
+the chroot using \c
+.UR https://man.voidlinux.org/umount.8
+umount(8)
+.UE \c
+\&. If any
+destructive actions are taken on the chroot directory without unmounting first,
+you may need to reboot to repopulate the affected directories.
+.SS
+Alternatives
+.SS
+Bubblewrap
+.LP
+.UR https://man.voidlinux.org/bwrap.1
+bwrap(1)
+.UE
+(from the \f(CRbubblewrap\fR package)
+has additional features like the ability for sandboxing and does not require
+root access.
+.PP
+\f(CRbwrap\fR is very flexible and can be used in many ways, for example:
+.LP
+.EX
+$ bwrap --bind <chroot_dir> / \e
+    --dev /dev \e
+    --proc /proc \e
+    --bind /sys /sys \e
+    --bind /run /run \e
+    --ro-bind /etc/resolv.conf /etc/resolv.conf \e
+    --ro-bind /etc/passwd /etc/passwd \e
+    --ro-bind /etc/group /etc/group \e
+    <command>
+.EE
+.PP
+In this example, you will not be able to add or edit users or groups. When
+running graphical applications with Xorg, you may need to also bind-mount
+\f(CR\(ti/.Xauthority\fR or other files or directories.
+.PP
+The \c
+.UR https://man.voidlinux.org/bwrap.1
+bwrap(1) manpage
+.UE
+and the \c
+.UR https://wiki.archlinux.org/title/Bubblewrap#Usage_examples
+Arch Wiki
+article
+.UE
+contain
+more examples of \f(CRbwrap\fR usage.
+.SS
+Flatpak
+.LP
+.UR ../external-applications.md#flatpak
+Flatpak
+.UE
+is a convenient option for
+running many applications, including graphical or proprietary ones, on both
+glibc and musl systems.
+.SS
+Application Containers
+.LP
+If a more integrated and polished solution is desired, Void also \c
+.UR https://voidlinux.org/download/#containers
+provides OCI
+containers
+.UE
+that work with tools
+like \c
+.UR https://www.docker.com
+docker
+.UE
+and
+.UR https://man.voidlinux.org/podman.1
+podman
+.UE \c
+\&. These containers do not require
+the creation of a chroot directory before usage.

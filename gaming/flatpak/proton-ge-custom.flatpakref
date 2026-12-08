@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=Proton-GE Custom
+Name=org.freedesktop.Platform.VulkanLayer.ProtonGE
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.VulkanLayer.ProtonGE.flatpakref
+Homepage=https://github.com/GloriousEggroll/proton-ge-custom
+Comment=Proton-GE (GloriousEggroll) custom Proton builds with additional patches
+Icon=https://github.com/GloriousEggroll/proton-ge-custom/raw/main/logo.png
+Categories=System;Runtime;
+Keywords=proton;ge;ge-custom;glorious;eggroll;wine;vulkan;dxvk;vkd3d;gaming;
+License=LGPL-2.1-or-later AND GPL-3.0-or-later AND MIT
+LicenseUrl=https://github.com/GloriousEggroll/proton-ge-custom/blob/master/LICENSE
+Size=2GB
+DownloadSize=1GB
+InstalledSize=3GB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

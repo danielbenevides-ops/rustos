@@ -1,0 +1,24 @@
+[package]
+name = "wayland-server-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Wayland server library (wayland-rs)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+wayland-sys = { version = "0.31", features = ["server"] }
+wayland-backend = { version = "0.31", features = ["server"] }
+tokio = { version = "1.40", features = ["io-util", "macros", "sync", "time"] }
+mio = { version = "0.9", features = ["os-poll"] }
+wayland-server-protocol = "0.31"
+slotmap = "1.0"
+generational-arena = "0.3"
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["dmabuf"]
+dmabuf = []
+async = ["tokio"]

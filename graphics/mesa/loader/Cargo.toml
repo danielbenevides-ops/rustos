@@ -1,0 +1,28 @@
+[package]
+name = "mesa-loader"
+version = "0.1.0"
+edition = "2024"
+description = "Mesa driver loader and Vulkan ICD"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+mesa-gallium = { path = "../gallium" }
+mesa-util = { path = "../util" }
+mesa-radv = { path = "../radv", optional = true }
+mesa-nvk = { path = "../nvk", optional = true }
+mesa-anv = { path = "../anv", optional = true }
+
+ash = { workspace = true }
+vulkan-loader = { workspace = true }
+drm = { workspace = true }
+libdrm = { workspace = true, features = ["amdgpu", "nouveau", "intel"] }
+
+serde = { version = "1.0", features = ["derive"] }
+tracing = "0.1"
+
+[features]
+default = ["radv", "nvk", "anv"]
+radv = ["mesa-radv"]
+nvk = ["mesa-nvk"]
+anv = ["mesa-anv"]

@@ -1,0 +1,29 @@
+[package]
+name = "wayland-client-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Wayland client library (wayland-rs)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+wayland-sys = { version = "0.31", features = ["client"] }
+wayland-protocols-sys = "0.31"
+tokio = { version = "1.40", features = ["io-util", "macros", "sync", "time"] }
+mio = { version = "0.9", features = ["os-poll"] }
+wayland-backend = { version = "0.31", features = ["client"] }
+drm-fourcc = { workspace = true }
+gbm = { version = "0.2", optional = true }
+egl = { version = "0.15", optional = true }
+ash = { workspace = true, optional = true }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["egl", "vulkan"]
+egl = ["egl"]
+vulkan = ["ash"]
+gbm = ["gbm"]
+dmabuf = []
+async = ["tokio"]

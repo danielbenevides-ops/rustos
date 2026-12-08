@@ -1,0 +1,45 @@
+[package]
+name = "wayland-compositor-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Wayland compositor library"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+wayland-server-rs = { path = "../server" }
+wayland-protocols-rs = { path = "../protocols" }
+wayland-client-rs = { path = "../client", optional = true }
+drm-kms = { workspace = true, package = "drm-kms" }
+drm-atomic = { workspace = true, package = "drm-atomic" }
+drm-planes = { workspace = true, package = "drm-planes" }
+drm-amdgpu = { workspace = true, package = "drm-amdgpu", optional = true }
+drm-nouveau = { workspace = true, package = "drm-nouveau", optional = true }
+drm-intel = { workspace = true, package = "drm-intel", optional = true }
+gbm = { version = "0.2", features = ["drm"] }
+egl = { version = "0.15", features = ["wayland"] }
+ash = { workspace = true, optional = true }
+smithay-renderer = { path = "../smithay/renderer", optional = true }
+input = { version = "0.6", features = ["udev"] }
+libinput = { version = "0.6", features = ["udev"] }
+xwayland = { version = "0.3", optional = true }
+xdg-shell = { path = "../xdg-shell" }
+layer-shell = { path = "../layer-shell" }
+foreign-toplevel = { path = "../foreign-toplevel" }
+tokio = { version = "1.40", features = ["io-util", "macros", "sync", "time", "fs"] }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["drm", "gbm", "egl", "xwayland", "renderer", "input"]
+drm = []
+gbm = ["gbm"]
+egl = ["egl"]
+vulkan = ["ash"]
+xwayland = ["xwayland"]
+renderer = ["smithay-renderer"]
+input = ["input", "libinput"]
+amdgpu = ["drm-amdgpu"]
+nouveau = ["drm-nouveau"]
+intel = ["drm-intel"]

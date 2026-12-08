@@ -1,0 +1,33 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Multimedia
+.SS
+Audio setup
+.LP
+To setup audio on your Void Linux system you have to decide if you want to use
+.UR ./pulseaudio.md
+PulseAudio
+.UE \c
+, \c
+.UR ./pipewire.md
+PipeWire
+.UE
+or just
+.UR ./alsa.md
+ALSA
+.UE \c
+\&. Sndio is also available, but is neither supported nor
+recommended.
+.PP
+Some applications require PulseAudio, especially closed source programs, but
+.UR ./pipewire.md
+PipeWire
+.UE
+provides a drop-in replacement for PulseAudio.
+.PP
+If \c
+.UR ../session-management.md
+elogind
+.UE
+is not enabled, it is necessary to be in
+the \f(CRaudio\fR group in order to have access to audio devices.

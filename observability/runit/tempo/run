@@ -1,0 +1,22 @@
+#!/bin/sh
+# Tempo runit service
+
+exec 2>&1
+
+# Environment
+export TEMPO_CONFIG_FILE=/etc/tempo/config.yml
+export TEMPO_DATA_DIR=/var/lib/tempo
+
+# Create data directories
+mkdir -p "$TEMPO_DATA_DIR"/{traces,wal,generator,compactor}
+
+# Check config
+if [ ! -f "$TEMPO_CONFIG_FILE" ]; then
+    echo "ERROR: Tempo config not found at $TEMPO_CONFIG_FILE"
+    exit 1
+fi
+
+# Run Tempo
+exec tempo \
+    -config.file="$TEMPO_CONFIG_FILE" \
+    -target=all

@@ -1,0 +1,68 @@
+# ZFS meta-package template for xbps
+# This pulls in all ZFS components
+
+pkgname=zfs
+version=2.2.6
+revision=1
+build_style=meta
+depends="
+    zfs-dkms
+    zfs-tools
+    zfs-snapshot
+    zfs-encrypt
+    zfs-raid
+    zfs-monitor
+    zfs-grub
+"
+short_desc="ZFS on Linux - complete suite (meta-package)"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+
+post_install() {
+    # Enable and start runit services
+    for svc in zfs-import zfs-mount zfs-share zfs-zed zfs-snapshot zfs-monitor; do
+        if [ -d /etc/runit/sv/$svc ]; then
+            ln -sf /etc/runit/sv/$svc /etc/runit/runsvdir/default/
+        fi
+    done
+
+    # Generate initial zpool.cache
+    if command -v zpool >/dev/null 2>&1; then
+        zpool set cachefile=/etc/zfs/zpool.cache -a 2>/dev/null || true
+    fi
+
+    # Update initramfs
+    if command -v dracut >/dev/null 2>&1; then
+        dracut --force --add zfs 2>/dev/null || true
+    elif command -v mkinitcpio >/dev/null 2>&1; then
+        mkinitcpio -P 2>/dev/null || true
+    fi
+
+    # Update GRUB
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}
+
+post_remove() {
+    # Disable runit services
+    for svc in zfs-import zfs-mount zfs-share zfs-zed zfs-snapshot zfs-monitor; do
+        rm -f /etc/runit/runsvdir/default/$svc
+    done
+
+    # Remove modules
+    rm -f /etc/modules-load.d/zfs.conf /etc/modules-load.d/spl.conf
+
+    # Update initramfs
+    if command -v dracut >/dev/null 2>&1; then
+        dracut --force --omit zfs 2>/dev/null || true
+    elif command -v mkinitcpio >/dev/null 2>&1; then
+        mkinitcpio -P 2>/dev/null || true
+    fi
+
+    # Update GRUB
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}

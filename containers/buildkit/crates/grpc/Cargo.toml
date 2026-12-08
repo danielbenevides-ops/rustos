@@ -1,0 +1,18 @@
+[package]
+name = "rustos-buildkit-grpc"
+version = "0.1.0"
+edition = "2021"
+description = "BuildKit gRPC API - control, worker, frontend protocols"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+tonic = { version = "0.10", features = ["tls", "transport"] }
+prost = { version = "0.12", features = ["std", "serde", "bytes"] }
+prost-types = "0.12"
+tokio = { version = "1.38", features = ["full"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+rustos-buildkit-frontend = { path = "../frontend" }
+rustos-buildkit-backend = { path = "../backend" }
+rustos-buildkit-session = { path = "../session" }

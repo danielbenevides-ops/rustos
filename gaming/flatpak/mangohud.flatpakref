@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=MangoHud
+Name=org.freedesktop.Platform.VulkanLayer.MangoHud
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.VulkanLayer.MangoHud.flatpakref
+Homepage=https://github.com/flightlessmango/MangoHud
+Comment=Vulkan/OpenGL overlay for monitoring FPS, temperatures, CPU/GPU load and more
+Icon=https://github.com/flightlessmango/MangoHud/raw/master/icon.png
+Categories=System;Runtime;
+Keywords=mangohud;overlay;fps;monitoring;vulkan;opengl;performance;gpu;cpu;temperature;
+License=MIT
+LicenseUrl=https://github.com/flightlessmango/MangoHud/blob/master/LICENSE
+Size=100MB
+DownloadSize=40MB
+InstalledSize=200MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

@@ -1,0 +1,19 @@
+[package]
+name = "runit-cgroups"
+version = "0.1.0"
+edition = "2021"
+description = "cgroups v2 resource limits for runit services"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+runit-core = { path = "../runit-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+cgroups = { version = "0.4", features = ["v2"] }
+nix = { workspace = true }
+libc = { workspace = true }
+parking_lot = { workspace = true }

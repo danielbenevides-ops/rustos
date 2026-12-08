@@ -1,0 +1,11 @@
+#!/bin/sh
+# ZFS monitoring daemon
+
+exec 2>&1
+
+echo "Starting ZFS monitoring daemon..."
+
+/usr/bin/zfs-monitor.sh
+
+echo "ZFS monitoring daemon stopped."
+exit 0

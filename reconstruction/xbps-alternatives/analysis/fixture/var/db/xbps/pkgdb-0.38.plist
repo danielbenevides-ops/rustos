@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>_XBPS_ALTERNATIVES_</key>
+	<dict>
+		<key>vi</key>
+		<array>
+			<string>nvi</string>
+			<string>vim</string>
+		</array>
+	</dict>
+	<key>nvi</key>
+	<dict>
+		<key>alternatives</key>
+		<dict>
+			<key>vi</key>
+			<array>
+				<string>vi:/usr/bin/nvi</string>
+				<string>vi.1:/usr/share/man/man1/nvi.1</string>
+				<string>/usr/local/bin/vi:/usr/bin/nvi</string>
+			</array>
+		</dict>
+		<key>pkgver</key>
+		<string>nvi-1.81.6_25</string>
+		<key>state</key>
+		<string>installed</string>
+	</dict>
+	<key>vim</key>
+	<dict>
+		<key>alternatives</key>
+		<dict>
+			<key>vi</key>
+			<array>
+				<string>vi:/usr/bin/vim</string>
+				<string>vi.1:/usr/share/man/man1/vim.1</string>
+				<string>/usr/local/bin/vi:/usr/bin/vim</string>
+			</array>
+		</dict>
+		<key>pkgver</key>
+		<string>vim-9.1.0000_1</string>
+		<key>state</key>
+		<string>installed</string>
+	</dict>
+</dict>
+</plist>

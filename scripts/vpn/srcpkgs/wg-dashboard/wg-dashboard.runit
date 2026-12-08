@@ -1,0 +1,9 @@
+#!/bin/sh
+# runit service for WGDashboard
+
+export PATH=/opt/wg-dashboard/venv/bin:/usr/bin:/bin
+export WG_DASHBOARD_CONFIG=/etc/wg-dashboard/wg-dashboard.ini
+
+exec 2>&1
+exec chpst -u wg-dashboard:wg-dashboard \
+  gunicorn --bind 0.0.0.0:10086 --workers 4 --timeout 120 wgdashboard:app

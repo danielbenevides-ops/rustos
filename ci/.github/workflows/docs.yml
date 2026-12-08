@@ -1,0 +1,337 @@
+name: Documentation Deployment
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'documentation/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'documentation/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pandoc \
+            texlive-xetex \
+            texlive-fonts-recommended \
+            texlive-latex-extra \
+            python3 \
+            python3-pip \
+            nodejs \
+            npm
+
+      - name: Install mdBook
+        run: |
+          cargo install mdbook --locked
+          cargo install mdbook-mermaid --locked
+          cargo install mdbook-toc --locked
+          cargo install mdbook-katex --locked
+
+      - name: Build Handbook (HTML)
+        working-directory: ./documentation/handbook
+        run: |
+          mdbook build
+          
+          # Verify build
+          ls -la book/
+          test -f book/index.html
+
+      - name: Build Handbook (PDF)
+        working-directory: ./documentation/handbook
+        run: |
+          # Build PDF using pandoc
+          pandoc \
+            --from markdown \
+            --to pdf \
+            --pdf-engine=xelatex \
+            --toc \
+            --number-sections \
+            --template=pandoc-template.latex \
+            --resource-path=. \
+            -V geometry:margin=1in \
+            -V fontsize=11pt \
+            -V documentclass=book \
+            -V classoption=oneside \
+            -o rustos-handbook.pdf \
+            SUMMARY.md \
+            INTRODUCTION.md \
+            INSTALLATION.md \
+            PACKAGE_MANAGEMENT.md \
+            SYSTEM_ADMINISTRATION.md \
+            NETWORK_CONFIGURATION.md \
+            AUDIO_CONFIGURATION.md \
+            DESKTOP_ENVIRONMENT.md \
+            DESKTOP_CUSTOMIZATION.md \
+            KERNEL_DEVELOPMENT.md \
+            DRIVER_DEVELOPMENT.md \
+            PACKAGE_DEVELOPMENT.md \
+            CONTAINER_DEPLOYMENT.md \
+            DEVELOPMENT.md \
+            SECURITY_HARDENING.md \
+            MIGRATION.md \
+            TROUBLESHOOTING.md \
+            APPENDIX_COMMAND_REFERENCE.md \
+            APPENDIX_CONFIG_FILES.md \
+            APPENDIX_TROUBLESHOOTING_FLOWCHARTS.md \
+            API_REFERENCE.md
+          
+          test -f rustos-handbook.pdf
+
+      - name: Build Handbook (EPUB)
+        working-directory: ./documentation/handbook
+        run: |
+          pandoc \
+            --from markdown \
+            --to epub3 \
+            --toc \
+            --number-sections \
+            --resource-path=. \
+            -o rustos-handbook.epub \
+            SUMMARY.md \
+            INTRODUCTION.md \
+            INSTALLATION.md \
+            PACKAGE_MANAGEMENT.md \
+            SYSTEM_ADMINISTRATION.md \
+            NETWORK_CONFIGURATION.md \
+            AUDIO_CONFIGURATION.md \
+            DESKTOP_ENVIRONMENT.md \
+            DESKTOP_CUSTOMIZATION.md \
+            KERNEL_DEVELOPMENT.md \
+            DRIVER_DEVELOPMENT.md \
+            PACKAGE_DEVELOPMENT.md \
+            CONTAINER_DEPLOYMENT.md \
+            DEVELOPMENT.md \
+            SECURITY_HARDENING.md \
+            MIGRATION.md \
+            TROUBLESHOOTING.md \
+            APPENDIX_COMMAND_REFERENCE.md \
+            APPENDIX_CONFIG_FILES.md \
+            APPENDIX_TROUBLESHOOTING_FLOWCHARTS.md \
+            API_REFERENCE.md
+          
+          test -f rustos-handbook.epub
+
+      - name: Build Migration Guides
+        working-directory: ./documentation
+        run: |
+          for guide in migrations/*.md; do
+            name=$(basename "$guide" .md)
+            pandoc \
+              --from markdown \
+              --to html \
+              --standalone \
+              --toc \
+              --css=https://cdn.jsdelivr.net/npm/water.css@2/out/water.css \
+              -o "migrations/${name}.html" \
+              "$guide"
+          done
+
+      - name: Build Tutorials
+        working-directory: ./documentation
+        run: |
+          mkdir -p tutorials/html
+          for tut in tutorials/*.md; do
+            name=$(basename "$tut" .md)
+            pandoc \
+              --from markdown \
+              --to html \
+              --standalone \
+              --toc \
+              --css=https://cdn.jsdelivr.net/npm/water.css@2/out/water.css \
+              -o "tutorials/html/${name}.html" \
+              "$tut"
+          done
+
+      - name: Build API Reference
+        working-directory: ./documentation/handbook
+        run: |
+          cargo doc --workspace --no-deps --document-private-items
+          cp -r ../target/doc api-reference/
+
+      - name: Create documentation index
+        run: |
+          cat > ./documentation/handbook/book/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>RUSTOS Documentation</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css">
+            <style>
+              .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+              .card h2 { margin-top: 0; }
+              .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+            </style>
+          </head>
+          <body>
+            <header>
+              <h1>📚 RUSTOS Documentation</h1>
+              <p>A pure Rust operating system with XBPS package management</p>
+            </header>
+            <main>
+              <div class="grid">
+                <div class="card">
+                  <h2>📖 Handbook</h2>
+                  <p>Complete user and developer guide</p>
+                  <a href="handbook/">Read Handbook →</a>
+                </div>
+                <div class="card">
+                  <h2>🔧 API Reference</h2>
+                  <p>Rust API documentation for all crates</p>
+                  <a href="api-reference/">View API Docs →</a>
+                </div>
+                <div class="card">
+                  <h2>📦 Migration Guides</h2>
+                  <p>Switching from other distributions</p>
+                  <a href="migrations/">View Guides →</a>
+                </div>
+                <div class="card">
+                  <h2>🎓 Tutorials</h2>
+                  <p>Step-by-step walkthroughs</p>
+                  <a href="tutorials/">View Tutorials →</a>
+                </div>
+                <div class="card">
+                  <h2>📄 PDF/EPUB</h2>
+                  <p>Offline documentation formats</p>
+                  <a href="rustos-handbook.pdf">PDF</a> | <a href="rustos-handbook.epub">EPUB</a>
+                </div>
+              </div>
+            </main>
+          </body>
+          </html>
+          EOF
+
+      - name: Prepare deployment directory
+        run: |
+          mkdir -p deploy
+          
+          # Copy handbook
+          cp -r ./documentation/handbook/book/* deploy/
+          
+          # Copy API reference
+          cp -r ./documentation/handbook/api-reference deploy/
+          
+          # Copy migration guides
+          mkdir -p deploy/migrations
+          cp ./documentation/migrations/*.html deploy/migrations/
+          
+          # Copy tutorials
+          mkdir -p deploy/tutorials
+          cp ./documentation/tutorials/html/*.html deploy/tutorials/
+          
+          # Copy PDF/EPUB
+          cp ./documentation/handbook/rustos-handbook.pdf deploy/
+          cp ./documentation/handbook/rustos-handbook.epub deploy/
+          
+          # Copy spec
+          cp ./documentation/RUSTOS_1.0_SPEC.md deploy/
+          
+          # Create redirect index
+          cp ./documentation/handbook/book/index.html deploy/index.html
+
+      - name: Upload documentation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: deploy/
+          retention-days: 30
+
+  deploy-docs:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    needs: build-docs
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download documentation artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: documentation
+          path: deploy/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: deploy/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-docs-preview:
+    name: Deploy Preview (PR)
+    runs-on: ubuntu-latest
+    needs: build-docs
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Download documentation artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: documentation
+          path: deploy/
+
+      - name: Deploy to Netlify Preview
+        uses: nwtgck/actions-netlify@v3.0
+        with:
+          publish-dir: './deploy'
+          production-branch: main
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: "Preview for PR #${{ github.event.number }}"
+          enable-pull-request-comment: true
+          enable-commit-comment: true
+          overwrites-pull-request-comment: true
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        continue-on-error: true
+
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [build-docs, deploy-docs, deploy-docs-preview]
+    if: failure()
+    steps:
+      - uses: ./.github/actions/notify
+        with:
+          status: failure
+          workflow: Documentation Deployment
+          job: ${{ needs.[build-docs, deploy-docs, deploy-docs-preview].result }}
+          message: "Documentation build/deploy failed"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_PASS: ${{ secrets.EMAIL_SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}

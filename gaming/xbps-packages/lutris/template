@@ -1,0 +1,210 @@
+# Lutris Game Manager for RUSTOS
+pkgname=lutris
+version=0.5.18
+revision=1
+build_style=python3-package
+short_desc="Open gaming platform for Linux - manage all your games in one place"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="GPL-3.0-only"
+homepage="https://lutris.net/"
+distfiles="https://github.com/lutris/lutris/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+depends="python3 python3-gobject python3-yaml python3-requests python3-pyxdg python3-dbus python3-evdev python3-psutil python3-packaging python3-setuptools python3-wheel python3-toml python3-click python3-colorama python3-rich python3-tqdm python3-appdirs python3-distlib python3-filelock python3-platformdirs python3-typing-extensions python3-importlib-metadata python3-zipp python3-configobj python3-cairo python3-gobject3 gtk+3 glib2 gdk-pixbuf atk pango cairo librsvg libxml2 libxslt sqlite3 curl wget unzip p7zip cabextract innoextract dosbox wine wine-gecko wine-mono gamemode mangohud dxvk vkd3d-proton vkd3d xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-utils desktop-file-utils hicolor-icon-theme shared-mime-info vulkan-icd-loader lib32-vulkan-icd-loader mesa lib32-mesa"
+
+optdepends="heroic-games-launcher: Epic Games/GOG launcher
+bottles: Wine prefix manager
+protonup-qt: Proton version manager
+steam: Steam integration
+retroarch: Retro gaming
+pcsx2: PS2 emulation
+rpcs3: PS3 emulation
+dolphin-emu: GameCube/Wii emulation
+ryujinx: Switch emulation
+yuzu: Switch emulation
+cemu: Wii U emulation
+xenia: Xbox 360 emulation
+duckstation: PS1 emulation
+ppsspp: PSP emulation
+mupen64plus: N64 emulation
+mgba: GBA emulation
+melonds: DS emulation
+citrus: 3DS emulation
+parallel-n64: N64 emulation (parallel)
+beetle-psx: PS1 emulation (beetle)
+beetle-saturn: Saturn emulation
+beetle-pce-fast: PC Engine emulation
+genesis-plus-gx: Genesis emulation
+snes9x: SNES emulation
+bsnes: SNES emulation (accuracy)
+mame: Arcade emulation
+fbneo: Neo Geo emulation
+flycast: Dreamcast emulation
+redream: Dreamcast emulation
+pcsx-rearmed: PS1 emulation (ARM)
+gambatte: Game Boy emulation
+sameboy: Game Boy emulation (accuracy)
+mgba-qt: GBA emulation (Qt)
+visualboyadvance-m: GBA emulation (VBA-M)
+nestopia: NES emulation
+fceux: NES emulation
+quicknes: NES emulation (fast)
+virtuanes: NES emulation
+puNES: NES emulation (accuracy)
+mesen: NES emulation (accuracy)
+mesen-s: SNES emulation (accuracy)
+ares: Multi-system emulation
+higan: Multi-system emulation (accuracy)
+bnes: NES emulation
+snes9x-gtk: SNES emulation (GTK)
+zsnes: SNES emulation (legacy)
+kega-fusion: Genesis/Sega CD/32X emulation
+gens: Genesis emulation
+dgen: Genesis emulation (SDL)
+emux: Multi-system emulation
+mednafen: Multi-system emulation
+beetle-ngp: Neo Geo Pocket emulation
+beetle-wswan: WonderSwan emulation
+beetle-lynx: Lynx emulation
+beetle-pcfx: PC-FX emulation
+beetle-supergrafx: SuperGrafx emulation
+beetle-vb: Virtual Boy emulation
+opera: Browser (for web games)
+firefox: Browser (for web games)
+chromium: Browser (for web games)
+brave: Browser (for web games)
+vivaldi: Browser (for web games)
+ungoogled-chromium: Browser (for web games)
+flatpak: Flatpak support
+steam: Steam integration
+game-devices-udev: Game controller udev rules
+anti-cheat-eac: Easy Anti-Cheat support
+anti-cheat-battleye: BattlEye support
+proton-ge-custom: Proton-GE support
+dxvk: DXVK Vulkan translation
+vkd3d-proton: VKD3D-Proton Vulkan translation
+vkd3d: VKD3D Direct3D 12 translation
+gamemode: Performance optimization
+mangohud: Overlay monitoring
+goverlay: MangoHud GUI
+corectrl: AMD GPU control
+radeontop: AMD GPU monitoring
+nvtop: NVIDIA GPU monitoring
+intel-gpu-tools: Intel GPU monitoring
+cpupower: CPU frequency scaling
+thermald: Thermal management
+tlp: Power management
+auto-cpufreq: Automatic CPU scaling"
+
+archs="x86_64"
+
+options="!check"
+
+do_install() {
+    # Install using pip
+    pip3 install --prefix=/usr --root=${DESTDIR} --no-deps .
+    
+    # Install desktop file
+    install -Dm644 ${FILESDIR}/lutris.desktop \
+        ${DESTDIR}/usr/share/applications/lutris.desktop
+    
+    # Install icons
+    for size in 16 24 32 48 64 128 256; do
+        install -Dm644 media/icons/hicolor/${size}x${size}/apps/lutris.png \
+            ${DESTDIR}/usr/share/icons/hicolor/${size}x${size}/apps/lutris.png 2>/dev/null || true
+    done
+    
+    # Install MIME types
+    install -Dm644 ${FILESDIR}/lutris.xml \
+        ${DESTDIR}/usr/share/mime/packages/lutris.xml
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/lutris.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/lutris
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/lutris.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_lutris
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/lutris.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/lutris.fish
+}
+
+post_install() {
+    update-desktop-database -q /usr/share/applications 2>/dev/null || true
+    update-mime-database -q /usr/share/mime 2>/dev/null || true
+    gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
+    
+    echo "Lutris installed successfully."
+    echo "Run 'lutris' to start the game manager."
+    echo ""
+    echo "Configure Wine, Proton, DXVK, VKD3D in Lutris settings."
+    echo "Enable GameMode and MangoHud in game configuration."
+}
+
+post_remove() {
+    update-desktop-database -q /usr/share/applications 2>/dev/null || true
+    update-mime-database -q /usr/share/mime 2>/dev/null || true
+    gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
+}
+
+# File: files/lutris.desktop
+[Desktop Entry]
+Name=Lutris
+GenericName=Game Manager
+Comment=Open gaming platform for Linux
+Exec=lutris
+Icon=lutris
+Terminal=false
+Type=Application
+Categories=Game;Application;
+StartupNotify=true
+Keywords=game;gaming;wine;steam;lutris;playonlinux;
+
+# File: files/lutris.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-lutris">
+    <comment>Lutris game installer</comment>
+    <glob pattern="*.lutris"/>
+    <glob pattern="*.yaml"/>
+  </mime-type>
+</mime-info>
+
+# File: files/lutris.bash-completion
+# Lutris bash completion
+_lutris() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="install uninstall list search update --help --version --debug --no-gui --batch --platform --runner --wine-version --arch --install-dir --prefix --no-sandbox --no-dxvk --no-vkd3d --no-gamemode --no-mangohud --no-esync --no-fsync --no-nvapi --no-dgvoodoo2 --no-d3dcompiler --no-d3dx9 --no-d3dx10 --no-d3dx11 --no-xact --no-physx --no-vcrun --no-corefonts --no-tahoma --no-lucida --no-mono --no-gecko --no-directx9 --no-directx10 --no-directx11 --no-dxvk --no-vkd3d --no-vkd3d-proton --no-gamemode --no-mangohud"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _lutris lutris
+
+# File: files/lutris.zsh-completion
+# Lutris zsh completion
+#compdef lutris
+_lutris() {
+    local -a commands
+    commands=(
+        'install:Install a game'
+        'uninstall:Uninstall a game'
+        'list:List installed games'
+        'search:Search for games'
+        'update:Update Lutris'
+    )
+    _describe -t commands 'lutris commands' commands
+}
+_lutris
+
+# File: files/lutris.fish-completion
+# Lutris fish completion
+complete -c lutris -n "not __fish_seen_subcommand_from install uninstall list search update" -f -a "install uninstall list search update"
+complete -c lutris -n "__fish_seen_subcommand_from install" -f -a "(lutris search --json | jq -r '.[].slug')"

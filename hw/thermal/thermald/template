@@ -1,0 +1,146 @@
+pkgname=thermald
+version=2.5.2
+revision=1
+build_style=gnu-configure
+short_desc="Linux Thermal Daemon for thermal monitoring and management"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://01.org/linux-thermal-daemon"
+depends="dbus glib2 libudev libxml2"
+makedepends="pkg-config dbus glib2 libudev libxml2"
+
+do_install() {
+    install -d -m 755 $DESTDIR/etc/thermald
+    cat > $DESTDIR/etc/thermald/thermal-conf.xml << 'EOF'
+<?xml version="1.0"?>
+<ThermalConfiguration>
+    <Platform>
+        <Name>generic</Name>
+        <ProductName>*</ProductName>
+        <Preference>QUIET</Preference>
+        <ThermalSensors>
+            <ThermalSensor>
+                <Type>cpu</Type>
+                <AsyncCapable>1</AsyncCapable>
+            </ThermalSensor>
+            <ThermalSensor>
+                <Type>gpu</Type>
+                <AsyncCapable>1</AsyncCapable>
+            </ThermalSensor>
+            <ThermalSensor>
+                <Type>battery</Type>
+                <AsyncCapable>1</AsyncCapable>
+            </ThermalSensor>
+            <ThermalSensor>
+                <Type>skin</Type>
+                <AsyncCapable>1</AsyncCapable>
+            </ThermalSensor>
+        </ThermalSensors>
+        <ThermalZones>
+            <ThermalZone>
+                <Type>cpu</Type>
+                <TripPoints>
+                    <TripPoint>
+                        <Type>PASSIVE</Type>
+                        <Temperature>80000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                    <TripPoint>
+                        <Type>ACTIVE</Type>
+                        <Temperature>70000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                    <TripPoint>
+                        <Type>HOT</Type>
+                        <Temperature>95000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                    <TripPoint>
+                        <Type>CRITICAL</Type>
+                        <Temperature>105000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                </TripPoints>
+                <CoolingDevices>
+                    <CoolingDevice>
+                        <Type>processor</Type>
+                        <Weight>100</Weight>
+                    </CoolingDevice>
+                    <CoolingDevice>
+                        <Type>fan</Type>
+                        <Weight>50</Weight>
+                    </CoolingDevice>
+                </CoolingDevices>
+            </ThermalZone>
+            <ThermalZone>
+                <Type>gpu</Type>
+                <TripPoints>
+                    <TripPoint>
+                        <Type>PASSIVE</Type>
+                        <Temperature>85000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                    <TripPoint>
+                        <Type>ACTIVE</Type>
+                        <Temperature>75000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                    <TripPoint>
+                        <Type>HOT</Type>
+                        <Temperature>95000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                    <TripPoint>
+                        <Type>CRITICAL</Type>
+                        <Temperature>105000</Temperature>
+                        <ControlType>ACTIVE</ControlType>
+                    </TripPoint>
+                </TripPoints>
+                <CoolingDevices>
+                    <CoolingDevice>
+                        <Type>fan</Type>
+                        <Weight>100</Weight>
+                    </CoolingDevice>
+                </CoolingDevices>
+            </ThermalZone>
+        </ThermalZones>
+    </Platform>
+</ThermalConfiguration>
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/thermald.service << 'EOF'
+[Unit]
+Description=Thermal Daemon
+Documentation=man:thermald(8)
+After=systemd-udev-settle.service
+DefaultDependencies=no
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.thermald
+ExecStart=/usr/sbin/thermald --no-daemon --dbus-enable
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/thermald
+    cat > $DESTDIR/etc/runit/sv/thermald/run << 'EOF'
+#!/bin/sh
+exec thermald --no-daemon --dbus-enable
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/thermald/run
+
+    # udev rules
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-thermald.rules << 'EOF'
+# thermald udev rules
+SUBSYSTEM=="thermal", TAG+="systemd"
+SUBSYSTEM=="hwmon", TAG+="systemd"
+EOF
+}

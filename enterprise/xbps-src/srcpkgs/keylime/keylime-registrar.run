@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/keylime_registrar --config /etc/keylime.conf

@@ -1,0 +1,337 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "pipewire" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH PipeWire
+.LP
+PipeWire is a modern server for handling audio (and video) streams. It is highly
+flexible and can interface with applications designed for ALSA, PulseAudio, and
+JACK audio systems. It is also designed to work well with Flatpak applications
+and provides a method for screenshotting and screensharing on Wayland via
+.UR ../graphical-session/portals.md
+xdg-desktop-portal
+.UE \c
+\&.
+.SS
+Prerequisites
+.LP
+PipeWire requires an active \c
+.UR ../session-management.md#d-bus
+D-Bus user session
+bus
+.UE \c
+\&. If your desktop environment, window
+manager, or Wayland compositor is configured to provide this, no further
+configuration should be required. If not, the desktop environment, window
+manager, or Wayland compositor may need to be launched with
+.UR https://man.voidlinux.org/dbus-run-session.1
+\f(CRdbus-run-session(1)\fR
+.UE \c
+\&.
+.PP
+PipeWire also requires the
+.UR ../session-management.md#xdg_runtime_dir
+\f(CRXDG_RUNTIME_DIR\fR
+.UE
+environment
+variable to be defined in your environment to work properly.
+.PP
+If not using \c
+.UR ../session-management.md
+elogind
+.UE \c
+, it is necessary to be in the
+\f(CRaudio\fR group to access audio devices and the \f(CRvideo\fR group to access video
+devices.
+.SS
+Basic Setup
+.LP
+To use PipeWire, install the \f(CRpipewire\fR package. This will also install a
+PipeWire session manager, \f(CRwireplumber\fR.
+.SS
+Session Management
+.LP
+In PipeWire, a session manager assumes responsibility for interconnecting media
+sources and sinks as well as enforcing routing policy. Without a session
+manager, PipeWire will not function.
+.RS
+.PP
+If you have installed an earlier version of the Void \f(CRpipewire\fR package, make
+sure to update your system to eliminate any stale system configuration that
+may attempt to launch \f(CRpipewire-media-session\fR, the original PipeWire session
+manager. Users who previously overrode the system configuration to use
+\f(CRwireplumber\fR, \fIe.g.\fR by placing a custom \f(CRpipewire.conf\fR file in
+\f(CR/etc/pipewire\fR or \f(CR${XDG_CONFIG_HOME}/pipewire\fR, may wish to reconcile these
+overrides with \f(CR/usr/share/pipewire/pipewire.conf\fR installed by the most
+recent \f(CRpipewire\fR package. If the sole purpose of a prior override was to
+disable \f(CRpipewire-media-session\fR, deleting the custom configuration may be
+sufficient.
+.RE
+.PP
+Currently, there is only one session manager available: WirePlumber. To
+configure PipeWire to use this session manager and ensure proper startup
+ordering, PipeWire should be configured to launch the session manager directly.
+This can be accomplished by running
+.LP
+.EX
+# mkdir -p /etc/pipewire/pipewire.conf.d
+# ln -s /usr/share/examples/wireplumber/10-wireplumber.conf /etc/pipewire/pipewire.conf.d/
+.EE
+.PP
+for system-wide configuration, or
+.LP
+.EX
+$ : \(dq${XDG_CONFIG_HOME:=${HOME}/.config}\(dq
+$ mkdir -p \(dq${XDG_CONFIG_HOME}/pipewire/pipewire.conf.d\(dq
+$ ln -s /usr/share/examples/wireplumber/10-wireplumber.conf \(dq${XDG_CONFIG_HOME}/pipewire/pipewire.conf.d/\(dq
+.EE
+.PP
+for per-user configuration.
+.SS
+PulseAudio interface
+.LP
+The PulseAudio interface is optional but highly recommended. Most applications
+cannot speak directly to PipeWire, but instead speak to PipeWire\(cqs PulseAudio
+interface.
+.PP
+If \f(CRpulseaudio\fR is installed, uninstall it and ensure \f(CRpulseaudio\fR is not
+running.
+.PP
+Modify the PipeWire configuration to launch \f(CRpipewire-pulse\fR:
+.LP
+.EX
+# mkdir -p /etc/pipewire/pipewire.conf.d
+# ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf /etc/pipewire/pipewire.conf.d/
+.EE
+.PP
+for system configurations, or
+.LP
+.EX
+$ : \(dq${XDG_CONFIG_HOME:=${HOME}/.config}\(dq
+$ mkdir -p \(dq${XDG_CONFIG_HOME}/pipewire/pipewire.conf.d\(dq
+$ ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf \(dq${XDG_CONFIG_HOME}/pipewire/pipewire.conf.d/\(dq
+.EE
+.PP
+for per-user configurations.
+.SS
+Testing
+.LP
+.UR https://man.voidlinux.org/pipewire.1
+pipewire(1)
+.UE
+should be started as your
+user. To test that PipeWire works, run the \f(CRpipewire\fR command in a terminal
+emulator in your session:
+.LP
+.EX
+$ pipewire
+.EE
+.PP
+Launching \f(CRpipewire\fR should be sufficient to establish a working PipeWire
+session that uses \f(CRwireplumber\fR for session management.
+.PP
+The status of WirePlumber can be checked with:
+.LP
+.EX
+$ wpctl status
+PipeWire 'pipewire-0' [0.3.82, ...]
+[...]
+.EE
+.PP
+If the \c
+.UR #pulseaudio-interface
+PulseAudio interface
+.UE
+was configured, use
+.UR https://man.voidlinux.org/pactl.1
+pactl(1)
+.UE
+(provided by the
+\f(CRpulseaudio-utils\fR package) to ensure it is working properly:
+.LP
+.EX
+$ pactl info
+[...]
+Server Name: PulseAudio (on PipeWire 0.3.82)
+[...]
+.EE
+.SS
+Launching Automatically
+.LP
+Once \f(CRpipewire\fR works as expected, it can be configured to launch when starting
+a graphical session. There are several ways this can be achieved:
+.IP "\(bu" 3
+\fBUse the autostarting mechanism of your desktop environment\fR: many desktop
+environments have a way to configure applications and programs to start
+automatically.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBUse XDG Desktop Application Autostart\fR: many desktop environments also
+support the \c
+.UR https://specifications.freedesktop.org/autostart-spec/autostart-spec-latest.html
+Desktop Application Autostart
+Specification
+.UE \c
+\&.
+The \f(CRpipewire\fR package ships a Desktop Entry file for \f(CRpipewire\fR in
+\f(CR/usr/share/applications\fR. If your environment supports the Desktop
+Application Autostart, you can start \f(CRpipewire\fR by symlinking the desktop
+file to the system (\f(CR/etc/xdg/autostart\fR) or user
+(\f(CR${XDG_CONFIG_HOME}/autostart\fR or \f(CR\(ti/.config/autostart\fR) autostart
+directory. If you are using a desktop environment, window manager, or Wayland
+compositor that does not support this, a tool like
+.UR https://man.voidlinux.org/dex.1
+\f(CRdex(1)\fR
+.UE
+can be used to add support for
+Desktop Application Autostart, for example: \f(CRdex --environment <window
+manager> --autostart --search-paths \(ti/.config/autostart\fR.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\fBUse your window manager\(cqs startup scripts\fR: \f(CRpipewire\fR can be launched
+directly from your window manager or Wayland compositor\(cqs startup script.
+.SS
+Optional Setup
+.SS
+Command-line and Terminal interfaces
+.LP
+A variety of tools for interacting with PipeWire are included in the \f(CRpipewire\fR
+package, including \c
+.UR https://man.voidlinux.org/pw-cli.1
+pw-cli(1)
+.UE \c
+,
+.UR https://man.voidlinux.org/pw-top.1
+pw-top(1)
+.UE \c
+, and
+.UR https://man.voidlinux.org/pw-cat.1
+pw-cat(1)
+.UE \c
+\&.
+.PP
+\f(CRwpctl\fR can be used to control the WirePlumber \c
+.UR #session-management
+session
+manager
+.UE \c
+\&.
+.PP
+If using the \c
+.UR #pulseaudio-interface
+PulseAudio interface
+.UE \c
+, PulseAudio
+configuration tools like \f(CRpactl\fR (from \f(CRpulseaudio-utils\fR) and \f(CRncpamixer\fR can
+also be used.
+.SS
+Graphical interfaces
+.LP
+\f(CRqpwgraph\fR and \f(CRhelvum\fR provide a node-and-graph-style interface for connecting
+applications and devices.
+.PP
+If using the \c
+.UR #pulseaudio-interface
+PulseAudio interface
+.UE \c
+, PulseAudio
+configuration tools like \f(CRpavucontrol\fR, \f(CRpavucontrol-qt\fR, and the widgets and
+applets integrated into many desktop environments can also be used to configure
+PipeWire.
+.SS
+Bluetooth audio
+.LP
+Install the \f(CRlibspa-bluetooth\fR package.
+.SS
+ALSA integration
+.LP
+Install \f(CRalsa-pipewire\fR, then enable the PipeWire ALSA device and make it the
+default:
+.LP
+.EX
+# mkdir -p /etc/alsa/conf.d
+# ln -s /usr/share/alsa/alsa.conf.d/50-pipewire.conf /etc/alsa/conf.d
+# ln -s /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf /etc/alsa/conf.d
+.EE
+.SS
+JACK interface
+.LP
+Install \f(CRlibjack-pipewire\fR.
+.PP
+Use \c
+.UR https://man.voidlinux.org/pw-jack.1
+pw-jack(1)
+.UE
+to launch JACK clients
+manually:
+.LP
+.EX
+$ pw-jack <application>
+.EE
+.PP
+Alternatively, override the library provided by \f(CRlibjack\fR (see
+.UR https://man.voidlinux.org/ld.so.8
+ld.so(8)
+.UE \c
+). The following approach will work
+on glibc-based systems:
+.LP
+.EX
+# echo \(dq/usr/lib/pipewire-0.3/jack\(dq > /etc/ld.so.conf.d/pipewire-jack.conf
+# ldconfig
+.EE
+.PP
+then reboot.
+.SS
+Troubleshooting
+.SS
+Common errors
+.LP
+.EX
+[E][...] mod.rt       | [     module-rt.c:  262 pw_rtkit_bus_get()] Failed to connect to system bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+.EE
+.LP
+This indicates the system D-Bus is not running.
+.UR ../services/index.md#enabling-services
+Enable
+.UE
+the \f(CRdbus\fR service.
+.LP
+.EX
+[E][...] mod.rt       | [     module-rt.c:  262 pw_rtkit_bus_get()] Failed to connect to session bus: D-Bus library appears to be incorrectly set up: see the manual page for dbus-uuidgen to correct this issue. (Failed to open \(dq/var/lib/dbus/machine-id\(dq: No such file or directory; Failed to open \(dq/etc/machine-id\(dq: No such file or directory)
+.EE
+.PP
+This indicates the \c
+.UR ../session-management.md#d-bus
+user session D-Bus
+.UE
+is not
+running.
+.LP
+.EX
+[E][...] mod.protocol-native | [module-protocol-:  710 init_socket_name()] server 0x55e09658e9d0: name pipewire-0 is not an absolute path and no runtime dir found. Set one of PIPEWIRE_RUNTIME_DIR, XDG_RUNTIME_DIR or USERPROFILE in the environment
+.EE
+.PP
+This indicates \c
+.UR ../session-management.md#xdg_runtime_dir
+\f(CRXDG_RUNTIME_DIR\fR
+.UE
+is
+not set up properly.
+.SS
+Only a \(lqdummy\(rq output is found
+.LP
+If a session manager (like \f(CRwireplumber\fR) is not running, \c
+.UR #session-management
+configure
+it
+.UE
+and restart PipeWire.
+.PP
+If a session manager is running, check if your user is in the \f(CRaudio\fR and
+\f(CRvideo\fR groups. If not using \f(CRelogind\fR, this is necessary for PipeWire to access
+devices.

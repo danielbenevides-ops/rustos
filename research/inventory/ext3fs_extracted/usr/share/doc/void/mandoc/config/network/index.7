@@ -1,0 +1,123 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Network
+.LP
+Network configuration in Void Linux can be done in several ways. The default
+installation comes with the \c
+.UR https://man.voidlinux.org/dhcpcd.8
+dhcpcd(8)
+.UE
+service enabled.
+.SS
+Interface Names
+.LP
+Newer versions of \c
+.UR https://man.voidlinux.org/udev.7
+udev(7)
+.UE
+no longer use the
+traditional Linux naming scheme for interfaces (\f(CReth0\fR, \f(CReth1\fR, \f(CRwlan0\fR, \[u2026]).
+.PP
+This behavior can be reverted by adding \f(CRnet.ifnames=0\fR to the \c
+.UR ../kernel.md#cmdline
+kernel
+cmdline
+.UE \c
+\&.
+.SS
+Static Configuration
+.LP
+A simple way to configure a static network at boot is to add the necessary
+.UR https://man.voidlinux.org/ip.8
+ip(8)
+.UE
+commands to the \f(CR/etc/rc.local\fR file:
+.LP
+.EX
+ip link set dev eth0 up
+ip addr add 192.168.1.2/24 brd + dev eth0
+ip route add default via 192.168.1.1
+.EE
+.SS
+Bridge Interfaces
+.LP
+To configure bridge interfaces at boot, the \f(CR/etc/rc.local\fR file can be used to
+run \c
+.UR https://man.voidlinux.org/ip.8
+ip(8)
+.UE
+commands to add the bridge \f(CRbr0\fR and
+set it as the master for the \f(CReth0\fR interface as example:
+.LP
+.EX
+ip link add name br0 type bridge
+ip link set eth0 master br0
+ip link set eth0 up
+.EE
+.SS
+dhcpcd
+.LP
+To run \c
+.UR https://man.voidlinux.org/dhcpcd.8
+dhcpcd(8)
+.UE
+on all interfaces, enable
+the \f(CRdhcpcd\fR service.
+.PP
+To run \f(CRdhcpcd\fR only on a specific interface, copy the \f(CRdhcpcd-eth0\fR service and
+modify it to match your interface:
+.LP
+.EX
+$ ip link show
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+2: enp3s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
+        link/ether ff:ff:ff:ff:ff:ff brd ff:ff:ff:f
+# cp -R /etc/sv/dhcpcd-eth0 /etc/sv/dhcpcd-enp3s0
+# sed -i 's/eth0/enp3s0/' /etc/sv/dhcpcd-enp3s0/run
+# ln -s /etc/sv/dhcpcd-enp3s0 /var/service/
+.EE
+.PP
+For more information on configuring \f(CRdhcpcd\fR, refer to
+.UR https://man.voidlinux.org/dhcpcd.conf.5
+dhcpcd.conf(5)
+.UE
+.SS
+Wireless
+.LP
+Before using wireless networking, use
+.UR https://man.voidlinux.org/rfkill.8
+rfkill(8)
+.UE
+to check whether the relevant
+interfaces are soft- or hard-blocked.
+.PP
+Void provides several ways to connect to wireless networks:
+.IP "\(bu" 3
+.UR ./wpa_supplicant.md
+wpa_supplicant
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./iwd.md
+iwd
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./networkmanager.md
+NetworkManager
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./connman.md
+ConnMan
+.UE

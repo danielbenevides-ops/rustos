@@ -1,0 +1,21 @@
+[package]
+name = "drm-atomic"
+version = "0.1.0"
+edition = "2024"
+description = "Atomic modesetting API for DRM/KMS"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-rs = { path = "../libdrm" }
+drm-kms = { path = "../kms" }
+drm-fourcc = { workspace = true }
+drm-props = { version = "0.1", optional = true }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["props", "async"]
+props = ["drm-props"]
+async = ["drm-rs/async", "drm-kms/async"]

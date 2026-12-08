@@ -1,0 +1,24 @@
+{
+  "name": "rustos-devcontainer",
+  "version": "0.1.0",
+  "description": "VS Code Dev Container for rustOS development",
+  "scripts": {
+    "build": "docker build -t rustos/devcontainer:latest -f Dockerfile ..",
+    "rebuild": "docker build --no-cache -t rustos/devcontainer:latest -f Dockerfile ..",
+    "push": "docker push rustos/devcontainer:latest",
+    "test": "docker run --rm rustos/devcontainer:latest fish -c 'rustc --version && cargo --version && clang --version && go version && python3 --version && node --version'"
+  },
+  "keywords": [
+    "devcontainer",
+    "vscode",
+    "rust",
+    "c",
+    "cpp",
+    "go",
+    "python",
+    "xbps",
+    "rustOS"
+  ],
+  "author": "rustOS Team",
+  "license": "MIT"
+}

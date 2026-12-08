@@ -1,0 +1,15 @@
+[package]
+name = "rustos-buildkit-executor"
+version = "0.1.0"
+edition = "2021"
+description = "BuildKit executor - container execution, mount management"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+tokio = { version = "1.38", features = ["full", "process"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+nix = { version = "0.28", features = ["mount", "unistd", "fcntl", "sched"] }
+rustos-runc-runtime = { path = "../../../runc/crates/runtime" }
+llb = { version = "0.1", features = ["serde"] }

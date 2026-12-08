@@ -1,0 +1,104 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "network-filesystems" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Network Filesystems
+.SS
+NFS
+.SS
+Mounting an NFS Share
+.LP
+To mount an NFS share, start by installing the \f(CRnfs-utils\fR and \f(CRsv-netmount\fR
+packages.
+.PP
+Before mounting an NFS share, \c
+.UR ./services/index.md#enabling-services
+enable
+.UE
+the \f(CRstatd\fR, \f(CRrpcbind\fR, and \f(CRnetmount\fR services. If the server supports \f(CRnfs4\fR,
+the \f(CRstatd\fR service isn\(cqt necessary.
+.PP
+To mount an NFS share:
+.LP
+.EX
+# mount -t <mount_type> <host>:/path/to/sourcedir /path/to/destdir
+.EE
+.PP
+\f(CR<mount_type>\fR should be \f(CRnfs4\fR if the server supports it, or \f(CRnfs\fR otherwise.
+\f(CR<host>\fR can be either the hostname or IP address of the server.
+.PP
+Mounting options can be found in
+.UR https://man.voidlinux.org/mount.nfs.8
+mount.nfs(8)
+.UE \c
+, while unmounting options
+can be found in \c
+.UR https://man.voidlinux.org/umount.nfs.8
+umount.nfs(8)
+.UE \c
+\&.
+.PP
+For example, to connect \f(CR/volume\fR on a server at \f(CR192.168.1.99\fR to an existing
+\f(CR/mnt/volume\fR directory on your local system:
+.LP
+.EX
+# mount -t nfs 192.168.1.99:/volume /mnt/volume
+.EE
+.PP
+To have the directory mounted when the system boots, add an entry to
+.UR https://man.voidlinux.org/fstab.5
+fstab(5)
+.UE \c
+:
+.LP
+.EX
+192.168.1.99:/volume /mnt/volume nfs rw,hard 0 0
+.EE
+.PP
+Refer to \c
+.UR https://man.voidlinux.org/nfs.5
+nfs(5)
+.UE
+for information about the
+available mounting options.
+.SS
+Setting up a server (NFSv4, Kerberos disabled)
+.LP
+To run an NFS server, start by installing the \f(CRnfs-utils\fR package.
+.PP
+Edit \f(CR/etc/exports\fR to add a shared volume:
+.LP
+.EX
+/storage/foo    *.local(rw,no_subtree_check,no_root_squash)
+.EE
+.PP
+This line exports the \f(CR/storage/foo\fR directory to any host in the local domain,
+with read/write access. For information about the \f(CRno_subtree_check\fR and
+\f(CRno_root_squash\fR options, and available options more generally, refer to
+.UR https://man.voidlinux.org/exports.5
+exports(5)
+.UE \c
+\&.
+.PP
+Finally, \c
+.UR ./services/index.md#enabling-services
+enable
+.UE
+the \f(CRrpcbind\fR, \f(CRstatd\fR,
+and \f(CRnfs-server\fR services.
+.PP
+This will start your NFS server. To check if the shares are working, use the
+.UR https://man.voidlinux.org/showmount.8
+showmount(8)
+.UE
+utility to check the NFS
+server status:
+.LP
+.EX
+# showmount -e localhost
+.EE
+.PP
+You can use \c
+.UR https://man.voidlinux.org/nfs.conf.5
+nfs.conf(5)
+.UE
+to configure
+your server.

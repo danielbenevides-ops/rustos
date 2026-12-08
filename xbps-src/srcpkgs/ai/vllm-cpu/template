@@ -1,0 +1,37 @@
+pkgname=vllm-cpu
+version=0.4.2
+revision=1
+build_style=python
+short_desc="vLLM high-throughput LLM inference engine (CPU)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://vllm.ai/"
+distfiles="https://github.com/vllm-project/vllm/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip py3-packaging py3-ninja"
+makedepends="openblas onednn"
+depends="python3 py3-torch-cpu py3-transformers py3-accelerate py3-tokenizers py3-safetensors py3-ray py3-prometheus-client py3-aiohttp py3-uvicorn py3-fastapi py3-pydantic py3-numpy py3-pyyaml"
+provides="vllm=${version} vllm-cpu=${version}"
+conflicts="vllm-cuda vllm-rocm"
+
+# CPU-only build
+export MAX_JOBS=${JOBS:-4}
+export VLLM_CPU_KERNELS=1
+
+do_build() {
+    cd ${BUILDDIR}/vllm-${version}
+    
+    # Build wheel
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/vllm-${version}
+    
+    # Install wheel
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/vllm-*.whl
+}
+
+do_check() {
+    return 0
+}

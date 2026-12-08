@@ -1,0 +1,20 @@
+# Btrfs LUKS Encryption Package
+pkgname=btrfs-luks
+version=6.10
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash"
+depends="btrfs-tools cryptsetup"
+short_desc="Btrfs on LUKS encryption management tools"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://btrfs.readthedocs.io/"
+
+post_install() {
+    install -Dm755 ${FILESDIR}/btrfs-luks.sh ${DESTDIR}/usr/bin/btrfs-luks.sh
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/usr/bin/btrfs-luks.sh
+}

@@ -1,0 +1,43 @@
+{
+    "backup_device_uuid": "",
+    "backup_device": "",
+    "snapshot_type": "RSYNC",
+    "compress": true,
+    "exclude": [
+        "/tmp/*",
+        "/var/tmp/*",
+        "/var/cache/*",
+        "/home/*/.cache/*",
+        "/run/*",
+        "/proc/*",
+        "/sys/*",
+        "/dev/*",
+        "/mnt/*",
+        "/media/*",
+        "/lost+found/*",
+        "/var/backups/*",
+        "/var/lib/docker/*",
+        "/var/lib/libvirt/images/*",
+        "/swapfile",
+        "/swap.img"
+    ],
+    "include_btrfs_home": false,
+    "stop_cron_emails": true,
+    "boot_snapshots": true,
+    "daily_snapshots": false,
+    "weekly_snapshots": false,
+    "monthly_snapshots": false,
+    "yearly_snapshots": false,
+    "snapshot_count": {
+        "boot": 5,
+        "daily": 7,
+        "weekly": 4,
+        "monthly": 6,
+        "yearly": 2
+    },
+    "rsync_options": "-aHAX --numeric-ids --delete --relative",
+    "btrfs_mode": false,
+    "bootloader_grub": true,
+    "bootloader_syslinux": false,
+    "bootloader_efi": true
+}

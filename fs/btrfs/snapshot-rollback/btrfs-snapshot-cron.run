@@ -1,0 +1,6 @@
+#!/bin/sh
+# Btrfs Snapshot Cron Service
+# Uses snooze to run periodically
+
+# Run every 15 minutes
+exec snooze -H 0 -M '*/15' -s 300 /usr/bin/btrfs-snapshot.sh 2>&1

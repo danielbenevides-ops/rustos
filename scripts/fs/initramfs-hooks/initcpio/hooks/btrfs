@@ -1,0 +1,29 @@
+#!/bin/bash
+# mkinitcpio run hook for btrfs
+
+run_hook() {
+    # Load btrfs module
+    modprobe btrfs 2>/dev/null || true
+
+    # Wait for udev
+    udevadm settle --timeout=30
+
+    # Scan for btrfs devices
+    btrfs device scan 2>/dev/null || true
+
+    # Parse root parameters
+    local root=$(getarg root=)
+    local rootflags=$(getarg rootflags=)
+    local subvol=$(getarg subvol=)
+    local subvolid=$(getarg subvolid=)
+
+    # Handle btrfs root
+    if [ -n "$root" ] && blkid -o value -s TYPE "$root" 2>/dev/null | grep -q btrfs; then
+        local opts="defaults"
+        [ -n "$rootflags" ] && opts="$opts,$rootflags"
+        [ -n "$subvol" ] && opts="$opts,subvol=$subvol"
+        [ -n "$subvolid" ] && opts="$opts,subvolid=$subvolid"
+
+        mount -t btrfs -o "$opts" "$root" /new_root 2>/dev/null || true
+    fi
+}

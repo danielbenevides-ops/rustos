@@ -1,0 +1,102 @@
+# ZFS kernel modules DKMS package
+pkgname=zfs-dkms
+version=2.2.6
+revision=1
+archs="x86_64"
+build_style="dkms"
+short_desc="ZFS filesystem kernel modules (DKMS)"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+distfiles="https://github.com/openzfs/zfs/releases/download/zfs-${version}/zfs-${version}.tar.gz"
+checksum="sha256:SKIP"
+
+# DKMS configuration
+dkms_name="zfs"
+dkms_version="${version}"
+dkms_build_dir="."
+
+# Dependencies
+depends="dkms linux-headers spl-dkms=${version}"
+build_depends="dkms linux-headers gcc make spl-dkms=${version}"
+
+# Kernel module configuration
+kernel_module_alias="zfs"
+kernel_module_conflicts="spl-dkms<${version}"
+
+# Build arguments - enable all features
+configure_args="
+    --prefix=/usr
+    --libdir=/usr/lib
+    --includedir=/usr/include
+    --with-linux=/usr/src/linux
+    --with-linux-obj=/usr/src/linux
+    --enable-debug
+    --enable-pyzfs
+    --enable-systemd
+    --with-config=user
+    --with-udevdir=/usr/lib/udev/rules.d
+    --with-moduledir=/usr/lib/modules
+"
+
+# Module signing (optional, for secure boot)
+# configure_args+=" --enable-module-signing --with-signing-key=/path/to/key"
+
+# Post-install: register with DKMS
+post_install() {
+    dkms add -m ${dkms_name} -v ${dkms_version}
+    dkms build -m ${dkms_name} -v ${dkms_version}
+    dkms install -m ${dkms_name} -v ${dkms_version}
+
+    # Load modules
+    modprobe spl || true
+    modprobe zfs || true
+    modprobe zunicode || true
+    modprobe zavl || true
+    modprobe zcommon || true
+    modprobe znvpair || true
+    modprobe zlib || true
+    modprobe icp || true
+
+    # Enable and start zfs-import services
+    [ -x /usr/bin/sv ] && {
+        ln -sf /etc/runit/sv/zfs-import /etc/runit/runsvdir/default/ 2>/dev/null || true
+        ln -sf /etc/runit/sv/zfs-mount /etc/runit/runsvdir/default/ 2>/dev/null || true
+        ln -sf /etc/runit/sv/zfs-share /etc/runit/runsvdir/default/ 2>/dev/null || true
+        ln -sf /etc/runit/sv/zfs-zed /etc/runit/runsvdir/default/ 2>/dev/null || true
+    }
+
+    # Trigger initramfs rebuild
+    [ -x /usr/bin/dracut ] && dracut --force --regenerate-all || true
+    [ -x /usr/bin/mkinitcpio ] && mkinitcpio -P || true
+
+    # Update module dependencies
+    depmod -a
+}
+
+# Pre-remove: unregister from DKMS
+pre_remove() {
+    # Stop services
+    [ -x /usr/bin/sv ] && {
+        sv down zfs-zed 2>/dev/null || true
+        sv down zfs-share 2>/dev/null || true
+        sv down zfs-mount 2>/dev/null || true
+        sv down zfs-import 2>/dev/null || true
+        rm -f /etc/runit/runsvdir/default/zfs-import
+        rm -f /etc/runit/runsvdir/default/zfs-mount
+        rm -f /etc/runit/runsvdir/default/zfs-share
+        rm -f /etc/runit/runsvdir/default/zfs-zed
+    }
+
+    dkms remove -m ${dkms_name} -v ${dkms_version} --all
+}
+
+# Files
+files="
+    /usr/src/zfs-${version}
+    /etc/dkms/framework.conf
+    /usr/lib/modules/*/extra/zfs/
+    /usr/lib/udev/rules.d/60-zfs.rules
+    /usr/lib/udev/rules.d/69-zfs.rules
+    /usr/lib/udev/rules.d/90-zfs.rules
+"

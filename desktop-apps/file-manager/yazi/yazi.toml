@@ -1,0 +1,276 @@
+# Yazi - Rust terminal file manager
+# yamiwall theme (Catppuccin Mocha)
+
+[manager]
+# UI
+mouse = true
+show_hidden = false
+show_symlink = true
+show_chmod = true
+show_mtime = true
+show_size = true
+show_bps = false
+show_trigger = false
+linemode = "permission"
+cursor_style = "block"
+cursor_blink = 500
+scrolloff = 5
+wrap = false
+select = "individual"
+sorter = "by_alphabetical"
+reverse = false
+transpose = false
+jump = "fuzzy"
+filter = "smart"
+search = "fuzzy"
+filter_notify = true
+confirm_delete = true
+confirm_quit = false
+confirm_overwrite = true
+confirm_trash = true
+trash = true
+open_trash = "open"
+trash_cmd = "trash-put"
+copy_cmd = "cp -r"
+move_cmd = "mv"
+link_cmd = "ln -s"
+delete_cmd = "rm -rf"
+delete_permanently_cmd = "rm -rf"
+paste_cmd = "cp -r"
+rename_cmd = "mv"
+mkdir_cmd = "mkdir -p"
+shell_cmd = "bash -c"
+shell = "bash"
+shell_args = ["-c"]
+
+# Preview
+preview = true
+preview_max_width = 80
+preview_max_height = 40
+preview_image = true
+preview_image_method = "ueberzugpp"
+preview_image_scale = "fit"
+preview_text = true
+preview_text_max_size = 1048576
+preview_archive = true
+preview_archive_max_size = 10485760
+preview_pdf = true
+preview_pdf_max_size = 10485760
+preview_video = true
+preview_video_max_size = 104857600
+preview_audio = true
+preview_audio_max_size = 104857600
+preview_font = true
+preview_font_size = 12
+preview_font_family = "JetBrainsMono Nerd Font"
+
+# Layout
+width = 0
+height = 0
+ratio = [3, 7, 0]
+sidebar_width = 20
+tabs_position = "top"
+tabs_style = "rounded"
+status_position = "bottom"
+status_style = "rounded"
+input_position = "top"
+input_style = "rounded"
+which_position = "center"
+which_style = "rounded"
+help_position = "center"
+help_style = "rounded"
+confirm_position = "center"
+confirm_style = "rounded"
+progress_position = "top"
+progress_style = "rounded"
+notify_position = "top-right"
+notify_style = "rounded"
+notify_timeout = 3000
+notify_max = 10
+
+# Keymap
+keymap = [
+  # Navigation
+  { on = "h", run = "leave" },
+  { on = "l", run = "enter" },
+  { on = "j", run = "down" },
+  { on = "k", run = "up" },
+  { on = "J", run = "down 5" },
+  { on = "K", run = "up 5" },
+  { on = "gg", run = "top" },
+  { on = "G", run = "bottom" },
+  { on = "Ctrl+u", run = "page_up" },
+  { on = "Ctrl+d", run = "page_down" },
+  { on = "Ctrl+b", run = "half_page_up" },
+  { on = "Ctrl+f", run = "half_page_down" },
+
+  # Selection
+  { on = "Space", run = "toggle" },
+  { on = "v", run = "toggle" },
+  { on = "V", run = "toggle_all" },
+  { on = "Ctrl+a", run = "select_all" },
+  { on = "Escape", run = "deselect_all" },
+
+  # File operations
+  { on = "y", run = "yank" },
+  { on = "p", run = "paste" },
+  { on = "P", run = "paste_overwrite" },
+  { on = "d", run = "delete" },
+  { on = "D", run = "delete_permanently" },
+  { on = "r", run = "rename" },
+  { on = "R", run = "bulk_rename" },
+  { on = "c", run = "copy" },
+  { on = "m", run = "move" },
+  { on = "l", run = "link" },
+  { on = "n", run = "new_file" },
+  { on = "N", run = "new_dir" },
+
+  # Navigation
+  { on = "Enter", run = "enter" },
+  { on = "Backspace", run = "leave" },
+  { on = "~", run = "cd ~" },
+  { on = "-", run = "cd -" },
+  { on = "gh", run = "cd ~" },
+  { on = "gd", run = "cd /" },
+  { on = "gr", run = "cd /" },
+  { on = "gp", run = "cd %p" },
+  { on = "gP", run = "cd %P" },
+  { on = "ge", run = "open_with $EDITOR" },
+  { on = "gv", run = "open_with code" },
+  { on = "gx", run = "open_with xdg-open" },
+
+  # Tabs
+  { on = "t", run = "tab_new" },
+  { on = "T", run = "tab_new ~" },
+  { on = "Ctrl+t", run = "tab_new" },
+  { on = "Ctrl+w", run = "tab_close" },
+  { on = "Ctrl+Tab", run = "tab_next" },
+  { on = "Ctrl+Shift+Tab", run = "tab_prev" },
+  { on = "g1", run = "tab_switch 1" },
+  { on = "g2", run = "tab_switch 2" },
+  { on = "g3", run = "tab_switch 3" },
+  { on = "g4", run = "tab_switch 4" },
+  { on = "g5", run = "tab_switch 5" },
+  { on = "g6", run = "tab_switch 6" },
+  { on = "g7", run = "tab_switch 7" },
+  { on = "g8", run = "tab_switch 8" },
+  { on = "g9", run = "tab_switch 9" },
+  { on = "g0", run = "tab_last" },
+
+  # Panels
+  { on = "Tab", run = "switch_pane" },
+  { on = "Shift+Tab", run = "switch_pane_reverse" },
+  { on = "s", run = "shell" },
+  { on = "S", run = "shell %s" },
+  { on = "!", run = "shell" },
+  { on = "@", run = "shell %s" },
+
+  # Search/Filter
+  { on = "/", run = "search" },
+  { on = "?", run = "search_backward" },
+  { on = "f", run = "filter" },
+  { on = "F", run = "filter_clear" },
+  { on = "n", run = "search_next" },
+  { on = "N", run = "search_prev" },
+
+  # Sort
+  { on = "os", run = "sort_by name" },
+  { on = "oS", run = "sort_by size" },
+  { on = "ot", run = "sort_by mtime" },
+  { on = "oe", run = "sort_by extension" },
+  { on = "om", run = "sort_by mimetype" },
+  { on = "oc", run = "sort_by created" },
+  { on = "or", run = "reverse" },
+
+  # View
+  { on = "zh", run = "toggle_hidden" },
+  { on = "zs", run = "toggle_symlink" },
+  { on = "zc", run = "toggle_chmod" },
+  { on = "zm", run = "toggle_mtime" },
+  { on = "zb", run = "toggle_bps" },
+  { on = "zl", run = "linemode permission" },
+  { on = "zL", run = "linemode size" },
+  { on = "zt", run = "linemode time" },
+  { on = "zo", run = "linemode owner" },
+  { on = "zg", run = "linemode group" },
+
+  # Bookmarks
+  { on = "ma", run = "bookmark_add" },
+  { on = "md", run = "bookmark_delete" },
+  { on = "ml", run = "bookmark_list" },
+  { on = "m1", run = "bookmark_jump 1" },
+  { on = "m2", run = "bookmark_jump 2" },
+  { on = "m3", run = "bookmark_jump 3" },
+  { on = "m4", run = "bookmark_jump 4" },
+  { on = "m5", run = "bookmark_jump 5" },
+  { on = "m6", run = "bookmark_jump 6" },
+  { on = "m7", run = "bookmark_jump 7" },
+  { on = "m8", run = "bookmark_jump 8" },
+  { on = "m9", run = "bookmark_jump 9" },
+
+  # Help
+  { on = "?", run = "help" },
+  { on = "F1", run = "help" },
+
+  # Quit
+  { on = "q", run = "quit" },
+  { on = "Q", run = "quit_all" },
+  { on = "Ctrl+c", run = "quit" },
+  { on = "Ctrl+q", run = "quit_all" },
+]
+
+# Plugin keymap
+plugin_keymap = [
+  # Git
+  { on = "ga", run = "plugin git add" },
+  { on = "gA", run = "plugin git add_all" },
+  { on = "gc", run = "plugin git commit" },
+  { on = "gC", run = "plugin git commit_amend" },
+  { on = "gp", run = "plugin git push" },
+  { on = "gP", run = "plugin git pull" },
+  { on = "gs", run = "plugin git status" },
+  { on = "gd", run = "plugin git diff" },
+  { on = "gD", run = "plugin git diff_cached" },
+  { on = "gl", run = "plugin git log" },
+  { on = "gb", run = "plugin git branch" },
+  { on = "gB", run = "plugin git branch_all" },
+  { on = "go", run = "plugin git checkout" },
+  { on = "gO", run = "plugin git checkout_branch" },
+
+  # Archive
+  { on = "za", run = "plugin archive create" },
+  { on = "zx", run = "plugin archive extract" },
+  { on = "zl", run = "plugin archive list" },
+
+  # Search
+  { on = "sg", run = "plugin grep" },
+  { on = "sf", run = "plugin find" },
+  { on = "sr", run = "plugin replace" },
+
+  # Preview
+  { on = "zp", run = "plugin preview" },
+  { on = "zP", run = "plugin preview_toggle" },
+
+  # Other
+  { on = "zc", run = "plugin calc" },
+  { on = "zh", run = "plugin hash" },
+  { on = "zu", run = "plugin unmount" },
+  { on = "zm", run = "plugin mount" },
+]
+
+# Theme - Catppuccin Mocha
+theme = "catppuccin-mocha"
+
+[theme]
+# Catppuccin Mocha colors
+dark = true
+manager = { bg = "#1e1e2e", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", select = "#313244", select_fg = "#cdd6f4", mark = "#f9e2af", mark_fg = "#1e1e2e", error = "#f38ba8", warn = "#f9e2af", info = "#89b4fa", hint = "#94e2d5", border = "#313244", title_fg = "#cdd6f4", title_bg = "#181825", tab_fg = "#6c7086", tab_bg = "#181825", tab_hl_fg = "#cdd6f4", tab_hl_bg = "#313244", tab_sel_fg = "#1e1e2e", tab_sel_bg = "#89b4fa", status_fg = "#cdd6f4", status_bg = "#181825", progress_fg = "#1e1e2e", progress_bg = "#89b4fa", scroll_fg = "#6c7086", scroll_bg = "#313244" }
+input = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", placeholder_fg = "#6c7086" }
+confirm = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", border = "#f38ba8", title_fg = "#f38ba8", title_bg = "#181825", yes_fg = "#1e1e2e", yes_bg = "#a6e3a1", no_fg = "#1e1e2e", no_bg = "#f38ba8" }
+which = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", key_fg = "#89b4fa", key_bg = "#313244", desc_fg = "#cdd6f4", desc_bg = "#181825" }
+help = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", key_fg = "#89b4fa", key_bg = "#313244", desc_fg = "#cdd6f4", desc_bg = "#181825" }
+notify = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", error_fg = "#1e1e2e", error_bg = "#f38ba8", warn_fg = "#1e1e2e", warn_bg = "#f9e2af", info_fg = "#1e1e2e", info_bg = "#89b4fa", hint_fg = "#1e1e2e", hint_bg = "#94e2d5" }
+progress = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", bar_fg = "#1e1e2e", bar_bg = "#89b4fa", text_fg = "#cdd6f4", text_bg = "#181825" }
+complete = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", item_fg = "#cdd6f4", item_bg = "#181825", item_hl_fg = "#1e1e2e", item_hl_bg = "#89b4fa", match_fg = "#f9e2af", match_bg = "#313244" }
+tasks = { bg = "#181825", fg = "#cdd6f4", hl = "#313244", cursor = "#f5e0dc", cursor_fg = "#1e1e2e", border = "#89b4fa", title_fg = "#cdd6f4", title_bg = "#181825", running_fg = "#1e1e2e", running_bg = "#89b4fa", success_fg = "#1e1e2e", success_bg = "#a6e3a1", failed_fg = "#1e1e2e", failed_bg = "#f38ba8", pending_fg = "#cdd6f4", pending_bg = "#313244" }
+table = { bg = "#1e1e2e", fg = "#cdd6f4", hl = "#313244", header_fg = "#cdd6f4", header_bg = "#181825", border_fg = "#313244", border_bg = "#1e1e2e", row_even_fg = "#cdd6f4", row_even_bg = "#1e1e2e", row_odd_fg = "#cdd6f4", row_odd_bg = "#313244", row_sel_fg = "#1e1e2e", row_sel_bg = "#89b4fa" }

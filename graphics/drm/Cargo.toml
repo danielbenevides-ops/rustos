@@ -1,0 +1,31 @@
+[package]
+name = "rustos-graphics-drm"
+version = "0.1.0"
+edition = "2024"
+description = "DRM/KMS Rust bindings and abstractions"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "libdrm",
+    "kms",
+    "atomic",
+    "planes",
+    "amdgpu",
+    "nouveau",
+    "intel",
+]
+
+[dependencies]
+libdrm = { path = "libdrm" }
+kms = { path = "kms" }
+atomic = { path = "atomic" }
+planes = { path = "planes" }
+amdgpu = { path = "amdgpu", optional = true }
+nouveau = { path = "nouveau", optional = true }
+intel = { path = "intel", optional = true }
+
+[features]
+default = ["kms", "atomic", "planes", "amdgpu", "nouveau", "intel"]
+vendor-all = ["amdgpu", "nouveau", "intel"]

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libssl.so.3</string>
+			<key>mtime</key>
+			<integer>1726240797</integer>
+			<key>sha256</key>
+			<string>f51000be6ff70bef8f5ed99c9eea3e1b3ea10dffff9c83d14840490e74813105</string>
+			<key>size</key>
+			<integer>1003440</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,39 @@
+# Template file for hello-world
+pkgname=hello-world
+version=1.0.0
+revision=1
+build_style=make
+short_desc="Hello World example package"
+long_desc="A simple hello world program to demonstrate xbps-src packaging"
+homepage="https://example.com/hello-world"
+license="MIT"
+maintainer="Test User <test@example.com>"
+
+# No build dependencies for this simple package
+hostmakedepends=""
+makedepends=""
+depends=""
+checkdepends=""
+
+# Source - we'll create a simple source tarball
+source="file://H:/rustos/userspace/xbps-src-rust/test-pkg/hello-world-1.0.0.tar.gz"
+checksums="368214d0a47a2041670f865a7fe915b8ce94206566805749101e5008b59befad"
+
+# Build options
+options=""
+
+# Build prefix
+build_prefix="/usr"
+
+# Custom build function (optional, using make style)
+build() {
+    make -j${MAKEJOBS}
+}
+
+# Install
+make_install_cmd="make install DESTDIR=${DESTDIR} PREFIX=/usr"
+
+# Post-install script
+post_install() {
+    echo "hello-world installed successfully"
+}

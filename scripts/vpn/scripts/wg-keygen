@@ -1,0 +1,209 @@
+#!/bin/sh
+# wg-keygen - WireGuard key generation utilities
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-keygen COMMAND [OPTIONS]
+
+Commands:
+  genkey              Generate a new private key
+  pubkey              Derive public key from private key (stdin)
+  genpsk              Generate a new preshared key
+  genall [NAME]       Generate full key set (private, public, preshared)
+  show [NAME]         Show existing keys for a peer
+  rotate [NAME]       Rotate keys for a peer
+
+Options:
+  --output-dir DIR    Output directory (default: /etc/wireguard/keys)
+  --format FORMAT     Output format: text, json, conf (default: text)
+  --help              Show this help
+
+Examples:
+  wg-keygen genkey
+  wg-keygen pubkey < private.key
+  wg-keygen genpsk
+  wg-keygen genall client1
+  wg-keygen genall --output-dir /etc/wireguard/keys --format conf server
+  wg-keygen show client1
+  wg-keygen rotate client1
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+KEY_DIR="/etc/wireguard/keys"
+FORMAT="text"
+
+# Parse global options
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output-dir) KEY_DIR="$2"; shift 2 ;;
+    --format) FORMAT="$2"; shift 2 ;;
+    --help) usage; exit 0 ;;
+    *) break ;;
+  esac
+done
+
+[ $# -ge 1 ] || { usage; exit 1; }
+
+CMD="$1"
+shift
+
+mkdir -p "$KEY_DIR"
+chmod 700 "$KEY_DIR"
+
+cmd_genkey() {
+  wg genkey
+}
+
+cmd_pubkey() {
+  wg pubkey
+}
+
+cmd_genpsk() {
+  wg genpsk
+}
+
+cmd_genall() {
+  local name="${1:-peer}"
+  local private_key=$(wg genkey)
+  local public_key=$(echo "$private_key" | wg pubkey)
+  local preshared_key=$(wg genpsk)
+
+  case "$FORMAT" in
+    json)
+      cat <<EOF
+{
+  "name": "$name",
+  "private_key": "$private_key",
+  "public_key": "$public_key",
+  "preshared_key": "$preshared_key"
+}
+EOF
+      ;;
+    conf)
+      cat <<EOF
+[Interface]
+PrivateKey = $private_key
+
+[Peer]
+PublicKey = <SERVER_PUBLIC_KEY>
+PresharedKey = $preshared_key
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = <SERVER_ENDPOINT>
+PersistentKeepalive = 25
+EOF
+      ;;
+    *)
+      echo "Name: $name"
+      echo "PrivateKey: $private_key"
+      echo "PublicKey: $public_key"
+      echo "PresharedKey: $preshared_key"
+      ;;
+  esac
+
+  # Save to files
+  echo "$private_key" > "$KEY_DIR/$name.private"
+  echo "$public_key" > "$KEY_DIR/$name.public"
+  echo "$preshared_key" > "$KEY_DIR/$name.psk"
+  chmod 600 "$KEY_DIR/$name.private" "$KEY_DIR/$name.psk"
+  chmod 644 "$KEY_DIR/$name.public"
+
+  echo "Keys saved to $KEY_DIR/$name.{private,public,psk}" >&2
+}
+
+cmd_show() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: show NAME"
+
+  local private_file="$KEY_DIR/$name.private"
+  local public_file="$KEY_DIR/$name.public"
+  local psk_file="$KEY_DIR/$name.psk"
+
+  [ -f "$private_file" ] || die "Keys not found for $name"
+
+  local private_key=$(cat "$private_file")
+  local public_key=$(cat "$public_file")
+  local preshared_key=$(cat "$psk_file" 2>/dev/null || echo "")
+
+  case "$FORMAT" in
+    json)
+      cat <<EOF
+{
+  "name": "$name",
+  "private_key": "$private_key",
+  "public_key": "$public_key",
+  "preshared_key": "$preshared_key"
+}
+EOF
+      ;;
+    conf)
+      cat <<EOF
+[Interface]
+PrivateKey = $private_key
+
+[Peer]
+PublicKey = <SERVER_PUBLIC_KEY>
+PresharedKey = $preshared_key
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = <SERVER_ENDPOINT>
+PersistentKeepalive = 25
+EOF
+      ;;
+    *)
+      echo "Name: $name"
+      echo "PrivateKey: $private_key"
+      echo "PublicKey: $public_key"
+      [ -n "$preshared_key" ] && echo "PresharedKey: $preshared_key"
+      ;;
+  esac
+}
+
+cmd_rotate() {
+  local name="$1"
+  [ -n "$name" ] || die "Usage: rotate NAME"
+
+  local private_file="$KEY_DIR/$name.private"
+  local public_file="$KEY_DIR/$name.public"
+  local psk_file="$KEY_DIR/$name.psk"
+
+  [ -f "$private_file" ] || die "Keys not found for $name"
+
+  # Backup old keys
+  cp "$private_file" "$private_file.bak.$(date +%s)"
+  cp "$public_file" "$public_file.bak.$(date +%s)"
+  [ -f "$psk_file" ] && cp "$psk_file" "$psk_file.bak.$(date +%s)"
+
+  # Generate new keys
+  local private_key=$(wg genkey)
+  local public_key=$(echo "$private_key" | wg pubkey)
+  local preshared_key=$(wg genpsk)
+
+  echo "$private_key" > "$private_file"
+  echo "$public_key" > "$public_file"
+  echo "$preshared_key" > "$psk_file"
+  chmod 600 "$private_file" "$psk_file"
+  chmod 644 "$public_file"
+
+  echo "Keys rotated for $name"
+  echo "Old keys backed up with timestamp"
+}
+
+main() {
+  case "$CMD" in
+    genkey) cmd_genkey ;;
+    pubkey) cmd_pubkey ;;
+    genpsk) cmd_genpsk ;;
+    genall) cmd_genall "$1" ;;
+    show) cmd_show "$1" ;;
+    rotate) cmd_rotate "$1" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

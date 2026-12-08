@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/bin</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/man</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/man/man8</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/bin/run-parts</string>
+			<key>mtime</key>
+			<integer>1669217534</integer>
+			<key>sha256</key>
+			<string>9e1c7c0e71cfaae2206eb1a24772a01c25e977a24fe857f920a74e2840849be6</string>
+			<key>size</key>
+			<integer>27184</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/man/man8/run-parts.8</string>
+			<key>mtime</key>
+			<integer>1669217534</integer>
+			<key>sha256</key>
+			<string>028e4303cd0c89586e8b05d6cf43164fa305e5807ee3baee97aaac6c521729db</string>
+			<key>size</key>
+			<integer>3948</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

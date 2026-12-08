@@ -1,0 +1,227 @@
+# Rust Toolchain Configuration for RUSTOS
+# Place this file at rust-toolchain.toml in the repository root
+
+[toolchain]
+# Use the stable channel (updated monthly)
+channel = "stable"
+# Alternatively, pin to a specific version:
+# channel = "1.78.0"
+
+# Components to install
+components = [
+  "rustfmt",
+  "clippy",
+  "rust-src",
+  "rust-analysis",
+  "llvm-tools-preview",
+]
+
+# Targets for cross-compilation
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+  "x86_64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+  "riscv64gc-unknown-linux-gnu",
+  "wasm32-unknown-unknown",
+  "wasm32-wasip1",
+  "wasm32-wasip2",
+]
+
+[profile]
+# Default profile for the workspace
+default = "dev"
+
+[profile.dev]
+opt-level = 1
+debug = true
+debug-assertions = true
+overflow-checks = true
+lto = false
+panic = "abort"
+codegen-units = 1
+rpath = false
+split-debuginfo = "unpacked"
+
+[profile.release]
+opt-level = 2
+debug = false
+debug-assertions = false
+overflow-checks = false
+lto = "thin"
+panic = "abort"
+codegen-units = 1
+strip = "symbols"
+split-debuginfo = "unpacked"
+
+[profile.bench]
+opt-level = 3
+debug = false
+debug-assertions = false
+overflow-checks = false
+lto = "fat"
+panic = "abort"
+codegen-units = 1
+strip = true
+split-debuginfo = "unpacked"
+
+[profile.test]
+opt-level = 1
+debug = true
+debug-assertions = true
+overflow-checks = true
+lto = false
+panic = "abort"
+codegen-units = 1
+
+[profile.ci]
+inherits = "release"
+debug = true
+debug-assertions = true
+overflow-checks = true
+strip = "none"
+
+# Target-specific configuration
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = [
+  "-C", "link-arg=-fuse-ld=lld",
+  "-C", "target-feature=+crt-static",
+]
+
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"
+rustflags = [
+  "-C", "link-arg=-fuse-ld=lld",
+  "-C", "target-feature=+crt-static",
+]
+
+[target.riscv64gc-unknown-linux-gnu]
+linker = "riscv64-linux-gnu-gcc"
+rustflags = [
+  "-C", "link-arg=-fuse-ld=lld",
+  "-C", "target-feature=+crt-static",
+]
+
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+  "-C", "target-feature=+crt-static",
+]
+
+[target.x86_64-apple-darwin]
+rustflags = [
+  "-C", "link-arg=-dead_strip",
+]
+
+[target.aarch64-apple-darwin]
+rustflags = [
+  "-C", "link-arg=-dead_strip",
+]
+
+[target.wasm32-unknown-unknown]
+rustflags = [
+  "-C", "target-feature=+bulk-memory",
+  "-C", "target-feature=+mutable-globals",
+  "-C", "target-feature=+sign-ext",
+]
+
+[target.wasm32-wasip1]
+rustflags = [
+  "-C", "target-feature=+bulk-memory",
+  "-C", "target-feature=+mutable-globals",
+  "-C", "target-feature=+sign-ext",
+]
+
+[target.wasm32-wasip2]
+rustflags = [
+  "-C", "target-feature=+bulk-memory",
+  "-C", "target-feature=+mutable-globals",
+  "-C", "target-feature=+sign-ext",
+]
+
+# Workspace configuration
+[workspace]
+# Members are defined in Cargo.toml
+# resolver = "2"
+
+# Build configuration
+[build]
+# Use mold linker on Linux for faster builds
+# Requires mold to be installed
+# linker = "mold"
+
+# Jobs for parallel builds (0 = auto)
+# jobs = 0
+
+# Incremental compilation
+incremental = true
+
+# Cache configuration
+[cache]
+# Enable sccache for distributed compilation (optional)
+# require-sccache = false
+
+# Documentation
+[doc]
+# Generate documentation for private items
+document-private-items = true
+
+# Install configuration
+[install]
+# Installation root (relative to CARGO_HOME)
+# root = "~/.cargo"
+
+# Registry configuration
+[registry]
+# Default registry
+default = "crates-io"
+
+# HTTP configuration
+[http]
+# Timeout for HTTP requests (seconds)
+timeout = 30
+# Retry attempts
+retry = 3
+
+# Net configuration
+[net]
+# Git credential helper
+# git-credential-helper = "cache"
+
+# Cargo configuration
+[cargo]
+# New features
+new-command = true
+
+# Alias configuration
+[alias]
+# Custom cargo commands
+check = "check --all-targets --workspace"
+test = "test --all-targets --workspace"
+build = "build --all-targets --workspace"
+doc = "doc --all-targets --workspace --no-deps --document-private-items"
+clippy = "clippy --all-targets --workspace --all-features -- -D warnings"
+fmt = "fmt --all --check"
+audit = "audit --deny warnings"
+deny = "deny check advisories licenses bans sources"
+outdated = "outdated --workspace --root-deps-only"
+bench = "bench --workspace"
+clean = "clean --workspace"
+
+# Target-specific aliases
+x86_64 = "build --target x86_64-unknown-linux-gnu"
+aarch64 = "build --target aarch64-unknown-linux-gnu"
+riscv64 = "build --target riscv64gc-unknown-linux-gnu"
+windows = "build --target x86_64-pc-windows-msvc"
+macos = "build --target x86_64-apple-darwin"
+macos-arm = "build --target aarch64-apple-darwin"
+
+# Cross-compilation aliases
+cross = "build --target x86_64-unknown-linux-gnu --target aarch64-unknown-linux-gnu --target riscv64gc-unknown-linux-gnu --target x86_64-pc-windows-msvc --target x86_64-apple-darwin --target aarch64-apple-darwin"
+
+# Release aliases
+release = "build --release --all-targets --workspace"
+release-x86_64 = "build --release --target x86_64-unknown-linux-gnu"
+release-aarch64 = "build --release --target aarch64-unknown-linux-gnu"
+release-riscv64 = "build --release --target riscv64gc-unknown-linux-gnu"

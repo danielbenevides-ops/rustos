@@ -1,0 +1,55 @@
+pkgname=ath10k-firmware
+version=20240315
+revision=1
+build_style=meta
+short_desc="Atheros 802.11ac (ath10k) firmware and kernel module"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:linux-firmware"
+homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+depends="linux linux-firmware"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/firmware/ath10k
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+
+    # udev rules for ath10k
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-ath10k.rules << 'EOF'
+# Atheros ath10k wireless
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="ath10k_pci", NAME="wlan%k"
+EOF
+
+    # modprobe configuration for ath10k
+    cat > $DESTDIR/etc/modprobe.d/ath10k.conf << 'EOF'
+# Atheros ath10k kernel module options
+options ath10k_core skip_otp=1
+options ath10k_core debug_mask=0
+options ath10k_pci irq_mode=2
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/ath10k-init.service << 'EOF'
+[Unit]
+Description=Atheros ath10k Wireless Initialization
+After=systemd-udev-settle.service
+Before=network.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe ath10k_pci
+RemainAfterExit=yes
+
+[Install]
+WantedBy=network.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/ath10k
+    cat > $DESTDIR/etc/runit/sv/ath10k/run << 'EOF'
+#!/bin/sh
+exec modprobe ath10k_pci
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/ath10k/run
+}

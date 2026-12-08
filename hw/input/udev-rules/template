@@ -1,0 +1,77 @@
+pkgname=udev-rules-input
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="udev rules for input devices (keyboards, mice, touchpads, tablets, joysticks)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org"
+depends="udev"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # Keyboard rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-keyboard.rules << 'EOF'
+# Keyboard udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Keyboard*", TAG+="systemd", ENV{ID_INPUT_KEYBOARD}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*keyboard*", TAG+="systemd", ENV{ID_INPUT_KEYBOARD}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*kbd*", TAG+="systemd", ENV{ID_INPUT_KEYBOARD}="1"
+EOF
+
+    # Mouse rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-mouse.rules << 'EOF'
+# Mouse udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Mouse*", TAG+="systemd", ENV{ID_INPUT_MOUSE}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*mouse*", TAG+="systemd", ENV{ID_INPUT_MOUSE}="1"
+SUBSYSTEM=="input", KERNEL=="mouse*", TAG+="systemd", ENV{ID_INPUT_MOUSE}="1"
+EOF
+
+    # Touchpad rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-touchpad.rules << 'EOF'
+# Touchpad udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Touchpad*", TAG+="systemd", ENV{ID_INPUT_TOUCHPAD}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*touchpad*", TAG+="systemd", ENV{ID_INPUT_TOUCHPAD}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Trackpad*", TAG+="systemd", ENV{ID_INPUT_TOUCHPAD}="1"
+EOF
+
+    # Touchscreen rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-touchscreen.rules << 'EOF'
+# Touchscreen udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Touchscreen*", TAG+="systemd", ENV{ID_INPUT_TOUCHSCREEN}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*touchscreen*", TAG+="systemd", ENV{ID_INPUT_TOUCHSCREEN}="1"
+EOF
+
+    # Tablet rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-tablet.rules << 'EOF'
+# Tablet udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Tablet*", TAG+="systemd", ENV{ID_INPUT_TABLET}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*tablet*", TAG+="systemd", ENV{ID_INPUT_TABLET}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Pen*", TAG+="systemd", ENV{ID_INPUT_TABLET}="1"
+EOF
+
+    # Joystick/Gamepad rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-joystick.rules << 'EOF'
+# Joystick/Gamepad udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Joystick*", TAG+="systemd", ENV{ID_INPUT_JOYSTICK}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*joystick*", TAG+="systemd", ENV{ID_INPUT_JOYSTICK}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Gamepad*", TAG+="systemd", ENV{ID_INPUT_JOYSTICK}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*gamepad*", TAG+="systemd", ENV{ID_INPUT_JOYSTICK}="1"
+SUBSYSTEM=="input", KERNEL=="js*", TAG+="systemd", ENV{ID_INPUT_JOYSTICK}="1"
+EOF
+
+    # Accelerometer rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-accelerometer.rules << 'EOF'
+# Accelerometer udev rules
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Accelerometer*", TAG+="systemd", ENV{ID_INPUT_ACCELEROMETER}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*accelerometer*", TAG+="systemd", ENV{ID_INPUT_ACCELEROMETER}="1"
+EOF
+
+    # Generic input device permissions
+    cat > $DESTDIR/usr/lib/udev/rules.d/60-input-permissions.rules << 'EOF'
+# Input device permissions
+SUBSYSTEM=="input", GROUP="input", MODE="0660"
+KERNEL=="uinput", GROUP="input", MODE="0660"
+KERNEL=="js*", GROUP="input", MODE="0660"
+EOF
+}

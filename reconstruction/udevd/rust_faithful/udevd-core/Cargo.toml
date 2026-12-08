@@ -1,0 +1,29 @@
+[package]
+name = "udevd-core"
+version = "0.1.0"
+edition = "2021"
+description = "udev core functionality: device database, netlink, hwdb"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+nix = { workspace = true }
+rustix = { workspace = true }
+libc = { workspace = true }
+parking_lot = { workspace = true }
+dashmap = { workspace = true }
+crossbeam = { workspace = true }
+futures = { workspace = true }
+bytes = { workspace = true }
+smallvec = { workspace = true }
+ahash = { workspace = true }
+glob = { workspace = true }
+walkdir = { workspace = true }
+signal-hook = { workspace = true }
+notify = { workspace = true }
+udevd-rules = { path = "../udevd-rules" }

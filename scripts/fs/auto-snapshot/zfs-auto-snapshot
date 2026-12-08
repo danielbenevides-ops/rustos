@@ -1,0 +1,201 @@
+#!/bin/bash
+# zfs-auto-snapshot - Automatic ZFS snapshot management
+# Compatible with zfs-auto-snapshot from zfsonlinux
+
+set -euo pipefail
+
+PROGNAME=$(basename "$0")
+VERSION="2.2.6"
+
+# Default values
+LABEL=""
+KEEP=0
+RECURSIVE=false
+QUIET=false
+DRY_RUN=false
+VERBOSE=false
+EXCLUDE=""
+SNAPSHOT_PROPERTIES=()
+POOLS=()
+
+usage() {
+    cat <<EOF
+Usage: $PROGNAME [OPTIONS] [FILESYSTEM...]
+
+Automatic ZFS snapshot management.
+
+Options:
+    -l, --label LABEL       Snapshot label (hourly, daily, weekly, monthly)
+    -k, --keep COUNT        Number of snapshots to keep
+    -r, --recursive         Snapshot filesystems recursively
+    -q, --quiet             Suppress output
+    -n, --dry-run           Show what would be done without doing it
+    -v, --verbose           Verbose output
+    -e, --exclude PATTERN   Exclude filesystems matching pattern
+    -p, --property PROP=VAL Set property on snapshot
+    -h, --help              Show this help
+    -V, --version           Show version
+
+Examples:
+    $PROGNAME --label=hourly --keep=24 --recursive //
+    $PROGNAME --label=daily --keep=31 rpool/ROOT
+    $PROGNAME --label=weekly --keep=8 --exclude='*temp*' rpool
+EOF
+}
+
+version() {
+    echo "$PROGNAME $VERSION"
+}
+
+log() {
+    [ "$QUIET" = false ] && echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
+}
+
+verbose() {
+    [ "$VERBOSE" = true ] && log "DEBUG: $*"
+}
+
+error() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: $*" >&2
+}
+
+# Parse arguments
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -l|--label)
+            LABEL="$2"
+            shift 2
+            ;;
+        -k|--keep)
+            KEEP="$2"
+            shift 2
+            ;;
+        -r|--recursive)
+            RECURSIVE=true
+            shift
+            ;;
+        -q|--quiet)
+            QUIET=true
+            shift
+            ;;
+        -n|--dry-run)
+            DRY_RUN=true
+            shift
+            ;;
+        -v|--verbose)
+            VERBOSE=true
+            shift
+            ;;
+        -e|--exclude)
+            EXCLUDE="$2"
+            shift 2
+            ;;
+        -p|--property)
+            SNAPSHOT_PROPERTIES+=("$2")
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -V|--version)
+            version
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            error "Unknown option: $1"
+            usage
+            exit 1
+            ;;
+        *)
+            POOLS+=("$1")
+            shift
+            ;;
+    esac
+done
+
+# Validate required arguments
+if [ -z "$LABEL" ]; then
+    error "Label is required (--label)"
+    exit 1
+fi
+
+if [ "$KEEP" -le 0 ]; then
+    error "Keep count must be positive (--keep)"
+    exit 1
+fi
+
+if [ ${#POOLS[@]} -eq 0 ]; then
+    POOLS=("//")
+fi
+
+# Generate snapshot name
+SNAPSHOT_NAME="${LABEL}-$(date '+%Y-%m-%d-%H%M%S')"
+verbose "Snapshot name: $SNAPSHOT_NAME"
+
+# Process each pool/filesystem
+for pool in "${POOLS[@]}"; do
+    verbose "Processing: $pool"
+
+    # Get list of filesystems
+    if [ "$RECURSIVE" = true ]; then
+        filesystems=$(zfs list -H -o name -r "$pool" 2>/dev/null | sort)
+    else
+        filesystems="$pool"
+    fi
+
+    for fs in $filesystems; do
+        # Check exclude pattern
+        if [ -n "$EXCLUDE" ] && [[ "$fs" == $EXCLUDE ]]; then
+            verbose "Excluding: $fs"
+            continue
+        fi
+
+        # Check if filesystem is mounted or can be snapshotted
+        if ! zfs list -H -o name "$fs" >/dev/null 2>&1; then
+            verbose "Filesystem not found: $fs"
+            continue
+        fi
+
+        # Create snapshot
+        snapshot="${fs}@${SNAPSHOT_NAME}"
+        verbose "Creating snapshot: $snapshot"
+
+        if [ "$DRY_RUN" = true ]; then
+            log "DRY RUN: Would create snapshot $snapshot"
+        else
+            # Build zfs snapshot command
+            cmd=(zfs snapshot)
+            for prop in "${SNAPSHOT_PROPERTIES[@]}"; do
+                cmd+=(-o "$prop")
+            done
+            cmd+=("$snapshot")
+
+            if "${cmd[@]}" 2>/dev/null; then
+                log "Created snapshot: $snapshot"
+            else
+                error "Failed to create snapshot: $snapshot"
+            fi
+        fi
+
+        # Prune old snapshots
+        verbose "Pruning old snapshots for $fs (keep=$KEEP)"
+        old_snapshots=$(zfs list -H -t snapshot -o name -S creation -r "$fs" 2>/dev/null | grep "@${LABEL}-" | tail -n +$((KEEP + 1)))
+
+        for old_snap in $old_snapshots; do
+            verbose "Destroying old snapshot: $old_snap"
+            if [ "$DRY_RUN" = true ]; then
+                log "DRY RUN: Would destroy snapshot $old_snap"
+            else
+                zfs destroy "$old_snap" 2>/dev/null && log "Destroyed old snapshot: $old_snap" || error "Failed to destroy snapshot: $old_snap"
+            fi
+        done
+    done
+done
+
+log "ZFS auto-snapshot ($LABEL) completed"
+exit 0

@@ -1,0 +1,22 @@
+# Active Directory/LDAP - oddjob-mkhomedir for home directory creation
+pkgname=oddjob-mkhomedir
+version=0.34.7
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+"
+hostmakedepends="
+	pkgconf
+"
+makedepends="
+	oddjob-devel
+"
+depends="
+	oddjob
+"
+short_desc="Home directory creation for oddjob"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://fedorahosted.org/oddjob/"

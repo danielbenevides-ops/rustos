@@ -1,0 +1,844 @@
+# Lapce Configuration - Catppuccin Mocha Theme
+# Modern code editor written in Rust
+
+# =============================================================================
+# EDITOR SETTINGS
+# =============================================================================
+[editor]
+font_family = "JetBrains Mono"
+font_size = 13
+line_height = 1.6
+font_ligatures = true
+tab_size = 4
+indent_size = 4
+use_tab = false
+auto_indent = true
+smart_indent = true
+wrap = false
+show_whitespace = "selection"
+show_line_numbers = true
+relative_line_numbers = true
+cursor_blink = true
+cursor_style = "line"
+highlight_current_line = true
+scroll_offset = 8
+smooth_scrolling = true
+minimap = false
+minimap_width = 100
+minimap_show_code = false
+completion_auto_popup = true
+completion_max_items = 15
+snippet_completion = true
+hover_delay = 300
+diagnostic_severity = "hint"
+show_diagnostics = true
+diagnostic_virtual_text = true
+code_actions_on_save = ["source.fixAll", "source.organizeImports"]
+format_on_save = true
+format_on_type = true
+bracket_pair_colorization = true
+sticky_scroll = true
+sticky_scroll_lines = 10
+multi_cursor_modifier = "ctrl"
+linked_editing = true
+drag_and_drop = true
+mouse_wheel_zoom = true
+
+# =============================================================================
+# UI SETTINGS
+# =============================================================================
+[ui]
+theme = "catppuccin-mocha"
+color_theme = "catppuccin-mocha"
+icon_theme = "vscode-icons"
+show_tab_bar = true
+tab_bar_position = "top"
+show_status_bar = true
+status_bar_position = "bottom"
+show_activity_bar = true
+activity_bar_position = "left"
+side_bar_position = "left"
+panel_position = "bottom"
+window_title = "Lapce"
+window_transparency = 0.95
+window_blur = true
+window_blur_radius = 16
+window_rounded_corners = true
+window_corner_radius = 12
+animations = true
+animation_duration = 150
+reduce_motion = false
+
+# =============================================================================
+# TERMINAL
+# =============================================================================
+[terminal]
+shell = "bash"
+shell_args = ["--login"]
+font_family = "JetBrains Mono"
+font_size = 12
+line_height = 1.3
+cursor_style = "line"
+cursor_blink = true
+scrollback = 10000
+copy_on_select = true
+right_click_paste = true
+bell_style = "visual"
+working_directory = "project"
+env = { TERM = "xterm-256color", COLORTERM = "truecolor" }
+
+# =============================================================================
+# KEYBINDINGS (Vim mode)
+# =============================================================================
+[keybindings]
+# Mode: vim
+vim_mode = true
+
+# Normal mode
+normal = {
+    # Movement
+    "h" = "move_left"
+    "j" = "move_down"
+    "k" = "move_up"
+    "l" = "move_right"
+    "w" = "move_word_forward"
+    "b" = "move_word_backward"
+    "e" = "move_word_end"
+    "W" = "move_bigword_forward"
+    "B" = "move_bigword_backward"
+    "E" = "move_bigword_end"
+    "0" = "move_to_line_start"
+    "^" = "move_to_first_non_whitespace"
+    "$" = "move_to_line_end"
+    "gg" = "move_to_file_start"
+    "G" = "move_to_file_end"
+    "H" = "move_to_screen_top"
+    "M" = "move_to_screen_middle"
+    "L" = "move_to_screen_bottom"
+    "<C-u>" = "scroll_page_up"
+    "<C-d>" = "scroll_page_down"
+    "<C-b>" = "scroll_half_page_up"
+    "<C-f>" = "scroll_half_page_down"
+    "<C-y>" = "scroll_line_up"
+    "<C-e>" = "scroll_line_down"
+    "zt" = "scroll_cursor_to_top"
+    "zz" = "scroll_cursor_to_center"
+    "zb" = "scroll_cursor_to_bottom"
+
+    # Editing
+    "i" = "enter_insert_mode"
+    "I" = "enter_insert_mode_at_line_start"
+    "a" = "enter_insert_mode_after_cursor"
+    "A" = "enter_insert_mode_at_line_end"
+    "o" = "open_line_below"
+    "O" = "open_line_above"
+    "x" = "delete_char"
+    "X" = "delete_char_backward"
+    "dd" = "delete_line"
+    "D" = "delete_to_line_end"
+    "cc" = "change_line"
+    "C" = "change_to_line_end"
+    "s" = "change_char"
+    "S" = "change_line"
+    "r" = "replace_char"
+    "R" = "enter_replace_mode"
+    "u" = "undo"
+    "<C-r>" = "redo"
+    "." = "repeat_last_edit"
+    "J" = "join_lines"
+    "p" = "paste_after"
+    "P" = "paste_before"
+    "y" = "yank"
+    "Y" = "yank_line"
+    "yw" = "yank_word"
+    "yy" = "yank_line"
+
+    # Selection
+    "v" = "enter_visual_mode"
+    "V" = "enter_visual_line_mode"
+    "<C-v>" = "enter_visual_block_mode"
+
+    # Search
+    "/" = "search_forward"
+    "?" = "search_backward"
+    "n" = "search_next"
+    "N" = "search_previous"
+    "*" = "search_word_forward"
+    "#" = "search_word_backward"
+    "g*" = "search_word_forward_partial"
+    "g#" = "search_word_backward_partial"
+
+    # Windows
+    "<C-w>h" = "focus_left"
+    "<C-w>j" = "focus_down"
+    "<C-w>k" = "focus_up"
+    "<C-w>l" = "focus_right"
+    "<C-w>s" = "split_horizontal"
+    "<C-w>v" = "split_vertical"
+    "<C-w>q" = "close_window"
+    "<C-w>o" = "close_other_windows"
+    "<C-w>=" = "equalize_windows"
+    "<C-w>_" = "maximize_height"
+    "<C-w>|" = "maximize_width"
+    "<C-w>w" = "next_window"
+    "<C-w>W" = "prev_window"
+
+    # Tabs
+    "gt" = "next_tab"
+    "gT" = "previous_tab"
+    "g1" = "go_to_tab 1"
+    "g2" = "go_to_tab 2"
+    "g3" = "go_to_tab 3"
+    "g4" = "go_to_tab 4"
+    "g5" = "go_to_tab 5"
+    "g6" = "go_to_tab 6"
+    "g7" = "go_to_tab 7"
+    "g8" = "go_to_tab 8"
+    "g9" = "go_to_tab 9"
+    "g0" = "go_to_tab_last"
+    "g$" = "go_to_tab_last"
+    "gN" = "new_tab"
+    "gC" = "close_tab"
+    "go" = "close_other_tabs"
+
+    # LSP
+    "gd" = "go_to_definition"
+    "gD" = "go_to_declaration"
+    "gr" = "go_to_references"
+    "gi" = "go_to_implementation"
+    "gt" = "go_to_type_definition"
+    "K" = "show_hover"
+    "gh" = "show_hover"
+    "<C-k>" = "show_signature_help"
+    "<leader>ca" = "code_action"
+    "<leader>rn" = "rename"
+    "<leader>f" = "format"
+    "<leader>wa" = "workspace_add_folder"
+    "<leader>wr" = "workspace_remove_folder"
+    "<leader>wl" = "workspace_list_folders"
+
+    # Diagnostics
+    "[d" = "previous_diagnostic"
+    "]d" = "next_diagnostic"
+    "[D" = "previous_diagnostic_severity"
+    "]D" = "next_diagnostic_severity"
+    "<leader>cd" = "show_diagnostic"
+    "<leader>cl" = "list_diagnostics"
+
+    # File operations
+    "<leader>ff" = "file_finder"
+    "<leader>fg" = "file_grep"
+    "<leader>fb" = "file_buffers"
+    "<leader>fh" = "file_help"
+    "<leader>fr" = "file_recent"
+    "<leader>fc" = "file_commands"
+    "<leader>fk" = "file_keymaps"
+    "<leader>fs" = "file_grep_string"
+    "<leader>fd" = "file_diagnostics"
+    "<leader>fm" = "file_marks"
+    "<leader>e" = "toggle_file_explorer"
+
+    # Git
+    "<leader>gs" = "stage_hunk"
+    "<leader>gr" = "reset_hunk"
+    "<leader>gp" = "preview_hunk"
+    "<leader>gu" = "undo_stage_hunk"
+    "<leader>gb" = "blame_line"
+    "<leader>gd" = "diff_this"
+    "<leader>gD" = "diff_this_~"
+
+    # Misc
+    "<leader>w" = "save"
+    "<leader>W" = "save_all"
+    "<leader>q" = "quit"
+    "<leader>Q" = "quit_all"
+    "<leader>h" = "clear_search_highlight"
+    "<leader>tn" = "toggle_line_numbers"
+    "<leader>tr" = "toggle_relative_line_numbers"
+    "<leader>tw" = "toggle_wrap"
+    "<leader>ts" = "toggle_spell"
+    "<leader>tl" = "toggle_whitespace"
+    "<leader>tf" = "new_terminal"
+    "<leader>tv" = "new_terminal_vertical"
+    "<leader>th" = "new_terminal_horizontal"
+}
+
+# Insert mode
+insert = {
+    "<Esc>" = "enter_normal_mode"
+    "<C-c>" = "enter_normal_mode"
+    "<C-h>" = "delete_backward_char"
+    "<C-w>" = "delete_backward_word"
+    "<C-u>" = "delete_backward_line"
+    "<C-a>" = "move_to_line_start"
+    "<C-e>" = "move_to_line_end"
+    "<C-f>" = "move_right"
+    "<C-b>" = "move_left"
+    "<C-n>" = "completion_next"
+    "<C-p>" = "completion_previous"
+    "<C-y>" = "completion_accept"
+    "<C-e>" = "completion_close"
+    "<Tab>" = "snippet_next"
+    "<S-Tab>" = "snippet_previous"
+}
+
+# Visual mode
+visual = {
+    "<Esc>" = "enter_normal_mode"
+    "h" = "select_left"
+    "j" = "select_down"
+    "k" = "select_up"
+    "l" = "select_right"
+    "w" = "select_word_forward"
+    "b" = "select_word_backward"
+    "e" = "select_word_end"
+    "W" = "select_bigword_forward"
+    "B" = "select_bigword_backward"
+    "E" = "select_bigword_end"
+    "0" = "select_to_line_start"
+    "^" = "select_to_first_non_whitespace"
+    "$" = "select_to_line_end"
+    "gg" = "select_to_file_start"
+    "G" = "select_to_file_end"
+    "o" = "open_line_below"
+    "O" = "open_line_above"
+    "y" = "yank_selection"
+    "d" = "delete_selection"
+    "c" = "change_selection"
+    "p" = "paste_after"
+    "P" = "paste_before"
+    "J" = "join_selected_lines"
+    ">" = "indent_selection"
+    "<" = "dedent_selection"
+    "=" = "format_selection"
+}
+
+# Command mode
+command = {
+    "<Esc>" = "enter_normal_mode"
+    "<C-c>" = "enter_normal_mode"
+    "<CR>" = "execute_command"
+    "<Tab>" = "complete_next"
+    "<S-Tab>" = "complete_previous"
+    "<C-p>" = "history_previous"
+    "<C-n>" = "history_next"
+}
+
+# =============================================================================
+# LANGUAGES
+# =============================================================================
+[languages]
+rust = {
+    language_server = "rust-analyzer"
+    format_command = "rustfmt"
+    lint_command = "clippy"
+    test_command = "cargo test"
+    run_command = "cargo run"
+    build_command = "cargo build"
+    check_command = "cargo check"
+}
+
+typescript = {
+    language_server = "typescript-language-server"
+    format_command = "prettier"
+    lint_command = "eslint"
+}
+
+javascript = {
+    language_server = "typescript-language-server"
+    format_command = "prettier"
+    lint_command = "eslint"
+}
+
+python = {
+    language_server = "pyright"
+    format_command = "black"
+    lint_command = "ruff"
+    test_command = "pytest"
+}
+
+go = {
+    language_server = "gopls"
+    format_command = "gofmt"
+    lint_command = "golangci-lint"
+    test_command = "go test"
+}
+
+lua = {
+    language_server = "lua-language-server"
+    format_command = "stylua"
+}
+
+json = {
+    language_server = "vscode-json-language-server"
+    format_command = "prettier"
+}
+
+yaml = {
+    language_server = "yaml-language-server"
+    format_command = "prettier"
+}
+
+toml = {
+    language_server = "taplo"
+    format_command = "taplo"
+}
+
+markdown = {
+    language_server = "marksman"
+    format_command = "prettier"
+}
+
+html = {
+    language_server = "vscode-html-language-server"
+    format_command = "prettier"
+}
+
+css = {
+    language_server = "vscode-css-language-server"
+    format_command = "prettier"
+}
+
+bash = {
+    language_server = "bash-language-server"
+    format_command = "shfmt"
+}
+
+dockerfile = {
+    language_server = "docker-language-server"
+    format_command = "hadolint"
+}
+
+c = {
+    language_server = "clangd"
+    format_command = "clang-format"
+}
+
+cpp = {
+    language_server = "clangd"
+    format_command = "clang-format"
+}
+
+# =============================================================================
+# PLUGINS
+# =============================================================================
+[plugins]
+# Built-in plugins
+enabled = [
+    "file_explorer",
+    "terminal",
+    "search",
+    "git",
+    "lsp",
+    "completion",
+    "snippets",
+    "diagnostics",
+    "outline",
+    "call_hierarchy",
+    "type_hierarchy",
+    "references",
+    "implementation",
+    "definition",
+    "hover",
+    "signature_help",
+    "rename",
+    "code_action",
+    "format",
+    "folding",
+    "selection",
+    "multi_cursor",
+    "vim_mode",
+    "command_palette",
+    "keymap",
+    "settings",
+    "extensions",
+    "theme",
+    "icon_theme"
+]
+
+# Plugin settings
+[plugins.file_explorer]
+show_hidden = false
+show_git_ignored = false
+follow_symlinks = false
+auto_reveal = true
+sort_by = "name"
+sort_order = "asc"
+
+[plugins.terminal]
+default_profile = "bash"
+profiles = [
+    { name = "bash", command = "bash", args = ["--login"] },
+    { name = "zsh", command = "zsh", args = ["--login"] },
+    { name = "fish", command = "fish", args = ["--login"] }
+]
+
+[plugins.search]
+use_ripgrep = true
+ripgrep_args = ["--smart-case", "--hidden", "--glob", "!**/.git/**"]
+max_results = 1000
+follow_symlinks = false
+ignore_files = [".gitignore", ".ignore"]
+
+[plugins.git]
+auto_fetch = true
+fetch_interval = 180
+show_status = true
+show_blame = true
+show_diff = true
+sign_column = true
+inline_blame = false
+
+[plugins.lsp]
+auto_start = true
+diagnostic_severity = "hint"
+show_virtual_text = true
+show_code_lens = true
+show_inlay_hints = true
+show_semantic_tokens = true
+completion_trigger_characters = [".", ":", "::", "->", "=>"]
+signature_help_trigger_characters = ["(", ","]
+
+[plugins.completion]
+auto_popup = true
+max_items = 15
+snippet_support = true
+resolve_timeout = 500
+detail = true
+documentation = true
+
+[plugins.diagnostics]
+show_in_gutter = true
+show_in_status_bar = true
+show_virtual_text = true
+underline = true
+severity_colors = {
+    error = "#f38ba8"
+    warning = "#f9e2af"
+    info = "#89dceb"
+    hint = "#a6e3a1"
+}
+
+# =============================================================================
+# THEMES
+# =============================================================================
+[themes]
+# Catppuccin Mocha
+catppuccin-mocha = {
+    # Base
+    base = "#1e1e2e"
+    mantle = "#181825"
+    crust = "#11111b"
+
+    # Surface
+    surface0 = "#313244"
+    surface1 = "#45475a"
+    surface2 = "#585b70"
+
+    # Overlay
+    overlay0 = "#6c7086"
+    overlay1 = "#7f849c"
+    overlay2 = "#9399b2"
+
+    # Text
+    subtext0 = "#a6adc8"
+    subtext1 = "#bac2de"
+    text = "#cdd6f4"
+
+    # Colors
+    rosewater = "#f5e0dc"
+    flamingo = "#f2cdcd"
+    pink = "#f5c2e7"
+    mauve = "#cba6f7"
+    red = "#f38ba8"
+    maroon = "#eba0ac"
+    peach = "#fab387"
+    yellow = "#f9e2af"
+    green = "#a6e3a1"
+    teal = "#94e2d5"
+    sky = "#89dceb"
+    sapphire = "#74c7ec"
+    blue = "#89b4fa"
+    lavender = "#b4befe"
+
+    # Editor
+    editor_background = "#1e1e2e"
+    editor_foreground = "#cdd6f4"
+    editor_line_number = "#6c7086"
+    editor_line_number_active = "#cdd6f4"
+    editor_cursor = "#f5e0dc"
+    editor_selection = "#45475a"
+    editor_selection_inactive = "#313244"
+    editor_line_highlight = "#313244"
+    editor_guide = "#313244"
+    editor_guide_active = "#585b70"
+    editor_bracket_match = "#45475a"
+    editor_bracket_border = "#cba6f7"
+    editor_fold = "#181825"
+    editor_whitespace = "#313244"
+    editor_ruler = "#313244"
+
+    # UI
+    panel_background = "#181825"
+    panel_border = "#1e1e2e"
+    sidebar_background = "#181825"
+    sidebar_border = "#1e1e2e"
+    sidebar_foreground = "#cdd6f4"
+    status_bar_background = "#181825"
+    status_bar_foreground = "#cdd6f4"
+    status_bar_border = "#1e1e2e"
+    tab_active_background = "#1e1e2e"
+    tab_active_foreground = "#cdd6f4"
+    tab_inactive_background = "#181825"
+    tab_inactive_foreground = "#6c7086"
+    tab_border = "#18182e"
+    tab_active_border = "#cba6f7"
+    activity_bar_background = "#181825"
+    activity_bar_foreground = "#cdd6f4"
+    activity_bar_border = "#1e1e2e"
+    activity_bar_active_border = "#cba6f7"
+    title_bar_background = "#181825"
+    title_bar_foreground = "#cdd6f4"
+    title_bar_border = "#1e1e2e"
+
+    # Input
+    input_background = "#181825"
+    input_foreground = "#cdd6f4"
+    input_border = "#313244"
+    input_placeholder = "#6c7086"
+
+    # Button
+    button_background = "#cba6f7"
+    button_foreground = "#1e1e2e"
+    button_hover = "#f5c2e7"
+    button_secondary_background = "#313244"
+    button_secondary_foreground = "#cdd6f4"
+    button_secondary_hover = "#45475a"
+
+    # Dropdown
+    dropdown_background = "#181825"
+    dropdown_foreground = "#cdd6f4"
+    dropdown_border = "#313244"
+
+    # Scrollbar
+    scrollbar_background = "#11111b"
+    scrollbar_slider = "#585b7080"
+    scrollbar_slider_hover = "#7f849c80"
+    scrollbar_slider_active = "#9399b280"
+
+    # Progress
+    progress_bar = "#cba6f7"
+
+    # Badge
+    badge_background = "#cba6f7"
+    badge_foreground = "#1e1e2e"
+
+    # Terminal
+    terminal_background = "#1e1e2e"
+    terminal_foreground = "#cdd6f4"
+    terminal_black = "#1e1e2e"
+    terminal_red = "#f38ba8"
+    terminal_green = "#a6e3a1"
+    terminal_yellow = "#f9e2af"
+    terminal_blue = "#89b4fa"
+    terminal_magenta = "#cba6f7"
+    terminal_cyan = "#94e2d5"
+    terminal_white = "#bac2de"
+    terminal_bright_black = "#585b70"
+    terminal_bright_red = "#f38ba8"
+    terminal_bright_green = "#a6e3a1"
+    terminal_bright_yellow = "#f9e2af"
+    terminal_bright_blue = "#89b4fa"
+    terminal_bright_magenta = "#cba6f7"
+    terminal_bright_cyan = "#94e2d5"
+    terminal_bright_white = "#cdd6f4"
+
+    # Git
+    git_added = "#a6e3a1"
+    git_modified = "#89b4fa"
+    git_deleted = "#f38ba8"
+    git_untracked = "#f9e2af"
+    git_ignored = "#6c7086"
+    git_conflict = "#f38ba8"
+
+    # Diagnostics
+    diagnostic_error = "#f38ba8"
+    diagnostic_warning = "#f9e2af"
+    diagnostic_info = "#89dceb"
+    diagnostic_hint = "#a6e3a1"
+
+    # Search
+    search_match = "#f9e2af"
+    search_match_border = "#f9e2af"
+    search_current = "#fab387"
+    search_current_border = "#fab387"
+
+    # Diff
+    diff_added = "#a6e3a130"
+    diff_added_border = "#a6e3a1"
+    diff_removed = "#f38ba830"
+    diff_removed_border = "#f38ba8"
+    diff_changed = "#89b4fa30"
+    diff_changed_border = "#89b4fa"
+
+    # Peek
+    peek_background = "#181825"
+    peek_match = "#f9e2af"
+    peek_match_border = "#f9e2af"
+
+    # Merge
+    merge_current = "#a6e3a130"
+    merge_incoming = "#89b4fa30"
+    merge_common = "#cba6f710"
+    merge_border = "#313244"
+}
+
+# Catppuccin Latte
+catppuccin-latte = {
+    base = "#eff1f5"
+    mantle = "#e6e9ef"
+    crust = "#dce0e8"
+    surface0 = "#ccd0da"
+    surface1 = "#bcc0cc"
+    surface2 = "#acb0be"
+    overlay0 = "#9ca0b0"
+    overlay1 = "#8c8fa1"
+    overlay2 = "#7c7f93"
+    subtext0 = "#6c6f85"
+    subtext1 = "#5c5f77"
+    text = "#4c4f69"
+    rosewater = "#dc8a78"
+    flamingo = "#dd7878"
+    pink = "#ea76cb"
+    mauve = "#8839ef"
+    red = "#d20f39"
+    maroon = "#e64553"
+    peach = "#fe640b"
+    yellow = "#df8e1d"
+    green = "#40a02b"
+    teal = "#179299"
+    sky = "#04a5e5"
+    sapphire = "#209fb5"
+    blue = "#1e66f5"
+    lavender = "#7287fd"
+}
+
+# Catppuccin Frappe
+catppuccin-frappe = {
+    base = "#303446"
+    mantle = "#292c3c"
+    crust = "#232634"
+    surface0 = "#414559"
+    surface1 = "#51576d"
+    surface2 = "#626880"
+    overlay0 = "#737994"
+    overlay1 = "#838ba7"
+    overlay2 = "#949cbb"
+    subtext0 = "#a5adce"
+    subtext1 = "#b5bfe2"
+    text = "#c6d0f5"
+    rosewater = "#f2d5cf"
+    flamingo = "#eebebe"
+    pink = "#f4b8e4"
+    mauve = "#ca9ee6"
+    red = "#e78284"
+    maroon = "#ea999c"
+    peach = "#e78284"
+    yellow = "#e5c890"
+    green = "#a6d189"
+    teal = "#81c8be"
+    sky = "#99d1db"
+    sapphire = "#85c1dc"
+    blue = "#8caaee"
+    lavender = "#babbf1"
+}
+
+# Catppuccin Macchiato
+catppuccin-macchiato = {
+    base = "#24273a"
+    mantle = "#1e2030"
+    crust = "#181926"
+    surface0 = "#363a4f"
+    surface1 = "#494d64"
+    surface2 = "#5b6078"
+    overlay0 = "#6e738d"
+    overlay1 = "#8087a2"
+    overlay2 = "#939ab7"
+    subtext0 = "#a5adcb"
+    subtext1 = "#b8c0e0"
+    text = "#cad3f5"
+    rosewater = "#f4dbd6"
+    flamingo = "#f0c6c6"
+    pink = "#f5bde6"
+    mauve = "#c6a0f6"
+    red = "#ed8796"
+    maroon = "#ee99a0"
+    peach = "#f5a97f"
+    yellow = "#eed49f"
+    green = "#a6da95"
+    teal = "#8bd5ca"
+    sky = "#91d7e3"
+    sapphire = "#7dc4e4"
+    blue = "#8aadf4"
+    lavender = "#b7bdf8"
+}
+
+# Dracula
+dracula = {
+    base = "#282a36"
+    mantle = "#21222c"
+    crust = "#191a21"
+    surface0 = "#44475a"
+    surface1 = "#4c4f69"
+    surface2 = "#6272a4"
+    overlay0 = "#6272a4"
+    overlay1 = "#6272a4"
+    overlay2 = "#6272a4"
+    subtext0 = "#f8f8f2"
+    subtext1 = "#f8f8f2"
+    text = "#f8f8f2"
+    rosewater = "#f8f8f2"
+    flamingo = "#f8f8f2"
+    pink = "#ff79c6"
+    mauve = "#bd93f9"
+    red = "#ff5555"
+    maroon = "#ff5555"
+    peach = "#ffb86c"
+    yellow = "#f1fa8c"
+    green = "#50fa7b"
+    teal = "#8be9fd"
+    sky = "#8be9fd"
+    sapphire = "#8be9fd"
+    blue = "#bd93f9"
+    lavender = "#bd93f9"
+}
+
+# Nord
+nord = {
+    base = "#2e3440"
+    mantle = "#2e3440"
+    crust = "#242933"
+    surface0 = "#3b4252"
+    surface1 = "#434c5e"
+    surface2 = "#4c566a"
+    overlay0 = "#4c566a"
+    overlay1 = "#5e81ac"
+    overlay2 = "#81a1c1"
+    subtext0 = "#d8dee9"
+    subtext1 = "#e5e9f0"
+    text = "#d8dee9"
+    rosewater = "#d8dee9"
+    flamingo = "#d8dee9"
+    pink = "#b48ead"
+    mauve = "#b48ead"
+    red = "#bf616a"
+    maroon = "#bf616a"
+    peach = "#d08770"
+    yellow = "#ebcb8b"
+    green = "#a3be8c"
+    teal = "#88c0d0"
+    sky = "#88c0d0"
+    sapphire = "#81a1c1"
+    blue = "#81a1c1"
+    lavender = "#b48ead"
+}

@@ -1,0 +1,245 @@
+#!/bin/sh
+# wg-mobile - Generate mobile WireGuard configurations and QR codes
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-mobile COMMAND [OPTIONS]
+
+Commands:
+  genconfig INTERFACE PEER_NAME [OPTIONS]  Generate mobile config
+  qrcode INTERFACE PEER_NAME               Generate QR code for peer
+  export INTERFACE PEER_NAME [FILE]        Export config to file
+  batch INTERFACE [PEER_NAME...]           Generate configs for multiple peers
+  list INTERFACE                           List peers with mobile configs
+
+Options for genconfig:
+  --name NAME              Display name (default: PEER_NAME)
+  --dns DNS                DNS servers (default: 1.1.1.1)
+  --mtu MTU                MTU (default: 1420)
+  --keepalive SECONDS      Persistent keepalive (default: 25)
+  --allowed-ips IP/RANGE   Allowed IPs (default: 0.0.0.0/0, ::/0)
+  --endpoint HOST:PORT     Server endpoint (auto-detected if not set)
+  --format FORMAT          Output format: conf, json, qr, png (default: conf)
+  --output-dir DIR         Output directory (default: ./mobile-configs)
+  --help                   Show this help
+
+Examples:
+  wg-mobile genconfig wg0 phone --name "My Phone" --endpoint vpn.example.com:51820
+  wg-mobile qrcode wg0 phone
+  wg-mobile export wg0 phone /tmp/phone.conf
+  wg-mobile batch wg0 phone tablet laptop
+  wg-mobile list wg0
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+WG_CONF_DIR="/etc/wireguard"
+PEERS_DIR="/etc/wireguard/peers"
+OUTPUT_DIR="./mobile-configs"
+FORMAT="conf"
+
+# Parse global options
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
+    --format) FORMAT="$2"; shift 2 ;;
+    --help) usage; exit 0 ;;
+    *) break ;;
+  esac
+done
+
+[ $# -ge 1 ] || { usage; exit 1; }
+
+CMD="$1"
+shift
+
+cmd_genconfig() {
+  local interface="$1"
+  local peer_name="$2"
+  shift 2
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: genconfig INTERFACE PEER_NAME [OPTIONS]"
+
+  local display_name="$peer_name"
+  local dns="1.1.1.1"
+  local mtu="1420"
+  local keepalive="25"
+  local allowed_ips="0.0.0.0/0, ::/0"
+  local endpoint=""
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --name) display_name="$2"; shift 2 ;;
+      --dns) dns="$2"; shift 2 ;;
+      --mtu) mtu="$2"; shift 2 ;;
+      --keepalive) keepalive="$2"; shift 2 ;;
+      --allowed-ips) allowed_ips="$2"; shift 2 ;;
+      --endpoint) endpoint="$2"; shift 2 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  local server_conf="$WG_CONF_DIR/$interface.conf"
+  local peer_conf="$PEERS_DIR/$interface/$peer_name.conf"
+
+  [ -f "$server_conf" ] || die "Server config not found: $server_conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  # Get server public key
+  local server_private_key=$(grep -E '^PrivateKey\s*=' "$server_conf" | cut -d'=' -f2 | tr -d ' ')
+  local server_public_key=$(echo "$server_private_key" | wg pubkey)
+  local server_port=$(grep -E '^ListenPort\s*=' "$server_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  # Get peer keys
+  local peer_private_key=$(grep -E '^PrivateKey\s*=' "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  local peer_public_key=$(grep -E '^PublicKey\s*=' "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  local preshared_key=$(grep -E '^PresharedKey\s*=' "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  [ -n "$peer_private_key" ] || die "Peer private key not found in $peer_conf"
+  [ -n "$server_public_key" ] || die "Server public key not found"
+
+  # Auto-detect endpoint if not provided
+  if [ -z "$endpoint" ]; then
+    local public_ip=$(curl -s ifconfig.me 2>/dev/null || curl -s ipinfo.io/ip 2>/dev/null || echo "YOUR_SERVER_IP")
+    endpoint="$public_ip:$server_port"
+  fi
+
+  # Get peer IP from AllowedIPs in peer config
+  local peer_ip=$(grep -E '^AllowedIPs\s*=' "$peer_conf" | cut -d'=' -f2- | tr -d ' ' | cut -d',' -f1)
+
+  # Generate client config
+  local config="[Interface]
+PrivateKey = $peer_private_key
+Address = $peer_ip
+DNS = $dns
+MTU = $mtu
+
+[Peer]
+PublicKey = $server_public_key
+PresharedKey = $preshared_key
+AllowedIPs = $allowed_ips
+Endpoint = $endpoint
+PersistentKeepalive = $keepalive"
+
+  mkdir -p "$OUTPUT_DIR"
+
+  case "$FORMAT" in
+    conf)
+      local output_file="$OUTPUT_DIR/${peer_name}.conf"
+      echo "$config" > "$output_file"
+      chmod 600 "$output_file"
+      echo "Config saved to $output_file"
+      ;;
+    json)
+      local output_file="$OUTPUT_DIR/${peer_name}.json"
+      cat > "$output_file" <<EOF
+{
+  "name": "$display_name",
+  "interface": {
+    "private_key": "$peer_private_key",
+    "address": "$peer_ip",
+    "dns": "$dns",
+    "mtu": $mtu
+  },
+  "peer": {
+    "public_key": "$server_public_key",
+    "preshared_key": "$preshared_key",
+    "allowed_ips": "$allowed_ips",
+    "endpoint": "$endpoint",
+    "persistent_keepalive": $keepalive
+  }
+}
+EOF
+      echo "Config saved to $output_file"
+      ;;
+    qr)
+      echo "$config" | qrencode -t ansiutf8
+      ;;
+    png)
+      local output_file="$OUTPUT_DIR/${peer_name}.png"
+      echo "$config" | qrencode -t png -o "$output_file"
+      echo "QR code saved to $output_file"
+      ;;
+    *)
+      die "Unknown format: $FORMAT"
+      ;;
+  esac
+}
+
+cmd_qrcode() {
+  local interface="$1"
+  local peer_name="$2"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: qrcode INTERFACE PEER_NAME"
+
+  FORMAT="qr" cmd_genconfig "$interface" "$peer_name" "$@"
+}
+
+cmd_export() {
+  local interface="$1"
+  local peer_name="$2"
+  local output_file="${3:-/dev/stdout}"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: export INTERFACE PEER_NAME [FILE]"
+
+  local temp_format="$FORMAT"
+  FORMAT="conf"
+  local config=$(cmd_genconfig "$interface" "$peer_name" "$@" 2>&1 | tail -1)
+
+  if [ "$output_file" = "/dev/stdout" ]; then
+    cat "$OUTPUT_DIR/${peer_name}.conf"
+  else
+    cp "$OUTPUT_DIR/${peer_name}.conf" "$output_file"
+    echo "Exported to $output_file"
+  fi
+  FORMAT="$temp_format"
+}
+
+cmd_batch() {
+  local interface="$1"
+  shift
+  local peers="$*"
+
+  [ -n "$interface" ] || die "Usage: batch INTERFACE [PEER_NAME...]"
+
+  if [ -z "$peers" ]; then
+    # Get all peers for interface
+    peers=$(ls "$PEERS_DIR/$interface"/*.conf 2>/dev/null | xargs -n1 basename | sed 's/\.conf$//' | tr '\n' ' ')
+  fi
+
+  for peer in $peers; do
+    echo "Generating config for $peer..."
+    cmd_genconfig "$interface" "$peer" "$@"
+  done
+}
+
+cmd_list() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: list INTERFACE"
+
+  echo "Mobile configs for $interface:"
+  for conf in "$PEERS_DIR/$interface"/*.conf 2>/dev/null; do
+    [ -f "$conf" ] || continue
+    local peer=$(basename "$conf" .conf)
+    local peer_ip=$(grep -E '^AllowedIPs\s*=' "$conf" | cut -d'=' -f2- | tr -d ' ' | cut -d',' -f1)
+    local has_private=$(grep -q '^PrivateKey' "$conf" && echo "yes" || echo "no")
+    echo "  $peer  IP: $peer_ip  PrivateKey: $has_private"
+  done
+}
+
+main() {
+  case "$CMD" in
+    genconfig) cmd_genconfig "$1" "$2" "$@" ;;
+    qrcode) cmd_qrcode "$1" "$2" ;;
+    export) cmd_export "$1" "$2" "$3" ;;
+    batch) cmd_batch "$1" "$@" ;;
+    list) cmd_list "$1" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,115 @@
+pkgname=vfio-modules
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="VFIO kernel modules for device passthrough"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/doc/html/latest/driver-api/vfio.html"
+depends="linux"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/modules-load.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # Modules to load
+    cat > $DESTDIR/usr/lib/modules-load.d/vfio.conf << 'EOF'
+# VFIO kernel modules
+vfio
+vfio_iommu_type1
+vfio_pci
+vfio_virqfd
+vfio_mdev
+EOF
+
+    # modprobe configuration
+    cat > $DESTDIR/etc/modprobe.d/vfio.conf << 'EOF'
+# VFIO module options
+options vfio_pci enable_sriov=1
+options vfio_pci disable_idle_d3=1
+options vfio_iommu_type1 allow_unsafe_interrupts=1
+EOF
+
+    # udev rules for VFIO
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-vfio.rules << 'EOF'
+# VFIO device udev rules
+SUBSYSTEM=="vfio", GROUP="kvm", MODE="0660"
+KERNEL=="vfio/vfio", GROUP="kvm", MODE="0660"
+
+# Bind specific devices to vfio-pci (examples)
+# GPU passthrough
+# SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{device}=="0x1b81", DRIVER=="vfio-pci"
+# SUBSYSTEM=="pci", ATTR{vendor}=="0x1002", ATTR{device}=="0x73df", DRIVER=="vfio-pci"
+
+# Audio passthrough
+# SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{device}=="0x10f0", DRIVER=="vfio-pci"
+# SUBSYSTEM=="pci", ATTR{vendor}=="0x1002", ATTR{device}=="0xab38", DRIVER=="vfio-pci"
+
+# USB controller passthrough
+# SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x15b7", DRIVER=="vfio-pci"
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/vfio-modules.service << 'EOF'
+[Unit]
+Description=Load VFIO kernel modules
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=libvirtd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe -a vfio vfio_iommu_type1 vfio_pci vfio_virqfd vfio_mdev
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/vfio-modules
+    cat > $DESTDIR/etc/runit/sv/vfio-modules/run << 'EOF'
+#!/bin/sh
+modprobe -a vfio vfio_iommu_type1 vfio_pci vfio_virqfd vfio_mdev
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/vfio-modules/run
+
+    # Helper script for VFIO binding
+    install -d -m 755 $DESTDIR/usr/bin
+    cat > $DESTDIR/usr/bin/vfio-bind << 'EOF'
+#!/bin/sh
+# VFIO device binding helper
+
+usage() {
+    echo "Usage: $0 <vendor_id> <device_id> [driver]"
+    echo "Example: $0 10de 1b81 vfio-pci"
+    exit 1
+}
+
+[ $# -lt 2 ] && usage
+
+VENDOR_ID=$1
+DEVICE_ID=$2
+DRIVER=${3:-vfio-pci}
+
+# Find the device
+for dev in /sys/bus/pci/devices/*; do
+    if [ -f "$dev/vendor" ] && [ -f "$dev/device" ]; then
+        vendor=$(cat "$dev/vendor")
+        device=$(cat "$dev/device")
+        if [ "$vendor" = "0x$VENDOR_ID" ] && [ "$device" = "0x$DEVICE_ID" ]; then
+            # Unbind from current driver
+            if [ -L "$dev/driver" ]; then
+                echo "$(basename $dev)" > "$dev/driver/unbind"
+            fi
+            # Bind to vfio-pci
+            echo "$(basename $dev)" > "/sys/bus/pci/drivers/$DRIVER/bind"
+            echo "Bound $(basename $dev) to $DRIVER"
+        fi
+    fi
+done
+EOF
+    chmod 755 $DESTDIR/usr/bin/vfio-bind
+}

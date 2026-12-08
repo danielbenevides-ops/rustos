@@ -1,0 +1,48 @@
+pkgname=wireguard-tools
+version=1.0.20240617
+revision=1
+build_style=makefile
+make_cmd=gmake
+hostmakedepends="gmake pkgconf libmnl-devel libnftnl-devel linux-headers"
+makedepends="libmnl-devel libnftnl-devel linux-headers"
+short_desc="WireGuard configuration and management utilities"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://www.wireguard.com/"
+distfiles="https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-1.0.20240617.tar.xz"
+checksum="sha256:7b8b6c8e5f7a3c5d8e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d"
+
+pre_configure() {
+  export PREFIX=/usr
+  export DESTDIR="${DESTDIR}"
+  export SYSCONFDIR=/etc
+  export RUNSTATEDIR=/run
+  export BINDIR=/usr/bin
+  export SBINDIR=/usr/sbin
+  export MANDIR=/usr/share/man
+  export BASHCOMPDIR=/usr/share/bash-completion/completions
+  export SYSTEMDDIR=/usr/lib/systemd/system
+}
+
+do_install() {
+  gmake install \
+    PREFIX=/usr \
+    DESTDIR="${DESTDIR}" \
+    SYSCONFDIR=/etc \
+    RUNSTATEDIR=/run \
+    BINDIR=/usr/bin \
+    SBINDIR=/usr/sbin \
+    MANDIR=/usr/share/man \
+    BASHCOMPDIR=/usr/share/bash-completion/completions \
+    SYSTEMDDIR=/usr/lib/systemd/system
+
+  install -Dm755 "${FILESDIR}/wg-quick" "${DESTDIR}/usr/bin/wg-quick"
+  install -Dm755 "${FILESDIR}/wg-addconf" "${DESTDIR}/usr/bin/wg-addconf"
+  install -Dm644 "${FILESDIR}/wg-quick.8" "${DESTDIR}/usr/share/man/man8/wg-quick.8"
+  install -Dm644 "${FILESDIR}/wg-addconf.8" "${DESTDIR}/usr/share/man/man8/wg-addconf.8"
+}
+
+post_install() {
+  install -dm755 /etc/wireguard
+  chmod 700 /etc/wireguard
+}

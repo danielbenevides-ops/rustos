@@ -1,0 +1,190 @@
+# x86_64 Cross-compilation Configuration for Rust-for-Linux
+
+[target.x86_64-unknown-linux-gnu]
+# Target specification
+llvm-target = "x86_64-unknown-linux-gnu"
+target-pointer-width = "64"
+target-endian = "little"
+target-c-int-width = "32"
+data-layout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"
+arch = "x86_64"
+os = "linux"
+env = "gnu"
+vendor = "unknown"
+
+# CPU features
+features = "+sse,+sse2,+sse3,+ssse3,+sse4.1,+sse4.2,+popcnt,+avx,+avx2,+bmi1,+bmi2,+lzcnt,+fma,+cx16"
+
+# Linker
+linker = "x86_64-linux-gnu-gcc"
+linker-flavor = "gcc"
+
+# Prelink args
+pre-link-args = {
+    gcc = [
+        "-m64",
+        "-O2",
+        "-pipe",
+        "-fno-plt",
+        "-fexceptions",
+        "-Wp,-D_FORTIFY_SOURCE=2",
+        "-Wformat",
+        "-Werror=format-security",
+        "-fstack-clash-protection",
+        "-fcf-protection",
+    ]
+}
+
+# Post-link args
+post-link-args = {
+    gcc = [
+        "-Wl,-O1",
+        "-Wl,--sort-common",
+        "-Wl,--as-needed",
+        "-Wl,-z,relro",
+        "-Wl,-z,now",
+        "-Wl,-z,pack-relative-relocs",
+    ]
+}
+
+# Rust target options
+[target.x86_64-unknown-linux-gnu.rust]
+# Disable red zone for kernel
+disable-redzone = true
+
+# Stack probe settings
+stack-probes = "inline"
+
+# Panic strategy
+panic-strategy = "abort"
+
+# Code model
+code-model = "kernel"
+
+# Relocation model
+relocation-model = "static"
+
+# TLS model
+tls-model = "local-exec"
+
+# Target features for kernel
+target-cpu = "x86-64"
+target-feature = "+fxsr,+sse,+sse2,+cx16"
+
+# Kernel-specific
+[target.x86_64-unknown-linux-gnu.kernel]
+# Kernel page size
+page-size = 4096
+
+# Kernel virtual address space
+virt-addr-start = "0xffff800000000000"
+virt-addr-end = "0xffffffffffffffff"
+
+# Kernel physical address space
+phys-addr-start = "0x0000000000000000"
+phys-addr-end = "0x000000ffffffffff"
+
+# Module memory layout
+module-alloc-start = "0xffffffffa0000000"
+module-alloc-end = "0xfffffffffff00000"
+
+# KASLR offset range
+kaslr-offset-min = "0x0000000000000000"
+kaslr-offset-max = "0x00000000ffffffff"
+
+# CPU features required
+required-features = [
+    "fpu",
+    "sse",
+    "sse2",
+]
+
+# Optional features
+optional-features = [
+    "avx",
+    "avx2",
+    "avx512f",
+    "bmi1",
+    "bmi2",
+    "lzcnt",
+    "popcnt",
+    "fma",
+    "cx16",
+]
+
+# Cross-compilation toolchain
+[target.x86_64-unknown-linux-gnu.toolchain]
+# GCC toolchain
+cc = "x86_64-linux-gnu-gcc"
+cxx = "x86_64-linux-gnu-g++"
+ar = "x86_64-linux-gnu-ar"
+nm = "x86_64-linux-gnu-nm"
+objcopy = "x86_64-linux-gnu-objcopy"
+objdump = "x86_64-linux-gnu-objdump"
+readelf = "x86_64-linux-gnu-readelf"
+strip = "x86_64-linux-gnu-strip"
+
+# Sysroot
+sysroot = "/usr/x86_64-linux-gnu"
+
+# Kernel headers
+kernel-headers = "/usr/src/linux-headers-$(uname -r)"
+
+# QEMU for testing
+[target.x86_64-unknown-linux-gnu.qemu]
+binary = "qemu-system-x86_64"
+args = [
+    "-cpu", "host",
+    "-smp", "4",
+    "-m", "4G",
+    "-kernel", "arch/x86/boot/bzImage",
+    "-initrd", "initrd.img",
+    "-append", "console=ttyS0 root=/dev/vda rw",
+    "-nographic",
+    "-enable-kvm",
+]
+
+# Kernel config options for x86_64
+[target.x86_64-unknown-linux-gnu.kconfig]
+CONFIG_X86_64 = "y"
+CONFIG_64BIT = "y"
+CONFIG_X86 = "y"
+CONFIG_INSTRUCTION_DECODER = "y"
+CONFIG_OUTPUT_FORMAT = "\"elf64-x86-64\""
+CONFIG_ARCH_DEFCONFIG = "\"arch/x86/configs/x86_64_defconfig\""
+CONFIG_LOCKDEP_SUPPORT = "y"
+CONFIG_STACKTRACE_SUPPORT = "y"
+CONFIG_MMU = "y"
+CONFIG_ARCH_MMAP_RND_BITS_MIN = "28"
+CONFIG_ARCH_MMAP_RND_BITS_MAX = "32"
+CONFIG_ARCH_MMAP_RND_COMPAT_BITS_MIN = "8"
+CONFIG_ARCH_MMAP_RND_COMPAT_BITS_MAX = "16"
+CONFIG_GENERIC_ISA_DMA = "y"
+CONFIG_GENERIC_BUG = "y"
+CONFIG_GENERIC_HWEIGHT = "y"
+CONFIG_ARCH_MAY_HAVE_PC_FDC = "y"
+CONFIG_RWSEM_XCHGADD_ALGORITHM = "y"
+CONFIG_GENERIC_CALIBRATE_DELAY = "y"
+CONFIG_ARCH_HAS_CPU_RELAX = "y"
+CONFIG_ARCH_HAS_CACHE_LINE_SIZE = "y"
+CONFIG_ARCH_HAS_FILTER_PGPROT = "y"
+CONFIG_HAVE_SETUP_PER_CPU_AREA = "y"
+CONFIG_NEED_PER_CPU_EMBED_FIRST_CHUNK = "y"
+CONFIG_NEED_PER_CPU_PAGE_FIRST_CHUNK = "y"
+CONFIG_ARCH_HIBERNATION_POSSIBLE = "y"
+CONFIG_ARCH_SUSPEND_POSSIBLE = "y"
+CONFIG_ARCH_WANT_HUGE_PMD_SHARE = "y"
+CONFIG_ARCH_WANT_GENERAL_HUGETLB = "y"
+CONFIG_ZONE_DMA32 = "y"
+CONFIG_AUDIT_ARCH = "y"
+CONFIG_ARCH_SUPPORTS_OPTIMIZED_INLINING = "y"
+CONFIG_ARCH_SUPPORTS_DEBUG_PAGEALLOC = "y"
+CONFIG_HAVE_INTEL_TXT = "y"
+CONFIG_X86_64_SMP = "y"
+CONFIG_X86_HT = "y"
+CONFIG_ARCH_HWEIGHT_CFLAGS = "-fcall-saved-rdi -fcall-saved-rsi -fcall-saved-rdx -fcall-saved-rcx -fcall-saved-r8 -fcall-saved-r9 -fcall-saved-r10 -fcall-saved-r11"
+CONFIG_ARCH_CPU_PROBE_RELEASE = "y"
+CONFIG_ARCH_SUPPORTS_UPROBES = "y"
+CONFIG_FIX_EARLYCON_MEM = "y"
+CONFIG_DYNAMIC_PHYSICAL_MASK = "y"
+CONFIG_PGTABLE_LEVELS = "4"

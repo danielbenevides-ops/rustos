@@ -1,0 +1,41 @@
+[package]
+name = "rustos-oci-builder"
+version = "0.1.0"
+edition = "2021"
+description = "OCI image builder from xbps packages"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-runc-spec = { workspace = true }
+rustos-containerd-images = { workspace = true }
+rustos-containerd-content = { workspace = true }
+rustos-containerd-snapshots = { workspace = true }
+rustos-buildkit-frontend = { workspace = true }
+rustos-buildkit-backend = { workspace = true }
+rustos-buildkit-executor = { workspace = true }
+# OCI
+oci-spec = { workspace = true }
+oci-distribution = { workspace = true }
+# xbps
+xbps = { path = "../../../xbps-src/build" }
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }
+# Compression
+flate2 = { workspace = true }
+zstd = { workspace = true }
+# Digest
+sha2 = "0.10"
+digest = "0.10"

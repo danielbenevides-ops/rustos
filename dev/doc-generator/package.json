@@ -1,0 +1,25 @@
+{
+  "name": "rustos-doc-generator",
+  "version": "0.1.0",
+  "description": "Documentation generator for rustOS (mdBook, Sphinx, Rustdoc, Doxygen)",
+  "scripts": {
+    "mdbook:build": "mdbook build mdbook",
+    "mdbook:serve": "mdbook serve mdbook --open",
+    "sphinx:html": "sphinx-build -b html sphinx output/sphinx/html",
+    "sphinx:pdf": "sphinx-build -b latexpdf sphinx output/sphinx/pdf",
+    "rustdoc": "cargo doc --all-features --no-deps --document-private-items",
+    "doxygen": "doxygen Doxyfile",
+    "all": "python3 generate.py --all",
+    "serve": "python3 generate.py --all --serve --open"
+  },
+  "keywords": [
+    "documentation",
+    "mdbook",
+    "sphinx",
+    "rustdoc",
+    "doxygen",
+    "rustOS"
+  ],
+  "author": "rustOS Team",
+  "license": "MIT"
+}

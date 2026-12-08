@@ -1,0 +1,66 @@
+#!/bin/sh
+# Linux perf Continuous Profiling runit service
+
+exec 2>&1
+
+# Environment
+export PERF_CONFIG_FILE=/etc/perf/config.yml
+export PERF_OUTPUT_DIR=/var/lib/perf/profiles
+export PERF_EBPF_DIR=/usr/share/bcc/tools
+
+# Create output directory
+mkdir -p "$PERF_OUTPUT_DIR"
+
+# Check if perf is available
+if ! command -v perf >/dev/null 2>&1; then
+    echo "ERROR: perf not found. Install linux-tools or linux-perf package."
+    exit 1
+fi
+
+# Check permissions
+if [ "$(id -u)" -ne 0 ]; then
+    echo "WARNING: perf requires CAP_PERFMON or CAP_SYS_ADMIN. Running as non-root may have limited functionality."
+fi
+
+# Function to profile a specific process
+profile_pid() {
+    local name=$1
+    local pid=$2
+    local duration=${3:-30}
+    local frequency=${4:-99}
+    local events=${5:-"cpu-clock"}
+
+    echo "Profiling $name (PID: $pid) for ${duration}s at ${frequency}Hz"
+
+    perf record \
+        -p "$pid" \
+        -F "$frequency" \
+        -e "$events" \
+        --call-graph fp \
+        --stack-size 65536 \
+        -o "$PERF_OUTPUT_DIR/$name-$(date +%Y%m%d-%H%M%S).perf.data" \
+        -- sleep "$duration"
+
+    # Generate flamegraph if flamegraph.pl is available
+    if command -v flamegraph.pl >/dev/null 2>&1; then
+        perf script -i "$PERF_OUTPUT_DIR/$name-$(date +%Y%m%d-%H%M%S).perf.data" | \
+            flamegraph.pl > "$PERF_OUTPUT_DIR/$name-$(date +%Y%m%d-%H%M%S).flamegraph.svg"
+    fi
+}
+
+# Continuous profiling loop
+echo "Starting continuous perf profiling..."
+
+while true; do
+    # Profile system-wide (if enabled and permissions allow)
+    # profile_system
+
+    # Profile target processes
+    # These would be configured based on actual services
+    # profile_pid "rust-service" $(cat /var/run/rust-service.pid 2>/dev/null) 30 99 "cpu-clock,cycles,instructions,cache-references,cache-misses"
+    # profile_pid "go-service" $(cat /var/run/go-service.pid 2>/dev/null) 30 99
+    # profile_pid "nginx" $(cat /var/run/nginx.pid 2>/dev/null) 30 99
+
+    # Sleep between profiling rounds
+    sleep 60
+done

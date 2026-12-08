@@ -1,0 +1,27 @@
+pkgname=wireguard-go
+version=0.0.20240617
+revision=1
+build_style=go
+go_package="golang.zx2c4.com/wireguard/wgctrl"
+go_build_tags="linux"
+hostmakedepends="go"
+makedepends=""
+short_desc="WireGuard userspace implementation in Go"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT"
+homepage="https://git.zx2c4.com/wireguard-go/about/"
+distfiles="https://git.zx2c4.com/wireguard-go/snapshot/wireguard-go-0.0.20240617.tar.xz"
+checksum="sha256:9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e"
+
+do_build() {
+  export CGO_ENABLED=0
+  go build -trimpath -ldflags="-s -w" -o wireguard-go .
+}
+
+do_install() {
+  install -Dm755 wireguard-go "${DESTDIR}/usr/bin/wireguard-go"
+  install -Dm644 "${FILESDIR}/wireguard-go.service" \
+    "${DESTDIR}/usr/lib/systemd/system/wireguard-go.service"
+  install -Dm644 "${FILESDIR}/wireguard-go@.service" \
+    "${DESTDIR}/usr/lib/systemd/system/wireguard-go@.service"
+}

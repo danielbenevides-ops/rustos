@@ -1,0 +1,200 @@
+# Mako Configuration - Glassmorphism Notifications
+# Catppuccin Mocha theme with blur/glass effects
+
+# =============================================================================
+# OUTPUT
+# =============================================================================
+output=*
+
+# =============================================================================
+# LAYER
+# =============================================================================
+layer=overlay
+
+# =============================================================================
+# ANCHOR & POSITION
+# =============================================================================
+anchor=top-right
+margin=16,16,0,0
+
+# =============================================================================
+# WIDTH & HEIGHT
+# =============================================================================
+width=400
+max-height=200
+
+# =============================================================================
+# FONT
+# =============================================================================
+font=JetBrains Mono Nerd Font 11
+
+# =============================================================================
+# COLORS - Catppuccin Mocha with Glassmorphism
+# =============================================================================
+# Background with alpha for glass effect (RRGGBBAA)
+background-color=#1e1e2ee6
+
+# Text color
+text-color=#cdd6f4
+
+# Border
+border-color=#cba6f7
+border-size=2
+border-radius=12
+
+# Progress bar (for timeout)
+progress-color=#cba6f7
+progress-color-over=#f5c2e7
+
+# =============================================================================
+# ICONS
+# =============================================================================
+icon-size=48
+max-icon-size=64
+
+# Icon paths
+# icons=16x16,24x24,32x32,48x48,64x64,128x128,256x256
+
+# =============================================================================
+# IMAGES
+# =============================================================================
+# image-sizing=fit
+
+# =============================================================================
+# MARKUP
+# =============================================================================
+markup=true
+
+# =============================================================================
+# FORMAT
+# =============================================================================
+# Format string for notifications
+# Available: %s (summary), %b (body), %a (app-name), %i (icon), %p (progress)
+format=<b>%s</b>\n%b
+
+# =============================================================================
+# GROUPING
+# =============================================================================
+# Group by app-name
+group-by=app-name
+
+# Max notifications per group
+max-groups=5
+
+# =============================================================================
+# SORTING
+# =============================================================================
+# Sort by time (newest first)
+sort=-time
+
+# =============================================================================
+# TIMEOUT
+# =============================================================================
+# Default timeout (ms)
+default-timeout=5000
+
+# Timeout for critical notifications
+critical-timeout=10000
+
+# =============================================================================
+# IGNORE
+# =============================================================================
+# Ignore notifications from these apps
+# ignore=firefox,chrome
+
+# =============================================================================
+# ACTIONS
+# =============================================================================
+# Action button format
+action-format=<span weight='bold'>%n</span>
+
+# =============================================================================
+# CURSOR
+# =============================================================================
+# Cursor theme
+cursor-theme=Bibata-Modern-Ice
+cursor-size=24
+
+# =============================================================================
+# ANIMATIONS
+# =============================================================================
+# Animation duration (ms)
+animation-duration=200
+
+# Animation easing
+animation-easing=ease-out-cubic
+
+# =============================================================================
+# URGENCY COLORS
+# =============================================================================
+[urgency=low]
+background-color=#1e1e2ee6
+text-color=#a6adc8
+border-color=#585b70
+timeout=3000
+
+[urgency=normal]
+background-color=#1e1e2ee6
+text-color=#cdd6f4
+border-color=#cba6f7
+timeout=5000
+
+[urgency=critical]
+background-color=#1e1e2ee6
+text-color=#f38ba8
+border-color=#f38ba8
+timeout=10000
+
+# =============================================================================
+# APP-SPECIFIC OVERRIDES
+# =============================================================================
+[app-name=kdeconnect]
+background-color=#1e1e2ee6
+border-color=#89b4fa
+icon=kdeconnect
+
+[app-name=TelegramDesktop]
+background-color=#1e1e2ee6
+border-color=#89dceb
+icon=telegram
+
+[app-name=discord]
+background-color=#1e1e2ee6
+border-color=#cba6f7
+icon=discord
+
+[app-name=firefox]
+background-color=#1e1e2ee6
+border-color=#fab387
+icon=firefox
+
+[app-name=chrome]
+background-color=#1e1e2ee6
+border-color=#fab387
+icon=google-chrome
+
+[app-name=code]
+background-color=#1e1e2ee6
+border-color=#cba6f7
+icon=code
+
+[app-name=foot]
+background-color=#1e1e2ee6
+border-color=#a6e3a1
+icon=terminal
+
+[app-name=Alacritty]
+background-color=#1e1e2ee6
+border-color=#a6e3a1
+icon=terminal
+
+[app-name=kitty]
+background-color=#1e1e2ee6
+border-color=#a6e3a1
+icon=terminal
+
+# =============================================================================
+# EXPERIMENTAL
+# =============================================================================
+# Enable experimental features
+# experimental=true

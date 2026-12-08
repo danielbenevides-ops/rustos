@@ -1,0 +1,91 @@
+---
+- name: Full System Recovery
+  hosts: recovery_targets
+  become: yes
+  vars:
+    recovery_target: "/mnt/target"
+    backup_dir: "/mnt/backup"
+    new_root_password: "{{ vault_recovery_root_password | default('changeme') }}"
+
+  tasks:
+    - name: Check target system connectivity
+      ping:
+
+    - name: Mount target root partition
+      mount:
+        path: "{{ recovery_target }}"
+        src: "{{ target_root_partition }}"
+        fstype: auto
+        state: mounted
+
+    - name: Mount EFI partition
+      mount:
+        path: "{{ recovery_target }}/boot/efi"
+        src: "{{ target_efi_partition }}"
+        fstype: vfat
+        state: mounted
+      when: target_efi_partition is defined
+
+    - name: Bind mount system directories
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        src: "/{{ item }}"
+        fstype: none
+        opts: bind
+        state: mounted
+      loop:
+        - proc
+        - sys
+        - dev
+        - dev/pts
+        - run
+
+    - name: Repair bootloader (GRUB)
+      command: boot-repair --disk {{ target_disk }} --mode auto
+      register: boot_repair
+      changed_when: boot_repair.rc == 0
+
+    - name: Check and repair root filesystem
+      command: fs-repair --type auto {{ target_root_partition }}
+      register: fs_repair
+      changed_when: fs_repair.rc == 0
+
+    - name: Reset root password
+      command: password-reset --device {{ target_root_partition }} --user root --password "{{ new_root_password }}"
+      register: pwd_reset
+      changed_when: pwd_reset.rc == 0
+
+    - name: Verify package database
+      command: pkgdb-recovery check
+      delegate_to: localhost
+      become: no
+
+    - name: Create recovery report
+      copy:
+        dest: "{{ backup_dir }}/recovery-report-{{ ansible_date_time.iso8601 }}.txt"
+        content: |
+          Recovery completed at {{ ansible_date_time.iso8601 }}
+          Host: {{ inventory_hostname }}
+          Target disk: {{ target_disk }}
+          Boot repair: {{ boot_repair.stdout }}
+          Filesystem repair: {{ fs_repair.stdout }}
+          Password reset: {{ pwd_reset.stdout }}
+
+    - name: Unmount target system
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        state: unmounted
+      loop:
+        - run
+        - dev/pts
+        - dev
+        - sys
+        - proc
+        - boot/efi
+      ignore_errors: yes
+
+    - name: Unmount root partition
+      mount:
+        path: "{{ recovery_target }}"
+        state: unmounted
+      ignore_errors: yes

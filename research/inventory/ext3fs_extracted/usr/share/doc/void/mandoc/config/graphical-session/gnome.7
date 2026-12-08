@@ -1,0 +1,46 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "gnome" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH GNOME
+.SS
+Pre-installation
+.LP
+GNOME supports both X and Wayland sessions. Follow the \(lq\c
+.UR ./wayland.md
+Wayland
+.UE \c
+\(rq
+or \(lq\c
+.UR ./xorg.md
+Xorg
+.UE \c
+\(rq sections to setup your preferred environment.
+.PP
+Install the \f(CRdbus\fR package, ensure the \f(CRdbus\fR service is enabled, and reboot for
+the changes to take effect.
+.SS
+Installation
+.LP
+Install the \f(CRgnome\fR package for a GNOME environment which includes the base
+GNOME desktop and a subset of GNOME applications. Additional applications are
+available via the \f(CRgnome-apps\fR package.
+.PP
+A minimal GNOME environment can be created by installing the \f(CRgnome-core\fR
+package. Note, however, that not all GNOME features may be present or
+functional.
+.PP
+If you require \c
+.UR http://www.zeroconf.org/
+ZeroConf
+.UE
+support, install the \f(CRavahi\fR
+package and enable the \f(CRavahi-daemon\fR service.
+.SS
+Starting GNOME
+.LP
+The \f(CRgdm\fR package provides the \f(CRgdm\fR service for the GNOME Display Manager;
+.UR ../services/index.md#testing-services
+test the service
+.UE
+before enabling it.
+GDM defaults to providing a Wayland session via the \f(CRmutter\fR window manager, but
+an X session can be chosen instead.

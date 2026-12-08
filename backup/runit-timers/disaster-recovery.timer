@@ -1,0 +1,14 @@
+# runit-timer configuration for disaster-recovery
+# Runs weekly on Sunday at 6:00 AM
+
+SERVICE=disaster-recovery
+SCHEDULE="0 6 * * 0"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=disaster-recovery.log
+
+RUN_ON_START=false

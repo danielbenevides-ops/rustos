@@ -1,0 +1,27 @@
+[package]
+name = "smithay-desktop"
+version = "0.1.0"
+edition = "2024"
+description = "Smithay desktop shell components"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+smithay-renderer = { path = "../renderer" }
+smithay-utils = { path = "../utils" }
+smithay-delegate = { path = "../delegate" }
+wayland-protocols-rs = { path = "../../../protocols" }
+xdg-shell = { path = "../../../xdg-shell" }
+layer-shell = { path = "../../../layer-shell" }
+foreign-toplevel = { path = "../../../foreign-toplevel" }
+xwayland = { version = "0.3", optional = true }
+tokio = { version = "1.40", features = ["macros", "sync", "time"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["xdg-shell", "layer-shell", "foreign-toplevel", "xwayland"]
+xdg-shell = ["xdg-shell"]
+layer-shell = ["layer-shell"]
+foreign-toplevel = ["foreign-toplevel"]
+xwayland = ["xwayland"]

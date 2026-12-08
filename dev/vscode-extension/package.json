@@ -1,0 +1,287 @@
+{
+  "name": "rustos-dev-tools",
+  "displayName": "rustOS Developer Tools",
+  "description": "Integrated development experience for rustOS with xbps, runit, niri, and waybar support",
+  "version": "0.1.0",
+  "publisher": "rustos",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Debuggers",
+    "Language Packs",
+    "Snippets"
+  ],
+  "keywords": [
+    "rustos",
+    "xbps",
+    "runit",
+    "niri",
+    "waybar",
+    "rust",
+    "system-programming"
+  ],
+  "activationEvents": [
+    "onLanguage:rust",
+    "onLanguage:toml",
+    "onLanguage:yaml",
+    "onLanguage:json",
+    "workspaceContains:xbps.toml",
+    "workspaceContains:Cargo.toml",
+    "workspaceContains:meson.build",
+    "onCommand:rustos.createPackage",
+    "onCommand:rustos.buildPackage",
+    "onCommand:rustos.deployPackage"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "rustOS Developer Tools",
+      "properties": {
+        "rustos.xbpsPath": {
+          "type": "string",
+          "default": "xbps",
+          "description": "Path to xbps binary"
+        },
+        "rustos.runitPath": {
+          "type": "string",
+          "default": "runit",
+          "description": "Path to runit binary"
+        },
+        "rustos.niriConfigPath": {
+          "type": "string",
+          "default": "${workspaceFolder}/.config/niri",
+          "description": "Path to niri configuration directory"
+        },
+        "rustos.waybarConfigPath": {
+          "type": "string",
+          "default": "${workspaceFolder}/.config/waybar",
+          "description": "Path to waybar configuration directory"
+        },
+        "rustos.packageTemplateDir": {
+          "type": "string",
+          "default": "${workspaceFolder}/templates/xbps",
+          "description": "Directory containing xbps package templates"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "rustos.createPackage",
+        "title": "rustOS: Create XBPS Package",
+        "category": "rustOS"
+      },
+      {
+        "command": "rustos.buildPackage",
+        "title": "rustOS: Build XBPS Package",
+        "category": "rustOS"
+      },
+      {
+        "command": "rustos.deployPackage",
+        "title": "rustOS: Deploy XBPS Package",
+        "category": "rustOS"
+      },
+      {
+        "command": "rustos.restartService",
+        "title": "rustOS: Restart Runit Service",
+        "category": "rustOS"
+      },
+      {
+        "command": "rustos.reloadNiri",
+        "title": "rustOS: Reload Niri Config",
+        "category": "rustOS"
+      },
+      {
+        "command": "rustos.reloadWaybar",
+        "title": "rustOS: Reload Waybar Config",
+        "category": "rustOS"
+      },
+      {
+        "command": "rustos.openPackageTemplate",
+        "title": "rustOS: Open Package Template",
+        "category": "rustOS"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "rustos.createPackage",
+          "when": "resourceExtname == .toml",
+          "group": "rustos@1"
+        },
+        {
+          "command": "rustos.buildPackage",
+          "when": "resourceExtname == .toml",
+          "group": "rustos@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "rustos.createPackage"
+        },
+        {
+          "command": "rustos.buildPackage"
+        },
+        {
+          "command": "rustos.deployPackage"
+        },
+        {
+          "command": "rustos.restartService"
+        },
+        {
+          "command": "rustos.reloadNiri"
+        },
+        {
+          "command": "rustos.reloadWaybar"
+        }
+      ]
+    },
+    "languages": [
+      {
+        "id": "xbps-template",
+        "aliases": ["XBPS Template", "xbps"],
+        "extensions": [".template"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "xbps-template",
+        "scopeName": "source.xbps.template",
+        "path": "./syntaxes/xbps-template.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "rust",
+        "path": "./snippets/rust.json"
+      },
+      {
+        "language": "toml",
+        "path": "./snippets/toml.json"
+      },
+      {
+        "language": "yaml",
+        "path": "./snippets/yaml.json"
+      },
+      {
+        "language": "json",
+        "path": "./snippets/json.json"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "rustos.createPackage",
+        "key": "ctrl+shift+p",
+        "mac": "cmd+shift+p",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "rustos.buildPackage",
+        "key": "ctrl+shift+b",
+        "mac": "cmd+shift+b",
+        "when": "editorTextFocus && resourceExtname == .toml"
+      },
+      {
+        "command": "rustos.reloadNiri",
+        "key": "ctrl+shift+r",
+        "mac": "cmd+shift+r",
+        "when": "editorTextFocus"
+      }
+    ],
+    "views": {
+      "rustos": [
+        {
+          "id": "rustos.packages",
+          "name": "XBPS Packages",
+          "when": "rustos.hasPackages"
+        },
+        {
+          "id": "rustos.services",
+          "name": "Runit Services",
+          "when": "rustos.hasServices"
+        },
+        {
+          "id": "rustos.niri",
+          "name": "Niri Layouts",
+          "when": "rustos.hasNiriConfig"
+        },
+        {
+          "id": "rustos.waybar",
+          "name": "Waybar Modules",
+          "when": "rustos.hasWaybarConfig"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "rustos",
+          "title": "rustOS",
+          "icon": "resources/rustos-icon.svg"
+        }
+      ]
+    },
+    "debuggers": [
+      {
+        "type": "rustos-lldb",
+        "label": "rustOS LLDB",
+        "languages": ["rust", "c", "cpp"],
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the executable to debug"
+              },
+              "args": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Arguments passed to the program"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory"
+              },
+              "env": {
+                "type": "object",
+                "description": "Environment variables"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false
+              },
+              "sourceMap": {
+                "type": "object",
+                "description": "Source map for remote debugging"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "test": "node ./out/test/runTest.js",
+    "lint": "eslint src --ext ts",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.3.0",
+    "eslint": "^8.56.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "vsce": "^2.15.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.0"
+  }
+}

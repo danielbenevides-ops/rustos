@@ -1,0 +1,694 @@
+# GitHub Actions CI Configuration for RustOS Cross-Compilation Toolchain
+# Place in: .github/workflows/toolchain.yml
+
+name: RustOS Cross-Compilation Toolchain
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'toolchain/**'
+      - '.github/workflows/toolchain.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'toolchain/**'
+      - '.github/workflows/toolchain.yml'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Comma-separated list of targets to build'
+        required: false
+        default: 'x86_64,aarch64,riscv64,ppc64le,s390x'
+      toolchain_type:
+        description: 'Toolchain type to build'
+        required: false
+        default: 'musl'
+        type: choice
+        options:
+          - musl
+          - gcc
+          - llvm
+      skip_existing:
+        description: 'Skip already built components'
+        required: false
+        default: true
+        type: boolean
+
+env:
+  RUSTOS_TOOLCHAIN_ROOT: ${{ github.workspace }}/rustos/toolchain
+  RUSTOS_CACHE_DIR: ${{ github.workspace }}/rustos/toolchain/cache
+  RUSTOS_LOG_DIR: ${{ github.workspace }}/rustos/toolchain/logs
+
+jobs:
+  # =============================================================================
+  # Setup and Cache
+  # =============================================================================
+  setup:
+    name: Setup Environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      cache-key: ${{ steps.cache-key.outputs.cache-key }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            git \
+            cmake \
+            ninja-build \
+            python3 \
+            python3-pip \
+            wget \
+            curl \
+            tar \
+            xz-utils \
+            bzip2 \
+            gzip \
+            patch \
+            texinfo \
+            flex \
+            bison \
+            libgmp-dev \
+            libmpfr-dev \
+            libmpc-dev \
+            libisl-dev \
+            zlib1g-dev \
+            libssl-dev \
+            pkg-config \
+            meson \
+            libglib2.0-dev \
+            libpixman-1-dev \
+            libslirp-dev \
+            libcap-ng-dev \
+            libattr1-dev \
+            libfdt-dev \
+            libgnutls28-dev \
+            libnettle-dev \
+            libgcrypt20-dev
+
+      - name: Create toolchain directories
+        run: |
+          mkdir -p ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains
+          mkdir -p ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots
+          mkdir -p ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          mkdir -p ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/logs
+          mkdir -p ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/build
+
+      - name: Generate cache key
+        id: cache-key
+        run: |
+          echo "cache-key=rustos-toolchain-${{ runner.os }}-${{ hashFiles('toolchain/config/targets.toml') }}-${{ github.sha }}" >> $GITHUB_OUTPUT
+
+      - name: Cache toolchain artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ steps.cache-key.outputs.cache-key }}
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-${{ hashFiles('toolchain/config/targets.toml') }}-
+
+  # =============================================================================
+  # Build Matrix
+  # =============================================================================
+  build-musl:
+    name: Build musl-cross-make (${{ matrix.target }})
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64, aarch64, riscv64, ppc64le, s390x]
+        include:
+          - target: x86_64
+            triple: x86_64-linux-musl
+          - target: aarch64
+            triple: aarch64-linux-musl
+          - target: riscv64
+            triple: riscv64-linux-musl
+          - target: ppc64le
+            triple: powerpc64le-linux-musl
+          - target: s390x
+            triple: s390x-linux-musl
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ needs.setup.outputs.cache-key }}
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-
+
+      - name: Build musl-cross-make for ${{ matrix.target }}
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/scripts
+          pwsh ./build_musl_cross_make.ps1 \
+            -Targets ${{ matrix.target }} \
+            -Jobs $(nproc) \
+            -Verbose \
+            ${{ github.event.inputs.skip_existing && '-SkipExisting' || '' }}
+
+      - name: Verify toolchain
+        run: |
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}/bin/${{ matrix.triple }}-gcc --version
+
+      - name: Upload toolchain artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-${{ matrix.triple }}
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}
+          retention-days: 30
+
+  build-llvm:
+    name: Build LLVM/Clang
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/llvm
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ needs.setup.outputs.cache-key }}-llvm
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-llvm-
+
+      - name: Build LLVM/Clang
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/scripts
+          pwsh ./build_llvm_clang.ps1 \
+            -Targets x86_64,aarch64,riscv64,ppc64le,s390x \
+            -Jobs $(nproc) \
+            -Verbose \
+            ${{ github.event.inputs.skip_existing && '-SkipExisting' || '' }}
+
+      - name: Verify LLVM/Clang
+        run: |
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/llvm/bin/clang --version
+
+      - name: Upload LLVM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-llvm
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/llvm
+          retention-days: 30
+
+  build-gcc:
+    name: Build GCC (${{ matrix.target }})
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 480
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64, aarch64, riscv64, ppc64le, s390x]
+        include:
+          - target: x86_64
+            triple: x86_64-linux-musl
+          - target: aarch64
+            triple: aarch64-linux-musl
+          - target: riscv64
+            triple: riscv64-linux-musl
+          - target: ppc64le
+            triple: powerpc64le-linux-musl
+          - target: s390x
+            triple: s390x-linux-musl
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ needs.setup.outputs.cache-key }}-gcc
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-gcc-
+
+      - name: Build GCC for ${{ matrix.target }}
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/scripts
+          pwsh ./build_gcc_cross.ps1 \
+            -Targets ${{ matrix.target }} \
+            -Jobs $(nproc) \
+            -Verbose \
+            ${{ github.event.inputs.skip_existing && '-SkipExisting' || '' }}
+
+      - name: Verify GCC toolchain
+        run: |
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}/bin/${{ matrix.triple }}-gcc --version
+
+      - name: Upload GCC toolchain artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-gcc-${{ matrix.triple }}
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}
+          retention-days: 30
+
+  setup-rust:
+    name: Setup Rust Cross-Compilation
+    needs: [build-musl, build-llvm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/rustup
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ needs.setup.outputs.cache-key }}-rust
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-rust-
+
+      - name: Setup Rust cross-compilation
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/scripts
+          pwsh ./setup_rust_cross.ps1 \
+            -Targets x86_64,aarch64,riscv64,ppc64le,s390x \
+            -Verbose \
+            ${{ github.event.inputs.skip_existing && '-SkipExisting' || '' }}
+
+      - name: Verify Rust targets
+        run: |
+          source ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo/env
+          rustup target list --installed
+
+      - name: Upload Rust config
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-config
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo/config.toml
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo/targets
+          retention-days: 30
+
+  generate-sysroots:
+    name: Generate Sysroots (${{ matrix.target }})
+    needs: [build-musl, build-llvm, setup-rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64, aarch64, riscv64, ppc64le, s390x]
+        include:
+          - target: x86_64
+            triple: x86_64-linux-musl
+          - target: aarch64
+            triple: aarch64-linux-musl
+          - target: riscv64
+            triple: riscv64-linux-musl
+          - target: ppc64le
+            triple: powerpc64le-linux-musl
+          - target: s390x
+            triple: s390x-linux-musl
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ needs.setup.outputs.cache-key }}-sysroot
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-sysroot-
+
+      - name: Generate sysroot for ${{ matrix.target }}
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/scripts
+          pwsh ./generate_sysroot.ps1 \
+            -Targets ${{ matrix.target }} \
+            -ToolchainType ${{ github.event.inputs.toolchain_type || 'musl' }} \
+            -Verbose \
+            ${{ github.event.inputs.skip_existing && '-SkipExisting' || '' }}
+
+      - name: Verify sysroot
+        run: |
+          ls -la ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots/${{ matrix.triple }}/usr/include/
+          ls -la ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots/${{ matrix.triple }}/usr/lib/pkgconfig/
+
+      - name: Upload sysroot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysroot-${{ matrix.triple }}
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots/${{ matrix.triple }}
+          retention-days: 30
+
+  build-qemu:
+    name: Build QEMU
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cache
+          key: ${{ needs.setup.outputs.cache-key }}-qemu
+          restore-keys: |
+            rustos-toolchain-${{ runner.os }}-qemu-
+
+      - name: Build QEMU
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/scripts
+          pwsh ./build_qemu.ps1 \
+            -UserTargets x86_64,aarch64,riscv64,ppc64le,s390x \
+            -SystemTargets x86_64,aarch64,riscv64,ppc64le,s390x \
+            -Jobs $(nproc) \
+            -Verbose \
+            -EnableSlirp \
+            ${{ github.event.inputs.skip_existing && '-SkipExisting' || '' }}
+
+      - name: Verify QEMU
+        run: |
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu/bin/qemu-x86_64 --version
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu/bin/qemu-aarch64 --version
+
+      - name: Upload QEMU artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu
+          retention-days: 30
+
+  generate-cmake:
+    name: Generate CMake Toolchains
+    needs: [generate-sysroots, build-qemu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate CMake toolchain files
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cmake
+          pwsh ./generate_cmake_toolchains.ps1 \
+            -Targets x86_64,aarch64,riscv64,ppc64le,s390x \
+            -ToolchainType ${{ github.event.inputs.toolchain_type || 'musl' }} \
+            -Verbose
+
+      - name: Verify toolchain files
+        run: |
+          ls -la ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cmake/*.cmake
+
+      - name: Upload CMake toolchains
+        uses: actions/upload-artifact@v4
+        with:
+          name: cmake-toolchains
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cmake
+          retention-days: 30
+
+  # =============================================================================
+  # Cross-Compilation Tests
+  # =============================================================================
+  test-cross-compile:
+    name: Test Cross-Compilation (${{ matrix.target }})
+    needs: [generate-sysroots, build-qemu, setup-rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64, aarch64, riscv64, ppc64le, s390x]
+        include:
+          - target: x86_64
+            triple: x86_64-linux-musl
+            rust_target: x86_64-unknown-linux-musl
+            qemu_arch: x86_64
+          - target: aarch64
+            triple: aarch64-linux-musl
+            rust_target: aarch64-unknown-linux-musl
+            qemu_arch: aarch64
+          - target: riscv64
+            triple: riscv64-linux-musl
+            rust_target: riscv64gc-unknown-linux-musl
+            qemu_arch: riscv64
+          - target: ppc64le
+            triple: powerpc64le-linux-musl
+            rust_target: powerpc64le-unknown-linux-musl
+            qemu_arch: ppc64le
+          - target: s390x
+            triple: s390x-linux-musl
+            rust_target: s390x-unknown-linux-musl
+            qemu_arch: s390x
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download toolchain artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}
+          pattern: toolchain-*
+          merge-multiple: true
+
+      - name: Download sysroot artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/sysroots
+          pattern: sysroot-*
+          merge-multiple: true
+
+      - name: Download QEMU artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu
+          pattern: qemu
+          merge-multiple: true
+
+      - name: Download Rust config
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo
+          pattern: rust-config
+          merge-multiple: true
+
+      - name: Setup Rust environment
+        run: |
+          source ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo/env
+          export CARGO_HOME=${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo
+          export RUSTUP_HOME=${{ env.RUSTOS_TOOLCHAIN_ROOT }}/rustup
+
+      - name: Test C cross-compilation
+        run: |
+          cat > /tmp/test.c << 'EOF'
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <pthread.h>
+          #include <unistd.h>
+
+          void* thread_func(void* arg) {
+              printf("Thread running on %s\n", (char*)arg);
+              return NULL;
+          }
+
+          int main() {
+              printf("Hello from cross-compiled C program!\n");
+              printf("Target: ${{ matrix.triple }}\n");
+
+              pthread_t t;
+              pthread_create(&t, NULL, thread_func, "test-thread");
+              pthread_join(t, NULL);
+
+              return 0;
+          }
+          EOF
+
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}/bin/${{ matrix.triple }}-gcc \
+            -static -o /tmp/test_c_${{ matrix.target }} /tmp/test.c -lpthread
+
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu/wrappers/qemu-${{ matrix.qemu_arch }}-user /tmp/test_c_${{ matrix.target }}
+
+      - name: Test C++ cross-compilation
+        run: |
+          cat > /tmp/test.cpp << 'EOF'
+          #include <iostream>
+          #include <vector>
+          #include <thread>
+          #include <mutex>
+
+          std::mutex mtx;
+
+          void thread_func(int id) {
+              std::lock_guard<std::mutex> lock(mtx);
+              std::cout << "Thread " << id << " running on ${{ matrix.triple }}" << std::endl;
+          }
+
+          int main() {
+              std::cout << "Hello from cross-compiled C++ program!" << std::endl;
+              std::cout << "Target: ${{ matrix.triple }}" << std::endl;
+
+              std::vector<std::thread> threads;
+              for (int i = 0; i < 4; ++i) {
+                  threads.emplace_back(thread_func, i);
+              }
+              for (auto& t : threads) {
+                  t.join();
+              }
+
+              return 0;
+          }
+          EOF
+
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}/bin/${{ matrix.triple }}-g++ \
+            -static -o /tmp/test_cpp_${{ matrix.target }} /tmp/test.cpp -lpthread -lstdc++
+
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu/wrappers/qemu-${{ matrix.qemu_arch }}-user /tmp/test_cpp_${{ matrix.target }}
+
+      - name: Test Rust cross-compilation
+        run: |
+          source ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo/env
+          export CARGO_HOME=${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cargo
+          export RUSTUP_HOME=${{ env.RUSTOS_TOOLCHAIN_ROOT }}/rustup
+
+          cd /tmp
+          cargo new --bin test_rust_${{ matrix.target }}
+          cd test_rust_${{ matrix.target }}
+
+          cat > src/main.rs << 'EOF'
+          use std::thread;
+
+          fn main() {
+              println!("Hello from cross-compiled Rust program!");
+              println!("Target: ${{ matrix.triple }}");
+
+              let handles: Vec<_> = (0..4).map(|i| {
+                  thread::spawn(move || {
+                      println!("Thread {} running", i);
+                  })
+              }).collect();
+
+              for handle in handles {
+                  handle.join().unwrap();
+              }
+          }
+          EOF
+
+          cat > .cargo/config.toml << EOF
+          [target.${{ matrix.rust_target }}]
+          linker = "${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/${{ matrix.triple }}/bin/${{ matrix.triple }}-gcc"
+          runner = "${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu/wrappers/qemu-${{ matrix.qemu_arch }}-user"
+          rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=-static"]
+          EOF
+
+          cargo build --target ${{ matrix.rust_target }} --release
+          ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/toolchains/qemu/wrappers/qemu-${{ matrix.qemu_arch }}-user target/${{ matrix.rust_target }}/release/test_rust_${{ matrix.target }}
+
+      - name: Test CMake cross-compilation
+        run: |
+          cmake -DCMAKE_TOOLCHAIN_FILE=${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cmake/${{ matrix.triple }}.cmake \
+            -DCMAKE_BUILD_TYPE=Release \
+            -B /tmp/build_${{ matrix.target }} \
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/cmake/examples
+
+          cmake --build /tmp/build_${{ matrix.target }} --config Release
+
+  # =============================================================================
+  # Package and Release
+  # =============================================================================
+  package:
+    name: Package Toolchain
+    needs: [test-cross-compile]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/dist
+          pattern: toolchain-*,sysroot-*,qemu,rust-config,cmake-toolchains
+          merge-multiple: true
+
+      - name: Create toolchain archive
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/dist
+          tar -czf rustos-toolchain-${{ github.sha }}.tar.gz \
+            toolchains/ \
+            sysroots/ \
+            cmake/ \
+            cargo/ \
+            --exclude='*.log' --exclude='build/'
+
+      - name: Generate checksums
+        run: |
+          cd ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/dist
+          sha256sum rustos-toolchain-${{ github.sha }}.tar.gz > rustos-toolchain-${{ github.sha }}.tar.gz.sha256
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: toolchain-${{ github.sha }}
+          name: RustOS Toolchain ${{ github.sha }}
+          body: |
+            Cross-compilation toolchain for RustOS
+            Built from commit ${{ github.sha }}
+
+            Includes:
+            - musl-cross-make toolchains for x86_64, aarch64, riscv64, ppc64le, s390x
+            - LLVM/Clang cross-compiler
+            - Rust cross-compilation targets
+            - Sysroots with headers and libraries
+            - QEMU user-mode emulation
+            - CMake toolchain files
+            - pkg-config wrapper
+          files: |
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/dist/rustos-toolchain-${{ github.sha }}.tar.gz
+            ${{ env.RUSTOS_TOOLCHAIN_ROOT }}/dist/rustos-toolchain-${{ github.sha }}.tar.gz.sha256
+          draft: false
+          prerelease: false
+
+  # =============================================================================
+  # Cleanup
+  # =============================================================================
+  cleanup:
+    name: Cleanup Cache
+    needs: [package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: always()
+    steps:
+      - name: Clean old cache entries
+        run: |
+          # Keep only last 5 cache entries
+          gh api /repos/${{ github.repository }}/actions/caches --paginate \
+            | jq -r '.actions_caches[] | select(.key | startswith("rustos-toolchain-")) | .id' \
+            | head -n -5 | xargs -I {} gh api -X DELETE /repos/${{ github.repository }}/actions/caches/{}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

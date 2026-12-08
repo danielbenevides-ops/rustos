@@ -1,0 +1,165 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "session-management" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Session and Seat Management
+.LP
+Session and seat management is not necessary for every setup, but it can be used
+to safely create temporary runtime directories, provide access to hardware
+devices and multi-seat capabilities, and control system shutdown.
+.SS
+D-Bus
+.LP
+D-Bus is an IPC (inter-process communication) mechanism used by userspace
+software in Linux. D-Bus can provide a system bus and/or a session bus, the
+latter being specific to a user session.
+.IP "\(bu" 3
+To provide a system bus, you should
+.UR ./services/index.md#enabling-services
+enable
+.UE
+the \f(CRdbus\fR service. This
+might require a system reboot to work properly.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+To provide a session bus, you can start a given program (usually a window
+manager or interactive shell) with
+.UR https://man.voidlinux.org/dbus-run-session.1
+dbus-run-session(1)
+.UE \c
+\&. Most
+desktop environments, if launched through an adequate display manager, will
+launch a D-Bus session themselves. If a D-Bus session is active for the
+current session, the environment variable \f(CRDBUS_SESSION_BUS_ADDRESS\fR should
+be defined.
+.LP
+Note that some software assumes the presence of a system bus, while other
+software assumes the presence of a session bus.
+.SS
+elogind
+.LP
+.UR https://man.voidlinux.org/elogind.8
+elogind(8)
+.UE
+manages user logins and system
+power, as a standalone version of \f(CRsystemd-logind\fR. elogind provides necessary
+features for most desktop environments and Wayland compositors. It can also be
+one of the mechanisms for rootless \c
+.UR ./graphical-session/xorg.md
+Xorg
+.UE \c
+\&.
+.PP
+Please read the \(lq\c
+.UR ./power-management.md
+Power Management
+.UE \c
+\(rq section for things
+to consider before installing elogind.
+.PP
+To make use of its features, install the \f(CRelogind\fR package and make sure the
+.UR #d-bus
+system D-Bus
+.UE
+is enabled. You might need to log out and in again.
+.PP
+If you\(cqre having any issues with elogind,
+.UR ./services/index.md#enabling-services
+enable
+.UE
+its service, as waiting for a
+D-Bus activation can lead to issues.
+.SS
+turnstile
+.LP
+.UR https://github.com/chimera-linux/turnstile
+turnstile
+.UE
+is an alternative
+session manager, and can be used with or without \c
+.UR #elogind
+elogind
+.UE \c
+\&.
+.PP
+If using turnstile with elogind, disable rundir (\f(CRXDG_RUNTIME_DIR\fR) management
+in \f(CR/etc/turnstile/turnstiled.conf\fR by setting \f(CRmanage_rundir\fR to \f(CRno\fR. Note
+that while elogind and turnstile currently can coexist, this may change in the
+future.
+.PP
+If using turnstile without elogind, consider installing and enabling
+.UR #seatd
+seatd
+.UE
+for seat management and \c
+.UR ./power-management.md#acpid
+acpid
+.UE
+for
+power management.
+.PP
+To use it, \c
+.UR ./services/index.md#enabling-services
+enable
+.UE
+the \f(CRturnstiled\fR
+service and re-log in.
+.PP
+Turnstile can also manage \c
+.UR ./services/user-services.md#turnstile
+per-user
+services
+.UE
+(including running a \c
+.UR #d-bus
+D-Bus
+session bus
+.UE \c
+), removing the need for wrapping graphical sessions with
+\f(CRdbus-run-session\fR.
+.SS
+seatd
+.LP
+.UR https://man.voidlinux.org/seatd.1
+seatd(1)
+.UE
+is a minimal seat management
+daemon and an alternative to elogind primarily for \c
+.UR ./graphical-session/wayland.md#standalone-compositors
+wlroots
+compositors
+.UE \c
+\&.
+.PP
+To use it, install the \f(CRseatd\fR package and enable its service. If you want
+non-root users to be able to access the seatd session, add them to the \f(CR_seatd\fR
+group.
+.PP
+Note that, unlike elogind, seatd doesn\(cqt do anything besides managing seats.
+.SS
+XDG\fIRUNTIME\fRDIR
+.LP
+\f(CRXDG_RUNTIME_DIR\fR is an environment variable defined by the \c
+.UR https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+XDG Base Directory
+Specification
+.UE \c
+\&.
+Its value sets the path to the base directory where programs should store
+user-specific runtime files.
+.PP
+Install \c
+.UR #elogind
+elogind
+.UE
+or \c
+.UR #turnstile
+turnstile
+.UE
+as your session manager
+to automatically set up \f(CRXDG_RUNTIME_DIR\fR.
+.PP
+Alternatively, manually set the environment variable through the shell. Make
+sure to create a dedicated user directory and set its permissions to \f(CR700\fR. A
+good default location is \f(CR/run/user/$(id -u)\fR.

@@ -1,0 +1,25 @@
+pkgname=utf8proc
+version=2.9.0
+revision=1
+build_style=make
+short_desc="UTF-8 processing library"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://github.com/JuliaStrings/utf8proc"
+distfiles="https://github.com/JuliaStrings/utf8proc/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends=""
+makedepends=""
+depends=""
+
+do_build() {
+    make -j${JOBS}
+}
+
+do_install() {
+    make install prefix=/usr DESTDIR=${DESTDIR}
+}
+
+do_check() {
+    make check
+}

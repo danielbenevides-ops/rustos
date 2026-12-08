@@ -1,0 +1,133 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Printing
+.LP
+CUPS (Common Unix Printing System) is the supported mechanism for connecting to
+printers on Void Linux.
+.PP
+As prerequisites, install the \f(CRcups\fR package and enable the \f(CRcupsd\fR service.
+Wait until the service is marked available.
+.SS
+Installing Printing Drivers
+.LP
+If the printer is being accessed over the network and supports PostScript or
+PCL, CUPS alone should be sufficient. However, additional driver packages are
+necessary for local printer support. The \f(CRcups-filters\fR package provides driver
+support for CUPS.
+.PP
+Depending on the hardware in question, additional drivers may be necessary.
+.PP
+Some CUPS drivers contain proprietary or binary-only extensions. These are
+available only in the nonfree repository, and sometimes only for specific
+architectures.
+.SS
+Driverless printing
+.LP
+Most modern network printers support printing driverlessly using the IPP
+Everywhere standard. See \c
+.UR https://www.pwg.org/printers/
+.UE
+for a list of
+self-certified printers supporting this standard. Even if a printer is not on
+this list, there is still a high chance it is supported.
+.PP
+Do note that \f(CRcups-filters\fR is still required for driverless printing.
+.SS
+Gutenprint drivers
+.LP
+Gutenprint provides support for many printers. These drivers are contained in
+the \f(CRgutenprint\fR package.
+.SS
+HP drivers
+.LP
+Printers from Hewlett-Packard require the \f(CRhplip\fR package.
+.PP
+Running the following command will guide you through the driver installation
+process. The default configuration selections it suggests are typically
+sufficient.
+.LP
+.EX
+# hp-setup -i
+.EE
+.SS
+Brother drivers
+.LP
+For Brother printer support, install the foomatic drivers, which are contained
+in the \f(CRfoomatic-db\fR and \f(CRfoomatic-db-nonfree\fR packages. Support for various
+laser models is provided by the \f(CRbrother-brlaser\fR package.
+.SS
+Drivers for Epson Inkjet printers
+.LP
+Install the \f(CRepson-inkjet-printer-escpr\fR package for Epson Inkjet printers.
+.SS
+Canon PIXMA/MAXIFY drivers
+.LP
+The \f(CRcnijfilter2\fR package contains drivers for various Canon PIXMA and MAXIFY
+models. Please note that installing the driver package requires \c
+.UR ../../xbps/repositories/index.md#nonfree
+enabling the
+\(lqnonfree\(rq repository
+.UE \c
+\&.
+.SS
+Configuring a New Printer
+.LP
+CUPS provides a web interface and command line tools that can be used to
+configure printers. Additionally, various native GUI options are available and
+may be better suited, depending on the use-case.
+.SS
+Automatically
+.LP
+Printers with support for IPP Everywhere can be discovered and configured
+automatically using \c
+.UR http://www.zeroconf.org/
+ZeroConf
+.UE \c
+\&. To enable this,
+install the \f(CRavahi\fR and \f(CRnss-mdns\fR package and enable the \f(CRavahi-daemon\fR
+service.
+.SS
+Web interface
+.LP
+To configure the printer using the CUPS web interface, navigate to
+.UR http://localhost:631
+.UE
+in a browser. Under the \(lqAdministration\(rq tab, select
+\(lqPrinters > Add Printer\(rq. When asked to log in, use an account that is in the
+\f(CRlpadmin\fR group.
+.SS
+Command line
+.LP
+The \c
+.UR https://man.voidlinux.org/lpadmin.8
+lpadmin(8)
+.UE
+tool may be used to
+configure a printer using the command line.
+.SS
+Graphical interface
+.LP
+The \f(CRsystem-config-printer\fR package offers simple and robust configuration of
+new printers. Install and invoke it:
+.LP
+.EX
+# system-config-printer
+.EE
+.PP
+Normally this tool requires root privileges. However, if you are using
+PolicyKit, you can install the \f(CRcups-pk-helper\fR package to allow unprivileged
+users to use \f(CRsystem-config-printer\fR.
+.PP
+While \f(CRsystem-config-printer\fR is shown here, your desktop environment may have a
+native printer dialog, which may be found by consulting the documentation for
+your DE.
+.SS
+Troubleshooting
+.SS
+USB printer not shown
+.LP
+The device URI can be found manually by running:
+.LP
+.EX
+# /usr/lib/cups/backend/usb
+.EE

@@ -1,0 +1,24 @@
+[package]
+name = "portable-xbps"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+portable-core = { path = "../portable-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+zstd = { workspace = true }
+walkdir = { workspace = true }
+tempfile = { workspace = true }
+dirs = { workspace = true }
+tracing = { workspace = true }
+tar = { workspace = true }
+flate2 = { workspace = true }
+bzip2 = { workspace = true }
+xz2 = { version = "0.1", features = ["liblzma"] }

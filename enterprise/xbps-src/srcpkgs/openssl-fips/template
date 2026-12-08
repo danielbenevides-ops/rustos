@@ -1,0 +1,40 @@
+# FIPS 140-2 - OpenSSL FIPS Provider
+pkgname=openssl-fips
+version=3.0.12
+revision=1
+build_style=configure
+configure_args="
+	--prefix=/usr
+	--openssldir=/etc/ssl
+	--libdir=lib
+	enable-fips
+	enable-ktls
+	enable-ec_nistp_64_gcc_128
+	enable-ssl3
+	enable-ssl3-method
+	enable-rc5
+	enable-md2
+	enable-weak-ssl-ciphers
+	shared
+	no-static-engine
+	no-tests
+"
+hostmakedepends="
+	perl
+"
+makedepends="
+	zlib-devel
+"
+depends="
+	zlib
+	openssl
+"
+short_desc="OpenSSL FIPS 140-2 validated cryptographic module"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://www.openssl.org/"
+
+post_install() {
+	install -Dm644 ${FILESDIR}/fips.cnf ${DESTDIR}/etc/ssl/fips.cnf
+	install -Dm755 ${FILESDIR}/fips-install.run ${DESTDIR}/etc/sv/fips-install/run
+}

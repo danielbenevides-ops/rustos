@@ -1,0 +1,20 @@
+[package]
+name = "udevd-daemon"
+version = "0.1.0"
+edition = "2021"
+description = "udev daemon entry point"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "udevd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+signal-hook = { workspace = true }
+libc = { workspace = true }
+udevd-core = { path = "../udevd-core" }
+udevd-rules = { path = "../udevd-rules" }

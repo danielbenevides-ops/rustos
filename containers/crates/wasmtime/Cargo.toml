@@ -1,0 +1,43 @@
+[package]
+name = "rustos-wasmtime"
+version = "0.1.0"
+edition = "2021"
+description = "WASM/WASI runtime support for containers (wasmtime integration)"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-runc = { workspace = true }
+rustos-runc-runtime = { workspace = true }
+rustos-runc-spec = { workspace = true }
+rustos-containerd-images = { workspace = true }
+rustos-containerd-snapshots = { workspace = true }
+# WASM
+wasmtime = { workspace = true }
+wasmparser = { workspace = true }
+wasm-encoder = "0.237"
+wasm-mutate = "0.237"
+# WIT
+wit-parser = "0.237"
+wit-component = "0.237"
+# Component model
+wasmtime-component = { version = "25", features = ["async"] }
+# OCI
+oci-spec = { workspace = true }
+oci-distribution = { workspace = true }
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }
+# CLI
+clap = { workspace = true }

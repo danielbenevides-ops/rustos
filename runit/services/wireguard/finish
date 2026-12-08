@@ -1,0 +1,16 @@
+#!/bin/sh
+# runit finish script for WireGuard
+# Cleanly brings down all WireGuard interfaces
+
+INTERFACES="${WIREGUARD_INTERFACES:-wg0}"
+
+echo "Stopping WireGuard interfaces: ${INTERFACES}"
+
+for iface in ${INTERFACES}; do
+    if wg show "${iface}" >/dev/null 2>&1; then
+        echo "Bringing down ${iface}..."
+        wg-quick down "${iface}" || echo "Failed to bring down ${iface}"
+    fi
+done
+
+echo "All WireGuard interfaces stopped"

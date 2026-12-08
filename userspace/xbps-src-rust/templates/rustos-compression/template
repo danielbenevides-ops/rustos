@@ -1,0 +1,32 @@
+# rustos-compression template for xbps-src
+pkgname=rustos-compression
+version=0.1.0
+revision=1
+build_style=cargo
+make_build_args="--release"
+make_install_args="--release"
+hostmakedepends="cargo pkgconf"
+makedepends="openssl-devel"
+short_desc="Compression tools for rustos (gzip, xz, zstd, bzip2, tar)"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT OR Apache-2.0"
+homepage="https://github.com/rustos/userspace"
+distfiles=""
+checksum=""
+
+do_build() {
+    cargo build --release
+}
+
+do_install() {
+    cargo install --release --root ${DESTDIR}/usr --path .
+    # Install binaries with standard names
+    for cmd in gzip gunzip zcat bzip2 bunzip2 bzcat xz unxz xzcat zstd unzstd zstdcat tar; do
+        ln -sf rustos-compression ${DESTDIR}/usr/bin/$cmd
+    done
+    # Also install to sbin for compatibility
+    mkdir -p ${DESTDIR}/sbin
+    for cmd in gzip bzip2 xz zstd tar; do
+        ln -sf ../usr/bin/$cmd ${DESTDIR}/sbin/$cmd
+    done
+}

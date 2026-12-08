@@ -1,0 +1,19 @@
+[package]
+name = "rustos-cni-plugins"
+version = "0.1.0"
+edition = "2021"
+description = "Pure Rust CNI plugins implementation"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+rustos-cni-types = { path = "../types" }
+rustos-cni-ipam = { path = "../ipam" }
+nix = { version = "0.28", features = ["net", "if_", "sys", "unistd", "fcntl"] }
+rtnetlink = { version = "0.37", features = ["tokio"] }
+ipnet = "2.8"
+tokio = { version = "1.38", features = ["full"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

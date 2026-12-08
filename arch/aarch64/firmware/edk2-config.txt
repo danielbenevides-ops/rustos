@@ -1,0 +1,107 @@
+# RUSTOS aarch64 EDK2 Configuration
+# Build configuration for ARM64 UEFI firmware
+
+# Platform
+TARGET_ARCH = AARCH64
+TARGET = RELEASE
+TOOL_CHAIN_TAG = GCC5
+
+# Platform package
+PLATFORM_PACKAGE = ArmPlatformPkg/ArmVirtQemu/ArmVirtQemu.dsc
+
+# Build flags
+BUILD_FLAGS = \
+  -D SECURE_BOOT_ENABLE=FALSE \
+  -D HTTP_BOOT_ENABLE=TRUE \
+  -D NETWORK_IP6_ENABLE=TRUE \
+  -D NETWORK_TLS_ENABLE=TRUE \
+  -D NETWORK_IP4_ENABLE=TRUE \
+  -D PXE_BOOT_ENABLE=TRUE \
+  -D SHELL_ENABLE=TRUE \
+  -D TPM2_ENABLE=TRUE \
+  -D VIRTIO_NET_ENABLE=TRUE \
+  -D VIRTIO_BLK_ENABLE=TRUE \
+  -D VIRTIO_SCSI_ENABLE=TRUE \
+  -D VIRTIO_GPU_ENABLE=TRUE \
+  -D VIRTIO_INPUT_ENABLE=TRUE \
+  -D VIRTIO_RNG_ENABLE=TRUE \
+  -D VIRTIO_BALLOON_ENABLE=TRUE \
+  -D VIRTIO_MEM_ENABLE=TRUE \
+  -D VIRTIO_VSOCK_ENABLE=TRUE \
+  -D VIRTIO_9P_ENABLE=TRUE \
+  -D VIRTIO_CONSOLE_ENABLE=TRUE \
+  -D VIRTIO_SERIAL_ENABLE=TRUE \
+  -D VIRTIO_GPU_PCI_ENABLE=TRUE \
+  -D VIRTIO_INPUT_PCI_ENABLE=TRUE \
+  -D VIRTIO_RNG_PCI_ENABLE=TRUE \
+  -D VIRTIO_BALLOON_PCI_ENABLE=TRUE \
+  -D VIRTIO_MEM_PCI_ENABLE=TRUE \
+  -D VIRTIO_VSOCK_PCI_ENABLE=TRUE \
+  -D VIRTIO_9P_PCI_ENABLE=TRUE \
+  -D VIRTIO_CONSOLE_PCI_ENABLE=TRUE \
+  -D VIRTIO_SERIAL_PCI_ENABLE=TRUE
+
+# FD size
+FD_SIZE = 0x4000000
+
+# Flash definition
+FLASH_DEFINITION = ArmPlatformPkg/ArmVirtQemu/AARCH64_VIRT_FLASH0.dsc
+
+# Output directory
+BUILD_DIR = Build/ArmVirtQemu/RELEASE_GCC5
+
+# QEMU command line
+QEMU_CMDLINE = \
+  -machine virt,secure=on,gic-version=3,virtualization=on \
+  -cpu cortex-a72 \
+  -smp 4 \
+  -m 4G \
+  -bios $(BUILD_DIR)/FV/QEMU_EFI.fd \
+  -drive if=none,file=rustos.img,id=hd0 \
+  -device virtio-blk-pci,drive=hd0 \
+  -netdev user,id=net0 \
+  -device virtio-net-pci,netdev=net0 \
+  -serial stdio \
+  -display none
+
+# Secure boot keys
+SECURE_BOOT_KEYS = \
+  -D SECURE_BOOT_KEY_PK=PK.auth \
+  -D SECURE_BOOT_KEY_KEK=KEK.auth \
+  -D SECURE_BOOT_KEY_DB=DB.auth \
+  -D SECURE_BOOT_KEY_DBX=DBX.auth
+
+# Feature flags
+FEATURE_FLAGS = \
+  -D ENABLE_GRAPHICS_OUTPUT=TRUE \
+  -D ENABLE_USB=TRUE \
+  -D ENABLE_PCI=TRUE \
+  -D ENABLE_NVME=TRUE \
+  -D ENABLE_SATA=TRUE \
+  -D ENABLE_SCSI=TRUE \
+  -D ENABLE_I2C=TRUE \
+  -D ENABLE_SPI=TRUE \
+  -D ENABLE_GPIO=TRUE \
+  -D ENABLE_WATCHDOG=TRUE \
+  -D ENABLE_RTC=TRUE \
+  -D ENABLE_ACPI=TRUE \
+  -D ENABLE_SMBIOS=TRUE \
+  -D ENABLE_MP_SERVICES=TRUE \
+  -D ENABLE_CPU_HOTPLUG=TRUE \
+  -D ENABLE_MEMORY_HOTPLUG=TRUE \
+  -D ENABLE_PCI_HOTPLUG=TRUE
+
+# Module selection
+MODULES = \
+  ArmPlatformPkg/Drivers/VirtioNet/VirtioNet.inf \
+  ArmPlatformPkg/Drivers/VirtioBlk/VirtioBlk.inf \
+  ArmPlatformPkg/Drivers/VirtioScsi/VirtioScsi.inf \
+  ArmPlatformPkg/Drivers/VirtioGpu/VirtioGpu.inf \
+  ArmPlatformPkg/Drivers/VirtioInput/VirtioInput.inf \
+  ArmPlatformPkg/Drivers/VirtioRng/VirtioRng.inf \
+  ArmPlatformPkg/Drivers/VirtioBalloon/VirtioBalloon.inf \
+  ArmPlatformPkg/Drivers/VirtioMem/VirtioMem.inf \
+  ArmPlatformPkg/Drivers/VirtioVsock/VirtioVsock.inf \
+  ArmPlatformPkg/Drivers/Virtio9p/Virtio9p.inf \
+  ArmPlatformPkg/Drivers/VirtioConsole/VirtioConsole.inf \
+  ArmPlatformPkg/Drivers/VirtioSerial/VirtioSerial.inf

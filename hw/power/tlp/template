@@ -1,0 +1,127 @@
+pkgname=tlp
+version=1.6.1
+revision=1
+build_style=makefile
+short_desc="Advanced power management for Linux"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://linrunner.de/tlp/"
+depends="bash util-linux ethtool smartmontools upower acpi"
+makedepends="pkg-config"
+
+do_install() {
+    # Install TLP configuration
+    install -d -m 755 $DESTDIR/etc/tlp.d
+    cat > $DESTDIR/etc/tlp.d/00-rustos.conf << 'EOF'
+# RUSTOS TLP configuration
+TLP_ENABLE=1
+TLP_DEFAULT_MODE=AC
+TLP_PERSISTENT_DEFAULT=1
+
+# CPU
+CPU_SCALING_GOVERNOR_ON_AC=performance
+CPU_SCALING_GOVERNOR_ON_BAT=powersave
+CPU_HWP_ON_AC=performance
+CPU_HWP_ON_BAT=powersave
+CPU_BOOST_ON_AC=1
+CPU_BOOST_ON_BAT=0
+
+# GPU
+RADEON_POWER_PROFILE_ON_AC=high
+RADEON_POWER_PROFILE_ON_BAT=low
+RADEON_DPM_STATE_ON_AC=performance
+RADEON_DPM_STATE_ON_BAT=battery
+
+# Disk
+DISK_APM_LEVEL_ON_AC="254 254"
+DISK_APM_LEVEL_ON_BAT="128 128"
+DISK_SPINDOWN_TIMEOUT_ON_AC="0 0"
+DISK_SPINDOWN_TIMEOUT_ON_BAT="8 8"
+
+# SATA link power management
+SATA_LINKPWR_ON_AC=max_performance
+SATA_LINKPWR_ON_BAT=min_power
+
+# PCIe
+PCIE_ASPM_ON_AC=performance
+PCIE_ASPM_ON_BAT=powersave
+
+# USB
+USB_AUTOSUSPEND=1
+USB_EXCLUDE_BTUSB=0
+USB_EXCLUDE_PHONE=0
+
+# Runtime PM
+RUNTIME_PM_ON_AC=on
+RUNTIME_PM_ON_BAT=auto
+RUNTIME_PM_ALL=1
+
+# WiFi
+WIFI_PWR_ON_AC=off
+WIFI_PWR_ON_BAT=on
+
+# Audio
+SOUND_POWER_SAVE_ON_AC=0
+SOUND_POWER_SAVE_ON_BAT=1
+SOUND_POWER_SAVE_CONTROLLER=Y
+
+# Platform profile
+PLATFORM_PROFILE_ON_AC=performance
+PLATFORM_PROFILE_ON_BAT=low-power
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/tlp.service << 'EOF'
+[Unit]
+Description=TLP system startup/shutdown
+Documentation=man:tlp(8)
+DefaultDependencies=no
+After=local-fs.target network-online.target
+Before=shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/tlp init
+ExecStart=/usr/sbin/tlp start
+ExecStop=/usr/sbin/tlp stop
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    cat > $DESTDIR/usr/lib/systemd/system/tlp-sleep.service << 'EOF'
+[Unit]
+Description=TLP suspend/resume
+Documentation=man:tlp(8)
+DefaultDependencies=no
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/tlp suspend
+ExecStop=/usr/sbin/tlp resume
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sleep.target
+EOF
+
+    # runit services
+    install -d -m 755 $DESTDIR/etc/runit/sv/tlp
+    cat > $DESTDIR/etc/runit/sv/tlp/run << 'EOF'
+#!/bin/sh
+exec tlp start
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/tlp/run
+
+    install -d -m 755 $DESTDIR/etc/runit/sv/tlp-sleep
+    cat > $DESTDIR/etc/runit/sv/tlp-sleep/run << 'EOF'
+#!/bin/sh
+exec tlp suspend
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/tlp-sleep/run
+}

@@ -1,0 +1,125 @@
+# wg-gen-web configuration
+# WireGuard Web Admin UI configuration file
+
+server:
+  # HTTP server address
+  address: "0.0.0.0:8080"
+  # TLS configuration (optional)
+  tls:
+    enabled: false
+    cert_file: "/etc/wg-gen-web/cert.pem"
+    key_file: "/etc/wg-gen-web/key.pem"
+
+# Database configuration
+database:
+  # Database type: sqlite3, mysql, postgres
+  type: "sqlite3"
+  # SQLite path
+  path: "/var/lib/wg-gen-web/db.sqlite"
+  # MySQL/PostgreSQL connection string (if not using sqlite)
+  # connection_string: "user:pass@tcp(localhost:3306)/wggenweb"
+
+# WireGuard configuration
+wireguard:
+  # WireGuard config directory
+  config_dir: "/etc/wireguard"
+  # Interface name prefix
+  interface_prefix: "wg"
+  # Default endpoint (public IP or hostname)
+  endpoint: "auto"
+  # Default listen port
+  port: 51820
+  # Default MTU
+  mtu: 1420
+  # Default DNS servers for peers
+  dns: "1.1.1.1, 1.0.0.1"
+  # Default persistent keepalive (seconds)
+  keepalive: 25
+  # Default allowed IPs for new peers (0.0.0.0/0 = full tunnel)
+  allowed_ips: "0.0.0.0/0, ::/0"
+  # PostUp/PostDown scripts
+  post_up: ""
+  post_down: ""
+  # PreUp/PreDown scripts
+  pre_up: ""
+  pre_down: ""
+
+# Authentication
+auth:
+  # Session secret (generate with: openssl rand -hex 32)
+  session_secret: "CHANGE_THIS_TO_A_RANDOM_SECRET_KEY"
+  # Session expiration (hours)
+  session_expiration: 24
+  # Admin username (created on first run if not exists)
+  admin_username: "admin"
+  # Admin password (created on first run if not exists)
+  admin_password: "admin"
+  # Enable registration
+  enable_registration: false
+  # Password minimum length
+  password_min_length: 8
+
+# Peer defaults
+peer:
+  # Default peer name template
+  name_template: "peer-{{.Index}}"
+  # Enable peer expiration
+  expiration_enabled: false
+  # Expiration days
+  expiration_days: 30
+  # Enable peer traffic limits
+  traffic_limit_enabled: false
+  # Traffic limit (bytes, 0 = unlimited)
+  traffic_limit: 0
+
+# QR Code settings
+qr_code:
+  # QR code image size
+  size: 256
+  # QR code margin
+  margin: 2
+
+# Logging
+logging:
+  # Log level: debug, info, warn, error
+  level: "info"
+  # Log format: json, text
+  format: "text"
+  # Log output: stdout, file
+  output: "stdout"
+  # Log file path (if output = file)
+  file: "/var/log/wg-gen-web/wg-gen-web.log"
+  # Max log file size (MB)
+  max_size: 100
+  # Max log file backups
+  max_backups: 5
+  # Max log file age (days)
+  max_age: 30
+
+# API settings
+api:
+  # Enable API
+  enabled: true
+  # API prefix
+  prefix: "/api"
+  # CORS allowed origins
+  cors_origins:
+    - "*"
+
+# Webhook settings (for external notifications)
+webhook:
+  enabled: false
+  url: ""
+  secret: ""
+  events:
+    - "peer_created"
+    - "peer_updated"
+    - "peer_deleted"
+    - "peer_enabled"
+    - "peer_disabled"
+
+# Metrics (Prometheus)
+metrics:
+  enabled: false
+  address: "0.0.0.0:9090"
+  path: "/metrics"

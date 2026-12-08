@@ -1,0 +1,35 @@
+# initramfs hooks for ZFS and btrfs
+pkgname=initramfs-zfs-btrfs
+version=1.0
+revision=1
+archs="x86_64"
+build_style="meta"
+short_desc="initramfs hooks for ZFS and btrfs root filesystem support"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/"
+
+# Dependencies
+depends="zfs-userspace btrfs-progs dracut"
+build_depends=""
+
+# This is a meta-package that installs hooks
+post_install() {
+    # Hooks are installed via the files section
+    # Regenerate initramfs
+    [ -x /usr/bin/dracut ] && dracut --force --regenerate-all || true
+    [ -x /usr/bin/mkinitcpio ] && mkinitcpio -P || true
+}
+
+# Files - hooks are installed from initramfs-hooks directory
+files="
+    /usr/lib/dracut/modules.d/90zfs/
+    /usr/lib/dracut/modules.d/90btrfs/
+    /usr/lib/dracut/modules.d/90zfs-import/
+    /etc/dracut.conf.d/zfs.conf
+    /etc/dracut.conf.d/btrfs.conf
+    /etc/initcpio/install/zfs
+    /etc/initcpio/install/btrfs
+    /etc/initcpio/hooks/zfs
+    /etc/initcpio/hooks/btrfs
+"

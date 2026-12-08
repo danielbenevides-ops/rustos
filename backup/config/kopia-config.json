@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "repository": {
+    "type": "filesystem",
+    "config": {
+      "path": "/mnt/backup/kopia"
+    }
+  },
+  "caching": {
+    "cacheDirectory": "/var/cache/kopia",
+    "contentCacheSizeBytes": 1073741824,
+    "metadataCacheSizeBytes": 1073741824
+  },
+  "compression": "zstd",
+  "maxPackSize": 20971520,
+  "splitter": "FIXED",
+  "splitterParams": {
+    "maxSize": 8388608,
+    "minSize": 2097152,
+    "avgSize": 4194304
+  },
+  "policies": [
+    {
+      "target": "rustos-*",
+      "retention": {
+        "keepLatest": 100,
+        "keepHourly": 24,
+        "keepDaily": 30,
+        "keepWeekly": 12,
+        "keepMonthly": 12,
+        "keepAnnual": 5
+      },
+      "compression": "zstd",
+      "ignoreIdenticalSnapshots": true,
+      "upload": {
+        "maxParallelism": 4
+      }
+    }
+  ],
+  "sources": [
+    {
+      "type": "directory",
+      "path": "/",
+      "name": "rustos-root",
+      "ignoreFiles": ["/etc/backup/excludes.txt"]
+    },
+    {
+      "type": "directory",
+      "path": "/etc",
+      "name": "rustos-etc",
+      "ignoreFiles": ["/etc/backup/excludes.txt"]
+    },
+    {
+      "type": "directory",
+      "path": "/home",
+      "name": "rustos-home",
+      "ignoreFiles": ["/etc/backup/excludes.txt"]
+    },
+    {
+      "type": "directory",
+      "path": "/var/lib",
+      "name": "rustos-var-lib",
+      "ignoreFiles": ["/etc/backup/excludes.txt"]
+    },
+    {
+      "type": "directory",
+      "path": "/opt",
+      "name": "rustos-opt",
+      "ignoreFiles": ["/etc/backup/excludes.txt"]
+    },
+    {
+      "type": "directory",
+      "path": "/srv",
+      "name": "rustos-srv",
+      "ignoreFiles": ["/etc/backup/excludes.txt"]
+    }
+  ],
+  "maintenance": {
+    "fullIntervalHours": 168,
+    "quickIntervalHours": 24,
+    "indexOptimizeIntervalHours": 168,
+    "compactionMinBlocks": 100,
+    "compactionMaxBlocks": 1000,
+    "gcMinBlockCount": 100
+  }
+}

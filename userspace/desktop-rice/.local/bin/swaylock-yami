@@ -1,0 +1,102 @@
+#!/bin/bash
+# swaylock-yami - yamiwall inspired lock screen wrapper
+# Uses swaylock-effects with yamiwall color palette
+
+# Color palette from yamiwall:
+#   Accent (sakura):     #d9577c
+#   Background:          #07060c
+#   Surface:             #0d0b18
+#   Overlay:             #161229
+#   Text:                #ece6ff
+#   Subtle:              #56304f
+#   Moon:                #f4ece0
+#   Glow:                #8d7296
+#   Stars:               #ece6ff
+#   Spark:               #f1e6d6
+#   Firefly:             #fff6c0 / #b9d86a
+#   Success:             #a6e3a1
+#   Warning:             #f9e2af
+#   Error:               #f38ba8
+
+WALLPAPER_DIR="$HOME/Pictures/wallpapers"
+LOCK_IMAGE="${WALLPAPER_DIR}/yamiwall_lock.png"
+FALLBACK_IMAGE="${WALLPAPER_DIR}/yamiwall_fallback.png"
+
+# Generate lock screen image if it doesn't exist
+generate_lock_image() {
+    local output="$1"
+    local width="${2:-1920}"
+    local height="${3:-1080}"
+
+    # Create a yamiwall-inspired lock screen using ImageMagick
+    # This mimics the "lago" scene: dark sky, moon, water reflection
+    magick -size "${width}x${height}" xc:"#07060c" \
+        \( -size "${width}x${height}" gradient:"#07060c-#0d0b18-#161229-#241a3b-#382347" -rotate 90 \) \
+        -compose blend -define compose:args=50 -composite \
+        \( -size "${width}x${height}" xc:none -fill "#d9577c" -draw "circle $((width*7/10)),$((height*3/10)) $((width*7/10+height/18)),$((height*3/10))" -blur 0x20 \) \
+        -compose screen -composite \
+        \( -size "${width}x${height}" xc:none -fill "#f4ece0" -draw "circle $((width*7/10)),$((height*3/10)) $((width*7/10+height/55)),$((height*3/10))" \) \
+        -composite \
+        \( -size "${width}x${height}" xc:none -fill "#d8cabf" -draw "circle $((width*7/10+height/110)),$((height*3/10-height/110)) $((width*7/10+height/55)),$((height*3/10-height/110))" \) \
+        -composite \
+        \( -size "${width}x${height}" xc:none -fill "#8d7296" -draw "circle $((width*7/10)),$((height*3/10)) $((width*7/10+height/9)),$((height*3/10))" -blur 0x40 \) \
+        -compose screen -composite \
+        "$output"
+}
+
+# Check if lock image exists, generate if not
+if [[ ! -f "$LOCK_IMAGE" ]]; then
+    mkdir -p "$WALLPAPER_DIR"
+    if command -v magick &> /dev/null; then
+        echo "Generating yamiwall lock screen image..."
+        generate_lock_image "$LOCK_IMAGE"
+    elif command -v convert &> /dev/null; then
+        echo "Generating yamiwall lock screen image (using convert)..."
+        # Fallback to convert (older ImageMagick)
+        convert -size "1920x1080" xc:"#07060c" \
+            \( -size "1920x1080" gradient:"#07060c-#0d0b18-#161229-#241a3b-#382347" -rotate 90 \) \
+            -compose blend -define compose:args=50 -composite \
+            \( -size "1920x1080" xc:none -fill "#d9577c" -draw "circle 1344,324 1344,240" -blur 0x20 \) \
+            -compose screen -composite \
+            \( -size "1920x1080" xc:none -fill "#f4ece0" -draw "circle 1344,324 1344,304" \) \
+            -composite \
+            "$LOCK_IMAGE"
+    else
+        echo "ImageMagick not found, using solid color fallback"
+        LOCK_IMAGE=""
+    fi
+fi
+
+# Build swaylock command
+SWAYLOCK_CMD=(
+    swaylock
+    -f                          # daemonize
+    -c 07060c                   # fallback background color
+    --scaling fill              # image scaling
+    --clock                     # show clock
+    --indicator                 # show indicator
+    --indicator-radius 120      # indicator radius
+    --indicator-thickness 8     # indicator thickness
+    --ring-color d9577c         # ring color (sakura accent)
+    --key-hl-color d9577c       # key highlight color
+    --line-color 00000000       # line color (transparent)
+    --inside-color 07060c88     # inside color (transparent bg)
+    --text-color ece6ff         # text color
+    --grace 2                   # grace period
+    --fade-in 0.3               # fade in duration
+    --font "JetBrains Mono Nerd Font"
+    --font-size 72
+)
+
+# Add image if available
+if [[ -n "$LOCK_IMAGE" && -f "$LOCK_IMAGE" ]]; then
+    SWAYLOCK_CMD+=(--image "$LOCK_IMAGE")
+fi
+
+# Add blur if swaylock-effects supports it
+if swaylock --version 2>&1 | grep -q "effects"; then
+    SWAYLOCK_CMD+=(--blur 50x30)
+fi
+
+# Execute
+exec "${SWAYLOCK_CMD[@]}"

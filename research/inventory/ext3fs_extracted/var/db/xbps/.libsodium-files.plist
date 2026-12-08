@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/libsodium</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libsodium.so.26.2.0</string>
+			<key>mtime</key>
+			<integer>1716900145</integer>
+			<key>sha256</key>
+			<string>9e7012efeb0e1dd7bf53a54a1096e7c50423a7ae8ef26db1ebd5610d72930000</string>
+			<key>size</key>
+			<integer>389056</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/libsodium/LICENSE</string>
+			<key>mtime</key>
+			<integer>1716900145</integer>
+			<key>sha256</key>
+			<string>43964d976a6db3fb986af689d05f8ca0e9971878bccae709750dac8fdc4a99cf</string>
+			<key>size</key>
+			<integer>823</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libsodium.so.26</string>
+			<key>mtime</key>
+			<integer>1716900145</integer>
+			<key>target</key>
+			<string>/usr/lib/libsodium.so.26.2.0</string>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,185 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Installation
+.LP
+This section includes general information about the process of installing Void.
+For specific guides, see the \(lq\c
+.UR ./guides/index.md
+Advanced Installation
+.UE \c
+\(rq
+section.
+.SS
+Base system requirements
+.LP
+Void can be installed on very minimalist hardware, though we recommend the
+following minimums for most installations:
+.TS
+tab(|) expand allbox;
+lb lb lb lb
+l l l l.
+T{
+Architecture
+T}|T{
+CPU
+T}|T{
+RAM
+T}|T{
+Storage
+T}
+T{
+x86_64-glibc
+T}|T{
+x86_64
+T}|T{
+96MB
+T}|T{
+700MB
+T}
+T{
+x86_64-musl
+T}|T{
+x86_64
+T}|T{
+96MB
+T}|T{
+600MB
+T}
+T{
+i686-glibc
+T}|T{
+Pentium 4 (SSE2)
+T}|T{
+96MB
+T}|T{
+700MB
+T}
+.TE
+.PP
+Note that xfce image installations require more resources.
+.PP
+Void is not available for the i386, i486, or i586 architectures.
+.PP
+Before installing musl Void, please read \c
+.UR ./musl.md
+the \(lqmusl\(rq section
+.UE
+of this
+Handbook, so that you are aware of software incompatibilities.
+.PP
+It is highly recommended to have a network connection available during install
+to download updates, but this is not required. ISO images contain installation
+data on-disk and can be installed without network connectivity.
+.SS
+Downloading installation media
+.LP
+The most recent live images and rootfs tarballs can be downloaded from
+.UR https://repo-default.voidlinux.org/live/current/
+.UE \c
+\&. They can also be downloaded
+from \c
+.UR ../xbps/repositories/mirrors/index.md
+other mirrors
+.UE \c
+\&. Previous releases
+can be found under \c
+.UR https://repo-default.voidlinux.org/live/
+.UE \c
+, organized by
+date.
+.SS
+Verifying images
+.LP
+Each image release\(cqs directory contains two files used to verify the image(s)
+you download. First, there is a \f(CRsha256sum.txt\fR file containing image checksums
+to verify the integrity of the downloaded images. Second is the \f(CRsha256sum.sig\fR
+file, used to verify the authenticity of the checksums.
+.PP
+It is necessary to verify both the image\(cqs integrity and authenticity. It is,
+therefore, recommended that you download both files.
+.SS
+Verifying image integrity
+.LP
+You can verify the integrity of a downloaded file using
+.UR https://man.voidlinux.org/sha256sum.1
+sha256sum(1)
+.UE
+with the \f(CRsha256sum.txt\fR
+file downloaded above. The following command will check the integrity of only
+the image(s) you have downloaded:
+.LP
+.EX
+$ sha256sum -c --ignore-missing sha256sum.txt
+void-live-x86_64-musl-20170220.iso: OK
+.EE
+.PP
+This verifies that the image is not corrupt.
+.SS
+Verifying digital signature
+.LP
+Prior to using any image you\(cqre strongly encouraged to validate the signatures
+on the image to ensure they haven\(cqt been tampered with.
+.PP
+Current images are signed using a minisign key that is specific to the release.
+If you\(cqre on Void already, you can obtain the keys from the \f(CRvoid-release-keys\fR
+package, which will be downloaded using your existing XBPS trust relationship
+with your mirror and package signatures. You will also need a copy of
+.UR https://man.voidlinux.org/minisign.1
+minisign(1)
+.UE \c
+; on Void, this is provided
+by the \f(CRminisign\fR package.
+.PP
+The \f(CRminisign\fR executable is usually provided by a package of the same name, and
+can also be installed on Windows, even without WSL or MinGW.
+.PP
+If you are not currently using Void Linux, it will also be necessary to obtain
+the appropriate signing key from our Git repository
+.UR https://github.com/void-linux/void-packages/tree/master/srcpkgs/void-release-keys/files/
+here
+.UE \c
+\&.
+.PP
+Once you\(cqve obtained the key, you can verify your image with the \f(CRsha256sum.sig\fR
+and \f(CRsha256sum.txt\fR files. First, you need to verify the authenticity of the
+\f(CRsha256sum.txt\fR file.
+.PP
+The following example demonstrates the verification of the \f(CRsha256sum.txt\fR file
+for the 20230628 images with \f(CRminisign\fR:
+.LP
+.EX
+$ minisign -V -p /usr/share/void-release-keys/void-release-20230628.pub -x sha256sum.sig -m sha256sum.txt
+Signature and comment signature verified
+Trusted comment: This key is only valid for images with date 20230628.
+.EE
+.PP
+Finally, you need to verify that the checksum for your image matches the one in
+the \f(CRsha256sum.txt\fR file. This can be done with the
+.UR https://man.voidlinux.org/md5.1
+sha256(1)
+.UE
+utility from the \f(CRoutils\fR package,
+as demonstrated below for the 20230628 \f(CRx86_64\fR base image:
+.LP
+.EX
+$ sha256 -C sha256sum.txt void-live-x86_64-20230628-base.iso 
+(SHA256) void-live-x86_64-20230628-base.iso: OK
+.EE
+.PP
+Alternatively, if the \f(CRsha256\fR utility isn\(cqt available to you, you can use
+.UR https://man.voidlinux.org/sha256sum.1
+sha256sum(1)
+.UE \c
+:
+.LP
+.EX
+$ sha256sum -c sha256sum.txt --ignore-missing
+void-live-x86_64-20230628-base.iso: OK
+.EE
+.PP
+If neither program is available to you, you can compute the SHA256 hash of the
+file and compare it to the value contained in \f(CRsha256sum.txt\fR.
+.PP
+If the verification process does not produce the expected \(lqOK\(rq status, do not
+use it! Please alert the Void Linux team of where you got the image and how you
+verified it, and we will follow up on it.

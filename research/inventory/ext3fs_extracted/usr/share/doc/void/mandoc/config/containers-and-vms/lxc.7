@@ -1,0 +1,271 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "lxc" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH LXC
+.LP
+The \c
+.UR https://linuxcontainers.org/
+Linux Containers project
+.UE
+includes four
+subprojects: \c
+.UR https://linuxcontainers.org/incus/introduction/
+Incus
+.UE \c
+,
+.UR https://linuxcontainers.org/lxc/introduction/
+LXC
+.UE \c
+,
+.UR https://linuxcontainers.org/lxcfs/introduction/
+LXCFS
+.UE
+and
+.UR https://linuxcontainers.org/distrobuilder/introduction/
+distrobuilder
+.UE \c
+\&.
+.PP
+The project also formerly included the CGManager and
+.UR https://canonical.com/lxd
+LXD
+.UE
+projects. CGManager has been deprecated in
+favor of the CGroup namespace in recent kernels. LXD has become a Canonical
+project. Incus was forked from LXD to be a community driven alternative, and is
+led and maintained by many of the original creators.
+.SS
+Configuring LXC
+.LP
+Install the \f(CRlxc\fR package.
+.PP
+Creating and running privileged containers as \f(CRroot\fR does not require any
+configuration; simply use the various \f(CRlxc-*\fR commands, such as
+.UR https://man.voidlinux.org/lxc-create.1
+lxc-create(1)
+.UE \c
+,
+.UR https://man.voidlinux.org/lxc-start.1
+lxc-start(1)
+.UE \c
+,
+.UR https://man.voidlinux.org/lxc-attach.1
+lxc-attach(1)
+.UE \c
+, etc.
+.SS
+Creating unprivileged containers
+.LP
+User IDs (UIDs) and group IDs (GIDs) normally range from 0 to 65535.
+Unprivileged containers enhance security by mapping UID and GID ranges inside
+each container to ranges not in use by the host system. The unused host ranges
+must be \fIsubordinated\fR to the user who will be running the unprivileged
+containers.
+.PP
+Subordinate UIDs and GIDs are assigned in the
+.UR https://man.voidlinux.org/subuid.5
+subuid(5)
+.UE
+and
+.UR https://man.voidlinux.org/subgid.5
+subgid(5)
+.UE
+files, respectively.
+.PP
+To create unprivileged containers, first edit \f(CR/etc/subuid\fR and \f(CR/etc/subgid\fR to
+delegate ranges. For example:
+.LP
+.EX
+root:1000000:65536
+user:2000000:65536
+.EE
+.PP
+In each colon-delimited entry:
+.IP "\(bu" 3
+the first field is the user to which a subordinate range will be assigned;
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+the second field is the smallest numeric ID defining a subordinate range; and
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+the third field is the number of consecutive IDs in the range.
+.LP
+The \c
+.UR https://man.voidlinux.org/usermod.8
+usermod(8)
+.UE
+program may also be used
+to manipulate suborinated IDs.
+.PP
+Generally, the number of consecutive IDs should be an integer multiple of 65536;
+the starting value is not important, except to ensure that the various ranges
+defined in the file do not overlap. In this example, \f(CRroot\fR controls UIDs (or,
+from \f(CRsubgid\fR, GIDs) ranging from 1000000 to 1065535, inclusive; \f(CRuser\fR controls
+IDs ranging from 2000000 to 2065535.
+.PP
+Before creating a container, the user owning the container will need an
+.UR https://man.voidlinux.org/lxc.conf.5
+lxc.conf(5)
+.UE
+file specifying the subuid
+and subgid range to use. For root-owned containers, this file resides at
+\f(CR/etc/lxc/default.conf\fR; for unprivileged users, the file resides at
+\f(CR\(ti/.config/lxc/default.conf\fR. Mappings are described in lines of the form
+.LP
+.EX
+lxc.idmap = u 0 1000000 65536
+lxc.idmap = g 0 1000000 65536
+.EE
+.PP
+The isolated \f(CRu\fR character indicates a UID mapping, while the isolated \f(CRg\fR
+indicates a GID mapping. The first numeric value should generally always be 0;
+this indicates the start of the UID or GID range \fIas seen from within the
+container\fR. The second numeric value is the start of the corresponding range \fIas
+seen from outside the container\fR, and may be an arbitrary value within the range
+delegated in \f(CR/etc/subuid\fR or \f(CR/etc/subgid\fR. The final value is the number of
+consecutive IDs to map.
+.PP
+Note that, although the external range start is arbitrary, care must be taken to
+ensure that the end of the range implied by the start and number does not extend
+beyond the range of IDs delegated to the user.
+.PP
+If configuring a non-root user, edit \f(CR/etc/lxc/lxc-usernet\fR as root to specify a
+network device quota. For example, to allow the user named \f(CRuser\fR to create up
+to 10 \f(CRveth\fR devices connected to the \f(CRlxcbr0\fR bridge:
+.LP
+.EX
+user veth lxcbr0 10
+.EE
+.PP
+The user can now create and use unprivileged containers with the \f(CRlxc-*\fR
+utilities. To create a simple Void container named \f(CRmycontainer\fR, use a command
+similar to:
+.LP
+.EX
+lxc-create -n mycontainer -t download -- \e
+    --dist voidlinux --release current --arch amd64
+.EE
+.PP
+You may substitute another architecture for \f(CRamd64\fR, and you may specify a
+\f(CRmusl\fR image by adding \f(CR--variant musl\fR to the end of the command. See the \c
+.UR http://images.linuxcontainers.org
+LXC
+Image Server
+.UE
+for a list of available
+containers.
+.PP
+By default, configurations and mountpoints for system containers are stored in
+\f(CR/var/lib/lxc\fR, while configurations for user containers and mountpoints are
+stored in \f(CR\(ti/.local/share/lxc\fR. Both of these values can be modified by setting
+\f(CRlxc.lxcpath\fR in the
+.UR https://man.voidlinux.org/lxc.system.conf.5
+lxc.system.conf(5)
+.UE
+file. The
+superuser may launch unprivileged containers in the system \f(CRlxc.lxcpath\fR defined
+in \f(CR/etc/lxc/lxc.conf\fR; regular users may launch unprivileged containers in the
+personal \f(CRlxc.lxcpath\fR defined in \f(CR\(ti/.config/lxc/lxc.conf\fR.
+.PP
+All containers will share the same subordinate UID and GID maps by default. This
+is permissible, but it means that an attacker who gains elevated access within
+one container, and can somehow break out of that container, will have similar
+access to other containers. To isolate containers from each other, alter the
+\f(CRlxc.idmap\fR ranges in \f(CRdefault.conf\fR to point to a unique range \fIbefore\fR you
+create each container. Trying to fix permissions on a container created with the
+wrong map is possible, but inconvenient.
+.SS
+Incus
+.LP
+Incus provides an alternative interface to LXC\(cqs \f(CRlxc-*\fR utilities. However, it
+does not require the configuration described in \c
+.UR #lxc
+the previous section
+.UE \c
+\&.
+.PP
+In \f(CR/etc/rc.conf\fR, set the \f(CRCGROUP_MODE\fR variable to \f(CRunified\fR. Install the
+\f(CRincus\fR package, and \c
+.UR ../services/index.md#enabling-services
+enable
+.UE
+the
+\f(CRincus\fR service.
+.PP
+Some parts of Incus require optional dependencies, see
+.UR ../package-documentation/index.md
+README.voidlinux
+.UE \c
+\&.
+.PP
+Add users who should have full control over Incus to the \f(CR_incus-admin\fR group.
+.PP
+Optionally, some users can be given limited access to Incus as described
+.UR https://linuxcontainers.org/incus/docs/main/howto/projects_confine/#confine-projects-to-specific-incus-users
+here
+.UE \c
+\&.
+Add these users to the \f(CR_incus\fR group, and enable the \f(CRincus-user\fR service.
+.PP
+Note that \f(CRincus-user\fR will initialize the default Incus profile when it is
+started. To avoid default configuration initialize Incus for yourself with
+\f(CRincus admin init\fR before enabling \f(CRincus-user\fR.
+.RS
+.PP
+Warning: \f(CRincus-user\fR will also replace the networking config of the default
+profile if it appears invalid. runit does not have socket activation so this
+happens when when the machine boots instead of when a user calls \f(CRincus\fR. If
+the default profile uses a \c
+.UR ../network/index.md#bridge-interfaces
+bridge
+interface
+.UE \c
+, \f(CRincus-user\fR may replace it
+on boot.
+.RE
+.PP
+To migrate existing LXD setups to Incus, use the \f(CRlxd-to-incus\fR tool from the
+\f(CRincus-tools\fR package as described
+.UR https://linuxcontainers.org/incus/docs/main/howto/server_migrate_lxd/
+here
+.UE \c
+\&.
+.PP
+To migrate existing LXC containers to Incus, use the \f(CRlxc-to-incus\fR script from
+the \f(CRincus-tools\fR package as described
+.UR https://linuxcontainers.org/incus/docs/main/howto/migrate_from_lxc/
+here
+.UE \c
+\&.
+.PP
+Some Incus features have additional dependencies. To run virtual machines,
+install \f(CRqemu\fR and \f(CRedk2-ovmf\fR. To run OCI containers, install \f(CRskopeo\fR and
+\f(CRumoci\fR.
+.SS
+LXD
+.LP
+LXD provides an alternative interface to LXC\(cqs \f(CRlxc-*\fR utilities. However, it
+does not require the configuration described in \c
+.UR #lxc
+the previous section
+.UE \c
+\&.
+.PP
+Install the \f(CRlxd\fR package, and \c
+.UR ../services/index.md#enabling-services
+enable
+.UE
+the \f(CRlxd\fR service.
+.PP
+LXD users must belong to the \f(CRlxd\fR group.
+.PP
+Use the \f(CRlxc\fR command to manage instances, as described
+.UR https://documentation.ubuntu.com/lxd/en/latest/howto/
+here
+.UE \c
+\&.

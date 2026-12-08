@@ -1,0 +1,46 @@
+# Build artifacts
+/tmp/rustos-recovery-build/
+/iso/*.iso
+/iso/SHA256SUMS
+/iso/SHA512SUMS
+/*.iso
+
+# Backup files
+/var/backups/
+*.bak
+*.backup
+*~
+
+# Logs
+*.log
+/var/log/testdisk.log
+/var/log/photorec.log
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Vault files (secrets)
+/ansible/secrets.yml
+/ansible/vault.yml
+*.vault
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Test artifacts
+/test-results/
+/coverage/

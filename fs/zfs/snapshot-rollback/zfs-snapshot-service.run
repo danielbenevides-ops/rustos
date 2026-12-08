@@ -1,0 +1,8 @@
+#!/bin/sh
+# ZFS Automated Snapshot Service
+# Runs zfs-snapshot.sh periodically via cron-like scheduling
+
+# This service runs the snapshot script every 15 minutes
+# The script itself handles retention policies
+
+exec /usr/bin/zfs-snapshot.sh 2>&1

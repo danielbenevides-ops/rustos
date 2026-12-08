@@ -1,0 +1,81 @@
+#!/bin/bash
+# Backup Supervisor - manages all backup services
+# Runs as a runit service to monitor and restart failed backups
+
+exec 2>&1
+
+source /etc/backup/backup.conf
+
+SERVICES=("restic-backup" "borg-backup" "kopia-backup" "duplicity-backup" "rsync-backup" "rclone-backup" "zfs-snapshot" "vm-backup" "db-backup" "disaster-recovery")
+
+echo "Backup Supervisor started"
+
+# Function to check if a service is running
+check_service() {
+    local svc=$1
+    if sv status "$svc" 2>/dev/null | grep -q "run:"; then
+        return 0
+    else
+        return 1
+    fi
+}
+
+# Function to check last backup time
+check_backup_age() {
+    local svc=$1
+    local max_age_hours=$2
+    
+    case "$svc" in
+        restic-backup)
+            if restic -r "${RESTIC_REPO}" --password-file "${RESTIC_PASSWORD_FILE}" snapshots --json >/dev/null 2>&1; then
+                LAST=$(restic -r "${RESTIC_REPO}" --password-file "${RESTIC_PASSWORD_FILE}" snapshots --json | jq -r '.[-1].time' | cut -d'T' -f1)
+                LAST_EPOCH=$(date -d "$LAST" +%s 2>/dev/null || echo 0)
+                NOW_EPOCH=$(date +%s)
+                AGE=$(( (NOW_EPOCH - LAST_EPOCH) / 3600 ))
+                [[ $AGE -le $max_age_hours ]]
+            else
+                return 1
+            fi
+            ;;
+        borg-backup)
+            if borg list "${BORG_REPO}" --json >/dev/null 2>&1; then
+                LAST=$(borg list "${BORG_REPO}" --json | jq -r '.archives[-1].timestamp' | cut -d'T' -f1)
+                LAST_EPOCH=$(date -d "$LAST" +%s 2>/dev/null || echo 0)
+                NOW_EPOCH=$(date +%s)
+                AGE=$(( (NOW_EPOCH - LAST_EPOCH) / 3600 ))
+                [[ $AGE -le $max_age_hours ]]
+            else
+                return 1
+            fi
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+}
+
+# Main monitoring loop
+while true; do
+    for SVC in "${SERVICES[@]}"; do
+        # Check if service directory exists
+        if [[ -d "/etc/sv/$SVC" ]]; then
+            # Check if supervised by runit
+            if ! check_service "$SVC"; then
+                echo "WARNING: $SVC is not running, attempting to start..."
+                sv up "$SVC" 2>/dev/null || true
+            fi
+            
+            # Check backup freshness (for backup services)
+            case "$SVC" in
+                restic-backup|borg-backup|kopia-backup|duplicity-backup)
+                    if ! check_backup_age "$SVC" 25; then
+                        echo "WARNING: $SVC backup is stale (>25h), triggering manual run..."
+                        sv once "$SVC" 2>/dev/null || true
+                    fi
+                    ;;
+            esac
+        fi
+    done
+    
+    sleep 300  # Check every 5 minutes
+done

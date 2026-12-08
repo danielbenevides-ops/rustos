@@ -1,0 +1,150 @@
+{# Base script template for RustOS tutorials #}
+{# This template uses Jinja2 syntax #}
+
+---
+tutorial_id: "{{ tutorial.id }}"
+title: "{{ tutorial.title }}"
+category: "{{ tutorial.category }}"
+estimated_duration: "{{ tutorial.estimated_duration }}"
+difficulty: "{{ tutorial.difficulty }}"
+tags: {{ tutorial.tags | tojson }}
+playlist: "{{ tutorial.playlist }}"
+
+metadata:
+  version: "1.0"
+  author: "{{ author | default('RustOS Team') }}"
+  created: "{{ created_date | default('today') }}"
+  updated: "{{ updated_date | default('today') }}"
+  reviewers: []
+  language: "{{ language | default('en') }}"
+
+# Script structure
+structure:
+  - section: "hook"
+    duration: "0:30"
+    type: "intro"
+    description: "Grab attention, state what viewer will learn"
+
+  - section: "prerequisites"
+    duration: "1:00"
+    type: "info"
+    description: "What viewer needs before starting"
+
+  - section: "overview"
+    duration: "1:30"
+    type: "concept"
+    description: "High-level overview of the topic"
+
+  {% for chapter in chapters %}
+  - section: "{{ chapter.id }}"
+    title: "{{ chapter.title }}"
+    duration: "{{ chapter.duration }}"
+    type: "{{ chapter.type | default('demo') }}"
+    description: "{{ chapter.description }}"
+    steps:
+      {% for step in chapter.steps %}
+      - step: {{ loop.index }}
+        action: "{{ step.action }}"
+        command: "{{ step.command | default('') }}"
+        explanation: "{{ step.explanation }}"
+        visual_cue: "{{ step.visual_cue | default('') }}"
+        narration: "{{ step.narration | default('') }}"
+        duration: "{{ step.duration | default('') }}"
+        {% if step.code_example is defined %}
+        code_example: |
+          {{ step.code_example }}
+        {% endif %}
+        {% if step.expected_output is defined %}
+        expected_output: |
+          {{ step.expected_output }}
+        {% endif %}
+        {% if step.common_errors is defined %}
+        common_errors:
+          {% for error in step.common_errors %}
+          - error: "{{ error.error }}"
+            cause: "{{ error.cause }}"
+            solution: "{{ error.solution }}"
+          {% endfor %}
+        {% endif %}
+        {% if step.tips is defined %}
+        tips:
+          {% for tip in step.tips %}
+          - "{{ tip }}"
+          {% endfor %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+  - section: "summary"
+    duration: "1:00"
+    type: "recap"
+    description: "Recap key points"
+
+  - section: "next_steps"
+    duration: "0:30"
+    type: "cta"
+    description: "What to learn next, link to next tutorial"
+
+  - section: "outro"
+    duration: "0:15"
+    type: "branding"
+    description: "Channel branding, subscribe reminder"
+
+# Visual style guide
+visual_style:
+  terminal:
+    theme: "catppuccin-mocha"
+    font: "JetBrains Mono"
+    font_size: 14
+    cursor_style: "block"
+    show_line_numbers: false
+
+  editor:
+    theme: "catppuccin-mocha"
+    font: "JetBrains Mono"
+    font_size: 14
+    minimap: false
+
+  browser:
+    theme: "system"
+    zoom: 100
+
+  recording:
+    resolution: "1920x1080"
+    fps: 30
+    show_keystrokes: true
+    keystroke_display_duration: 2
+    highlight_clicks: true
+    zoom_on_action: true
+
+# Audio cues
+audio_cues:
+  chapter_transition: "whoosh"
+  code_reveal: "pop"
+  error_occurred: "alert"
+  success: "chime"
+  tip: "sparkle"
+  warning: "warning_tone"
+
+# Accessibility
+accessibility:
+  describe_visual_changes: true
+  announce_keyboard_shortcuts: true
+  describe_code_changes: true
+  provide_transcript: true
+
+# Production notes
+production_notes: |
+  {{ production_notes | default('') }}
+
+# Quality checklist
+quality_checklist:
+  - [ ] Script reviewed for technical accuracy
+  - [ ] All commands tested and verified
+  - [ ] Narration script matches visual actions
+  - [ ] Timing estimates are realistic
+  - [ ] Accessibility descriptions included
+  - [ ] Thumbnail concepts prepared
+  - [ ] Chapter markers defined
+  - [ ] SEO keywords identified
+  - [ ] Community contribution credits listed

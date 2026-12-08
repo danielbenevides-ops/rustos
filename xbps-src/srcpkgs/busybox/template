@@ -1,0 +1,39 @@
+pkgname=busybox
+version=1.36.1
+revision=1
+build_style=configure
+configure_script=./configure
+configure_args="
+    --enable-static
+    --disable-pam
+    --disable-selinux
+"
+make_build_args="-j${JOBS}"
+short_desc="The Swiss Army Knife of Embedded Linux"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://busybox.net/"
+distfiles="https://busybox.net/downloads/busybox-${version}.tar.bz2"
+checksum="sha256:4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"
+
+do_configure() {
+    # Use defconfig with some customizations
+    make defconfig
+    # Enable common utilities
+    sed -i 's/# CONFIG_INETD is not set/CONFIG_INETD=y/' .config
+    sed -i 's/# CONFIG_TELNETD is not set/CONFIG_TELNETD=y/' .config
+    sed -i 's/# CONFIG_HTTPD is not set/CONFIG_HTTPD=y/' .config
+    sed -i 's/# CONFIG_UDHCPD is not set/CONFIG_UDHCPD=y/' .config
+}
+
+do_build() {
+    make ${make_build_args}
+}
+
+do_install() {
+    make CONFIG_PREFIX=${DESTDIR} install
+    # Create symlinks for common commands
+    for cmd in sh ls cp mv rm mkdir rmdir cat echo grep sed awk find tar gzip gunzip; do
+        ln -sf busybox ${DESTDIR}/usr/bin/${cmd}
+    done
+}

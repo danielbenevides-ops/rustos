@@ -1,0 +1,173 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "raspberry-pi" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Raspberry Pi
+.LP
+The \f(CRrpi-kernel\fR packages for all Raspberry Pi variants are built from the
+Raspberry Pi Foundation\(cqs kernel tree, which should enable all special
+functionality that isn\(cqt available with mainline kernels. The RPi kernel
+packages also have their own header packages, \f(CRrpi-kernel-headers\fR. These
+packages should be installed if you want to use any DKMS packages. Void ships
+\f(CRrpi-base\fR meta-packages that install the relevant \f(CRrpi-kernel\fR and
+\f(CRrpi-firmware\fR packages. Together, these packages enable Wi-Fi and Bluetooth
+functionality.
+.PP
+The \c
+.UR ../../../config/kernel.md#cmdline
+command line
+.UE
+parameters passed to the
+kernel are in the \f(CR/boot/cmdline.txt\fR file. Some of the relevant parameters are
+documented in the \c
+.UR https://www.raspberrypi.com/documentation/computers/configuration.html#the-kernel-command-line
+official
+documentation
+.UE \c
+\&.
+.SS
+Supported Models
+.TS
+tab(|) expand allbox;
+lb lb
+l l.
+T{
+Model
+T}|T{
+Architecture
+T}
+T{
+1 A, 1 B, 1 A+, 1 B+, Zero, Zero W, Zero WH
+T}|T{
+armv6l
+T}
+T{
+2 B
+T}|T{
+armv7l
+T}
+T{
+3 B, 3 A+, 3 B+, Zero 2W, 4 B, 400, CM4, 5, 500, CM5
+T}|T{
+aarch64
+T}
+.TE
+.RS
+.LP
+It is possible to run the armv7l images on an RPi 3, as the RPi 3\(cqs CPU
+supports both the Armv8 and Armv7 instruction sets. The difference between
+these images is that the armv7l image provides a 32-bit system while the
+aarch64 image provides a 64-bit system.
+.RE
+.SS
+Raspberry Pi 5 Kernel
+.LP
+The \f(CRrpi5-kernel\fR and \f(CRrpi5-kernel-headers\fR packages provide a kernel and
+headers optimized for the Raspberry Pi 5 with 16KB pages. To switch from the
+generic \f(CRrpi-kernel\fR, install \f(CRrpi5-kernel\fR. This will remove \f(CRrpi-kernel\fR and
+replace it with \f(CRrpi5-kernel\fR.
+.RS
+.PP
+Note: not all software is compatible with kernels that have larger page-sizes.
+View any known issues and report any compatibility problems found in the
+.UR https://github.com/void-linux/void-packages/issues/48260
+tracking issue
+.UE \c
+\&.
+.RE
+.SS
+Enabling hardware RNG device
+.LP
+By default, the
+.UR https://en.wikipedia.org/wiki/Hardware_random_number_generator
+HWRNG
+.UE
+device
+is not used by the system, which may result in the random devices taking long to
+seed on boot. This can be annoying if you want to start \f(CRsshd\fR and expect to be
+able to connect immediately.
+.PP
+In order to fix this, install the \f(CRrng-tools\fR package and
+.UR ../../../config/services/index.md#enabling-services
+enable
+.UE
+the \f(CRrngd\fR
+service, which uses the \f(CR/dev/hwrng\fR device to seed \f(CR/dev/random\fR.
+.SS
+Graphical session
+.LP
+The \f(CRmesa-dri\fR package contains drivers for all the Raspberry Pi variants, and
+can be used with the \c
+.UR ../../../config/graphical-session/xorg.md#modesetting
+modesetting Xorg
+driver
+.UE
+or
+.UR ../../../config/graphical-session/wayland.md
+Wayland
+.UE \c
+\&.
+.PP
+You may also need to uncomment the \f(CRdtoverlay=vc4-kms-v3d\fR line in
+\f(CR/boot/config.txt\fR.
+.SS
+Hardware
+.LP
+More configuration information can be found in the Raspberry Pi Foundation\(cqs
+.UR https://www.raspberrypi.com/documentation/computers/configuration.html
+official
+documentation
+.UE \c
+\&.
+The \f(CRraspi-config\fR utility isn\(cqt available for Void Linux, so editing the
+\f(CR/boot/config.txt\fR file is usually required.
+.SS
+Audio
+.LP
+To enable audio, you may need to uncomment \f(CRdtparam=audio=on\fR in
+\f(CR/boot/config.txt\fR.
+.SS
+Serial
+.LP
+To enable serial console logins,
+.UR ../../../config/services/index.md#enabling-services
+enable
+.UE
+the
+\f(CRagetty-ttyAMA0\fR service. See
+.UR https://man.voidlinux.org/securetty.5
+securetty(5)
+.UE
+for interfaces that allow
+root login. For configuration of the serial port at startup, refer to the kernel
+command line in \f(CR/boot/cmdline.txt\fR - in particular, the
+\f(CRconsole=ttyAMA0,115200\fR parameter.
+.SS
+I2C
+.LP
+To enable \c
+.UR https://en.wikipedia.org/wiki/I%C2%B2C
+I2C
+.UE \c
+, add
+\f(CRdevice_tree_param=i2c_arm=on\fR to \f(CR/boot/config.txt\fR, and
+\f(CRbcm2708.vc_i2c_override=1\fR to \f(CR/boot/cmdline.txt\fR. Then create a
+.UR https://man.voidlinux.org/modules-load.8
+modules-load(8)
+.UE
+\f(CR.conf\fR file with
+the following content:
+.LP
+.EX
+i2c-dev
+.EE
+.PP
+Finally, install the \f(CRi2c-tools\fR package and use
+.UR https://man.voidlinux.org/i2cdetect.8
+i2cdetect(8)
+.UE
+to verify your
+configuration. It should show:
+.LP
+.EX
+$ i2cdetect -l
+i2c-1i2c          bcm2835 I2C adapter                 I2C adapter
+.EE

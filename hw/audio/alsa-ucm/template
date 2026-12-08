@@ -1,0 +1,77 @@
+pkgname=alsa-ucm-conf
+version=1.2.12
+revision=1
+build_style=makefile
+short_desc="ALSA Use Case Manager configuration files"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://github.com/alsa-project/alsa-ucm-conf"
+depends="alsa-lib"
+
+do_install() {
+    # Install UCM configurations
+    install -d -m 755 $DESTDIR/usr/share/alsa/ucm2
+    # UCM configs would be copied from source here
+
+    # Install udev rules for ALSA
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-alsa-ucm.rules << 'EOF'
+# ALSA UCM udev rules
+SUBSYSTEM=="sound", KERNEL=="controlC*", ACTION=="add", RUN+="/usr/bin/alsa-ucm-reload %k"
+EOF
+
+    # ALSA configuration
+    install -d -m 755 $DESTDIR/usr/share/alsa
+    cat > $DESTDIR/usr/share/alsa/alsa.conf << 'EOF'
+# ALSA library configuration file
+@hooks [
+    {
+        func load
+        files [
+            "/usr/share/alsa/alsa.conf.d/*.conf"
+        ]
+        errors false
+    }
+]
+
+defaults.ctl.card 0
+defaults.pcm.card 0
+defaults.pcm.device 0
+defaults.pcm.subdevice -1
+defaults.pcm.nonblock 1
+defaults.pcm.ipc_key 5678293
+defaults.pcm.ipc_gid audio
+defaults.pcm.ipc_perm 0660
+defaults.pcm.dmix.max_periods 0
+defaults.pcm.dmix.rate 48000
+defaults.pcm.dmix.format "unchanged"
+defaults.pcm.dmix.card defaults.pcm.card
+defaults.pcm.dmix.device defaults.pcm.device
+defaults.pcm.dsnoop.card defaults.pcm.card
+defaults.pcm.dsnoop.device defaults.pcm.device
+defaults.pcm.front.card defaults.pcm.card
+defaults.pcm.front.device defaults.pcm.device
+defaults.pcm.rear.card defaults.pcm.card
+defaults.pcm.rear.device defaults.pcm.device
+defaults.pcm.center_lfe.card defaults.pcm.card
+defaults.pcm.center_lfe.device defaults.pcm.device
+defaults.pcm.side.card defaults.pcm.card
+defaults.pcm.side.device defaults.pcm.device
+defaults.pcm.surround21.card defaults.pcm.card
+defaults.pcm.surround21.device defaults.pcm.device
+defaults.pcm.surround40.card defaults.pcm.card
+defaults.pcm.surround40.device defaults.pcm.device
+defaults.pcm.surround41.card defaults.pcm.card
+defaults.pcm.surround41.device defaults.pcm.device
+defaults.pcm.surround50.card defaults.pcm.card
+defaults.pcm.surround50.device defaults.pcm.device
+defaults.pcm.surround51.card defaults.pcm.card
+defaults.pcm.surround51.device defaults.pcm.device
+defaults.pcm.surround71.card defaults.pcm.card
+defaults.pcm.surround71.device defaults.pcm.device
+defaults.pcm.iec958.card defaults.pcm.card
+defaults.pcm.iec958.device defaults.pcm.device
+defaults.pcm.modem.card defaults.pcm.card
+defaults.pcm.modem.device defaults.pcm.device
+EOF
+}

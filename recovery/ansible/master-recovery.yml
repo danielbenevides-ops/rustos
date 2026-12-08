@@ -1,0 +1,94 @@
+---
+# Master Recovery Playbook
+# Runs all recovery tasks in sequence
+# Usage: ansible-playbook -i inventory.yml master-recovery.yml --extra-vars "target_disk=/dev/sda target_root_partition=/dev/sda2 target_efi_partition=/dev/sda1"
+
+- name: Master Recovery - Full System Recovery
+  hosts: recovery_targets
+  become: yes
+  vars:
+    recovery_target: "/mnt/target"
+    backup_dir: "/mnt/backup"
+    run_boot_repair: true
+    run_fs_repair: true
+    run_password_reset: true
+    run_pkgdb_recovery: true
+    run_config_backup: true
+
+  pre_tasks:
+    - name: Check target system connectivity
+      ping:
+
+    - name: Mount target root partition
+      mount:
+        path: "{{ recovery_target }}"
+        src: "{{ target_root_partition }}"
+        fstype: auto
+        state: mounted
+
+    - name: Mount EFI partition
+      mount:
+        path: "{{ recovery_target }}/boot/efi"
+        src: "{{ target_efi_partition }}"
+        fstype: vfat
+        state: mounted
+      when: target_efi_partition is defined
+
+    - name: Bind mount system directories
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        src: "/{{ item }}"
+        fstype: none
+        opts: bind
+        state: mounted
+      loop:
+        - proc
+        - sys
+        - dev
+        - dev/pts
+        - run
+
+  tasks:
+    - name: Boot Repair
+      include_tasks: tasks/boot-repair.yml
+      when: run_boot_repair
+
+    - name: Filesystem Repair
+      include_tasks: tasks/fs-repair.yml
+      when: run_fs_repair
+
+    - name: Password Reset
+      include_tasks: tasks/password-reset.yml
+      when: run_password_reset
+
+    - name: Package Database Recovery
+      include_tasks: tasks/pkgdb-recovery.yml
+      when: run_pkgdb_recovery
+
+    - name: Config Backup
+      include_tasks: tasks/config-backup.yml
+      when: run_config_backup
+
+  post_tasks:
+    - name: Unmount target system
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        state: unmounted
+      loop:
+        - run
+        - dev/pts
+        - dev
+        - sys
+        - proc
+        - boot/efi
+      ignore_errors: yes
+
+    - name: Unmount root partition
+      mount:
+        path: "{{ recovery_target }}"
+        state: unmounted
+      ignore_errors: yes
+
+    - name: Display completion message
+      debug:
+        msg: "Master recovery completed for {{ inventory_hostname }}"

@@ -1,0 +1,199 @@
+# W3C TraceContext Configuration for Distributed Tracing
+# Implements: https://www.w3.org/TR/trace-context/
+
+# Trace Context Propagation
+propagation:
+  # W3C TraceContext headers
+  traceparent:
+    header: "traceparent"
+    format: "version-trace-id-parent-id-flags"
+    version: "00"  # Current version
+    # Example: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01
+
+  tracestate:
+    header: "tracestate"
+    format: "vendor=value,vendor=value"
+    # Example: congo=t61rcWkgMzE,rojo=00f067aa0ba902b7
+
+  # Legacy headers for compatibility
+  legacy:
+    - "x-b3-traceid"
+    - "x-b3-spanid"
+    - "x-b3-parentspanid"
+    - "x-b3-sampled"
+    - "x-b3-flags"
+    - "x-ot-span-context"
+    - "x-request-id"
+    - "x-correlation-id"
+
+# Trace ID Generation
+trace_id:
+  # Generate 128-bit (16-byte) trace IDs as per W3C spec
+  length: 16
+  format: "hex"  # 32 hex characters
+  # Must be globally unique, use UUIDv4 or similar
+
+# Span ID Generation
+span_id:
+  # Generate 64-bit (8-byte) span IDs as per W3C spec
+  length: 8
+  format: "hex"  # 16 hex characters
+  # Must be unique within trace
+
+# Trace Flags
+trace_flags:
+  # Bit 0: sampled (1 = sampled, 0 = not sampled)
+  # Bits 1-7: reserved for future use
+  sampled_bit: 1
+  debug_bit: 2  # Vendor-specific debug flag
+
+# Sampling Configuration
+sampling:
+  # Default sampling rate (0.0 to 1.0)
+  default_rate: 0.1  # 10%
+
+  # Per-service sampling overrides
+  service_overrides:
+    "api-gateway": 1.0      # 100% for edge service
+    "auth-service": 0.5     # 50% for auth
+    "payment-service": 1.0  # 100% for payments
+    "background-worker": 0.01  # 1% for background jobs
+
+  # Tail-based sampling rules
+  tail_sampling:
+    enabled: true
+    policies:
+      - name: "errors"
+        type: "status_code"
+        status_code: {status_codes: [ERROR]}
+        rate: 1.0
+      - name: "high_latency"
+        type: "latency"
+        latency: {threshold_ms: 1000}
+        rate: 1.0
+      - name: "critical_services"
+        type: "string_attribute"
+        string_attribute: {key: "service.name", values: ["payment-service", "auth-service"]}
+        rate: 1.0
+      - name: "default"
+        type: "probabilistic"
+        probabilistic: {sampling_percentage: 10}
+
+# Context Propagation in Different Protocols
+protocols:
+  http:
+    headers:
+      - "traceparent"
+      - "tracestate"
+    # Also propagate baggage
+    baggage_header: "baggage"
+
+  grpc:
+    metadata:
+      - "traceparent"
+      - "tracestate"
+      - "baggage"
+
+  messaging:
+    # Kafka, RabbitMQ, etc.
+    headers:
+      - "traceparent"
+      - "tracestate"
+      - "baggage"
+    # For Kafka, use record headers
+    kafka_header_prefix: ""
+
+  rpc:
+    # Custom RPC protocols
+    metadata:
+      - "traceparent"
+      - "tracestate"
+
+# Baggage Configuration
+baggage:
+  # Baggage header for cross-service context
+  header: "baggage"
+  # Maximum number of baggage members
+  max_members: 180
+  # Maximum size per member
+  max_member_size: 4096
+  # Allowed baggage keys (prefix matching)
+  allowed_keys:
+    - "user."
+    - "session."
+    - "request."
+    - "deployment."
+    - "feature."
+
+# Correlation IDs for Legacy Systems
+correlation_ids:
+  # Map W3C trace IDs to legacy correlation IDs
+  mappings:
+    - w3c_field: "traceparent.trace_id"
+      legacy_header: "x-request-id"
+      format: "uuid"  # Convert to UUID format if needed
+    - w3c_field: "traceparent.span_id"
+      legacy_header: "x-span-id"
+      format: "hex"
+
+# Language-Specific Configuration
+languages:
+  go:
+    # Use go.opentelemetry.io/otel/propagation/tracecontext
+    propagator: "tracecontext"
+    sampler: "traceidratio"
+    exporter: "otlp"
+
+  python:
+    # Use opentelemetry-propagator-tracecontext
+    propagator: "TraceContextTextMapPropagator"
+    sampler: "TraceIdRatioBased"
+    exporter: "otlp"
+
+  javascript:
+    # Use @opentelemetry/propagator-trace-context
+    propagator: "TraceContextPropagator"
+    sampler: "TraceIdRatioBasedSampler"
+    exporter: "otlp"
+
+  java:
+    # Use io.opentelemetry:opentelemetry-propagator-trace-context
+    propagator: "TraceContextPropagator"
+    sampler: "TraceIdRatioBasedSampler"
+    exporter: "otlp"
+
+  rust:
+    # Use opentelemetry-propagator-trace-context
+    propagator: "TraceContextPropagator"
+    sampler: "TraceIdRatioBased"
+    exporter: "otlp"
+
+  dotnet:
+    # Use OpenTelemetry.Propagators.TraceContext
+    propagator: "TraceContextPropagator"
+    sampler: "TraceIdRatioBasedSampler"
+    exporter: "otlp"
+
+# Validation
+validation:
+  # Validate incoming trace headers
+  strict: true
+  # Reject invalid trace IDs
+  reject_invalid_trace_id: true
+  # Reject invalid span IDs
+  reject_invalid_span_id: true
+  # Reject invalid trace flags
+  reject_invalid_flags: true
+  # Generate new trace if invalid
+  generate_new_on_invalid: true
+
+# Debugging
+debug:
+  # Add debug information to responses
+  response_headers: true
+  # Log trace context on errors
+  log_on_error: true
+  # Include trace ID in logs
+  log_trace_id: true
+  # Include span ID in logs
+  log_span_id: true

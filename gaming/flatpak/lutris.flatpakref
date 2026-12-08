@@ -1,0 +1,24 @@
+[Flatpak Ref]
+Title=Lutris
+Name=net.lutris.Lutris
+Branch=stable
+IsRuntime=false
+Collection=flathub
+Url=https://flathub.org/repo/appstream/net.lutris.Lutris.flatpakref
+Homepage=https://lutris.net/
+Comment=Open gaming platform for Linux - manage all your games in one place
+Icon=https://lutris.net/media/icon.png
+Categories=Game;Application;
+Keywords=game;gaming;lutris;wine;steam;emulator;retro;
+License=GPL-3.0-only
+LicenseUrl=https://github.com/lutris/lutris/blob/master/LICENSE
+Size=500MB
+DownloadSize=200MB
+InstalledSize=800MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08
+Command=lutris
+DesktopFileNamePrefix=net.lutris.Lutris

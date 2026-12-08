@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=Zink (OpenGL on Vulkan)
+Name=org.freedesktop.Platform.GL32.default
+Branch=24.08
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.GL32.default.flatpakref
+Homepage=https://gitlab.freedesktop.org/mesa/mesa/-/tree/main/src/gallium/drivers/zink
+Comment=OpenGL implementation on top of Vulkan (Mesa Zink driver)
+Icon=https://www.mesa3d.org/images/mesa3d.png
+Categories=System;Runtime;
+Keywords=zink;opengl;vulkan;mesa;translation;layer;gaming;gallium;
+License=MIT
+LicenseUrl=https://www.mesa3d.org/license.html
+Size=500MB
+DownloadSize=200MB
+InstalledSize=1GB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

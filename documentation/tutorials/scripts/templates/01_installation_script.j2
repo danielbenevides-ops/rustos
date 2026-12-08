@@ -1,0 +1,236 @@
+{# Installation Walkthrough Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "01-installation",
+  title: "RustOS Installation Walkthrough",
+  category: "getting-started",
+  estimated_duration: "15:00",
+  difficulty: "beginner",
+  tags: ["installation", "boot", "partitioning", "first-boot"],
+  playlist: "Getting Started with RustOS"
+} %}
+
+{% set chapters = [
+  {
+    id: "download",
+    title: "Downloading RustOS",
+    duration: "2:00",
+    type: "demo",
+    description: "Download the latest RustOS ISO and verify checksum",
+    steps: [
+      {
+        action: "Navigate to downloads page",
+        command: "",
+        explanation: "Go to rustos.dev/downloads and select the latest stable release",
+        visual_cue: "Browser navigation to downloads page",
+        narration: "First, head over to rustos.dev/downloads to grab the latest stable ISO. We'll verify the checksum to ensure the download wasn't corrupted.",
+        duration: "0:30"
+      },
+      {
+        action: "Download ISO",
+        command: "",
+        explanation: "Click the download link for your architecture (x86_64, aarch64)",
+        visual_cue: "Click download button, show progress",
+        narration: "Choose the ISO matching your architecture. For most PCs, that's x86_64. The download is about 2GB.",
+        duration: "0:30",
+        tips: ["Use a download manager for unreliable connections", "Verify the GPG signature for extra security"]
+      },
+      {
+        action: "Verify checksum",
+        command: "sha256sum rustos-*.iso",
+        explanation: "Compare the output with the checksum on the downloads page",
+        visual_cue: "Terminal showing sha256sum command and output",
+        narration: "Always verify your download. Run sha256sum on the ISO and compare it to the value on the website. They must match exactly.",
+        duration: "0:45",
+        code_example: "$ sha256sum rustos-1.0.0-x86_64.iso\na1b2c3d4e5f6...  rustos-1.0.0-x86_64.iso",
+        expected_output: "a1b2c3d4e5f6...  rustos-1.0.0-x86_64.iso",
+        common_errors: [
+          {
+            error: "Checksum mismatch",
+            cause: "Corrupted download or wrong file",
+            solution: "Re-download the ISO and verify again"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "boot-media",
+    title: "Creating Boot Media",
+    duration: "3:00",
+    type: "demo",
+    description: "Flash the ISO to USB drive using recommended tools",
+    steps: [
+      {
+        action: "Identify USB drive",
+        command: "lsblk",
+        explanation: "Find your USB device (e.g., /dev/sdb) - BE CAREFUL to pick the right one!",
+        visual_cue: "Terminal showing lsblk output with USB highlighted",
+        narration: "Plug in your USB drive - at least 4GB. Run lsblk to identify it. Triple-check the device name - writing to the wrong drive will destroy data!",
+        duration: "0:45",
+        code_example: "$ lsblk\nNAME   SIZE TYPE MOUNTPOINT\nsda  476G disk \n├─sda1 512M part /boot\n└─sda2 475G part /\nsdb   15G disk  <- THIS IS YOUR USB\n└─sdb1  15G part",
+        expected_output: "sdb   15G disk  (your USB drive)",
+        common_errors: [
+          {
+            error: "Wrong device selected",
+            cause: "Not verifying device size/name",
+            solution: "Always verify with lsblk and check size matches your USB"
+          }
+        ],
+        tips: ["Unmount any mounted partitions first: sudo umount /dev/sdb*", "Use 'sudo fdisk -l' for more details"]
+      },
+      {
+        action: "Flash with RustOS Installer (recommended)",
+        command: "rustos-installer --iso rustos-*.iso --device /dev/sdb",
+        explanation: "The official installer handles partitioning and verification automatically",
+        visual_cue: "Terminal running rustos-installer with progress bar",
+        narration: "The easiest way is our official rustos-installer tool. It handles everything - partitioning, copying, and verification. Just point it at your ISO and USB device.",
+        duration: "1:30",
+        code_example: "$ sudo rustos-installer --iso rustos-1.0.0-x86_64.iso --device /dev/sdb\n[████████████████████] 100% - Verification complete!",
+        expected_output: "Verification complete!",
+        tips: ["Requires Rust installed: cargo install rustos-installer", "Run with --dry-run first to preview"]
+      },
+      {
+        action: "Alternative: Flash with dd",
+        command: "sudo dd if=rustos-*.iso of=/dev/sdb bs=4M status=progress && sync",
+        explanation: "Low-level copy for advanced users - no verification included",
+        visual_cue: "Terminal running dd command with progress",
+        narration: "If you prefer dd, use this command. Note: dd doesn't verify the write, so you should verify manually afterward.",
+        duration: "0:45",
+        code_example: "$ sudo dd if=rustos-1.0.0-x86_64.iso of=/dev/sdb bs=4M status=progress\n2.1GB copied, 45s, 46MB/s",
+        common_errors: [
+          {
+            error: "Permission denied",
+            cause: "Not running as root",
+            solution: "Prefix with sudo"
+          },
+          {
+            error: "No space left on device",
+            cause: "USB too small",
+            solution: "Use a larger USB drive (4GB minimum)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "boot-install",
+    title: "Booting and Installing",
+    duration: "5:00",
+    type: "demo",
+    description: "Boot from USB and run the graphical installer",
+    steps: [
+      {
+        action: "Enter BIOS/UEFI boot menu",
+        command: "",
+        explanation: "Press F12, F2, Del, or Esc during boot (varies by manufacturer)",
+        visual_cue: "Show common boot menu keys on screen, then BIOS UI",
+        narration: "Restart your computer and enter the boot menu. This is usually F12, F2, Delete, or Escape. Select your USB drive.",
+        duration: "0:45",
+        tips: ["Disable Secure Boot if RustOS doesn't boot", "Enable UEFI mode for modern systems"]
+      },
+      {
+        action: "Select 'Install RustOS' from GRUB",
+        command: "",
+        explanation: "The live environment boots into a graphical installer",
+        visual_cue: "GRUB menu -> RustOS live desktop -> Installer window",
+        narration: "You'll see the GRUB menu. Select 'Install RustOS' to launch the graphical installer. The live environment loads first.",
+        duration: "0:30"
+      },
+      {
+        action: "Language and keyboard selection",
+        command: "",
+        explanation: "Choose your language, keyboard layout, and timezone",
+        visual_cue: "Installer screens for language/keyboard/timezone",
+        narration: "Select your language, keyboard layout, and timezone. The installer detects your location automatically.",
+        duration: "0:30"
+      },
+      {
+        action: "Disk partitioning",
+        command: "",
+        explanation: "Choose automatic (recommended) or manual partitioning",
+        visual_cue: "Partitioning screen with automatic layout preview",
+        narration: "For beginners, choose 'Automatic partitioning' - it creates a sensible layout with Btrfs snapshots. Advanced users can choose manual for custom layouts.",
+        duration: "1:00",
+        code_example: "Automatic layout:\n/ (Btrfs) - 100% remaining\n/boot (ext4) - 1GB\nswap - 8GB (or RAM size)",
+        tips: ["Btrfs enables snapshots and rollbacks", "Separate /home partition optional but recommended", "Enable encryption for laptop security"]
+      },
+      {
+        action: "User account creation",
+        command: "",
+        explanation: "Create your user account with sudo privileges",
+        visual_cue: "User creation form",
+        narration: "Create your user account. This user gets sudo access by default. Choose a strong password!",
+        duration: "0:30"
+      },
+      {
+        action: "Begin installation",
+        command: "",
+        explanation: "Review summary and start installation",
+        visual_cue: "Installation summary screen -> progress bar",
+        narration: "Review your choices, then click Install. This takes 5-15 minutes depending on your hardware.",
+        duration: "1:15",
+        common_errors: [
+          {
+            error: "Installation fails at bootloader step",
+            cause: "UEFI/BIOS mismatch or Secure Boot enabled",
+            solution: "Disable Secure Boot, ensure UEFI mode matches partition table"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "first-boot",
+    title: "First Boot and Setup",
+    duration: "3:30",
+    type: "demo",
+    description: "Complete initial configuration after installation",
+    steps: [
+      {
+        action: "Reboot and remove USB",
+        command: "",
+        explanation: "System prompts to remove installation media",
+        visual_cue: "Reboot screen -> GRUB -> RustOS login",
+        narration: "Installation complete! Reboot and remove the USB. You'll see the RustOS GRUB menu, then the login screen.",
+        duration: "0:45"
+      },
+      {
+        action: "Initial setup wizard",
+        command: "",
+        explanation: "First-boot wizard for updates, drivers, and preferences",
+        visual_cue: "Setup wizard screens: updates, drivers, desktop choice",
+        narration: "The first-boot wizard guides you through: system updates, proprietary driver installation (NVIDIA), and desktop environment selection.",
+        duration: "1:30",
+        tips: ["Choose 'Minimal' for server/headless", "Select 'Full' for complete desktop experience", "Drivers can be installed later via rustos-drivers"]
+      },
+      {
+        action: "Verify installation",
+        command: "rustos-info && rustos-doctor",
+        explanation: "Run diagnostics to verify everything works",
+        visual_cue: "Terminal showing rustos-info and rustos-doctor output",
+        narration: "Run rustos-info to see system details, and rustos-doctor to check for issues. Both should show green checkmarks.",
+        duration: "0:45",
+        code_example: "$ rustos-info\nRustOS 1.0.0 (stable)\nKernel: 6.8.0-rustos\nDesktop: Cosmic (Wayland)\n\n$ rustos-doctor\n✓ Bootloader\n✓ Filesystem\n✓ Network\n✓ Audio\n✓ GPU Drivers",
+        expected_output: "All checks passing"
+      },
+      {
+        action: "Enable automatic updates",
+        command: "sudo systemctl enable --now rustos-updater.timer",
+        explanation: "Keep your system secure with automatic updates",
+        visual_cue: "Terminal command and timer status",
+        narration: "Enable the automatic update timer. RustOS uses a background timer that checks for updates daily.",
+        duration: "0:30"
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record in a clean VM for consistent results
+- Show both UEFI and BIOS boot paths if possible
+- Demonstrate verification failure and recovery
+- Include Btrfs snapshot demo in post-install
+- Record separate 'troubleshooting' bonus segment
+" %}

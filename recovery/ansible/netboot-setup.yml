@@ -1,0 +1,146 @@
+---
+- name: Network Boot Setup (PXE/iPXE/netboot.xyz)
+  hosts: localhost
+  become: yes
+  vars:
+    netboot_dir: "/srv/netboot"
+    pxe_interface: "{{ vault_pxe_interface | default('eth0') }}"
+    pxe_gateway: "{{ vault_pxe_gateway | default('192.168.1.1') }}"
+    pxe_nameserver: "{{ vault_pxe_nameserver | default('8.8.8.8') }}"
+    server_ip: "{{ ansible_default_ipv4.address }}"
+
+  tasks:
+    - name: Install required packages
+      package:
+        name:
+          - dnsmasq
+          - tftp-hpa
+          - syslinux
+          - nginx
+          - ipxe
+          - curl
+          - wget
+        state: present
+
+    - name: Create netboot directory structure
+      file:
+        path: "{{ netboot_dir }}/{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - tftp
+        - tftp/pxelinux.cfg
+        - tftp/ipxe
+        - tftp/memtest86+
+        - tftp/netboot.xyz
+        - http
+        - http/rustos-recovery
+
+    - name: Configure dnsmasq for PXE
+      template:
+        src: dnsmasq-pxe.conf.j2
+        dest: /etc/dnsmasq.d/pxe.conf
+      notify: restart dnsmasq
+
+    - name: Copy syslinux bootloaders
+      copy:
+        src: "{{ item.src }}"
+        dest: "{{ netboot_dir }}/tftp/{{ item.dest }}"
+        remote_src: yes
+      loop:
+        - { src: '/usr/share/syslinux/pxelinux.0', dest: 'pxelinux.0' }
+        - { src: '/usr/share/syslinux/menu.c32', dest: 'menu.c32' }
+        - { src: '/usr/share/syslinux/libutil.c32', dest: 'libutil.c32' }
+        - { src: '/usr/share/syslinux/libcom32.c32', dest: 'libcom32.c32' }
+        - { src: '/usr/share/syslinux/vesamenu.c32', dest: 'vesamenu.c32' }
+        - { src: '/usr/share/syslinux/hdt.c32', dest: 'hdt.c32' }
+        - { src: '/usr/share/syslinux/memdisk', dest: 'memdisk' }
+
+    - name: Copy GRUB UEFI bootloader
+      copy:
+        src: "{{ item }}"
+        dest: "{{ netboot_dir }}/tftp/bootx64.efi"
+        remote_src: yes
+      loop:
+        - /usr/lib/grub/x86_64-efi-signed/grubnetx64.efi.signed
+        - /usr/lib/grub/x86_64-efi/grubx64.efi
+      ignore_errors: yes
+
+    - name: Deploy PXE menu
+      template:
+        src: pxelinux.cfg.default.j2
+        dest: "{{ netboot_dir }}/tftp/pxelinux.cfg/default"
+
+    - name: Build iPXE with embedded script
+      shell: |
+        cd /tmp
+        git clone https://github.com/ipxe/ipxe.git 2>/dev/null || true
+        cd ipxe/src
+        make bin/undionly.kpxe EMBED=/path/to/ipxe-embed.ipxe
+        make bin-x86_64-efi/ipxe.efi EMBED=/path/to/ipxe-embed.ipxe
+        make bin-x86_64-efi/snponly.efi EMBED=/path/to/ipxe-embed.ipxe
+      args:
+        creates: /tmp/ipxe/src/bin/undionly.kpxe
+
+    - name: Copy iPXE binaries
+      copy:
+        src: "{{ item.src }}"
+        dest: "{{ netboot_dir }}/tftp/ipxe/{{ item.dest }}"
+        remote_src: yes
+      loop:
+        - { src: '/tmp/ipxe/src/bin/undionly.kpxe', dest: 'undionly.kpxe' }
+        - { src: '/tmp/ipxe/src/bin-x86_64-efi/ipxe.efi', dest: 'ipxe.efi' }
+        - { src: '/tmp/ipxe/src/bin-x86_64-efi/snponly.efi', dest: 'snponly.efi' }
+
+    - name: Download netboot.xyz
+      get_url:
+        url: "{{ item.url }}"
+        dest: "{{ netboot_dir }}/tftp/netboot.xyz/{{ item.dest }}"
+        mode: '0644'
+      loop:
+        - { url: 'https://boot.netboot.xyz/ipxe/netboot.xyz.kpxe', dest: 'netboot.xyz.kpxe' }
+        - { url: 'https://boot.netboot.xyz/ipxe/netboot.xyz.efi', dest: 'netboot.xyz.efi' }
+
+    - name: Download memtest86+
+      get_url:
+        url: "https://www.memtest86.com/downloads/memtest86-usb.zip"
+        dest: "/tmp/memtest86.zip"
+      register: memtest_download
+
+    - name: Extract memtest86+
+      unarchive:
+        src: /tmp/memtest86.zip
+        dest: "{{ netboot_dir }}/tftp/memtest86+/"
+        remote_src: yes
+      when: memtest_download.changed
+
+    - name: Configure nginx for HTTP serving
+      template:
+        src: nginx-netboot.conf.j2
+        dest: /etc/nginx/sites-available/netboot
+      notify: restart nginx
+
+    - name: Enable nginx site
+      file:
+        src: /etc/nginx/sites-available/netboot
+        dest: /etc/nginx/sites-enabled/netboot
+        state: link
+
+    - name: Start and enable services
+      service:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+      loop:
+        - dnsmasq
+        - nginx
+        - tftp-hpa
+
+    - name: Display PXE server info
+      debug:
+        msg:
+          - "PXE Server IP: {{ server_ip }}"
+          - "TFTP Root: {{ netboot_dir }}/tftp"
+          - "HTTP Root: {{ netboot_dir }}/http"
+          - "PXE Menu: http://{{ server_ip }}/pxelinux.cfg/default"
+          - "iPXE Script: http://{{ server_ip }}/ipxe/embed.ipxe"

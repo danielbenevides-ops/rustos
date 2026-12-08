@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bar/template</key>
+	<dict>
+		<key>mtime</key>
+		<data>
+		6DEXawAAAAC4IXAVAAAAAA==
+		</data>
+		<key>pkgname</key>
+		<string>bar</string>
+		<key>revision</key>
+		<string>2</string>
+		<key>version</key>
+		<string>2.3</string>
+	</dict>
+	<key>baz/template</key>
+	<dict>
+		<key>mtime</key>
+		<data>
+		6DEXawAAAADAYP8WAAAAAA==
+		</data>
+		<key>pkgname</key>
+		<string>baz</string>
+		<key>reverts</key>
+		<string>3.0_1</string>
+		<key>revision</key>
+		<string>1</string>
+		<key>version</key>
+		<string>2.5</string>
+	</dict>
+	<key>foo/template</key>
+	<dict>
+		<key>mtime</key>
+		<data>
+		6DEXawAAAABcKbITAAAAAA==
+		</data>
+		<key>pkgname</key>
+		<string>foo</string>
+		<key>revision</key>
+		<string>1</string>
+		<key>version</key>
+		<string>1.0</string>
+	</dict>
+	<key>qux/template</key>
+	<dict>
+		<key>mtime</key>
+		<data>
+		6DEXawAAAABUaZ0YAAAAAA==
+		</data>
+		<key>pkgname</key>
+		<string>qux</string>
+		<key>revision</key>
+		<string>1</string>
+		<key>version</key>
+		<string>4.0</string>
+	</dict>
+</dict>
+</plist>

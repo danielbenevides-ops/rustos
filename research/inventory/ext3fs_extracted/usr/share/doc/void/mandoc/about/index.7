@@ -1,0 +1,84 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH About
+.LP
+Welcome to the Void Handbook! Please be sure to read the \(lq\c
+.UR ./about-this-handbook.md
+About This
+Handbook
+.UE \c
+\(rq section to learn how to use this
+documentation effectively. A local copy of this handbook, in several formats,
+can be \c
+.UR ../xbps/index.md
+installed
+.UE
+via the \f(CRvoid-docs\fR package and accessed
+with the \c
+.UR https://man.voidlinux.org/void-docs.1
+void-docs(1)
+.UE
+utility.
+.PP
+Void is an independent, \c
+.UR https://en.wikipedia.org/wiki/Rolling_release
+rolling
+release
+.UE
+Linux distribution,
+developed from scratch rather than as a fork, with a focus on stability over
+.UR https://en.wikipedia.org/wiki/Bleeding_edge_technology
+bleeding-edge
+.UE \c
+\&. In
+addition, there are several features that make Void unique:
+.IP "\(bu" 3
+The \c
+.UR https://github.com/void-linux/xbps
+XBPS
+.UE
+package manager, which is
+extremely fast, developed in-house, and performs checks when installing
+updates to ensure that libraries are not changed to incompatible versions
+which can break dependencies.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+The \c
+.UR https://musl.libc.org/
+musl libc
+.UE \c
+, which focuses on standards compliance
+and correctness, has first class support. This allows us to build certain
+components for musl systems statically, which would not be practical on glibc
+systems.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ../config/services/index.md
+runit
+.UE
+is used for
+.UR https://man.voidlinux.org/init.8
+init(8)
+.UE
+and service supervision. This
+allows Void to support musl as a second libc choice, which would not be
+possible with \c
+.UR https://www.freedesktop.org/wiki/Software/systemd/
+systemd
+.UE \c
+\&.
+A side effect of this decision is a core system with clean and efficient
+operation, and a small code base.
+.LP
+Void is developed in the spare time of a handful of developers, and is generally
+considered stable enough for daily use. We do this for fun and hope that our
+work will be useful to others.
+.PP
+The name \(lqVoid\(rq comes from the C literal \f(CRvoid\fR. It was chosen rather randomly,
+and is void of any meaning.

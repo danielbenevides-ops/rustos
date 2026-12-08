@@ -1,0 +1,33 @@
+[package]
+name = "installer-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core installation logic for void-installer"
+license = "BSD-2-Clause"
+
+[dependencies]
+anyhow = { version = "1.0", features = ["backtrace"], workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+nix = { workspace = true }
+libc = { workspace = true }
+sysinfo = { workspace = true }
+walkdir = { workspace = true }
+fs_extra = { workspace = true }
+tracing = { workspace = true }
+config = { workspace = true }
+directories = { workspace = true }
+tokio = { workspace = true }
+argon2 = { workspace = true }
+zeroize = { workspace = true }
+secrecy = { workspace = true }
+reqwest = { workspace = true }
+
+# Fluent for i18n
+fluent = { version = "0.15", features = ["serializer"] }
+fluent-bundle = "0.15"
+unic-langid = "0.9"

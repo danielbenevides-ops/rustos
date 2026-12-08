@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/libgomp</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libgomp.so.1.0.0</string>
+			<key>mtime</key>
+			<integer>1737467260</integer>
+			<key>sha256</key>
+			<string>956944618e2df804f6dd56d86d21b287a7177ce84cf1545a7f7295f29de821b6</string>
+			<key>size</key>
+			<integer>323456</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/libgomp/RUNTIME.LIBRARY.EXCEPTION</string>
+			<key>mtime</key>
+			<integer>1737467260</integer>
+			<key>sha256</key>
+			<string>9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74</string>
+			<key>size</key>
+			<integer>3324</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libgomp.so.1</string>
+			<key>mtime</key>
+			<integer>1737467260</integer>
+			<key>target</key>
+			<string>/usr/lib/libgomp.so.1.0.0</string>
+		</dict>
+	</array>
+</dict>
+</plist>

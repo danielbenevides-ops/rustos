@@ -1,0 +1,25 @@
+[package]
+name = "rustos-sandbox"
+version = "0.1.0"
+edition = "2021"
+description = "Sandbox mechanisms for RUSTOS (landlock, seccomp, bubblewrap)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/security"
+
+[dependencies]
+landlock = { workspace = true, default-features = false }
+seccomp = { workspace = true, default-features = false }
+libseccomp = { workspace = true }
+libc = { workspace = true }
+thiserror = { workspace = true }
+bitflags = { workspace = true }
+once_cell = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+nix = { workspace = true, default-features = false }
+
+[features]
+default = ["std"]
+std = ["libc/std", "once_cell/std", "tracing/std", "serde/std", "serde_json/std"]
+vendored = []

@@ -1,0 +1,59 @@
+# Rust
+target/
+**/*.rs.bk
+Cargo.lock
+
+# Build artifacts
+*.o
+*.ko
+*.mod.c
+*.mod.o
+*.symvers
+*.order
+*.cmd
+Module.symvers
+modules.order
+
+# Kernel build
+build/
+.kernel/
+*.ko.unsigned
+*.ko.signed
+
+# Bindgen
+bindings.rs
+wrapper.h
+
+# Signing
+signing/keys/
+*.pem
+*.der
+
+# Debugging
+*.gdb
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Distribution
+dist/
+release/
+*.tar.gz
+*.sha256
+
+# Logs
+*.log
+
+# Temporary
+tmp/
+temp/
+*.tmp

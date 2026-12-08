@@ -1,0 +1,230 @@
+[package]
+name = "rustos-coreutils"
+version = "0.1.0"
+edition = "2021"
+description = "Rust core utilities for rustos (uutils port)"
+license = "MIT"
+repository = "https://github.com/uutils/coreutils"
+
+[workspace]
+members = [
+    "src/cmd",
+]
+
+[dependencies]
+# Core uutils dependencies
+uucore = { version = "0.0.30", features = ["fs", "process", "encoding", "entries"] }
+uucore_procs = "0.0.30"
+
+# Terminal handling
+termios = "0.3"
+nix = { version = "0.28", features = ["fs", "process", "user", "net", "termios", "signal", "time"] }
+
+# Argument parsing
+lexopt = "0.3"
+
+# Encoding
+encoding_rs = "0.8"
+encoding_rs_io = "0.1"
+
+# File system
+walkdir = "2"
+ignore = "0.4"
+
+# Utilities
+thiserror = "1.0"
+once_cell = "1.17"
+lazy_static = "1.4"
+
+# Platform-specific
+#[cfg(target_os = "linux")]
+libc = "0.2"
+
+[build-dependencies]
+vergen = { version = "7", features = ["cargo"] }
+
+[features]
+default = [
+    "base64", "basename", "cat", "chmod", "chown", "cksum", "comm", "cp",
+    "cut", "date", "dd", "df", "dir", "dirname", "du", "echo", "env", "expand",
+    "expr", "factor", "false", "fmt", "fold", "head", "hostid", "id", "join",
+    "link", "ln", "logname", "ls", "md5sum", "mkdir", "mkfifo", "mknod", "mktemp",
+    "mv", "nice", "nl", "nohup", "nproc", "od", "paste", "pathchk", "pinky",
+    "pr", "printenv", "printf", "ptx", "pwd", "readlink", "realpath", "rm",
+    "rmdir", "seq", "sha1sum", "sha224sum", "sha256sum", "sha384sum", "sha512sum",
+    "shred", "shuf", "sleep", "sort", "split", "stat", "stdbuf", "stty", "sum",
+    "sync", "tac", "tail", "tee", "test", "timeout", "touch", "tr", "true",
+    "truncate", "tsort", "tty", "uname", "unexpand", "uniq", "unlink", "users",
+    "wc", "who", "whoami", "yes"
+]
+
+# Individual utilities - each can be enabled/disabled
+base64 = []
+basename = []
+cat = []
+chmod = []
+chown = []
+cksum = []
+comm = []
+cp = []
+cut = []
+date = []
+dd = []
+df = []
+dir = []
+dirname = []
+du = []
+echo = []
+env = []
+expand = []
+expr = []
+factor = []
+false = []
+fmt = []
+fold = []
+head = []
+hostid = []
+id = []
+join = []
+link = []
+ln = []
+logname = []
+ls = []
+md5sum = []
+mkdir = []
+mkfifo = []
+mknod = []
+mktemp = []
+mv = []
+nice = []
+nl = []
+nohup = []
+nproc = []
+od = []
+paste = []
+pathchk = []
+pinky = []
+pr = []
+printenv = []
+printf = []
+ptx = []
+pwd = []
+readlink = []
+realpath = []
+rm = []
+rmdir = []
+seq = []
+sha1sum = []
+sha224sum = []
+sha256sum = []
+sha384sum = []
+sha512sum = []
+shred = []
+shuf = []
+sleep = []
+sort = []
+split = []
+stat = []
+stdbuf = []
+stty = []
+sum = []
+sync = []
+tac = []
+tail = []
+tee = []
+test = []
+timeout = []
+touch = []
+tr = []
+true = []
+truncate = []
+tsort = []
+tty = []
+uname = []
+unexpand = []
+uniq = []
+unlink = []
+users = []
+wc = []
+who = []
+whoami = []
+yes = []
+
+# Additional utilities
+arch = []
+b2sum = []
+base32 = []
+basenc = []
+chcon = []
+chroot = []
+cksum = []
+csplit = []
+dircolors = []
+factor = []
+fmt = []
+fold = []
+groups = []
+install = []
+link = []
+logname = []
+ls = []
+md5sum = []
+mkdir = []
+mkfifo = []
+mknod = []
+mktemp = []
+nice = []
+nl = []
+nohup = []
+nproc = []
+numfmt = []
+od = []
+paste = []
+pathchk = []
+pinky = []
+pr = []
+printenv = []
+printf = []
+ptx = []
+pwd = []
+readlink = []
+realpath = []
+rm = []
+rmdir = []
+runcon = []
+seq = []
+sha1sum = []
+sha224sum = []
+sha256sum = []
+sha384sum = []
+sha512sum = []
+shred = []
+shuf = []
+sleep = []
+sort = []
+split = []
+stat = []
+stdbuf = []
+stty = []
+sum = []
+sync = []
+tac = []
+tail = []
+tee = []
+test = []
+timeout = []
+touch = []
+tr = []
+true = []
+truncate = []
+tsort = []
+tty = []
+uname = []
+unexpand = []
+uniq = []
+unlink = []
+users = []
+wc = []
+who = []
+whoami = []
+yes = []

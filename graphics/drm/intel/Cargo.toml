@@ -1,0 +1,29 @@
+[package]
+name = "drm-intel"
+version = "0.1.0"
+edition = "2024"
+description = "Intel GPU (i915/Xe) DRM extensions"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-rs = { path = "../libdrm", features = ["intel"] }
+drm-kms = { path = "../kms" }
+drm-atomic = { path = "../atomic" }
+drm-planes = { path = "../planes" }
+intel-gpu-sys = { version = "0.2", features = ["drm", "xe"] }
+dma-buf = { version = "0.2", features = ["sync"] }
+guc = { version = "0.1", optional = true }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["bo", "vm", "sync", "guc", "xe"]
+bo = []
+vm = []
+sync = []
+guc = ["guc"]
+xe = []
+video = []
+display = []

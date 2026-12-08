@@ -1,0 +1,197 @@
+# Ghostty Configuration - Catppuccin Mocha Theme
+# Fast, feature-rich terminal emulator
+
+# =============================================================================
+# FONT
+# =============================================================================
+font-family = "JetBrains Mono Nerd Font"
+font-size = 11
+font-weight = 400
+font-weight-bold = 600
+font-style = "normal"
+font-feature = "+liga +calt +clig +cv01 +cv02 +cv03 +cv04 +cv05 +cv06 +cv07 +cv08 +cv09 +cv10 +zero +ss01 +ss02 +ss03 +ss04 +ss05"
+font-thicken = false
+
+# =============================================================================
+# WINDOW
+# =============================================================================
+window-width = 120
+window-height = 35
+window-padding-x = 16
+window-padding-y = 12
+window-padding-balance = true
+window-decorations = "none"  # "none", "full", "buttonless"
+window-title = "Ghostty"
+window-save-state = "always"
+window-close-confirm = "never"
+window-vsync = true
+window-opacity = 0.92
+
+# macOS specific
+# macos-titlebar-style = "transparent"
+# macos-custom-titlebar = false
+
+# Linux specific
+gtk-theme-name = "Catppuccin-Mocha"
+gtk-icon-theme = "Papirus-Dark"
+
+# =============================================================================
+# COLORS - Catppuccin Mocha
+# =============================================================================
+# Palette
+palette = "catppuccin-mocha"
+
+# Custom color overrides (uncomment to customize)
+# background = "#1e1e2e"
+# foreground = "#cdd6f4"
+# cursor = "#f5e0dc"
+# cursor-text = "#1e1e2e"
+# selection = "#45475a"
+# selection-text = "#cdd6f4"
+
+# ANSI colors
+# palette-0 = "#1e1e2e"   # black
+# palette-1 = "#f38ba8"   # red
+# palette-2 = "#a6e3a1"   # green
+# palette-3 = "#f9e2af"   # yellow
+# palette-4 = "#89b4fa"   # blue
+# palette-5 = "#cba6f7"   # magenta
+# palette-6 = "#94e2d5"   # cyan
+# palette-7 = "#bac2de"   # white
+# palette-8 = "#585b70"   # bright black
+# palette-9 = "#f38ba8"   # bright red
+# palette-10 = "#a6e3a1"  # bright green
+# palette-11 = "#f9e2af"  # bright yellow
+# palette-12 = "#89b4fa"  # bright blue
+# palette-13 = "#cba6f7"  # bright magenta
+# palette-14 = "#94e2d5"  # bright cyan
+# palette-15 = "#cdd6f4"  # bright white
+
+# Extended colors
+# palette-16 = "#fab387"  # peach
+# palette-17 = "#eba0ac"  # maroon
+# palette-18 = "#313244"  # surface0
+# palette-19 = "#45475a"  # surface1
+# palette-20 = "#585b70"  # surface2
+# palette-21 = "#bac2de"  # subtext1
+# palette-22 = "#f5e0dc"  # rosewater
+# palette-23 = "#f2cdcd"  # flamingo
+
+# =============================================================================
+# SHELL
+# =============================================================================
+shell = "bash"
+shell-args = ["--login"]
+shell-integration = "auto"
+shell-integration-features = "cursor,title,prompt,rc"
+
+# =============================================================================
+# KEYBOARD
+# =============================================================================
+# Key bindings
+keybind = "ctrl+shift+c=copy_to_clipboard"
+keybind = "ctrl+shift+v=paste_from_clipboard"
+keybind = "ctrl+shift+t=new_tab"
+keybind = "ctrl+shift+w=close_tab"
+keybind = "ctrl+shift+q=quit"
+keybind = "ctrl+plus=increase_font_size"
+keybind = "ctrl+minus=decrease_font_size"
+keybind = "ctrl+0=reset_font_size"
+keybind = "f11=toggle_fullscreen"
+keybind = "ctrl+shift+f=toggle_fullscreen"
+keybind = "ctrl+shift+n=new_window"
+keybind = "ctrl+shift+p=command_palette"
+keybind = "ctrl+shift+r=reload_config"
+keybind = "ctrl+shift+s=split_vertical"
+keybind = "ctrl+shift+d=split_horizontal"
+keybind = "ctrl+shift+left=move_focus_left"
+keybind = "ctrl+shift+right=move_focus_right"
+keybind = "ctrl+shift+up=move_focus_up"
+keybind = "ctrl+shift+down=move_focus_down"
+keybind = "ctrl+shift+h=scrollback_page_up"
+keybind = "ctrl+shift+l=scrollback_page_down"
+
+# Vim-style pane navigation
+keybind = "ctrl+h=move_focus_left"
+keybind = "ctrl+j=move_focus_down"
+keybind = "ctrl+k=move_focus_up"
+keybind = "ctrl+l=move_focus_right"
+
+# =============================================================================
+# MOUSE
+# =============================================================================
+mouse-hide-while-typing = true
+mouse-wheel-scroll-amount = 3
+mouse-wheel-scroll-modifiers = "none"
+mouse-select-to-clipboard = true
+mouse-double-click = "select_word"
+mouse-triple-click = "select_line"
+mouse-paste = "right"
+
+# =============================================================================
+# CURSOR
+# =============================================================================
+cursor-style = "block"
+cursor-blink = true
+cursor-blink-interval = 500
+cursor-thickness = 2
+
+# =============================================================================
+# SCROLLBACK
+# =============================================================================
+scrollback-lines = 10000
+scrollback-wrap = true
+
+# =============================================================================
+# TAB BAR
+# =============================================================================
+tab-bar-style = "slanted"
+tab-bar-position = "top"
+tab-bar-min-tabs = 1
+tab-bar-show-button = true
+tab-bar-new-tab-button = true
+tab-bar-close-button = "always"
+tab-bar-detach = true
+tab-bar-drag = true
+
+# =============================================================================
+# SPLITS/PANES
+# =============================================================================
+split-direction = "auto"
+split-ratio = 0.5
+split-min-size = 1
+
+# =============================================================================
+# PERFORMANCE
+# =============================================================================
+max-fps = 144
+repaint-delay = 5
+sync-to-monitor = true
+prefer-egl = true
+threaded-rendering = true
+
+# =============================================================================
+# FEATURES
+# =============================================================================
+ligatures = true
+unicode-version = 15
+clipboard-read = "allow"
+clipboard-write = "allow"
+osc52 = "allow"
+window-title-template = "{title} - Ghostty"
+confirm-close-surface = false
+
+# =============================================================================
+# DEBUG
+# =============================================================================
+debug-rendering = false
+debug-input = false
+debug-config = false
+log-level = "warn"
+
+# =============================================================================
+# THEMES (built-in)
+# =============================================================================
+# Available themes: catppuccin-latte, catppuccin-frappe, catppuccin-macchiato, catppuccin-mocha
+# dracula, nord, solarized-dark, solarized-light, tokyo-night, tokyo-night-storm, tokyo-night-moon
+# gruvbox-dark, gruvbox-light, onedark, github-dark, github-light

@@ -1,0 +1,8 @@
+#!/bin/sh
+# SELinux autorelabel service - runs once at boot if needed
+if [ -f /.autorelabel ] || [ -f /etc/selinux/autorelabel ]; then
+	/sbin/setfiles -F -v /etc/selinux/targeted/contexts/files/file_contexts /
+	touch /.autorelabel
+	rm -f /etc/selinux/autorelabel
+fi
+exit 0

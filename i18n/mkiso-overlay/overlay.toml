@@ -1,0 +1,361 @@
+# mkiso Overlay Configuration for rustOS i18n
+# Defines all files and directories to include in the ISO overlay
+
+[overlay]
+# Overlay name
+name = "rustos-i18n"
+# Version
+version = "1.0.0"
+# Description
+description = "Internationalization support overlay for rustOS"
+# Priority (higher = applied later)
+priority = 50
+
+# Base directories to overlay
+directories = [
+    { source = "usr/share/locale", target = "usr/share/locale", description = "Compiled translation files (.mo)" },
+    { source = "usr/share/fonts", target = "usr/share/fonts", description = "Font files (Noto, DejaVu, Liberation)" },
+    { source = "usr/share/zoneinfo", target = "usr/share/zoneinfo", description = "Timezone database (tzdata)" },
+    { source = "usr/share/rime-data", target = "usr/share/rime-data", description = "Rime input method schemas" },
+    { source = "usr/share/X11/xkb", target = "usr/share/X11/xkb", description = "XKB keyboard layouts" },
+    { source = "etc/fonts", target = "etc/fonts", description = "Fontconfig configuration" },
+    { source = "etc/X11", target = "etc/X11", description = "X11 configuration" },
+    { source = "etc/profile.d", target = "etc/profile.d", description = "Shell profile scripts" },
+    { source = "etc/xdg/autostart", target = "etc/xdg/autostart", description = "Autostart entries" },
+    { source = "etc/locale.conf", target = "etc/locale.conf", description = "System locale configuration" },
+    { source = "etc/locale.gen", target = "etc/locale.gen", description = "Locale generation list" },
+    { source = "etc/vconsole.conf", target = "etc/vconsole.conf", description = "Virtual console configuration" },
+    { source = "etc/default/keyboard", target = "etc/default/keyboard", description = "Keyboard configuration" },
+    { source = "etc/localtime", target = "etc/localtime", description = "System timezone" },
+    { source = "etc/timezone", target = "etc/timezone", description = "Timezone name" },
+    { source = "usr/lib/locale", target = "usr/lib/locale", description = "Generated locale data" },
+    { source = "usr/lib/locale/locale-archive", target = "usr/lib/locale/locale-archive", description = "Locale archive" },
+]
+
+# Individual files to overlay
+files = [
+    # Locale configuration
+    { source = "etc/locale.conf", target = "etc/locale.conf", mode = "0644" },
+    { source = "etc/locale.gen", target = "etc/locale.gen", mode = "0644" },
+    { source = "etc/profile.d/locale.sh", target = "etc/profile.d/locale.sh", mode = "0755" },
+    
+    # Timezone configuration
+    { source = "etc/localtime", target = "etc/localtime", mode = "0644" },
+    { source = "etc/timezone", target = "etc/timezone", mode = "0644" },
+    { source = "etc/profile.d/timezone.sh", target = "etc/profile.d/timezone.sh", mode = "0755" },
+    
+    # Keyboard configuration
+    { source = "etc/default/keyboard", target = "etc/default/keyboard", mode = "0644" },
+    { source = "etc/X11/xorg.conf.d/00-keyboard.conf", target = "etc/X11/xorg.conf.d/00-keyboard.conf", mode = "0644" },
+    { source = "etc/vconsole.conf", target = "etc/vconsole.conf", mode = "0644" },
+    
+    # Fontconfig
+    { source = "etc/fonts/conf.d/99-rustos-fonts.conf", target = "etc/fonts/conf.d/99-rustos-fonts.conf", mode = "0644" },
+    { source = "etc/fonts/conf.d/99-rustos-rtl.conf", target = "etc/fonts/conf.d/99-rustos-rtl.conf", mode = "0644" },
+    { source = "etc/fonts/fonts.conf", target = "etc/fonts/fonts.conf", mode = "0644" },
+    
+    # Input methods
+    { source = "etc/profile.d/rustos-im.sh", target = "etc/profile.d/rustos-im.sh", mode = "0755" },
+    { source = "etc/xdg/autostart/fcitx5.desktop", target = "etc/xdg/autostart/fcitx5.desktop", mode = "0644" },
+    { source = "etc/fcitx5/profile", target = "etc/fcitx5/profile", mode = "0644" },
+    { source = "etc/fcitx5/conf/fcitx5.classicui.config", target = "etc/fcitx5/conf/fcitx5.classicui.config", mode = "0644" },
+    { source = "etc/fcitx5/conf/hotkey.config", target = "etc/fcitx5/conf/hotkey.config", mode = "0644" },
+    { source = "etc/fcitx5/conf/rime.config", target = "etc/fcitx5/conf/rime.config", mode = "0644" },
+    
+    # Rime schemas
+    { source = "usr/share/rime-data/default.yaml", target = "usr/share/rime-data/default.yaml", mode = "0644" },
+    { source = "usr/share/rime-data/ara.schema.yaml", target = "usr/share/rime-data/ara.schema.yaml", mode = "0644" },
+    { source = "usr/share/rime-data/he.schema.yaml", target = "usr/share/rime-data/he.schema.yaml", mode = "0644" },
+    { source = "usr/share/rime-data/fa.schema.yaml", target = "usr/share/rime-data/fa.schema.yaml", mode = "0644" },
+    
+    # QA tools
+    { source = "usr/bin/rustos-qa-check", target = "usr/bin/rustos-qa-check", mode = "0755" },
+    { source = "usr/share/rustos/qa/po4a.cfg", target = "usr/share/rustos/qa/po4a.cfg", mode = "0644" },
+    { source = "usr/share/rustos/qa/glossary.tbx", target = "usr/share/rustos/qa/glossary.tbx", mode = "0644" },
+]
+
+# Locale-specific files
+locale_files = {
+    # English (default)
+    "en_US" = {
+        files = [
+            "usr/share/locale/en_US/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/en_GB/LC_MESSAGES/rustos.mo",
+        ]
+    }
+    # Arabic
+    "ar" = {
+        files = [
+            "usr/share/locale/ar/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/ar_SA/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/ar_AE/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/ar_EG/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansArabic-Regular.ttf",
+            "usr/share/fonts/noto/NotoSerifArabic-Regular.ttf",
+            "usr/share/fonts/noto/NotoKufiArabic-Regular.ttf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/ara.schema.yaml",
+            "usr/share/rime-data/ara.dict.yaml",
+        ]
+    }
+    # Hebrew
+    "he" = {
+        files = [
+            "usr/share/locale/he/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/he_IL/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansHebrew-Regular.ttf",
+            "usr/share/fonts/noto/NotoSerifHebrew-Regular.ttf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/he.schema.yaml",
+            "usr/share/rime-data/he.dict.yaml",
+        ]
+    }
+    # Chinese Simplified
+    "zh_CN" = {
+        files = [
+            "usr/share/locale/zh_CN/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/zh_SG/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansCJKsc-Regular.otf",
+            "usr/share/fonts/noto/NotoSerifCJKsc-Regular.otf",
+            "usr/share/fonts/noto/NotoSansMonoCJKsc-Regular.otf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/luna_pinyin.schema.yaml",
+            "usr/share/rime-data/double_pinyin.schema.yaml",
+        ]
+    }
+    # Chinese Traditional
+    "zh_TW" = {
+        files = [
+            "usr/share/locale/zh_TW/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/zh_HK/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansCJKtc-Regular.otf",
+            "usr/share/fonts/noto/NotoSerifCJKtc-Regular.otf",
+            "usr/share/fonts/noto/NotoSansMonoCJKtc-Regular.otf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/bopomofo.schema.yaml",
+            "usr/share/rime-data/cangjie5.schema.yaml",
+        ]
+    }
+    # Japanese
+    "ja" = {
+        files = [
+            "usr/share/locale/ja/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansCJKjp-Regular.otf",
+            "usr/share/fonts/noto/NotoSerifCJKjp-Regular.otf",
+            "usr/share/fonts/noto/NotoSansMonoCJKjp-Regular.otf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/jp.schema.yaml",
+        ]
+    }
+    # Korean
+    "ko" = {
+        files = [
+            "usr/share/locale/ko/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansCJKkr-Regular.otf",
+            "usr/share/fonts/noto/NotoSerifCJKkr-Regular.otf",
+            "usr/share/fonts/noto/NotoSansMonoCJKkr-Regular.otf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/kr.schema.yaml",
+        ]
+    }
+    # Persian
+    "fa" = {
+        files = [
+            "usr/share/locale/fa/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansArabic-Regular.ttf",
+            "usr/share/fonts/noto/NotoSerifArabic-Regular.ttf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/fa.schema.yaml",
+        ]
+    }
+    # Urdu
+    "ur" = {
+        files = [
+            "usr/share/locale/ur/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoNastaliqUrdu-Regular.ttf",
+            "usr/share/fonts/noto/NotoSansArabic-Regular.ttf",
+        ]
+    }
+    # Thai
+    "th" = {
+        files = [
+            "usr/share/locale/th/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSansThai-Regular.ttf",
+            "usr/share/fonts/noto/NotoSerifThai-Regular.ttf",
+        ]
+    }
+    # Vietnamese
+    "vi" = {
+        files = [
+            "usr/share/locale/vi/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSans-Regular.ttf",
+        ],
+        input_methods = [
+            "usr/share/rime-data/vi.schema.yaml",
+        ]
+    }
+    # Russian
+    "ru" = {
+        files = [
+            "usr/share/locale/ru/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "usr/share/fonts/noto/NotoSerif-Regular.ttf",
+        ]
+    }
+    # Other European
+    "european" = {
+        files = [
+            "usr/share/locale/de/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/fr/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/es/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/it/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/pt/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/pl/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/cs/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/nl/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/sv/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/da/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/fi/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/no/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/hu/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/ro/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/bg/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/el/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/tr/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/uk/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/sk/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/sl/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/et/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/lv/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/lt/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/hr/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/sr/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/bs/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/mk/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/sq/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/mt/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/is/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/ga/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/cy/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/gd/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/br/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/kw/LC_MESSAGES/rustos.mo",
+            "usr/share/locale/gv/LC_MESSAGES/rustos.mo",
+        ],
+        fonts = [
+            "usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "usr/share/fonts/noto/NotoSerif-Regular.ttf",
+            "usr/share/fonts/dejavu/DejaVuSans.ttf",
+            "usr/share/fonts/dejavu/DejaVuSerif.ttf",
+            "usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+            "usr/share/fonts/liberation/LiberationSerif-Regular.ttf",
+        ]
+    }
+}
+
+# Post-install scripts
+post_install = [
+    { script = "usr/bin/update-locale-archive", description = "Update locale archive" },
+    { script = "usr/bin/fc-cache -f -v", description = "Rebuild font cache" },
+    { script = "usr/bin/update-desktop-database", description = "Update desktop database" },
+    { script = "usr/bin/gtk-update-icon-cache -f /usr/share/icons/hicolor", description = "Update icon cache" },
+]
+
+# Packages required for overlay
+packages = [
+    "glibc-locales",
+    "glibc-binary-locales",
+    "tzdata",
+    "noto-fonts",
+    "noto-fonts-cjk",
+    "noto-fonts-emoji",
+    "noto-fonts-extra",
+    "noto-fonts-arabic",
+    "noto-fonts-hebrew",
+    "noto-fonts-thaana",
+    "noto-fonts-uyghur",
+    "dejavu-fonts-ttf",
+    "liberation-fonts-ttf",
+    "fontconfig",
+    "freetype",
+    "harfbuzz",
+    "fcitx5",
+    "fcitx5-rime",
+    "fcitx5-gtk",
+    "fcitx5-qt",
+    "rime-data",
+    "librime",
+    "xkeyboard-config",
+    "console-setup",
+    "kbd",
+    "msgfmt",
+    "gettext",
+    "po4a",
+]
+
+# Validation
+validation = {
+    # Check all required files exist
+    check_files = true
+    # Check locale archive
+    check_locale_archive = true
+    # Check font cache
+    check_font_cache = true
+    # Check translations
+    check_translations = true
+    # Run QA checks
+    run_qa = true
+}
+
+# Build options
+build = {
+    # Compression
+    compression = "zstd"
+    # Compression level
+    compression_level = 19
+    # Exclude patterns
+    exclude = [
+        "*.pyc",
+        "__pycache__",
+        "*.bak",
+        "*.orig",
+        "*.rej",
+        ".git",
+        ".gitignore",
+        "*.swp",
+        "*.tmp",
+    ]
+    # Permissions preservation
+    preserve_permissions = true
+    # Preserve timestamps
+    preserve_timestamps = true
+}

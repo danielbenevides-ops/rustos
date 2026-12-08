@@ -1,0 +1,107 @@
+# Jaeger Configuration (All-in-One for development, or separate components for production)
+# This config runs Jaeger as an all-in-one with Tempo as backend storage
+
+server:
+  host: 0.0.0.0
+  port: 16686
+  log_level: info
+
+# Storage backend - using Tempo as trace storage
+storage:
+  type: grpc-plugin
+  grpc_plugin:
+    binary: /go/bin/jaeger-grpc-plugin
+    configuration_file: /etc/jaeger/plugin-config.yml
+
+# Collector configuration
+collector:
+  zipkin:
+    host: 0.0.0.0
+    port: 9411
+  otlp:
+    http:
+      host: 0.0.0.0
+      port: 4318
+    grpc:
+      host: 0.0.0.0
+      port: 4317
+  jaeger:
+    thrift_http:
+      host: 0.0.0.0
+      port: 14268
+    grpc:
+      host: 0.0.0.0
+      port: 14250
+    thrift_binary:
+      host: 0.0.0.0
+      port: 6831
+    thrift_compact:
+      host: 0.0.0.0
+      port: 6832
+
+  # Sampling
+  sampling:
+    strategies_file: /etc/jaeger/sampling.json
+    default_strategy:
+      type: probabilistic
+      param: 0.1
+
+# Query service
+query:
+  base_path: /
+  ui:
+    base_path: /
+    google_analytics_id: ""
+
+# Ingester (for all-in-one)
+ingester:
+  max_traces: 100000
+
+# Agent (for sidecar deployment)
+agent:
+  host: 0.0.0.0
+  jaeger_thrift_port: 6831
+  jaeger_grpc_port: 14250
+  zipkin_port: 9411
+  reporter:
+    flush_interval: 1s
+    log_spans: false
+  sampler:
+    host: jaeger
+    port: 5778
+
+# Sampling strategies
+# sampling.json content:
+# {
+#   "service_strategies": [
+#     {
+#       "service": "high-priority-service",
+#       "type": "probabilistic",
+#       "param": 1.0
+#     },
+#     {
+#       "service": "low-priority-service",
+#       "type": "probabilistic",
+#       "param": 0.01
+#     }
+#   ],
+#   "default_strategy": {
+#     "type": "probabilistic",
+#     "param": 0.1
+#   }
+# }
+
+# Plugin configuration for Tempo backend
+# plugin-config.yml content:
+# grpc:
+#   client:
+#     timeout: 10s
+#   server:
+#     host: 0.0.0.0
+#     port: 14250
+# storage:
+#   trace:
+#     backend: tempo
+#     tempo:
+#       endpoint: tempo:9095
+#       insecure: true

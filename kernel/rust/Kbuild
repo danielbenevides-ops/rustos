@@ -1,0 +1,16 @@
+# RustOS Kernel Modules - Kbuild file
+# This file is used by the kernel build system to build Rust modules
+
+obj-$(CONFIG_SAMPLES_RUST) += hello_rust.o
+obj-$(CONFIG_SAMPLES_RUST) += chardev.o
+obj-$(CONFIG_SAMPLES_RUST) += network_rust.o
+obj-$(CONFIG_SAMPLES_RUST) += filesystem_rust.o
+obj-$(CONFIG_SAMPLES_RUST) += graphics_rust.o
+obj-$(CONFIG_SAMPLES_RUST) += audio_rust.o
+obj-$(CONFIG_SAMPLES_RUST) += initramfs_rust.o
+obj-$(CONFIG_SAMPLES_RUST) += advanced_rust.o
+
+# Rust module build flags
+RUSTFLAGS += -C panic=abort
+RUSTFLAGS += -C opt-level=z
+RUSTFLAGS += -C lto=yes

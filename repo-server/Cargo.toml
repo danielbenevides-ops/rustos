@@ -1,0 +1,82 @@
+[package]
+name = "repo-server"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS Package Repository Server with xbps compatibility"
+
+[dependencies]
+# Web framework
+axum = { version = "0.7", features = ["ws", "multipart"] }
+tokio = { version = "1.38", features = ["full"] }
+tower = { version = "0.4", features = ["util"] }
+tower-http = { version = "0.5", features = ["fs", "cors", "trace", "compression-full", "limit", "auth"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+# Compression
+zstd = "0.13"
+flate2 = "1.0"
+
+# Cryptography
+ring = "0.17"
+rustls = "0.23"
+rcgen = "0.11"
+x509-parser = "0.16"
+pem = "1.0"
+
+# GPG
+sequoia-openpgp = { version = "1.20", features = ["crypto-rust"] }
+sequoia-keystore = "0.7"
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "json", "chrono", "uuid"] }
+redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
+
+# Configuration
+config = { version = "0.14", features = ["toml", "ini"] }
+
+# Utilities
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.7", features = ["v4", "serde", "fast-rng"] }
+anyhow = "1.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+walkdir = "2.5"
+notify = { version = "6.1", features = ["mio"] }
+mime_guess = "2.0"
+percent-encoding = "2.3"
+url = "2.5"
+
+# HTTP client for mirror sync
+reqwest = { version = "0.12", features = ["json", "multipart", "rustls-tls", "stream", "cookies", "gzip", "brotli", "deflate"] }
+
+# Rate limiting
+governor = { version = "0.6", features = ["std", "jitter"] }
+
+# Metrics
+metrics = "0.21"
+metrics-exporter-prometheus = "0.13"
+
+# Background jobs
+tokio-cron-scheduler = { version = "0.11", features = ["signal"] }
+
+# RunAs service
+nix = { version = "0.28", features = ["process", "user"] }
+
+[dev-dependencies]
+tempfile = "3.9"
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+debug = true

@@ -1,0 +1,182 @@
+# btrfs monitoring service
+pkgname=btrfs-monitoring
+version=1.0
+revision=1
+archs="x86_64"
+build_style="meta"
+short_desc="btrfs filesystem monitoring and alerting (scrub, balance, errors)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/"
+
+depends="btrfs-progs cronie"
+build_depends=""
+
+post_install() {
+    # Create monitoring directories
+    mkdir -p /etc/btrfs/monitoring
+    mkdir -p /var/log/btrfs
+
+    # Install cron jobs for monitoring
+    cat > /etc/cron.hourly/btrfs-monitor << 'EOF'
+#!/bin/bash
+# Hourly btrfs filesystem health check
+
+LOG_FILE="/var/log/btrfs/monitor.log"
+DATE=$(date '+%Y-%m-%d %H:%M:%S')
+
+# Find all btrfs mountpoints
+for mountpoint in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+    # Check filesystem usage
+    usage=$(btrfs filesystem usage "$mountpoint" 2>/dev/null | grep -E 'Device size:' | head -1 | awk '{print $3}')
+    used=$(btrfs filesystem usage "$mountpoint" 2>/dev/null | grep -E 'Device allocated:' | head -1 | awk '{print $3}')
+
+    if [ -n "$usage" ] && [ -n "$used" ]; then
+        # Calculate percentage (simplified)
+        echo "[$DATE] INFO: btrfs $mountpoint usage: $used / $usage" >> "$LOG_FILE"
+    fi
+
+    # Check for errors in dmesg
+    if dmesg -T -l err 2>/dev/null | grep -qi btrfs; then
+        echo "[$DATE] ALERT: btrfs errors found in kernel log for $mountpoint" | tee -a "$LOG_FILE" | logger -t btrfs-monitor -p daemon.err
+    fi
+done
+
+# Check scrub status
+for mountpoint in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+    scrub_status=$(btrfs scrub status "$mountpoint" 2>/dev/null)
+    if echo "$scrub_status" | grep -q "running"; then
+        echo "[$DATE] INFO: Scrub running on $mountpoint: $scrub_status" >> "$LOG_FILE"
+    elif echo "$scrub_status" | grep -q "finished"; then
+        if echo "$scrub_status" | grep -q "error"; then
+            echo "[$DATE] ALERT: Scrub found errors on $mountpoint: $scrub_status" | tee -a "$LOG_FILE" | logger -t btrfs-monitor -p daemon.err
+        else
+            echo "[$DATE] INFO: Scrub completed on $mountpoint: $scrub_status" >> "$LOG_FILE"
+        fi
+    fi
+done
+
+# Check balance status
+for mountpoint in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+    balance_status=$(btrfs balance status "$mountpoint" 2>/dev/null)
+    if echo "$balance_status" | grep -q "running"; then
+        echo "[$DATE] INFO: Balance running on $mountpoint: $balance_status" >> "$LOG_FILE"
+    fi
+done
+EOF
+    chmod +x /etc/cron.hourly/btrfs-monitor
+
+    # Daily scrub check
+    cat > /etc/cron.daily/btrfs-scrub-check << 'EOF'
+#!/bin/bash
+# Daily btrfs scrub status check
+
+LOG_FILE="/var/log/btrfs/scrub.log"
+DATE=$(date '+%Y-%m-%d %H:%M:%S')
+
+for mountpoint in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+    scrub_status=$(btrfs scrub status "$mountpoint" 2>/dev/null)
+    echo "[$DATE] btrfs $mountpoint scrub status: $scrub_status" >> "$LOG_FILE"
+
+    # Check if scrub is needed (older than 30 days)
+    last_scrub=$(echo "$scrub_status" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}' | head -1)
+    if [ -n "$last_scrub" ]; then
+        scrub_epoch=$(date -d "$last_scrub" +%s 2>/dev/null || date -j -f "%Y-%m-%d %H:%M:%S" "$last_scrub" +%s 2>/dev/null || echo 0)
+        now_epoch=$(date +%s)
+        days_diff=$(( (now_epoch - scrub_epoch) / 86400 ))
+        if [ "$days_diff" -gt 30 ]; then
+            echo "[$DATE] WARNING: btrfs $mountpoint last scrub was $days_diff days ago" | tee -a "$LOG_FILE" | logger -t btrfs-monitor -p daemon.warning
+        fi
+    fi
+done
+EOF
+    chmod +x /etc/cron.daily/btrfs-scrub-check
+
+    # Install runit service for continuous monitoring
+    [ -d /etc/runit/sv ] && {
+        mkdir -p /etc/runit/sv/btrfs-monitor
+
+        cat > /etc/runit/sv/btrfs-monitor/run << 'EOF'
+#!/bin/sh
+# Continuous btrfs monitoring daemon
+
+LOG_FILE="/var/log/btrfs/monitor-daemon.log"
+INTERVAL=300  # 5 minutes
+
+exec 2>&1
+echo "Starting btrfs monitor daemon"
+
+while true; do
+    DATE=$(date '+%Y-%m-%d %H:%M:%S')
+
+    for mountpoint in $(findmnt -t btrfs -o TARGET -n 2>/dev/null); do
+        # Check for kernel errors
+        if dmesg -T -l err 2>/dev/null | grep -qi "btrfs.*$mountpoint"; then
+            echo "[$DATE] ALERT: btrfs kernel errors for $mountpoint" | tee -a "$LOG_FILE" | logger -t btrfs-monitor -p daemon.err
+        fi
+
+        # Check scrub status
+        scrub_status=$(btrfs scrub status "$mountpoint" 2>/dev/null)
+        if echo "$scrub_status" | grep -q "error"; then
+            echo "[$DATE] ALERT: btrfs $mountpoint scrub errors: $scrub_status" | tee -a "$LOG_FILE" | logger -t btrfs-monitor -p daemon.err
+        fi
+    done
+
+    sleep $INTERVAL
+done
+EOF
+        chmod +x /etc/runit/sv/btrfs-monitor/run
+    }
+
+    # Install systemd service
+    cat > /usr/lib/systemd/system/btrfs-monitor.service << 'EOF'
+[Unit]
+Description=btrfs Filesystem Monitor
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/btrfs-monitor-daemon
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    cat > /usr/lib/systemd/system/btrfs-monitor.timer << 'EOF'
+[Unit]
+Description=Run btrfs monitor hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl enable btrfs-monitor.timer 2>/dev/null || true
+}
+
+pre_remove() {
+    systemctl disable btrfs-monitor.timer 2>/dev/null || true
+    rm -f /etc/cron.hourly/btrfs-monitor
+    rm -f /etc/cron.daily/btrfs-scrub-check
+    rm -f /usr/lib/systemd/system/btrfs-monitor.service
+    rm -f /usr/lib/systemd/system/btrfs-monitor.timer
+    systemctl daemon-reload 2>/dev/null || true
+}
+
+files="
+    /etc/cron.hourly/btrfs-monitor
+    /etc/cron.daily/btrfs-scrub-check
+    /usr/lib/systemd/system/btrfs-monitor.service
+    /usr/lib/systemd/system/btrfs-monitor.timer
+    /etc/runit/sv/btrfs-monitor/
+    /var/log/btrfs/
+"

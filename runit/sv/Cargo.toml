@@ -1,0 +1,30 @@
+[package]
+name = "sv"
+version = "0.1.0"
+edition = "2021"
+description = "Service control command for runit (sv-compatible)"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "sv"
+path = "src/main.rs"
+
+[dependencies]
+runit-core = { path = "../runit-core" }
+runit-deps = { path = "../runit-deps" }
+runit-health = { path = "../runit-health" }
+runit-cgroups = { path = "../runit-cgroups" }
+runit-log = { path = "../runit-log" }
+runit-template = { path = "../runit-template" }
+runit-activator = { path = "../runit-activator" }
+runit-timer = { path = "../runit-timer" }
+runit-user = { path = "../runit-user" }
+runit-prometheus = { path = "../runit-prometheus" }
+anyhow = { workspace = true }
+clap = { workspace = true }
+clap_complete = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

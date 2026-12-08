@@ -1,0 +1,68 @@
+pkgname=rtl88xx-firmware
+version=20240315
+revision=1
+build_style=meta
+short_desc="Realtek 802.11ac (rtl88xx) firmware and kernel module"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:linux-firmware"
+homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+depends="linux linux-firmware rtl8821cu rtl8812au rtl8814au rtl8852ae"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/firmware/rtlwifi
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+
+    # udev rules for rtl88xx
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-rtl88xx.rules << 'EOF'
+# Realtek RTL88xx wireless
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="rtl8821cu", NAME="wlan%k"
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="rtl8812au", NAME="wlan%k"
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="rtl8814au", NAME="wlan%k"
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="rtl8852ae", NAME="wlan%k"
+EOF
+
+    # modprobe configuration for rtl88xx
+    cat > $DESTDIR/etc/modprobe.d/rtl88xx.conf << 'EOF'
+# Realtek RTL88xx kernel module options
+options rtl8821cu rtw_power_mgnt=1
+options rtl8821cu rtw_enusbss=1
+options rtl8821cu rtw_ips_mode=1
+options rtl8812au rtw_power_mgnt=1
+options rtl8812au rtw_enusbss=1
+options rtl8814au rtw_power_mgnt=1
+options rtl8852ae rtw_power_mgnt=1
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/rtl88xx-init.service << 'EOF'
+[Unit]
+Description=Realtek RTL88xx Wireless Initialization
+After=systemd-udev-settle.service
+Before=network.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe rtl8821cu
+ExecStart=/usr/bin/modprobe rtl8812au
+ExecStart=/usr/bin/modprobe rtl8814au
+ExecStart=/usr/bin/modprobe rtl8852ae
+RemainAfterExit=yes
+
+[Install]
+WantedBy=network.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/rtl88xx
+    cat > $DESTDIR/etc/runit/sv/rtl88xx/run << 'EOF'
+#!/bin/sh
+modprobe rtl8821cu
+modprobe rtl8812au
+modprobe rtl8814au
+modprobe rtl8852ae
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/rtl88xx/run
+}

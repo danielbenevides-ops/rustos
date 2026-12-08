@@ -1,0 +1,442 @@
+{
+  // Zenith Configuration - Catppuccin Mocha Theme
+  // Modern system monitor written in Rust
+
+  // =============================================================================
+  // GENERAL SETTINGS
+  // =============================================================================
+  "update_interval_ms": 1000,
+  "log_level": "info",
+  "mouse_enabled": true,
+  "keyboard_enabled": true,
+
+  // =============================================================================
+  // COLORS - Catppuccin Mocha
+  // =============================================================================
+  "colors": {
+    // Background
+    "background": "#1e1e2e",
+    "surface": "#181825",
+    "surface_elevated": "#1e1e2e",
+
+    // Text
+    "text": "#cdd6f4",
+    "text_muted": "#6c7086",
+    "text_bright": "#cdd6f4",
+
+    // Accent
+    "primary": "#cba6f7",
+    "secondary": "#89b4fa",
+    "success": "#a6e3a1",
+    "warning": "#f9e2af",
+    "error": "#f38ba8",
+    "info": "#89dceb",
+
+    // Borders
+    "border": "#313244",
+    "border_focused": "#cba6f7",
+    "border_subtle": "#313244",
+
+    // Selection
+    "selection_bg": "#313244",
+    "selection_fg": "#cdd6f4",
+    "selection_border": "#cba6f7",
+
+    // Graphs
+    "cpu_graph": "#cba6f7",
+    "cpu_graph_detail": "#f5c2e7",
+    "mem_graph": "#a6e3a1",
+    "mem_graph_detail": "#89dceb",
+    "swap_graph": "#f9e2af",
+    "swap_graph_detail": "#fab387",
+    "net_rx_graph": "#89b4fa",
+    "net_tx_graph": "#74c7ec",
+    "disk_read_graph": "#89b4fa",
+    "disk_write_graph": "#cba6f7",
+    "temp_graph": "#f38ba8",
+    "battery_graph": "#a6e3a1",
+    "gpu_graph": "#f5c2e7",
+    "gpu_mem_graph": "#fab387",
+
+    // Process table
+    "proc_header": "#cba6f7",
+    "proc_row_even": "#1e1e2e",
+    "proc_row_odd": "#181825",
+    "proc_selected": "#313244",
+    "proc_selected_text": "#cdd6f4",
+    "proc_cpu": "#cba6f7",
+    "proc_mem": "#a6e3a1",
+    "proc_pid": "#89b4fa",
+    "proc_user": "#94e2d5",
+    "proc_cmd": "#cdd6f4",
+
+    // Widgets
+    "widget_title": "#cba6f7",
+    "widget_title_bg": "#1e1e2e",
+    "widget_border": "#313244",
+    "widget_value": "#cdd6f4",
+    "widget_unit": "#6c7086",
+
+    // Scrollbar
+    "scrollbar_bg": "#313244",
+    "scrollbar_thumb": "#585b70",
+    "scrollbar_thumb_hover": "#7f849c"
+  },
+
+  // =============================================================================
+  // LAYOUT
+  // =============================================================================
+  "layout": {
+    // Layout type: grid, vertical, horizontal, tabs
+    "type": "grid",
+
+    // Grid dimensions
+    "grid_rows": 2,
+    "grid_cols": 3,
+
+    // Widget positions (row, col, row_span, col_span)
+    "widgets": [
+      { "name": "cpu", "row": 0, "col": 0, "row_span": 1, "col_span": 1 },
+      { "name": "memory", "row": 0, "col": 1, "row_span": 1, "col_span": 1 },
+      { "name": "network", "row": 0, "col": 2, "row_span": 1, "col_span": 1 },
+      { "name": "disk", "row": 1, "col": 0, "row_span": 1, "col_span": 1 },
+      { "name": "temperature", "row": 1, "col": 1, "row_span": 1, "col_span": 1 },
+      { "name": "gpu", "row": 1, "col": 2, "row_span": 1, "col_span": 1 },
+      { "name": "processes", "row": 0, "col": 3, "row_span": 2, "col_span": 1 }
+    ],
+
+    // Responsive breakpoints
+    "breakpoints": {
+      "small": {
+        "type": "vertical",
+        "widgets": ["cpu", "memory", "network", "disk", "temperature", "gpu", "processes"]
+      },
+      "medium": {
+        "type": "grid",
+        "grid_rows": 2,
+        "grid_cols": 3
+      },
+      "large": {
+        "type": "grid",
+        "grid_rows": 2,
+        "grid_cols": 4
+      }
+    }
+  },
+
+  // =============================================================================
+  // WIDGETS
+  // =============================================================================
+  "widgets": {
+    "cpu": {
+      "enabled": true,
+      "show_graph": true,
+      "show_per_core": true,
+      "show_average": true,
+      "show_frequency": true,
+      "show_temperature": true,
+      "show_power": false,
+      "graph_type": "line",  // line, bar, dot, braille
+      "graph_height": 8,
+      "history_size": 120,
+      "color_scheme": "cpu"
+    },
+
+    "memory": {
+      "enabled": true,
+      "show_graph": true,
+      "show_swap": true,
+      "show_cache": true,
+      "show_buffers": true,
+      "show_available": true,
+      "graph_type": "area",
+      "graph_height": 8,
+      "history_size": 120,
+      "color_scheme": "memory"
+    },
+
+    "network": {
+      "enabled": true,
+      "show_graph": true,
+      "show_totals": true,
+      "show_rx_tx": true,
+      "auto_scale": true,
+      "interfaces": [],  // empty = all
+      "graph_type": "line",
+      "graph_height": 6,
+      "history_size": 120,
+      "color_scheme": "network"
+    },
+
+    "disk": {
+      "enabled": true,
+      "show_graph": true,
+      "show_read_write": true,
+      "show_usage": true,
+      "show_temperature": true,
+      "show_model": true,
+      "physical_only": false,
+      "filter": [],
+      "graph_type": "bar",
+      "graph_height": 6,
+      "history_size": 120,
+      "color_scheme": "disk"
+    },
+
+    "temperature": {
+      "enabled": true,
+      "show_cpu": true,
+      "show_gpu": true,
+      "show_disk": true,
+      "show_motherboard": true,
+      "show_fan": true,
+      "unit": "celsius",  // celsius, fahrenheit, kelvin
+      "warning_threshold": 70,
+      "critical_threshold": 85,
+      "sensors": [],
+      "color_scheme": "temperature"
+    },
+
+    "gpu": {
+      "enabled": true,
+      "vendor": "auto",  // auto, nvidia, amd, intel
+      "show_graphics": true,
+      "show_memory": true,
+      "show_temperature": true,
+      "show_power": true,
+      "show_fan": true,
+      "show_processes": false,
+      "color_scheme": "gpu"
+    },
+
+    "battery": {
+      "enabled": true,
+      "show_percentage": true,
+      "show_time_remaining": true,
+      "show_power": true,
+      "show_capacity": true,
+      "show_health": true,
+      "warning_threshold": 20,
+      "critical_threshold": 10,
+      "color_scheme": "battery"
+    },
+
+    "processes": {
+      "enabled": true,
+      "sort_by": "cpu",  // cpu, memory, pid, name, user, time, io
+      "reverse": true,
+      "show_tree": false,
+      "show_threads": true,
+      "show_command": true,
+      "show_user": true,
+      "show_pid": true,
+      "show_cpu": true,
+      "show_memory": true,
+      "show_time": true,
+      "show_io": false,
+      "filter": "",
+      "case_sensitive": false,
+      "whole_word": false,
+      "max_rows": 50,
+      "highlight_patterns": [
+        { "pattern": "systemd", "color": "#cba6f7" },
+        { "pattern": "kworker", "color": "#f9e2af" },
+        { "pattern": "docker", "color": "#89b4fa" },
+        { "pattern": "containerd", "color": "#89b4fa" },
+        { "pattern": "firefox", "color": "#fab387" },
+        { "pattern": "chrome", "color": "#fab387" },
+        { "pattern": "code", "color": "#cba6f7" },
+        { "pattern": "nvim", "color": "#a6e3a1" },
+        { "pattern": "vim", "color": "#a6e3a1" }
+      ]
+    }
+  },
+
+  // =============================================================================
+  // KEYBINDINGS
+  // =============================================================================
+  "keybindings": {
+    "quit": ["q", "Ctrl+c", "Escape"],
+    "pause": ["p", "Space"],
+    "help": ["h", "?"],
+    "toggle_cpu": ["1"],
+    "toggle_memory": ["2"],
+    "toggle_network": ["3"],
+    "toggle_disk": ["4"],
+    "toggle_temperature": ["5"],
+    "toggle_gpu": ["6"],
+    "toggle_processes": ["7"],
+    "toggle_battery": ["8"],
+    "toggle_cpu_details": ["c"],
+    "toggle_memory_details": ["m"],
+    "toggle_network_details": ["n"],
+    "toggle_disk_details": ["d"],
+    "toggle_temperature_details": ["t"],
+    "toggle_gpu_details": ["g"],
+    "process_kill": ["k"],
+    "process_kill9": ["K"],
+    "process_nice_plus": ["+", "="],
+    "process_nice_minus": ["-", "_"],
+    "process_filter": ["/"],
+    "process_filter_clear": ["Escape"],
+    "process_search": ["s"],
+    "process_search_next": ["n"],
+    "process_search_prev": ["N"],
+    "process_tree": ["T"],
+    "process_per_cpu": ["o"],
+    "sort_cpu": ["C"],
+    "sort_memory": ["M"],
+    "sort_pid": ["P"],
+    "sort_user": ["U"],
+    "sort_name": ["N"],
+    "scroll_up": ["Up", "k"],
+    "scroll_down": ["Down", "j"],
+    "scroll_page_up": ["PageUp"],
+    "scroll_page_down": ["PageDown"],
+    "scroll_home": ["Home", "g"],
+    "scroll_end": ["End", "G"],
+    "time_up": ["]"],
+    "time_down": ["["],
+    "graph_scale_up": ["+", "="],
+    "graph_scale_down": ["-", "_"],
+    "graph_auto_scale": ["a"],
+    "theme_next": ["F1"],
+    "theme_prev": ["Shift+F1"],
+    "config": ["F2"],
+    "reload": ["F5"]
+  },
+
+  // =============================================================================
+  // MOUSE
+  // =============================================================================
+  "mouse": {
+    "enabled": true,
+    "scroll_lines": 3,
+    "double_click_action": "process_details",
+    "right_click_action": "process_menu",
+    "wheel_zoom": false
+  },
+
+  // =============================================================================
+  // SENSORS
+  // =============================================================================
+  "sensors": {
+    "auto_detect": true,
+    "cpu_sensors": ["coretemp", "k10temp", "zenpower"],
+    "gpu_sensors": ["nvidia", "amdgpu", "i915"],
+    "disk_sensors": ["nvme", "sat", "scsi"],
+    "battery_sensors": ["BAT0", "BAT1", "BATC"],
+    "custom_labels": {
+      "coretemp": "CPU",
+      "k10temp": "CPU",
+      "zenpower": "CPU",
+      "nvidia": "NVIDIA GPU",
+      "amdgpu": "AMD GPU",
+      "i915": "Intel GPU",
+      "nvme": "NVMe",
+      "sat": "SATA",
+      "scsi": "SCSI"
+    }
+  },
+
+  // =============================================================================
+  // NETWORK
+  // =============================================================================
+  "network": {
+    "interface_aliases": {
+      "wlp3s0": "Wi-Fi",
+      "enp2s0": "Ethernet",
+      "docker0": "Docker",
+      "veth*": "Container",
+      "br-*": "Bridge",
+      "tun*": "VPN",
+      "tap*": "VPN"
+    },
+    "ignore_virtual": false,
+    "ignore_loopback": true
+  },
+
+  // =============================================================================
+  // DISK
+  // =============================================================================
+  "disk": {
+    "mount_aliases": {
+      "/": "Root",
+      "/home": "Home",
+      "/boot": "Boot",
+      "/var": "Var",
+      "/tmp": "Tmp",
+      "/mnt/*": "Mount",
+      "/media/*": "Media"
+    },
+    "fs_type_colors": {
+      "ext4": "#a6e3a1",
+      "ext3": "#a6e3a1",
+      "btrfs": "#89b4fa",
+      "xfs": "#cba6f7",
+      "ntfs": "#f9e2af",
+      "fat32": "#fab387",
+      "exfat": "#fab387",
+      "vfat": "#fab387",
+      "tmpfs": "#6c7086",
+      "overlay": "#f5c2e7",
+      "zfs": "#74c7ec"
+    }
+  },
+
+  // =============================================================================
+  // GPU
+  // =============================================================================
+  "gpu": {
+    "nvidia": {
+      "enabled": true,
+      "query_interval": 2000
+    },
+    "amd": {
+      "enabled": true,
+      "query_interval": 2000
+    },
+    "intel": {
+      "enabled": true,
+      "query_interval": 2000
+    }
+  },
+
+  // =============================================================================
+  // BATTERY
+  // =============================================================================
+  "battery": {
+    "path": "/sys/class/power_supply",
+    "warn_at": 20,
+    "critical_at": 10,
+    "show_design_capacity": true
+  },
+
+  // =============================================================================
+  // LOGGING
+  // =============================================================================
+  "logging": {
+    "file": "${XDG_CACHE_HOME:-$HOME/.cache}/zenith/zenith.log",
+    "max_size_mb": 10,
+    "max_files": 5,
+    "level": "info"
+  },
+
+  // =============================================================================
+  // ADVANCED
+  // =============================================================================
+  "advanced": {
+    "experimental": false,
+    "reduce_motion": false,
+    "high_contrast": false,
+    "unicode_graphs": true,
+    "braille_graphs": true,
+    "process_command_max_length": 80,
+    "process_update_interval": 1000,
+    "sensor_update_interval": 2000,
+    "network_update_interval": 1000,
+    "disk_update_interval": 2000,
+    "gpu_update_interval": 2000,
+    "battery_update_interval": 5000
+  }
+}

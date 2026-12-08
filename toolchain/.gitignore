@@ -1,0 +1,68 @@
+# RustOS Cross-Compilation Toolchain - Git Ignore
+
+# Build directories
+/build/
+/install/
+/src/
+
+# musl-cross-make output
+/musl-cross/output/
+
+# Cargo target directories
+/target/
+/cargo/target/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Log files
+*.log
+build-*.log
+
+# Temporary files
+*.tmp
+*.temp
+/tmp/
+
+# Toolchain tarballs
+*.tar.gz
+*.tar.xz
+*.tgz
+
+# Docker
+.docker/
+
+# Test outputs
+test-results.xml
+coverage/
+
+# Local config overrides
+config.local.toml
+.env
+.env.local
+
+# Compiled binaries
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.o
+
+# Object files
+*.obj
+*.pdb
+*.idb
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Rust
+Cargo.lock

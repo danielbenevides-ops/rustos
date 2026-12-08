@@ -1,0 +1,45 @@
+# Common Criteria - Keylime measured boot/attestation
+pkgname=keylime
+version=6.5.0
+revision=1
+build_style=python-module
+hostmakedepends="
+	python3
+	python3-setuptools
+	python3-pip
+"
+makedepends="
+	python3
+	python3-cryptography
+	python3-pyca-cryptography
+	python3-pyOpenSSL
+	python3-pytest
+	python3-pyzmq
+	python3-tornado
+	python3-psutil
+	python3-requests
+	python3-yaml
+	python3-pyopenssl
+"
+depends="
+	python3
+	python3-cryptography
+	python3-pyca-cryptography
+	python3-pyOpenSSL
+	python3-pyzmq
+	python3-tornado
+	python3-psutil
+	python3-requests
+	python3-yaml
+"
+short_desc="Keylime measured boot and remote attestation"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="MIT"
+homepage="https://github.com/keylime/keylime"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/keylime-agent.run ${DESTDIR}/etc/sv/keylime-agent/run
+	install -Dm755 ${FILESDIR}/keylime-registrar.run ${DESTDIR}/etc/sv/keylime-registrar/run
+	install -Dm755 ${FILESDIR}/keylime-verifier.run ${DESTDIR}/etc/sv/keylime-verifier/run
+	install -Dm644 ${FILESDIR}/keylime.conf ${DESTDIR}/etc/keylime.conf
+}

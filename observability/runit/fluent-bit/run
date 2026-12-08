@@ -1,0 +1,24 @@
+#!/bin/sh
+# Fluent Bit runit service
+
+exec 2>&1
+
+# Environment
+export FLUENT_BIT_CONFIG_DIR=/etc/fluent-bit
+export FLUENT_BIT_STORAGE_DIR=/var/lib/fluent-bit/storage
+export FLUENT_BIT_LUA_SCRIPTS_DIR=/etc/fluent-bit/scripts
+
+# Create storage directory
+mkdir -p "$FLUENT_BIT_STORAGE_DIR"
+
+# Check config
+if [ ! -f "$FLUENT_BIT_CONFIG_DIR/fluent-bit.conf" ]; then
+    echo "ERROR: Fluent Bit config not found at $FLUENT_BIT_CONFIG_DIR/fluent-bit.conf"
+    exit 1
+fi
+
+# Run Fluent Bit
+exec fluent-bit \
+    -c "$FLUENT_BIT_CONFIG_DIR/fluent-bit.conf" \
+    -p "$FLUENT_BIT_CONFIG_DIR/parsers.conf" \
+    -v

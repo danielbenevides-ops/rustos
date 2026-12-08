@@ -1,0 +1,20 @@
+# SELinux - libsepol
+pkgname=libsepol
+version=3.6
+revision=1
+build_style=makefile
+make_build_args="
+	PYTHON=python3
+"
+make_install_args="
+	PYTHON=python3
+	SHLIBDIR=/usr/lib
+"
+hostmakedepends="
+	pkgconf
+	python3
+"
+short_desc="SELinux binary policy manipulation library"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://github.com/SELinuxProject/selinux"

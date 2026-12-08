@@ -1,0 +1,25 @@
+[package]
+name = "smithay-input"
+version = "0.1.0"
+edition = "2024"
+description = "Smithay input handling"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+smithay-utils = { path = "../utils" }
+smithay-delegate = { path = "../delegate" }
+wayland-server-rs = { path = "../../../server" }
+wayland-protocols-rs = { path = "../../../protocols" }
+libinput = { version = "0.6", features = ["udev"] }
+input = { version = "0.6", features = ["udev"] }
+tokio = { version = "1.40", features = ["macros", "sync", "time"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["pointer-constraints", "relative-pointer", "text-input"]
+pointer-constraints = []
+relative-pointer = []
+text-input = []
+tablet = []

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Mount all ZFS filesystems
+exec /usr/sbin/zfs mount -a 2>&1

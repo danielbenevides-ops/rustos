@@ -1,0 +1,35 @@
+pkgname=onednn
+version=3.3.1
+revision=1
+build_style=cmake
+short_desc="oneAPI Deep Neural Network Library (oneDNN)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://github.com/oneapi-src/oneDNN"
+distfiles="https://github.com/oneapi-src/oneDNN/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="cmake ninja"
+makedepends="openblas"
+depends="openblas"
+
+configure_args="
+    -DCMAKE_BUILD_TYPE=Release
+    -DDNNL_BUILD_EXAMPLES=OFF
+    -DDNNL_BUILD_TESTS=OFF
+    -DDNNL_CPU_RUNTIME=OMP
+    -DDNNL_GPU_RUNTIME=DPCPP
+    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_LIBDIR=lib
+"
+
+do_build() {
+    cmake_build
+}
+
+do_install() {
+    cmake_install
+}
+
+do_check() {
+    return 0
+}

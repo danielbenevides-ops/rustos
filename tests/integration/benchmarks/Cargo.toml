@@ -1,0 +1,17 @@
+[package]
+name = "rustos-benchmarks"
+version = "0.1.0"
+edition = "2021"
+description = "Performance benchmarks for RUSTOS integration tests"
+
+[dependencies]
+rustos-qemu-controller = { path = "../qemu" }
+tokio = { version = "1.38", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4.5", features = ["derive"] }
+chrono = { version = "0.4", features = ["serde"] }
+csv = "1.3"

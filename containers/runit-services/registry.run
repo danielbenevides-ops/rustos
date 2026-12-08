@@ -1,0 +1,32 @@
+#!/bin/sh
+# runit service for Container Registry (Distribution)
+
+exec 2>&1
+
+# Ensure required directories exist
+mkdir -p /var/lib/registry
+mkdir -p /etc/registry/certs
+mkdir -p /etc/registry/keys
+
+# Set up environment
+export REGISTRY_CONFIG="/etc/registry/config.yml"
+export REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY="/var/lib/registry"
+export REGISTRY_HTTP_ADDR=":5000"
+export REGISTRY_HTTP_TLS_CERTIFICATE="/etc/registry/certs/registry.crt"
+export REGISTRY_HTTP_TLS_KEY="/etc/registry/certs/registry.key"
+export REGISTRY_AUTH_TOKEN_REALM="https://auth.rustos.local/token"
+export REGISTRY_AUTH_TOKEN_SERVICE="registry.rustos.local"
+export REGISTRY_AUTH_TOKEN_ISSUER="registry.rustos.local"
+export REGISTRY_AUTH_TOKEN_ROOTCERTBUNDLE="/etc/registry/certs/ca.crt"
+
+# Generate self-signed cert if not exists
+if [ ! -f /etc/registry/certs/registry.crt ]; then
+    echo "Generating self-signed certificate for registry..."
+    openssl req -x509 -newkey rsa:4096 -keyout /etc/registry/certs/registry.key \
+        -out /etc/registry/certs/registry.crt -days 365 -nodes \
+        -subj "/CN=registry.rustos.local" \
+        -addext "subjectAltName=DNS:registry.rustos.local,DNS:localhost,IP:127.0.0.1"
+fi
+
+# Start registry
+exec registry serve /etc/registry/config.yml

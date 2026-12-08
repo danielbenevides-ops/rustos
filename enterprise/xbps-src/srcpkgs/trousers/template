@@ -1,0 +1,29 @@
+# Common Criteria - TrouSerS TPM stack (legacy)
+pkgname=trousers
+version=0.3.15
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+"
+makedepends="
+	openssl-devel
+"
+depends="
+	openssl
+"
+short_desc="TrouSerS TCG Software Stack (legacy TPM 1.2)"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://trousers.sourceforge.net/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/tcsd.run ${DESTDIR}/etc/sv/tcsd/run
+}

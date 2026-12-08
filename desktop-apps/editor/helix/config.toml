@@ -1,0 +1,204 @@
+# Helix - Modal editor with tree-sitter
+# yamiwall theme (Catppuccin Mocha)
+
+[editor]
+theme = "catppuccin_mocha"
+true-color = true
+mouse = true
+line-number = "relative"
+cursorline = true
+cursor-column = false
+show-matching-bracket = true
+highlight-matching-bracket = true
+whitespace-render = "all"
+indent-guides = true
+indent-guides.odd-color = "surface1"
+indent-guides.even-color = "surface0"
+minimap.enabled = false
+minimap.max-columns = 80
+minimap.ratio = 4
+statusline = true
+statusline.separator = " "
+statusline.left = ["mode", "spinner", "version-control", "diagnostics"]
+statusline.right = ["file-type", "position", "cursor-position", "file-encoding", "file-format"]
+editor.lsp.display-inlay-hints = true
+editor.lsp.show-diagnostics = true
+editor.auto-format = true
+editor.format-on-save = true
+editor.tab-width = 2
+editor.soft-wrap = "none"
+editor.indent-width = 2
+editor.indent-style = "space"
+
+[keys.normal]
+# File operations
+space f = ":file_picker<CR>"
+space p = ":project_picker<CR>"
+space b = ":buffer_picker<CR>"
+space e = ":explorer<CR>"
+
+# Search
+space / = ":grep<CR>"
+space s = ":grep -r<CR>"
+space * = ":grep -w %<CR>"
+
+# LSP
+space l r = ":lsp-references<CR>"
+space l d = ":lsp-definition<CR>"
+space l D = ":lsp-declaration<CR>"
+space l i = ":lsp-implementation<CR>"
+space l t = ":lsp-type-definition<CR>"
+space l h = ":lsp-hover<CR>"
+space l a = ":lsp-code-actions<CR>"
+space l n = ":lsp-rename<CR>"
+space l f = ":lsp-format<CR>"
+space l s = ":lsp-document-symbols<CR>"
+space l S = ":lsp-workspace-symbols<CR>"
+space l e = ":lsp-diagnostics<CR>"
+space l j = ":lsp-next-diagnostic<CR>"
+space l k = ":lsp-prev-diagnostic<CR>"
+
+# Git
+space g s = ":git-status<CR>"
+space g l = ":git-log<CR>"
+space g d = ":git-diff<CR>"
+space g b = ":git-blame<CR>"
+space g c = ":git-commit<CR>"
+space g p = ":git-push<CR>"
+space g P = ":git-pull<CR>"
+
+# Window management
+space w h = ":hsplit<CR>"
+space w v = ":vsplit<CR>"
+space w c = ":close<CR>"
+space w o = ":only<CR>"
+space w = = ":wincmd =<CR>"
+space w H = ":wincmd H<CR>"
+space w J = ":wincmd J<CR>"
+space w K = ":wincmd K<CR>"
+space w L = ":wincmd L<CR>"
+space w h = ":wincmd h<CR>"
+space w j = ":wincmd j<CR>"
+space w k = ":wincmd k<CR>"
+space w l = ":wincmd l<CR>"
+
+# Buffer
+space b n = ":buffer-next<CR>"
+space b p = ":buffer-previous<CR>"
+space b d = ":buffer-delete<CR>"
+space b D = ":buffer-delete!<CR>"
+
+# Misc
+space h = ":nohl<CR>"
+space u = ":undo-tree<CR>"
+space . = ":command-palette<CR>"
+space , = ":buffer-picker<CR>"
+space q = ":quit<CR>"
+space Q = ":quit!<CR>"
+space w = ":write<CR>"
+space W = ":write!<CR>"
+
+[keys.insert]
+C-h = "MoveCharLeft"
+C-j = "MoveLineDown"
+C-k = "MoveLineUp"
+C-l = "MoveCharRight"
+C-w = "DeleteWordBackward"
+C-u = "DeleteToStartOfLine"
+C-o = "OpenLineAbove"
+C-n = "OpenLineBelow"
+C-p = "CompleteNext"
+C-y = "CompletePrevious"
+
+[keys.select]
+C-h = "SelectCharLeft"
+C-j = "SelectLineDown"
+C-k = "SelectLineUp"
+C-l = "SelectCharRight"
+C-a = "SelectAll"
+C-e = "ExtendToLineEnd"
+C-b = "ExtendToLineStart"
+
+[lsp]
+lsp.auto-attach = true
+lsp.show-diagnostics = true
+
+[lsp.servers]
+rust-analyzer = { command = "rust-analyzer" }
+lua_ls = { command = "lua-language-server" }
+taplo = { command = "taplo", args = ["lsp", "stdio"] }
+yamlls = { command = "yaml-language-server", args = ["--stdio"] }
+jsonls = { command = "vscode-json-language-server", args = ["--stdio"] }
+bashls = { command = "bash-language-server", args = ["start"] }
+pyright = { command = "pyright-langserver", args = ["--stdio"] }
+gopls = { command = "gopls" }
+clangd = { command = "clangd" }
+tsserver = { command = "typescript-language-server", args = ["--stdio"] }
+html = { command = "vscode-html-language-server", args = ["--stdio"] }
+cssls = { command = "vscode-css-language-server", args = ["--stdio"] }
+marksman = { command = "marksman", args = ["server"] }
+
+[theme]
+name = "catppuccin_mocha"
+background = "1e1e2e"
+foreground = "cdd6f4"
+selection = "313244"
+cursor = "f5e0dc"
+cursor.text = "1e1e2e"
+statusline.background = "181825"
+statusline.foreground = "cdd6f4"
+statusline.mode.normal.background = "89b4fa"
+statusline.mode.normal.foreground = "1e1e2e"
+statusline.mode.insert.background = "a6e3a1"
+statusline.mode.insert.foreground = "1e1e2e"
+statusline.mode.select.background = "f5c2e7"
+statusline.mode.select.foreground = "1e1e2e"
+statusline.mode.override.background = "fab387"
+statusline.mode.override.foreground = "1e1e2e"
+statusline.left.background = "181825"
+statusline.left.foreground = "cdd6f4"
+statusline.right.background = "181825"
+statusline.right.foreground = "cdd6f4"
+gutter.background = "1e1e2e"
+gutter.foreground = "6c7086"
+gutter.modified.background = "1e1e2e"
+gutter.modified.foreground = "f9e2af"
+line-number.background = "1e1e2e"
+line-number.foreground = "6c7086"
+line-number.relative.background = "1e1e2e"
+line-number.relative.foreground = "585b70"
+diagnostics.error.background = "1e1e2e"
+diagnostics.error.foreground = "f38ba8"
+diagnostics.warning.background = "1e1e2e"
+diagnostics.warning.foreground = "f9e2af"
+diagnostics.info.background = "1e1e2e"
+diagnostics.info.foreground = "89b4fa"
+diagnostics.hint.background = "1e1e2e"
+diagnostics.hint.foreground = "94e2d5"
+search.matches.background = "f9e2af"
+search.matches.foreground = "1e1e2e"
+search.current_match.background = "a6e3a1"
+search.current_match.foreground = "1e1e2e"
+ui.menu.background = "181825"
+ui.menu.foreground = "cdd6f4"
+ui.menu.selected.background = "313244"
+ui.menu.selected.foreground = "cdd6f4"
+ui.menu.border = "313244"
+ui.cursorline.background = "313244"
+ui.whitespace = "313244"
+syntax.comment = "6c7086"
+syntax.string = "a6e3a1"
+syntax.number = "fab387"
+syntax.boolean = "f5c2e7"
+syntax.type = "89b4fa"
+syntax.attribute = "f5c2e7"
+syntax.keyword = "cba6f7"
+syntax.function = "89b4fa"
+syntax.special = "f5e0dc"
+syntax.operator = "f5c2e7"
+syntax.punctuation = "bac2de"
+syntax.variable = "cdd6f4"
+syntax.constant = "fab387"
+syntax.tag = "f38ba8"
+syntax.attribute = "f5c2e7"
+syntax.property = "f5c2e7"

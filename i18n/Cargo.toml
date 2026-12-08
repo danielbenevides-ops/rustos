@@ -1,0 +1,84 @@
+# rustOS Internationalization Workspace
+# Root Cargo.toml for all i18n components
+
+[workspace]
+resolver = "2"
+members = [
+    "rust-i18n",
+]
+
+# Package metadata
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/rustos"
+authors = ["rustOS Project <i18n@rust-os.org>"]
+categories = ["internationalization", "system-tools", "localization"]
+keywords = ["i18n", "l10n", "localization", "fluent", "gettext", "rustos", "fonts", "input-methods", "locale", "timezone", "keyboard"]
+
+[workspace.dependencies]
+# Core i18n
+fluent = { version = "0.19", features = ["default"] }
+fluent-bundle = { version = "0.19", features = ["default"] }
+fluent-syntax = "0.19"
+fluent-locale = "0.19"
+gettext = { version = "0.22", features = ["system-gettext"] }
+gettext-macros = "0.22"
+icu = { version = "2.0", features = ["alloc"] }
+icu_calendar = "2.0"
+icu_collector = "2.0"
+icu_datetime = "2.0"
+icu_decimal = "2.0"
+icu_list = "2.0"
+icu_locid = "2.0"
+icu_normalizer = "2.0"
+icu_plurals = "2.0"
+icu_properties = "2.0"
+icu_segmenter = "2.0"
+unic-langid = { version = "0.15", features = ["serde"] }
+unic-langid-impl = { version = "0.15", features = ["serde"] }
+
+# Configuration
+config = { version = "0.14", features = ["toml"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+# Async
+tokio = { version = "1.38", features = ["fs", "macros", "rt-multi-thread"] }
+async-trait = "0.1"
+
+# File system
+walkdir = "2.5"
+glob = "0.3"
+notify = { version = "6.1", features = ["tokio"] }
+
+# Logging
+tracing = { version = "0.1", features = ["std"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# System
+parking_lot = "0.12"
+
+[workspace.lints]
+rust.workspace = true
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 3
+
+[profile.dev]
+debug = true
+opt-level = 0
+
+[profile.test]
+debug = true
+opt-level = 1

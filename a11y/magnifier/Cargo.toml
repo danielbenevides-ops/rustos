@@ -1,0 +1,34 @@
+[package]
+name = "magnifier"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Screen magnifier (magnus, wl-magnifier compatible) for RustOS"
+repository = "https://github.com/rustos/rustos"
+
+[dependencies]
+a11y-core = { path = "../a11y-core", features = ["wayland"] }
+wayland-client = { workspace = true }
+wayland-protocols = { workspace = true }
+smithay-client-toolkit = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+clap = { workspace = true }
+config = { workspace = true }
+dirs = { workspace = true }
+notify = { workspace = true }
+wgpu = { workspace = true }
+winit = { workspace = true }
+image = { workspace = true }
+nalgebra = { workspace = true }
+
+[features]
+default = ["wayland", "wl-magnifier", "magnus"]
+wayland = []
+wl-magnifier = []
+magnus = []

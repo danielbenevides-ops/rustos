@@ -1,0 +1,212 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+  log_level: info
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+    batchwait: 1s
+    batchsize: 102400
+    timeout: 10s
+    backoff_config:
+      min_period: 100ms
+      max_period: 10s
+      max_retries: 10
+
+positions:
+  filename: /tmp/positions.yaml
+  sync_period: 10s
+
+scrape_configs:
+  # Systemd journal
+  - job_name: systemd-journal
+    journal:
+      json: false
+      max_age: 12h
+      path: /var/log/journal
+      labels:
+        job: systemd
+        host: ${HOSTNAME}
+    relabel_configs:
+      - source_labels: ['__journal__systemd_unit']
+        target_label: 'unit'
+      - source_labels: ['__journal__hostname']
+        target_label: 'host'
+      - source_labels: ['__journal__priority']
+        target_label: 'priority'
+
+  # Docker containers
+  - job_name: docker-containers
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 10s
+        filters:
+          - name: label
+            values: ["logging=promtail"]
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        target_label: 'container'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: 'service'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
+        target_label: 'project'
+      - source_labels: ['__meta_docker_container_label_io_kubernetes_pod_name']
+        target_label: 'pod'
+      - source_labels: ['__meta_docker_container_label_io_kubernetes_pod_namespace']
+        target_label: 'namespace'
+      - source_labels: ['__meta_docker_container_label_io_kubernetes_container_name']
+        target_label: 'container_name'
+    pipeline_stages:
+      - docker: {}
+      - json:
+          expressions:
+            level: level
+            logger: logger
+            message: message
+            trace_id: trace_id
+            span_id: span_id
+      - labels:
+          level:
+          logger:
+          trace_id:
+          span_id:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+      - output:
+          source: message
+
+  # Kubernetes pods (if running in k8s)
+  - job_name: kubernetes-pods
+    kubernetes_sd_configs:
+      - role: pod
+    relabel_configs:
+      - source_labels: ['__meta_kubernetes_pod_label_app']
+        target_label: 'app'
+      - source_labels: ['__meta_kubernetes_pod_name']
+        target_label: 'pod'
+      - source_labels: ['__meta_kubernetes_namespace']
+        target_label: 'namespace'
+      - source_labels: ['__meta_kubernetes_container_name']
+        target_label: 'container'
+      - action: keep
+        regex: true
+        source_labels: ['__meta_kubernetes_pod_annotation_promtail_io_scrape']
+    pipeline_stages:
+      - kubernetes: {}
+      - json:
+          expressions:
+            level: level
+            logger: logger
+            message: message
+            trace_id: trace_id
+            span_id: span_id
+      - labels:
+          level:
+          logger:
+          trace_id:
+          span_id:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+
+  # Static file logs
+  - job_name: static-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: varlogs
+          host: ${HOSTNAME}
+          __path__: /var/log/*/*.log
+    pipeline_stages:
+      - regex:
+          expression: '^(?P<timestamp>\S+) (?P<level>\S+) (?P<message>.*)$'
+      - labels:
+          level:
+      - timestamp:
+          source: timestamp
+          format: RFC3339
+
+  # Application logs with structured JSON
+  - job_name: app-json-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: app-json
+          host: ${HOSTNAME}
+          __path__: /var/log/app/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            logger: logger
+            message: message
+            trace_id: trace_id
+            span_id: span_id
+            service: service
+            version: version
+      - labels:
+          level:
+          logger:
+          service:
+          version:
+          trace_id:
+          span_id:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+
+  # Windows Event Logs (if on Windows)
+  - job_name: windows-eventlog
+    windows_eventlog:
+      eventlog_name: System
+      labels:
+        job: windows-system
+        host: ${HOSTNAME}
+      bookmark_path: /tmp/windows-system-bookmark.xml
+    relabel_configs:
+      - source_labels: ['__eventlog_event_id']
+        target_label: 'event_id'
+      - source_labels: ['__eventlog_level']
+        target_label: 'level'
+      - source_labels: ['__eventlog_source']
+        target_label: 'source'
+
+  - job_name: windows-eventlog-application
+    windows_eventlog:
+      eventlog_name: Application
+      labels:
+        job: windows-application
+        host: ${HOSTNAME}
+      bookmark_path: /tmp/windows-application-bookmark.xml
+    relabel_configs:
+      - source_labels: ['__eventlog_event_id']
+        target_label: 'event_id'
+      - source_labels: ['__eventlog_level']
+        target_label: 'level'
+      - source_labels: ['__eventlog_source']
+        target_label: 'source'
+
+  # Custom text logs with multiline
+  - job_name: custom-multiline
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: custom-app
+          host: ${HOSTNAME}
+          __path__: /var/log/custom/*.log
+    pipeline_stages:
+      - multiline:
+          firstline: '^\d{4}-\d{2}-\d{2}'
+          max_wait_time: 3s
+      - regex:
+          expression: '^(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z) (?P<level>\w+) (?P<logger>\S+) (?P<message>.*)$'
+      - labels:
+          level:
+          logger:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano

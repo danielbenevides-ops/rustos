@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=DXVK
+Name=org.freedesktop.Platform.VulkanLayer.dxvk
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.VulkanLayer.dxvk.flatpakref
+Homepage=https://github.com/doitsujin/dxvk
+Comment=Vulkan-based translation layer for Direct3D 9/10/11 to Vulkan
+Icon=https://github.com/doitsujin/dxvk/raw/master/icon.png
+Categories=System;Runtime;
+Keywords=dxvk;vulkan;direct3d;d3d9;d3d10;d3d11;dxgi;translation;layer;gaming;wine;proton;
+License=zlib
+LicenseUrl=https://github.com/doitsujin/dxvk/blob/master/LICENSE
+Size=200MB
+DownloadSize=80MB
+InstalledSize=400MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

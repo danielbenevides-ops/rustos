@@ -1,0 +1,141 @@
+version: '3.8'
+
+# Docker Compose for RustOS Cross-Compilation Toolchain
+# Usage:
+#   docker-compose build                    # Build all stages
+#   docker-compose build musl-cross         # Build specific stage
+#   docker-compose run --rm final bash      # Enter final container
+
+services:
+  # Base builder with all dependencies
+  builder:
+    build:
+      context: .
+      target: builder
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    environment:
+      - JOBS=4
+
+  # musl-cross-make stage
+  musl-cross:
+    build:
+      context: .
+      target: musl-cross
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    depends_on:
+      - builder
+
+  # LLVM/Clang stage
+  llvm:
+    build:
+      context: .
+      target: llvm
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    depends_on:
+      - musl-cross
+
+  # GCC cross-compiler stage
+  gcc:
+    build:
+      context: .
+      target: gcc
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    depends_on:
+      - musl-cross
+
+  # Sysroot generation stage
+  sysroot:
+    build:
+      context: .
+      target: sysroot
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    depends_on:
+      - gcc
+      - llvm
+
+  # QEMU user-mode stage
+  qemu:
+    build:
+      context: .
+      target: qemu
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    depends_on:
+      - sysroot
+
+  # Final assembled toolchain
+  final:
+    build:
+      context: .
+      target: final
+      dockerfile: Dockerfile
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    depends_on:
+      - qemu
+    command: bash
+
+  # Alternative: Single-stage build (faster for development)
+  build-all:
+    build:
+      context: .
+      dockerfile: Dockerfile.single
+    volumes:
+      - ./toolchain:/rustos/toolchain:cached
+    environment:
+      - JOBS=8
+      - TARGET=all
+      - STAGE=all
+    command: ./scripts/build-toolchain.sh all all
+
+# Multi-arch build services (for testing on different architectures)
+  build-x86_64:
+    image: ubuntu:22.04
+    platform: linux/amd64
+    volumes:
+      - ./toolchain:/workspace/rustos/toolchain:cached
+    working_dir: /workspace/rustos/toolchain
+    command: ./scripts/build-toolchain.sh x86_64 all
+
+  build-aarch64:
+    image: ubuntu:22.04
+    platform: linux/arm64
+    volumes:
+      - ./toolchain:/workspace/rustos/toolchain:cached
+    working_dir: /workspace/rustos/toolchain
+    command: ./scripts/build-toolchain.sh aarch64 all
+
+  build-riscv64:
+    image: ubuntu:22.04
+    platform: linux/riscv64
+    volumes:
+      - ./toolchain:/workspace/rustos/toolchain:cached
+    working_dir: /workspace/rustos/toolchain
+    command: ./scripts/build-toolchain.sh riscv64 all
+
+  build-ppc64le:
+    image: ubuntu:22.04
+    platform: linux/ppc64le
+    volumes:
+      - ./toolchain:/workspace/rustos/toolchain:cached
+    working_dir: /workspace/rustos/toolchain
+    command: ./scripts/build-toolchain.sh ppc64le all
+
+  build-s390x:
+    image: ubuntu:22.04
+    platform: linux/s390x
+    volumes:
+      - ./toolchain:/workspace/rustos/toolchain:cached
+    working_dir: /workspace/rustos/toolchain
+    command: ./scripts/build-toolchain.sh s390x all

@@ -1,0 +1,275 @@
+#!/bin/sh
+# wg-gen-web-manage - Management script for wg-gen-web
+
+set -e
+
+CONFIG_FILE="/etc/wg-gen-web/wg-gen-web.yaml"
+DB_PATH="/var/lib/wg-gen-web/db.sqlite"
+WG_CONF_DIR="/etc/wireguard"
+
+usage() {
+  cat <<EOF
+Usage: wg-gen-web-manage COMMAND [OPTIONS]
+
+Commands:
+  init-db              Initialize the database
+  create-admin USERNAME PASSWORD  Create admin user
+  change-password USERNAME PASSWORD  Change user password
+  list-users           List all users
+  list-peers [INTERFACE]  List peers for interface
+  add-peer INTERFACE PEER_NAME [OPTIONS]  Add a new peer
+  remove-peer INTERFACE PEER_NAME  Remove a peer
+  enable-peer INTERFACE PEER_NAME  Enable a peer
+  disable-peer INTERFACE PEER_NAME  Disable a peer
+  show-config INTERFACE [PEER_NAME]  Show WireGuard config
+  qrcode INTERFACE PEER_NAME  Generate QR code for peer
+  export-config INTERFACE [OUTPUT_FILE]  Export WireGuard config
+  import-config INTERFACE CONFIG_FILE  Import WireGuard config
+  sync                 Sync database with WireGuard configs
+  backup BACKUP_FILE   Backup database and configs
+  restore BACKUP_FILE  Restore from backup
+  generate-secret      Generate session secret
+  status               Show service status
+
+Options for add-peer:
+  --allowed-ips IP/RANGE      Allowed IPs (default: 0.0.0.0/0, ::/0)
+  --endpoint HOST:PORT        Peer endpoint
+  --keepalive SECONDS         Persistent keepalive (default: 25)
+  --dns DNS_SERVERS           DNS servers (default: 1.1.1.1, 1.0.0.1)
+  --mtu MTU                   MTU (default: 1420)
+  --expire-days DAYS          Expiration days (default: 0 = never)
+  --traffic-limit BYTES       Traffic limit in bytes (default: 0 = unlimited)
+
+Examples:
+  wg-gen-web-manage init-db
+  wg-gen-web-manage create-admin admin password123
+  wg-gen-web-manage add-peer wg0 client1 --allowed-ips 10.0.0.2/32 --endpoint vpn.example.com:51820
+  wg-gen-web-manage qrcode wg0 client1
+  wg-gen-web-manage backup /tmp/wg-gen-web-backup.tar.gz
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+cmd_init_db() {
+  echo "Initializing database..."
+  wg-gen-web --config "$CONFIG_FILE" --init-db
+  echo "Database initialized"
+}
+
+cmd_create_admin() {
+  local username="$1"
+  local password="$2"
+
+  [ -n "$username" ] && [ -n "$password" ] || die "Usage: create-admin USERNAME PASSWORD"
+
+  wg-gen-web --config "$CONFIG_FILE" --create-admin "$username" "$password"
+  echo "Admin user created"
+}
+
+cmd_change_password() {
+  local username="$1"
+  local password="$2"
+
+  [ -n "$username" ] && [ -n "$password" ] || die "Usage: change-password USERNAME PASSWORD"
+
+  wg-gen-web --config "$CONFIG_FILE" --change-password "$username" "$password"
+  echo "Password changed"
+}
+
+cmd_list_users() {
+  wg-gen-web --config "$CONFIG_FILE" --list-users
+}
+
+cmd_list_peers() {
+  local interface="${1:-}"
+  if [ -n "$interface" ]; then
+    wg-gen-web --config "$CONFIG_FILE" --list-peers "$interface"
+  else
+    wg-gen-web --config "$CONFIG_FILE" --list-peers
+  fi
+}
+
+cmd_add_peer() {
+  local interface="$1"
+  local peer_name="$2"
+  shift 2
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: add-peer INTERFACE PEER_NAME [OPTIONS]"
+
+  local args="--config $CONFIG_FILE --add-peer $interface $peer_name"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --allowed-ips) args="$args --allowed-ips $2"; shift 2 ;;
+      --endpoint) args="$args --endpoint $2"; shift 2 ;;
+      --keepalive) args="$args --keepalive $2"; shift 2 ;;
+      --dns) args="$args --dns $2"; shift 2 ;;
+      --mtu) args="$args --mtu $2"; shift 2 ;;
+      --expire-days) args="$args --expire-days $2"; shift 2 ;;
+      --traffic-limit) args="$args --traffic-limit $2"; shift 2 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  eval "wg-gen-web $args"
+  echo "Peer added"
+}
+
+cmd_remove_peer() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: remove-peer INTERFACE PEER_NAME"
+
+  wg-gen-web --config "$CONFIG_FILE" --remove-peer "$interface" "$peer_name"
+  echo "Peer removed"
+}
+
+cmd_enable_peer() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: enable-peer INTERFACE PEER_NAME"
+
+  wg-gen-web --config "$CONFIG_FILE" --enable-peer "$interface" "$peer_name"
+  echo "Peer enabled"
+}
+
+cmd_disable_peer() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: disable-peer INTERFACE PEER_NAME"
+
+  wg-gen-web --config "$CONFIG_FILE" --disable-peer "$interface" "$peer_name"
+  echo "Peer disabled"
+}
+
+cmd_show_config() {
+  local interface="$1"
+  local peer_name="${2:-}"
+
+  [ -n "$interface" ] || die "Usage: show-config INTERFACE [PEER_NAME]"
+
+  if [ -n "$peer_name" ]; then
+    wg-gen-web --config "$CONFIG_FILE" --show-config "$interface" "$peer_name"
+  else
+    wg-gen-web --config "$CONFIG_FILE" --show-config "$interface"
+  fi
+}
+
+cmd_qrcode() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: qrcode INTERFACE PEER_NAME"
+
+  wg-gen-web --config "$CONFIG_FILE" --qrcode "$interface" "$peer_name"
+}
+
+cmd_export_config() {
+  local interface="$1"
+  local output_file="${2:-/dev/stdout}"
+
+  [ -n "$interface" ] || die "Usage: export-config INTERFACE [OUTPUT_FILE]"
+
+  if [ "$output_file" = "/dev/stdout" ]; then
+    wg-gen-web --config "$CONFIG_FILE" --export-config "$interface"
+  else
+    wg-gen-web --config "$CONFIG_FILE" --export-config "$interface" > "$output_file"
+    echo "Exported to $output_file"
+  fi
+}
+
+cmd_import_config() {
+  local interface="$1"
+  local config_file="$2"
+
+  [ -n "$interface" ] && [ -n "$config_file" ] || die "Usage: import-config INTERFACE CONFIG_FILE"
+  [ -f "$config_file" ] || die "Config file not found: $config_file"
+
+  wg-gen-web --config "$CONFIG_FILE" --import-config "$interface" "$config_file"
+  echo "Config imported"
+}
+
+cmd_sync() {
+  echo "Syncing database with WireGuard configs..."
+  wg-gen-web --config "$CONFIG_FILE" --sync
+  echo "Sync completed"
+}
+
+cmd_backup() {
+  local backup_file="$1"
+
+  [ -n "$backup_file" ] || die "Usage: backup BACKUP_FILE"
+
+  echo "Creating backup..."
+  tar -czf "$backup_file" -C /etc wg-gen-web wireguard -C /var/lib wg-gen-web 2>/dev/null
+  echo "Backup created: $backup_file"
+}
+
+cmd_restore() {
+  local backup_file="$1"
+
+  [ -n "$backup_file" ] || die "Usage: restore BACKUP_FILE"
+  [ -f "$backup_file" ] || die "Backup file not found: $backup_file"
+
+  echo "Restoring from backup..."
+  tar -xzf "$backup_file" -C /
+  echo "Restore completed"
+}
+
+cmd_generate_secret() {
+  openssl rand -hex 32
+}
+
+cmd_status() {
+  echo "=== wg-gen-web Status ==="
+  echo "Config: $CONFIG_FILE"
+  echo "Database: $DB_PATH"
+  echo "WireGuard Config Dir: $WG_CONF_DIR"
+  echo ""
+  echo "Interfaces:"
+  ls -1 "$WG_CONF_DIR"/*.conf 2>/dev/null | sed 's/.*\///;s/\.conf$//' | sed 's/^/  /' || echo "  (none)"
+  echo ""
+  echo "Service status:"
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl status wg-gen-web --no-pager 2>/dev/null | head -10
+  elif command -v sv >/dev/null 2>&1; then
+    sv status wg-gen-web 2>/dev/null
+  fi
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    init-db) cmd_init_db ;;
+    create-admin) cmd_create_admin "$1" "$2" ;;
+    change-password) cmd_change_password "$1" "$2" ;;
+    list-users) cmd_list_users ;;
+    list-peers) cmd_list_peers "$1" ;;
+    add-peer) cmd_add_peer "$1" "$2" "$@" ;;
+    remove-peer) cmd_remove_peer "$1" "$2" ;;
+    enable-peer) cmd_enable_peer "$1" "$2" ;;
+    disable-peer) cmd_disable_peer "$1" "$2" ;;
+    show-config) cmd_show_config "$1" "$2" ;;
+    qrcode) cmd_qrcode "$1" "$2" ;;
+    export-config) cmd_export_config "$1" "$2" ;;
+    import-config) cmd_import_config "$1" "$2" ;;
+    sync) cmd_sync ;;
+    backup) cmd_backup "$1" ;;
+    restore) cmd_restore "$1" ;;
+    generate-secret) cmd_generate_secret ;;
+    status) cmd_status ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

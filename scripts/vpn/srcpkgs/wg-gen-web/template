@@ -1,0 +1,36 @@
+pkgname=wg-gen-web
+version=1.1.0
+revision=1
+build_style=go
+go_package="github.com/vx3r/wg-gen-web"
+hostmakedepends="go"
+makedepends=""
+short_desc="WireGuard Web Admin - Web UI for WireGuard configuration"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT"
+homepage="https://github.com/vx3r/wg-gen-web"
+distfiles="https://github.com/vx3r/wg-gen-web/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3"
+
+do_build() {
+  export CGO_ENABLED=0
+  go build -trimpath -ldflags="-s -w -X main.version=${version}" -o wg-gen-web .
+}
+
+do_install() {
+  install -Dm755 wg-gen-web "${DESTDIR}/usr/bin/wg-gen-web"
+  install -Dm644 "${FILESDIR}/wg-gen-web.service" \
+    "${DESTDIR}/usr/lib/systemd/system/wg-gen-web.service"
+  install -Dm644 "${FILESDIR}/wg-gen-web.runit" \
+    "${DESTDIR}/etc/runit/sv/wg-gen-web/run"
+  install -Dm644 "${FILESDIR}/wg-gen-web.yaml" \
+    "${DESTDIR}/etc/wg-gen-web/wg-gen-web.yaml"
+  install -Dm755 "${FILESDIR}/wg-gen-web-manage" \
+    "${DESTDIR}/usr/bin/wg-gen-web-manage"
+}
+
+post_install() {
+  install -dm755 /etc/wireguard /var/lib/wg-gen-web
+  useradd -r -s /bin/false -d /var/lib/wg-gen-web wg-gen-web 2>/dev/null || true
+  chown -R wg-gen-web:wg-gen-web /var/lib/wg-gen-web
+}

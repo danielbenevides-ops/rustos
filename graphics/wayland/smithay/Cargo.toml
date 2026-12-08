@@ -1,0 +1,32 @@
+[package]
+name = "smithay"
+version = "0.1.0"
+edition = "2024"
+description = "Smithay - Wayland compositor library for Rust"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "renderer",
+    "desktop",
+    "input",
+    "output",
+    "shell",
+    "utils",
+    "delegate",
+    "reexports",
+]
+
+[dependencies]
+smithay-renderer = { path = "renderer" }
+smithay-desktop = { path = "desktop" }
+smithay-input = { path = "input" }
+smithay-output = { path = "output" }
+smithay-shell = { path = "shell" }
+smithay-utils = { path = "utils" }
+smithay-delegate = { path = "delegate" }
+smithay-reexports = { path = "reexports" }
+
+[features]
+default = ["renderer", "desktop", "input", "output", "shell", "utils", "delegate", "reexports"]

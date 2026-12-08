@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libelogind.so.0.35.0</string>
+			<key>mtime</key>
+			<integer>1706485057</integer>
+			<key>sha256</key>
+			<string>6e8fd95888cac7d5aa10caad8411a2a0ca19c61990345808aeb5d4c5ba0b5d72</string>
+			<key>size</key>
+			<integer>593856</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libelogind.so.0</string>
+			<key>mtime</key>
+			<integer>1706485057</integer>
+			<key>target</key>
+			<string>/usr/lib/libelogind.so.0.35.0</string>
+		</dict>
+	</array>
+</dict>
+</plist>

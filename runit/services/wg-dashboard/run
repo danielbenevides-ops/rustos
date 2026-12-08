@@ -1,0 +1,22 @@
+#!/bin/sh
+# runit service for wg-dashboard
+
+# Configuration
+CONFIG_FILE="/etc/wg-dashboard/wgdashboard.ini"
+WORK_DIR="/usr/share/wg-dashboard"
+
+# Ensure config exists
+if [ ! -f "${CONFIG_FILE}" ]; then
+    echo "Config file ${CONFIG_FILE} not found"
+    exit 1
+fi
+
+# Create necessary directories
+mkdir -p /var/lib/wg-dashboard /var/log/wg-dashboard
+
+# Change to working directory
+cd "${WORK_DIR}"
+
+# Run wg-dashboard
+echo "Starting wg-dashboard..."
+exec python3 wg-dashboard.py --config "${CONFIG_FILE}" 2>&1

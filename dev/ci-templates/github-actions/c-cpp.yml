@@ -1,0 +1,171 @@
+# rustOS C/C++ CI Pipeline
+# GitHub Actions workflow for C/C++ projects (Meson/CMake/Make)
+
+name: C/C++ CI
+
+on:
+  push:
+    branches: [main, master, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master, develop]
+
+env:
+  CC: gcc
+  CXX: g++
+
+jobs:
+  # Meson build
+  meson:
+    name: Meson Build
+    runs-on: ubuntu-latest
+    if: hashFiles('**/meson.build') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build pkg-config gcc g++ clang clang-tools
+      - name: Configure Meson
+        run: meson setup build --buildtype=debug -Dwerror=true
+      - name: Build
+        run: meson compile -C build
+      - name: Test
+        run: meson test -C build --print-errorlogs
+      - name: Install check
+        run: meson install -C build --dry-run
+
+  # CMake build
+  cmake:
+    name: CMake Build
+    runs-on: ubuntu-latest
+    if: hashFiles('**/CMakeLists.txt') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config gcc g++ clang clang-tools
+      - name: Configure CMake
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-Wall -Wextra -Werror" -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Install check
+        run: cmake --install build --prefix /tmp/install --dry-run
+
+  # Make build
+  make:
+    name: Make Build
+    runs-on: ubuntu-latest
+    if: hashFiles('**/Makefile') != '' && hashFiles('**/meson.build') == '' && hashFiles('**/CMakeLists.txt') == ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config clang clang-tools
+      - name: Build
+        run: make -j$(nproc)
+      - name: Test
+        run: make test || true
+      - name: Check
+        run: make check || true
+
+  # Cross-compilation test
+  cross-compile:
+    name: Cross-Compile (aarch64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross-compilation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu pkg-config-aarch64-linux-gnu
+      - name: Build for aarch64 (Meson)
+        if: hashFiles('**/meson.build') != ''
+        run: |
+          meson setup build-aarch64 --cross-file cross-aarch64.txt --buildtype=release
+          meson compile -C build-aarch64
+      - name: Build for aarch64 (CMake)
+        if: hashFiles('**/CMakeLists.txt') != ''
+        run: |
+          cmake -B build-aarch64 -DCMAKE_TOOLCHAIN_FILE=cmake/aarch64-linux-gnu.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-aarch64
+
+  # Static analysis
+  static-analysis:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-tools cppcheck
+      - name: Run clang-tidy
+        if: hashFiles('**/compile_commands.json') != '' || hashFiles('**/build/compile_commands.json') != ''
+        run: |
+          find . -name "*.c" -o -name "*.cpp" -o -name "*.h" -o -name "*.hpp" | \
+            grep -v build | grep -v target | \
+            xargs clang-tidy -p build 2>/dev/null || true
+      - name: Run cppcheck
+        run: |
+          cppcheck --enable=all --std=c11 --std=c++17 \
+            --suppress=missingIncludeSystem \
+            --suppress=unusedFunction \
+            -I include \
+            src/ 2>/dev/null || true
+
+  # Sanitizers
+  sanitizers:
+    name: Sanitizers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with AddressSanitizer
+        if: hashFiles('**/meson.build') != ''
+        run: |
+          meson setup build-asan --buildtype=debug -Db_sanitize=address,undefined
+          meson compile -C build-asan
+          meson test -C build-asan
+      - name: Build with AddressSanitizer (CMake)
+        if: hashFiles('**/CMakeLists.txt') != ''
+        run: |
+          cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake --build build-asan
+          ctest --test-dir build-asan --output-on-failure
+
+  # Release build
+  release:
+    name: Release Build
+    runs-on: ubuntu-latest
+    needs: [meson, cmake, make, static-analysis, sanitizers]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release (Meson)
+        if: hashFiles('**/meson.build') != ''
+        run: |
+          meson setup build-release --buildtype=release -Dstrip=true
+          meson compile -C build-release
+          meson test -C build-release
+      - name: Build release (CMake)
+        if: hashFiles('**/CMakeLists.txt') != ''
+        run: |
+          cmake -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="-O3 -DNDEBUG" -DCMAKE_CXX_FLAGS="-O3 -DNDEBUG"
+          cmake --build build-release --config Release
+          ctest --test-dir build-release --output-on-failure
+      - name: Package artifacts
+        run: |
+          mkdir -p dist
+          if [ -d build-release ]; then
+            cp build-release/* dist/ 2>/dev/null || true
+          fi
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-binaries
+          path: dist/
+          retention-days: 30

@@ -1,0 +1,57 @@
+pkgname=wireplumber
+version=0.4.14
+revision=1
+build_style=meson
+short_desc="Session / policy manager for PipeWire"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://pipewire.pages.freedesktop.org/wireplumber/"
+depends="pipewire glib2 systemd lua54"
+makedepends="meson pkg-config python3 gobject-introspection docbook-xsl-nonsystemd"
+
+do_install() {
+    # Install systemd user service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/user
+    cat > $DESTDIR/usr/lib/systemd/user/wireplumber.service << 'EOF'
+[Unit]
+Description=WirePlumber Session Manager
+Documentation=man:wireplumber(1)
+After=pipewire.service
+Requires=pipewire.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/wireplumber
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/wireplumber
+    cat > $DESTDIR/etc/runit/sv/wireplumber/run << 'EOF'
+#!/bin/sh
+exec wireplumber
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/wireplumber/run
+
+    # Default WirePlumber configuration
+    install -d -m 755 $DESTDIR/usr/share/wireplumber/main.lua.d
+    cat > $DESTDIR/usr/share/wireplumber/main.lua.d/50-alsa-config.lua << 'EOF'
+-- ALSA configuration for WirePlumber
+alsa_monitor.rules = {
+  {
+    matches = {
+      {
+        { "device.name", "matches", "alsa_card.*" },
+      },
+    },
+    apply_properties = {
+      ["alsa.mixer"] = "hardware",
+    },
+  },
+}
+EOF
+}

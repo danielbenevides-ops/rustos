@@ -1,0 +1,17 @@
+[package]
+name = "xbps-pkgdb"
+version = "0.1.0"
+edition = "2021"
+description = "Faithful pure-Rust reconstruction of Void Linux xbps-pkgdb (void-linux/xbps b834536)"
+license = "BSD-2-Clause"
+
+[dependencies]
+plist = "1.3"
+sha2 = "0.10"
+
+[[bin]]
+name = "xbps-pkgdb"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2

@@ -1,0 +1,52 @@
+{
+  "name": "Dracula",
+  "variant": "default",
+  "author": "Dracula Theme Team",
+  "colors": {
+    "background": "#282a36",
+    "current_line": "#44475a",
+    "selection": "#44475a",
+    "foreground": "#f8f8f2",
+    "comment": "#6272a4",
+    "cyan": "#8be9fd",
+    "green": "#50fa7b",
+    "orange": "#ffb86c",
+    "pink": "#ff79c6",
+    "purple": "#bd93f9",
+    "red": "#ff5555",
+    "yellow": "#f1fa8c"
+  },
+  "terminal": {
+    "foreground": "#f8f8f2",
+    "background": "#282a36",
+    "cursor": "#f8f8f2",
+    "selection": "#44475a",
+    "black": "#21222c",
+    "red": "#ff5555",
+    "green": "#50fa7b",
+    "yellow": "#f1fa8c",
+    "blue": "#bd93f9",
+    "magenta": "#ff79c6",
+    "cyan": "#8be9fd",
+    "white": "#f8f8f2",
+    "bright_black": "#6272a4",
+    "bright_red": "#ff5555",
+    "bright_green": "#50fa7b",
+    "bright_yellow": "#f1fa8c",
+    "bright_blue": "#bd93f9",
+    "bright_magenta": "#ff79c6",
+    "bright_cyan": "#8be9fd",
+    "bright_white": "#f8f8f2"
+  },
+  "gtk": {
+    "theme": "Dracula",
+    "icon_theme": "Papirus-Dark",
+    "cursor_theme": "Bibata-Modern-Ice",
+    "font": "JetBrains Mono 11"
+  },
+  "qt": {
+    "style": "Dracula",
+    "icon_theme": "Papirus-Dark"
+  },
+  "wallpaper": "dracula.png"
+}

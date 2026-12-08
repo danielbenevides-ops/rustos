@@ -1,0 +1,115 @@
+# Centralized logging - rsyslog
+pkgname=rsyslog
+version=8.2312.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--enable-imfile
+	--enable-imuxsock
+	--enable-imklog
+	--enable-immark
+	--enable-imudp
+	--enable-imptcp
+	--enable-omstdout
+	--enable-omusrmsg
+	--enable-omfile
+	--enable-omprog
+	--enable-omhdfs
+	--enable-omelasticsearch
+	--enable-ommongodb
+	--enable-omkafka
+	--enable-omrabbitmq
+	--enable-omuxsock
+	--enable-omudpspoof
+	--enable-omrelp
+	--enable-omhttp
+	--enable-omamqp1
+	--enable-pmaixforwardedfrom
+	--enable-pmlastmsg
+	--enable-pmsnare
+	--enable-cpuinfo
+	--enable-uuid
+	--enable-gnutls
+	--enable-mysql
+	--enable-pgsql
+	--enable-libdbi
+	--enable-snmp
+	--enable-gssapi
+	--enable-relp
+	--enable-zeromq
+	--enable-kafka
+	--enable-elasticsearch
+	--enable-mongodb
+	--enable-rabbitmq
+	--enable-amqp1
+	--enable-http
+	--enable-omstdout
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+	autoconf
+	automake
+	libtool
+	rst2man
+"
+makedepends="
+	zlib-devel
+	openssl-devel
+	gnutls-devel
+	libuuid-devel
+	libgcrypt-devel
+	liblogging-devel
+	libfastjson-devel
+	librelp-devel
+	zeromq-devel
+	librdkafka-devel
+	libesmtp-devel
+	libhiredis-devel
+	json-c-devel
+	libdbi-devel
+	mariadb-devel
+	postgresql-devel
+	libsnmp-devel
+	krb5-devel
+	libestr-devel
+	libee-devel
+	liblognorm-devel
+"
+depends="
+	zlib
+	openssl
+	gnutls
+	libuuid
+	libgcrypt
+	liblogging
+	libfastjson
+	librelp
+	zeromq
+	librdkafka
+	libesmtp
+	libhiredis
+	json-c
+	libdbi
+	mariadb
+	postgresql
+	net-snmp
+	krb5
+	libestr
+	libee
+	liblognorm
+"
+short_desc="Enhanced syslog daemon"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-3.0-or-later"
+homepage="https://www.rsyslog.com/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/rsyslogd.run ${DESTDIR}/etc/sv/rsyslogd/run
+	install -Dm644 ${FILESDIR}/rsyslog.conf ${DESTDIR}/etc/rsyslog.conf
+	install -Dm644 ${FILESDIR}/loki.conf ${DESTDIR}/etc/rsyslog.d/loki.conf
+}

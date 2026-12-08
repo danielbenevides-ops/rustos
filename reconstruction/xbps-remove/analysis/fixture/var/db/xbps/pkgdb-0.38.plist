@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>foo</key><dict><key>pkgver</key><string>foo-1.0_1</string><key>state</key><string>installed</string>
+<key>automatic-install</key><false/><key>installed_size</key><integer>20480</integer><key>architecture</key><string>x86_64</string>
+<key>run_depends</key><array>
+<string>libbar>=1.0_1</string>
+</array>
+<key>shlib-requires</key><array><string>libbar.so.1</string></array>
+</dict>
+<key>keep</key><dict><key>pkgver</key><string>keep-2.1_3</string><key>state</key><string>installed</string>
+<key>automatic-install</key><false/><key>installed_size</key><integer>4096</integer><key>architecture</key><string>x86_64</string>
+</dict>
+<key>libbar</key><dict><key>pkgver</key><string>libbar-1.2_1</string><key>state</key><string>installed</string>
+<key>automatic-install</key><true/><key>installed_size</key><integer>1048576</integer><key>architecture</key><string>x86_64</string>
+<key>run_depends</key><array>
+<string>libbaz>=2.0_1</string>
+</array>
+<key>shlib-provides</key><array><string>libbar.so.1</string></array>
+<key>shlib-requires</key><array><string>libbaz.so.2</string></array>
+</dict>
+<key>libbaz</key><dict><key>pkgver</key><string>libbaz-2.0_1</string><key>state</key><string>installed</string>
+<key>automatic-install</key><true/><key>installed_size</key><integer>524288</integer><key>architecture</key><string>x86_64</string>
+<key>shlib-provides</key><array><string>libbaz.so.2</string></array>
+</dict>
+<key>orphan</key><dict><key>pkgver</key><string>orphan-0.9_2</string><key>state</key><string>installed</string>
+<key>automatic-install</key><true/><key>installed_size</key><integer>8192</integer><key>architecture</key><string>x86_64</string>
+</dict>
+</dict></plist>

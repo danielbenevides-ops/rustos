@@ -1,0 +1,202 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "guide" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Installation Guide
+.LP
+Once you have \c
+.UR ../index.md#downloading-installation-media
+downloaded
+.UE
+a Void
+image to install and \c
+.UR ./prep.md
+prepared
+.UE
+your install media, you are ready to
+install Void Linux.
+.PP
+Before you begin installation, you should determine whether your machine boots
+using BIOS or UEFI. This will affect how you plan partitions. See \c
+.UR ./partitions.md
+Partitioning
+Notes
+.UE
+for more detail.
+.PP
+The following features are not supported by the installer script:
+.IP "\(bu" 3
+.UR https://en.wikipedia.org/wiki/Logical_volume_management
+LVM
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://en.wikipedia.org/wiki/Linux_Unified_Key_Setup
+LUKS
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://en.wikipedia.org/wiki/ZFS
+ZFS
+.UE
+.SS
+Booting
+.LP
+Boot your machine from the install media you created. If you have enough RAM,
+there is an option on the boot screen to load the entire image into ram, which
+will take some time but speed up the rest of the install process.
+.PP
+Once the live image has booted, log in as \f(CRroot\fR with password \f(CRvoidlinux\fR and
+run:
+.LP
+.EX
+# void-installer
+.EE
+.PP
+The following sections will detail each screen of the installer.
+.SS
+Keyboard
+.LP
+Select the keymap for your keyboard; standard \(lqqwerty\(rq keyboards will generally
+use the \(lqus\(rq keymap.
+.SS
+Network
+.LP
+Select your primary network interface. If you do not choose to use DHCP, you
+will be prompted to provide an IP address, gateway, and DNS servers.
+.PP
+If you choose a wireless network interface, you will be prompted to provide the
+SSID, encryption type (\f(CRwpa\fR or \f(CRwep\fR), and password. If \f(CRvoid-installer\fR fails
+to connect to your network, you may need to exit the installer and configure it
+manually using \c
+.UR ../../config/network/wpa_supplicant.md
+wpa_supplicant
+.UE
+and
+.UR ../../config/network/index.md#dhcpcd
+dhcpcd
+.UE
+before continuing.
+.SS
+Source
+.LP
+To install packages provided on the install image, select \f(CRLocal\fR. Otherwise,
+you may select \f(CRNetwork\fR to download the latest packages from the Void
+repository.
+.RS
+.PP
+\fBWarning:\fR If you are installing the desktop environment from the xfce
+image, you MUST choose \f(CRLocal\fR for the source!
+.RE
+.SS
+Hostname
+.LP
+Select a hostname for your computer (that is all lowercase, with no spaces.)
+.SS
+Locale
+.LP
+Select your default locale settings. This option is for glibc only, as musl does
+not currently support locales.
+.SS
+Timezone
+.LP
+Select your timezone based on standard timezone options.
+.SS
+Root password
+.LP
+Enter and confirm your \f(CRroot\fR password for the new installation. The password
+will not be shown on screen.
+.SS
+User account
+.LP
+Choose a login (default \f(CRvoid\fR) and a descriptive name for that login. Then
+enter and confirm the password for the new user. You will then be prompted to
+verify the groups for this new user. They are added to the \f(CRwheel\fR group by
+default and will have \f(CRsudo\fR access. Default groups and their descriptions are
+listed \c
+.UR ../../config/users-and-groups.md#default-groups
+here
+.UE \c
+\&.
+.PP
+Login names have some restrictions, as described in
+.UR https://man.voidlinux.org/useradd.8#CAVEATS
+useradd(8)
+.UE \c
+\&.
+.SS
+Bootloader
+.LP
+Select the disk to install a bootloader on when Void is installed. You may
+select \f(CRnone\fR to skip this step and install a bootloader manually after
+completing the installation process. If installing a bootloader, you will also
+be asked whether or not you want a graphical terminal for the GRUB menu.
+.SS
+Partition
+.LP
+Next, you will need to partition your disks. Void does not provide a preset
+partition scheme, so you will need to create your partitions manually with
+.UR https://man.voidlinux.org/cfdisk.8
+cfdisk(8)
+.UE \c
+\&. You will be prompted with a
+list of disks. Select the disk you want to partition and the installer will
+launch \f(CRcfdisk\fR for that disk. Remember you must write the partition table to
+the drive before you exit the partition editor.
+.PP
+If using UEFI, it is recommended you select GPT for the partition table and
+create a partition (typically between 200MB-1GB) of type \f(CREFI System\fR, which
+will be mounted at \f(CR/boot/efi\fR.
+.PP
+If using BIOS, it is recommended you select MBR for the partition table.
+Advanced users may use GPT but will need to \c
+.UR ./partitions.md#bios-system-notes
+create a special BIOS
+partition
+.UE
+for GRUB to boot.
+.PP
+See the \c
+.UR ./partitions.md
+Partitioning Notes
+.UE
+for more details about
+partitioning your disk.
+.SS
+Filesystems
+.LP
+Create the filesystems for each partition you have created. For each partition
+you will be prompted to choose a filesystem type, whether you want to create a
+new filesystem on the partition, and a mount point, if applicable. When you are
+finished, select \f(CRDone\fR to return to the main menu.
+.PP
+If using UEFI, create a \f(CRvfat\fR filesystem and mount it at \f(CR/boot/efi\fR.
+.SS
+Review settings
+.LP
+It is a good idea to review your settings before proceeding. Use the right arrow
+key to select the settings button and hit \f(CR<enter>\fR. All your selections will be
+shown for review.
+.SS
+Install
+.LP
+Selecting \f(CRInstall\fR from the menu will start the installer. The installer will
+create all the filesystems selected, and install the base system packages. It
+will then generate an initramfs and install a GRUB2 bootloader to the bootable
+partition.
+.PP
+These steps will all run automatically, and after the installation is completed
+successfully, you can reboot into your new Void Linux install!
+.SS
+Post installation
+.LP
+After booting into your Void installation for the first time, \c
+.UR ../../xbps/index.md#updating
+perform a system
+update
+.UE \c
+\&.

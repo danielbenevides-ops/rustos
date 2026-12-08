@@ -1,0 +1,22 @@
+# Common Criteria - libseccomp
+pkgname=libseccomp
+version=2.5.5
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--enable-python3
+"
+hostmakedepends="
+	pkgconf
+	python3
+"
+makedepends="
+"
+depends="
+"
+short_desc="Library for seccomp syscall filtering"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://github.com/seccomp/libseccomp"

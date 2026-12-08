@@ -1,0 +1,165 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "ssd" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Solid State Drives
+.LP
+Post installation, you will need to enable TRIM for solid state drives. You can
+check which devices allow TRIM by running:
+.LP
+.EX
+$ lsblk --discard
+.EE
+.PP
+If the DISC-GRAN (discard granularity) and DISC-MAX (discard maximum bytes)
+columns are non-zero, that means the block device has TRIM support. If your
+solid state drive partition does not show TRIM support, please verify that you
+chose a file system with TRIM support (ext4, Btrfs, F2FS, etc.). Note that F2FS
+requires kernel 4.19 or above to support TRIM.
+.PP
+To run TRIM one-shot, you can run
+.UR https://man.voidlinux.org/fstrim.8
+\f(CRfstrim(8)\fR
+.UE
+manually. For example, if your
+/ directory is on an SSD:
+.LP
+.EX
+# fstrim /
+.EE
+.PP
+To automate running TRIM, use cron or add the \f(CRdiscard\fR option to \f(CR/etc/fstab\fR.
+.SS
+Periodic TRIM with cron
+.LP
+Add the following lines to \f(CR/etc/cron.weekly/fstrim\fR:
+.LP
+.EX
+#!/bin/sh
+
+fstrim /
+.EE
+.PP
+Finally, make the script executable:
+.LP
+.EX
+# chmod u+x /etc/cron.weekly/fstrim
+.EE
+.SS
+Continuous TRIM with fstab discard
+.LP
+You can use either continuous or periodic TRIM, but usage of continuous TRIM is
+discouraged if you have an SSD that doesn\(cqt handle NCQ correctly. Refer to the
+kernel
+.UR https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/ata/libata-core.c?h=v5.8&id=bcf876870b95592b52519ed4aafcf9d95999bc9c#n3774
+blacklist
+.UE \c
+\&.
+.PP
+Edit \f(CR/etc/fstab\fR and add the \f(CRdiscard\fR option to block devices that need TRIM.
+.PP
+For example, if \f(CR/dev/sda1\fR was an SSD partition, formatted as ext4, and mounted
+at \f(CR/\fR:
+.LP
+.EX
+/dev/sda1  /           ext4  defaults,discard   0  1
+.EE
+.SS
+LVM
+.LP
+To enable TRIM for LVM\(cqs commands (\f(CRlvremove\fR, \f(CRlvreduce\fR, etc.), open
+\f(CR/etc/lvm/lvm.conf\fR, uncomment the \f(CRissue_discards\fR option, and set it to \f(CR1\fR:
+.LP
+.EX
+issue_discards=1
+.EE
+.SS
+LUKS
+.LP
+\fBWarning\fR: Before enabling discard for your LUKS partition, please be aware of
+the \c
+.UR https://wiki.archlinux.org/index.php/Dm-crypt/Specialties#Discard/TRIM_support_for_solid_state_drives_(SSD)
+security
+implications
+.UE \c
+\&.
+.PP
+To open an encrypted LUKS device and allow discards to pass through, open the
+device with the \f(CR--allow-discards\fR option:
+.LP
+.EX
+# cryptsetup luksOpen --allow-discards /dev/sdaX luks
+.EE
+.SS
+Non-root devices
+.LP
+Edit \f(CR/etc/crypttab\fR and set the \f(CRdiscard\fR option for devices on the SSD. For
+example, if you have a LUKS device with the name \f(CRexternaldrive1\fR, device
+\f(CR/dev/sdb2\fR, and password \f(CRnone\fR:
+.LP
+.EX
+externaldrive1  /dev/sdb2   none    luks,discard
+.EE
+.SS
+Root devices
+.LP
+If your root device is on LUKS, add \f(CRrd.luks.allow-discards\fR to
+\f(CRCMDLINE_LINUX_DEFAULT\fR. In the case of GRUB, edit \f(CR/etc/default/grub\fR:
+.LP
+.EX
+GRUB_CMDLINE_LINUX_DEFAULT=\(dqrd.luks.allow-discards\(dq
+.EE
+.PP
+Then update GRUB:
+.LP
+.EX
+# update-grub
+.EE
+.SS
+Verifying configuration
+.LP
+To verify that you have configured TRIM correctly for LUKS, reboot and run:
+.LP
+.EX
+# dmsetup table /dev/mapper/crypt_dev --showkeys
+.EE
+.PP
+If this command output contains the string \f(CRallow_discards\fR, you have
+successfully enabled TRIM on your LUKS device.
+.SS
+ZFS
+.LP
+Before running \f(CRtrim\fR on a ZFS pool, ensure that all devices in the pool support
+it:
+.LP
+.EX
+# zpool get all | grep trim
+.EE
+.PP
+If the pool allows \f(CRautotrim\fR (set \f(CRoff\fR by default), you can \f(CRtrim\fR the pool
+periodically or automatically. To one-shot \f(CRtrim\fR \f(CRyourpoolname\fR:
+.LP
+.EX
+# zpool trim yourpoolname
+.EE
+.SS
+Periodic TRIM
+.LP
+Add the following lines to \f(CR/etc/cron.daily/ztrim\fR:
+.LP
+.EX
+#!/bin/sh
+zpool trim yourpoolname
+.EE
+.PP
+Finally, make the script executable:
+.LP
+.EX
+# chmod u+x /etc/cron.daily/ztrim
+.EE
+.SS
+Autotrim
+.LP
+To set autotrim for \f(CRyourpoolname\fR, run:
+.LP
+.EX
+# zpool set autotrim=on yourpoolname
+.EE

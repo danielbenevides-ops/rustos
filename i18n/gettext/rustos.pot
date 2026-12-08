@@ -1,0 +1,410 @@
+# rustOS translation template
+# Copyright (C) 2026 rustOS Project
+# This file is distributed under the same license as the rustOS package.
+# FIRST AUTHOR <email@rustos.org>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: rustOS 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/rustos/rustos/issues\n"
+"POT-Creation-Date: 2026-12-08 14:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: xgettext 0.22\n"
+"X-Project-Style: rust\n"
+
+#: src/main.rs:10
+msgid "Welcome to rustOS"
+msgstr ""
+
+#: src/main.rs:15
+msgid "Starting system services..."
+msgstr ""
+
+#: src/main.rs:20
+msgid "System ready"
+msgstr ""
+
+#: src/installer.rs:50
+msgid "Installing rustOS to {device}"
+msgstr ""
+
+#: src/installer.rs:75
+msgid "Partitioning disk..."
+msgstr ""
+
+#: src/installer.rs:100
+msgid "Copying files..."
+msgstr ""
+
+#: src/installer.rs:125
+msgid "Configuring bootloader..."
+msgstr ""
+
+#: src/installer.rs:150
+msgid "Installation complete!"
+msgstr ""
+
+#: src/network.rs:30
+msgid "Connecting to network..."
+msgstr ""
+
+#: src/network.rs:45
+msgid "Network connected: {interface}"
+msgstr ""
+
+#: src/network.rs:60
+msgid "Failed to connect to network"
+msgstr ""
+
+#: src/desktop.rs:20
+msgid "Starting desktop environment..."
+msgstr ""
+
+#: src/desktop.rs:35
+msgid "Desktop environment: {name}"
+msgstr ""
+
+#: src/settings.rs:10
+msgid "System Settings"
+msgstr ""
+
+#: src/settings.rs:25
+msgid "Language & Region"
+msgstr ""
+
+#: src/settings.rs:30
+msgid "Keyboard Layout"
+msgstr ""
+
+#: src/settings.rs:35
+msgid "Date & Time"
+msgstr ""
+
+#: src/settings.rs:40
+msgid "Display"
+msgstr ""
+
+#: src/settings.rs:45
+msgid "Network"
+msgstr ""
+
+#: src/settings.rs:50
+msgid "Sound"
+msgstr ""
+
+#: src/settings.rs:55
+msgid "Power"
+msgstr ""
+
+#: src/settings.rs:60
+msgid "Privacy"
+msgstr ""
+
+#: src/settings.rs:65
+msgid "Users"
+msgstr ""
+
+#: src/error.rs:10
+msgid "Error: {message}"
+msgstr ""
+
+#: src/error.rs:15
+msgid "Warning: {message}"
+msgstr ""
+
+#: src/error.rs:20
+msgid "Information: {message}"
+msgstr ""
+
+#: src/common.rs:10
+msgid "OK"
+msgstr ""
+
+#: src/common.rs:11
+msgid "Cancel"
+msgstr ""
+
+#: src/common.rs:12
+msgid "Apply"
+msgstr ""
+
+#: src/common.rs:13
+msgid "Close"
+msgstr ""
+
+#: src/common.rs:14
+msgid "Save"
+msgstr ""
+
+#: src/common.rs:15
+msgid "Delete"
+msgstr ""
+
+#: src/common.rs:16
+msgid "Edit"
+msgstr ""
+
+#: src/common.rs:17
+msgid "Add"
+msgstr ""
+
+#: src/common.rs:18
+msgid "Remove"
+msgstr ""
+
+#: src/common.rs:19
+msgid "Yes"
+msgstr ""
+
+#: src/common.rs:20
+msgid "No"
+msgstr ""
+
+#: src/common.rs:21
+msgid "Enable"
+msgstr ""
+
+#: src/common.rs:22
+msgid "Disable"
+msgstr ""
+
+#: src/common.rs:23
+msgid "On"
+msgstr ""
+
+#: src/common.rs:24
+msgid "Off"
+msgstr ""
+
+#: src/common.rs:25
+msgid "Default"
+msgstr ""
+
+#: src/common.rs:26
+msgid "Custom"
+msgstr ""
+
+#: src/common.rs:27
+msgid "Automatic"
+msgstr ""
+
+#: src/common.rs:28
+msgid "Manual"
+msgstr ""
+
+#: src/timezone.rs:10
+msgid "Time Zone"
+msgstr ""
+
+#: src/timezone.rs:15
+msgid "Region"
+msgstr ""
+
+#: src/timezone.rs:20
+msgid "City"
+msgstr ""
+
+#: src/timezone.rs:25
+msgid "UTC Offset"
+msgstr ""
+
+#: src/keyboard.rs:10
+msgid "Keyboard Layout"
+msgstr ""
+
+#: src/keyboard.rs:15
+msgid "Layout: {layout}"
+msgstr ""
+
+#: src/keyboard.rs:20
+msgid "Variant: {variant}"
+msgstr ""
+
+#: src/keyboard.rs:25
+msgid "Options: {options}"
+msgstr ""
+
+#: src/locale.rs:10
+msgid "Language"
+msgstr ""
+
+#: src/locale.rs:15
+msgid "Format: {format}"
+msgstr ""
+
+#: src/locale.rs:20
+msgid "System Language: {language}"
+msgstr ""
+
+#: src/locale.rs:25
+msgid "Regional Formats: {format}"
+msgstr ""
+
+#: src/font.rs:10
+msgid "Font Configuration"
+msgstr ""
+
+#: src/font.rs:15
+msgid "Default Font: {font}"
+msgstr ""
+
+#: src/font.rs:20
+msgid "Monospace Font: {font}"
+msgstr ""
+
+#: src/font.rs:25
+msgid "Font Size: {size}"
+msgstr ""
+
+#: src/input_method.rs:10
+msgid "Input Method"
+msgstr ""
+
+#: src/input_method.rs:15
+msgid "Current Input Method: {method}"
+msgstr ""
+
+#: src/input_method.rs:20
+msgid "Available Input Methods: {methods}"
+msgstr ""
+
+#: src/rtl.rs:10
+msgid "Right-to-Left Language Support"
+msgstr ""
+
+#: src/rtl.rs:15
+msgid "Enable RTL Support"
+msgstr ""
+
+#: src/rtl.rs:20
+msgid "RTL Languages: {languages}"
+msgstr ""
+
+#: src/update.rs:10
+msgid "System Update"
+msgstr ""
+
+#: src/update.rs:15
+msgid "Checking for updates..."
+msgstr ""
+
+#: src/update.rs:20
+msgid "Updates available: {count}"
+msgstr ""
+
+#: src/update.rs:25
+msgid "System is up to date"
+msgstr ""
+
+#: src/update.rs:30
+msgid "Downloading updates..."
+msgstr ""
+
+#: src/update.rs:35
+msgid "Installing updates..."
+msgstr ""
+
+#: src/update.rs:40
+msgid "Restart required"
+msgstr ""
+
+#: src/about.rs:10
+msgid "About rustOS"
+msgstr ""
+
+#: src/about.rs:15
+msgid "Version: {version}"
+msgstr ""
+
+#: src/about.rs:20
+msgid "Build Date: {date}"
+msgstr ""
+
+#: src/about.rs:25
+msgid "Kernel: {kernel}"
+msgstr ""
+
+#: src/about.rs:30
+msgid "Architecture: {arch}"
+msgstr ""
+
+# Plural forms examples
+#: src/package.rs:50
+#, rust-format
+msgid "Installing {n} package"
+msgid_plural "Installing {n} packages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/package.rs:60
+#, rust-format
+msgid "Removing {n} package"
+msgid_plural "Removing {n} packages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/user.rs:30
+#, rust-format
+msgid "Creating {n} user account"
+msgid_plural "Creating {n} user accounts"
+msgstr[0] ""
+msgstr[1] ""
+
+# Context examples
+#: src/menu.rs:10
+msgctxt "menu"
+msgid "File"
+msgstr ""
+
+#: src/menu.rs:11
+msgctxt "menu"
+msgid "Edit"
+msgstr ""
+
+#: src/menu.rs:12
+msgctxt "menu"
+msgid "View"
+msgstr ""
+
+#: src/menu.rs:13
+msgctxt "menu"
+msgid "Help"
+msgstr ""
+
+#: src/button.rs:10
+msgctxt "button"
+msgid "OK"
+msgstr ""
+
+#: src/button.rs:11
+msgctxt "button"
+msgid "Cancel"
+msgstr ""
+
+#: src/accessibility.rs:10
+msgid "Accessibility"
+msgstr ""
+
+#: src/accessibility.rs:15
+msgid "Screen Reader"
+msgstr ""
+
+#: src/accessibility.rs:20
+msgid "High Contrast"
+msgstr ""
+
+#: src/accessibility.rs:25
+msgid "Large Text"
+msgstr ""
+
+#: src/accessibility.rs:30
+msgid "Keyboard Navigation"
+msgstr ""

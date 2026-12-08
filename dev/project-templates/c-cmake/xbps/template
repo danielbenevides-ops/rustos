@@ -1,0 +1,18 @@
+# XBPS Template for {{name}}
+pkgname={{name}}
+version={{version}}
+revision=1
+archs="x86_64 aarch64"
+build_style="cmake"
+configure_args="-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON"
+make_build_args=""
+make_install_args=""
+hostmakedepends="pkgconf cmake"
+makedepends="glib-devel"
+depends="glib"
+short_desc="{{description}}"
+maintainer="rustOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://github.com/rustos/{{name}}"
+distfiles="https://github.com/rustos/{{name}}/archive/refs/tags/v{{version}}.tar.gz"
+checksum="sha256:SKIP"

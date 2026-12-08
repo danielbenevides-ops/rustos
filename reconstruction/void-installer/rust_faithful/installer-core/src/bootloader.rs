@@ -1,0 +1,465 @@
+//! Bootloader installation and configuration
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use anyhow::{Context, Result};
+use tracing::{debug, info, warn};
+
+use crate::config::*;
+use crate::error::*;
+
+/// Bootloader manager
+pub struct BootloaderManager {
+    dry_run: bool,
+    root_dir: PathBuf,
+    target_device: String,
+    efi_partition: Option<String>,
+    boot_partition: Option<String>,
+}
+
+impl BootloaderManager {
+    pub fn new(dry_run: bool, root_dir: PathBuf, config: &BootloaderConfig) -> Self {
+        Self {
+            dry_run,
+            root_dir,
+            target_device: config.device.clone(),
+            efi_partition: None,
+            boot_partition: None,
+        }
+    }
+
+    /// Set EFI partition
+    pub fn with_efi_partition(mut self, partition: String) -> Self {
+        self.efi_partition = Some(partition);
+        self
+    }
+
+    /// Set boot partition
+    pub fn with_boot_partition(mut self, partition: String) -> Self {
+        self.boot_partition = Some(partition);
+        self
+    }
+
+    /// Install bootloader
+    pub fn install(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Installing {:?} bootloader for {:?}", config.type_, config.target);
+        
+        match (config.type_, config.target) {
+            (BootloaderType::Grub2, BootloaderTarget::Bios) => self.install_grub_bios(config)?,
+            (BootloaderType::Grub2, BootloaderTarget::Uefi) => self.install_grub_uefi(config)?,
+            (BootloaderType::Grub2, BootloaderTarget::Auto) => {
+                if Path::new("/sys/firmware/efi").exists() {
+                    self.install_grub_uefi(config)?;
+                } else {
+                    self.install_grub_bios(config)?;
+                }
+            }
+            (BootloaderType::SystemdBoot, BootloaderTarget::Uefi) => self.install_systemd_boot(config)?,
+            (BootloaderType::SystemdBoot, _) => {
+                return Err(InstallError::Bootloader("systemd-boot only supports UEFI".to_string()).into());
+            }
+            (BootloaderType::RefInd, BootloaderTarget::Uefi) => self.install_refind(config)?,
+            (BootloaderType::Limine, _) => self.install_limine(config)?,
+        }
+
+        Ok(())
+    }
+
+    /// Install GRUB for BIOS
+    fn install_grub_bios(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Installing GRUB2 for BIOS on {}", self.target_device);
+        
+        if self.dry_run {
+            return Ok(());
+        }
+
+        // Install GRUB package
+        self.run_in_chroot(&["xbps-install", "-y", "grub"])?;
+
+        // Install to disk
+        let mut args = vec![
+            "grub-install".to_string(),
+            "--target=i386-pc".to_string(),
+            "--recheck".to_string(),
+            self.target_device.clone(),
+        ];
+
+        if let Some(boot_dir) = &config.boot_directory {
+            args.push("--boot-directory".to_string());
+            args.push(boot_dir.clone());
+        }
+
+        self.run_in_chroot(&args.iter().map(|s| s.as_str()).collect::<Vec<_>>())?;
+
+        // Generate config
+        self.generate_grub_config(config)?;
+
+        Ok(())
+    }
+
+    /// Install GRUB for UEFI
+    fn install_grub_uefi(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Installing GRUB2 for UEFI on {}", self.target_device);
+        
+        if self.dry_run {
+            return Ok(());
+        }
+
+        let efi_partition = self.efi_partition.as_ref().ok_or_else(|| 
+            InstallError::Bootloader("EFI partition required for UEFI boot".to_string()))?;
+
+        // Mount ESP
+        let esp_mount = self.root_dir.join("boot/efi");
+        std::fs::create_dir_all(&esp_mount)?;
+        self.run_command("mount", &[efi_partition, &esp_mount.to_string_lossy()])?;
+
+        // Install GRUB EFI package
+        self.run_in_chroot(&["xbps-install", "-y", "grub-x86_64-efi"])?;
+
+        // Install to ESP
+        let mut args = vec![
+            "grub-install".to_string(),
+            "--target=x86_64-efi".to_string(),
+            "--efi-directory=/boot/efi".to_string(),
+            "--bootloader-id=Void".to_string(),
+            "--recheck".to_string(),
+        ];
+
+        if let Some(efi_dir) = &config.efi_directory {
+            args.push("--efi-directory".to_string());
+            args.push(efi_dir.clone());
+        }
+
+        self.run_in_chroot(&args.iter().map(|s| s.as_str()).collect::<Vec<_>>())?;
+
+        // Generate config
+        self.generate_grub_config(config)?;
+
+        // Create EFI fallback
+        self.create_efi_fallback()?;
+
+        Ok(())
+    }
+
+    /// Generate GRUB configuration
+    fn generate_grub_config(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Generating GRUB configuration");
+        
+        if self.dry_run {
+            return Ok(());
+        }
+
+        // Create default GRUB config
+        let mut default_config = String::new();
+        default_config.push_str("# Generated by void-installer\n");
+        default_config.push_str(&format!("GRUB_TIMEOUT={}\n", config.timeout));
+        default_config.push_str("GRUB_DISTRIBUTOR=\"Void Linux\"\n");
+        default_config.push_str("GRUB_CMDLINE_LINUX_DEFAULT=\"");
+        
+        let mut kernel_params = vec!["quiet".to_string(), "loglevel=3".to_string()];
+        kernel_params.extend(config.kernel_params.iter().cloned());
+        default_config.push_str(&kernel_params.join(" "));
+        default_config.push_str("\"\n");
+        
+        default_config.push_str("GRUB_CMDLINE_LINUX=\"\"\n");
+        default_config.push_str("GRUB_DISABLE_RECOVERY=true\n");
+        default_config.push_str("GRUB_DISABLE_SUBMENU=y\n");
+        
+        if let Some(resolution) = &config.resolution {
+            default_config.push_str(&format!("GRUB_GFXMODE={}\n", resolution));
+            default_config.push_str(&format!("GRUB_GFXPAYLOAD_LINUX=keep\n"));
+        }
+
+        if config.theme.is_some() {
+            default_config.push_str("GRUB_THEME=/boot/grub/themes/void/theme.txt\n");
+        }
+
+        std::fs::write(self.root_dir.join("etc/default/grub"), default_config)?;
+
+        // Generate grub.cfg
+        self.run_in_chroot(&["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])?;
+
+        Ok(())
+    }
+
+    /// Create EFI fallback bootloader
+    fn create_efi_fallback(&self) -> Result<()> {
+        let efi_dir = self.root_dir.join("boot/efi/EFI/BOOT");
+        std::fs::create_dir_all(&efi_dir)?;
+        
+        let grub_efi = self.root_dir.join("boot/efi/EFI/Void/grubx64.efi");
+        let fallback_efi = efi_dir.join("BOOTX64.EFI");
+        
+        if grub_efi.exists() {
+            std::fs::copy(&grub_efi, &fallback_efi)?;
+        }
+
+        Ok(())
+    }
+
+    /// Install systemd-boot
+    fn install_systemd_boot(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Installing systemd-boot");
+        
+        if self.dry_run {
+            return Ok(());
+        }
+
+        let efi_partition = self.efi_partition.as_ref().ok_or_else(|| 
+            InstallError::Bootloader("EFI partition required for systemd-boot".to_string()))?;
+
+        // Install systemd-boot
+        self.run_in_chroot(&["xbps-install", "-y", "systemd-boot"])?;
+
+        // Install to ESP
+        self.run_in_chroot(&["bootctl", "install", "--path=/boot/efi"])?;
+
+        // Create loader config
+        let loader_dir = self.root_dir.join("boot/efi/loader");
+        std::fs::create_dir_all(&loader_dir)?;
+        
+        let mut loader_conf = String::new();
+        loader_conf.push_str(&format!("timeout {}\n", config.timeout));
+        if let Some(default) = &config.default_entry {
+            loader_conf.push_str(&format!("default {}\n", default));
+        }
+        loader_conf.push_str("editor 1\n");
+        
+        std::fs::write(loader_dir.join("loader.conf"), loader_conf)?;
+
+        // Create boot entries
+        self.create_systemd_boot_entries(config)?;
+
+        Ok(())
+    }
+
+    fn create_systemd_boot_entries(&self, config: &BootloaderConfig) -> Result<()> {
+        let entries_dir = self.root_dir.join("boot/efi/loader/entries");
+        std::fs::create_dir_all(&entries_dir)?;
+
+        // Find kernels
+        let boot_dir = self.root_dir.join("boot");
+        let mut kernels = Vec::new();
+        
+        if let Ok(entries) = std::fs::read_dir(&boot_dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.starts_with("vmlinuz-") {
+                    let version = name.strip_prefix("vmlinuz-").unwrap();
+                    kernels.push(version.to_string());
+                }
+            }
+        }
+
+        kernels.sort();
+        kernels.reverse(); // Newest first
+
+        for (i, version) in kernels.iter().enumerate() {
+            let mut entry = String::new();
+            entry.push_str(&format!("title Void Linux {}\n", version));
+            entry.push_str(&format!("linux /vmlinuz-{}\n", version));
+            entry.push_str(&format!("initrd /initramfs-{}.img\n", version));
+            
+            let mut params = vec!["root=UUID=ROOT_UUID".to_string(), "rw".to_string(), "quiet".to_string()];
+            params.extend(config.kernel_params.iter().cloned());
+            entry.push_str(&format!("options {}\n", params.join(" ")));
+
+            if i == 0 && config.default_entry.is_none() {
+                // Mark as default by naming
+                std::fs::write(entries_dir.join("void-linux.conf"), entry)?;
+            } else {
+                std::fs::write(entries_dir.join(format!("void-linux-{}.conf", version)), entry)?;
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Install rEFInd
+    fn install_refind(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Installing rEFInd");
+        
+        if self.dry_run {
+            return Ok(());
+        }
+
+        let efi_partition = self.efi_partition.as_ref().ok_or_else(|| 
+            InstallError::Bootloader("EFI partition required for rEFInd".to_string()))?;
+
+        self.run_in_chroot(&["xbps-install", "-y", "refind"])?;
+        
+        // Install to ESP
+        self.run_in_chroot(&["refind-install", "--usedefault", "/dev/disk/by-partuuid/ESP_PARTUUID"])?;
+
+        Ok(())
+    }
+
+    /// Install Limine
+    fn install_limine(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Installing Limine");
+        
+        if self.dry_run {
+            return Ok(());
+        }
+
+        self.run_in_chroot(&["xbps-install", "-y", "limine"])?;
+        
+        // Install to disk
+        if config.target == BootloaderTarget::Bios {
+            self.run_in_chroot(&["limine-install", &self.target_device])?;
+        } else {
+            let efi_partition = self.efi_partition.as_ref().ok_or_else(|| 
+                InstallError::Bootloader("EFI partition required for Limine UEFI".to_string()))?;
+            self.run_in_chroot(&["limine-install", efi_partition])?;
+        }
+
+        // Generate limine.conf
+        self.generate_limine_config(config)?;
+
+        Ok(())
+    }
+
+    fn generate_limine_config(&self, config: &BootloaderConfig) -> Result<()> {
+        let mut content = String::new();
+        content.push_str("# Generated by void-installer\n");
+        content.push_str(&format!("timeout: {}\n", config.timeout));
+        content.push_str("\n");
+
+        // Find kernels
+        let boot_dir = self.root_dir.join("boot");
+        if let Ok(entries) = std::fs::read_dir(&boot_dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.starts_with("vmlinuz-") {
+                    let version = name.strip_prefix("vmlinuz-").unwrap();
+                    content.push_str(&format!(":Void Linux {}\n", version));
+                    content.push_str(&format!("    kernel_path: /vmlinuz-{}\n", version));
+                    content.push_str(&format!("    cmdline: root=UUID=ROOT_UUID rw quiet {}\n", config.kernel_params.join(" ")));
+                    content.push_str(&format!("    module_path: /initramfs-{}.img\n\n", version));
+                }
+            }
+        }
+
+        std::fs::write(self.root_dir.join("boot/limine.conf"), content)?;
+        Ok(())
+    }
+
+    /// Update bootloader configuration
+    pub fn update_config(&self, config: &BootloaderConfig) -> Result<()> {
+        info!("Updating bootloader configuration");
+        
+        match config.type_ {
+            BootloaderType::Grub2 => self.generate_grub_config(config),
+            BootloaderType::SystemdBoot => self.update_systemd_boot(config),
+            BootloaderType::Limine => self.generate_limine_config(config),
+            _ => Ok(()),
+        }
+    }
+
+    fn update_systemd_boot(&self, config: &BootloaderConfig) -> Result<()> {
+        // Update loader.conf
+        let loader_conf = self.root_dir.join("boot/efi/loader/loader.conf");
+        if loader_conf.exists() {
+            let mut content = String::new();
+            content.push_str(&format!("timeout {}\n", config.timeout));
+            if let Some(default) = &config.default_entry {
+                content.push_str(&format!("default {}\n", default));
+            }
+            content.push_str("editor 1\n");
+            std::fs::write(loader_conf, content)?;
+        }
+        Ok(())
+    }
+
+    /// Run command in chroot
+    fn run_in_chroot(&self, args: &[&str]) -> Result<CommandOutput> {
+        let mut full_args = vec!["chroot".to_string(), self.root_dir.to_string_lossy().to_string()];
+        full_args.extend(args.iter().map(|s| s.to_string()));
+
+        debug!("Running in chroot: {}", full_args.join(" "));
+        
+        if self.dry_run {
+            info!("DRY RUN (chroot): {}", full_args.join(" "));
+            return Ok(CommandOutput::default());
+        }
+
+        let mut cmd = Command::new("chroot");
+        cmd.arg(&self.root_dir);
+        cmd.args(args);
+        
+        let output = cmd.output()
+            .with_context(|| format!("Failed to execute chroot command"))?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(InstallError::Bootloader(format!("Bootloader command failed: {}", stderr)).into());
+        }
+
+        Ok(CommandOutput {
+            stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+            status: output.status.code().unwrap_or(0),
+        })
+    }
+
+    /// Run host command
+    fn run_command(&self, program: &str, args: &[&str]) -> Result<CommandOutput> {
+        debug!("Running: {} {}", program, args.join(" "));
+        
+        if self.dry_run {
+            info!("DRY RUN: {} {}", program, args.join(" "));
+            return Ok(CommandOutput::default());
+        }
+
+        let mut cmd = Command::new(program);
+        cmd.args(args);
+        
+        let output = cmd.output()
+            .with_context(|| format!("Failed to execute {}", program))?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(InstallError::Exec(ExecError::Failed {
+                command: format!("{} {}", program, args.join(" ")),
+                code: output.status.code().unwrap_or(-1),
+            }).into());
+        }
+
+        Ok(CommandOutput {
+            stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+            status: output.status.code().unwrap_or(0),
+        })
+    }
+}
+
+/// Command output
+#[derive(Debug, Default)]
+pub struct CommandOutput {
+    pub stdout: String,
+    pub stderr: String,
+    pub status: i32,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_grub_config_generation() {
+        let bm = BootloaderManager::new(true, PathBuf::from("/tmp"), &BootloaderConfig::default());
+        let config = BootloaderConfig {
+            type_: BootloaderType::Grub2,
+            target: BootloaderTarget::Bios,
+            device: "/dev/sda".to_string(),
+            efi_directory: None,
+            boot_directory: None,
+            kernel_params: vec!["quiet".to_string()],
+            timeout: 5,
+            default_entry: None,
+            theme: None,
+            resolution: None,
+        };
+        assert!(bm.generate_grub_config(&config).is_ok());
+    }
+}

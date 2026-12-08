@@ -1,0 +1,33 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "logging" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Logging
+.SS
+Syslog
+.LP
+The default installation comes with no syslog daemon. However, there are syslog
+implementations available in the Void repositories.
+.SS
+Socklog
+.LP
+.UR https://man.voidlinux.org/socklog.8
+socklog(8)
+.UE
+is a syslog implementation
+from the author of \c
+.UR https://man.voidlinux.org/runit.8
+runit(8)
+.UE \c
+\&. Use socklog if
+you\(cqre not sure which syslog implementation to use. To enable it, install the
+\f(CRsocklog-void\fR package and enable the \f(CRsocklog-unix\fR and \f(CRnanoklogd\fR services.
+Ensure no other syslog daemon is running.
+.PP
+The logs are saved in sub-directories of \f(CR/var/log/socklog/\fR, and \f(CRsvlogtail\fR
+can be used to access them conveniently.
+.PP
+The ability to read logs is limited to \f(CRroot\fR and users who are part of the
+\f(CRsocklog\fR group.
+.SS
+Other syslog daemons
+.LP
+The Void repositories also include packages for \f(CRrsyslog\fR and \f(CRmetalog\fR.

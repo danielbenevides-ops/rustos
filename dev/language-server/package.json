@@ -1,0 +1,22 @@
+{
+  "name": "rustos-language-servers",
+  "version": "0.1.0",
+  "description": "Language server configurations for rustOS development",
+  "main": "index.js",
+  "scripts": {
+    "install:rust-analyzer": "rustup component add rust-analyzer",
+    "install:clangd": "xbps-install -Sy clang-tools-extra",
+    "install:lua-ls": "xbps-install -Sy lua-language-server",
+    "install:all": "npm run install:rust-analyzer && npm run install:clangd && npm run install:lua-ls",
+    "config:generate": "node generate-config.js"
+  },
+  "keywords": [
+    "rust-analyzer",
+    "clangd",
+    "lua-language-server",
+    "language-server",
+    "rustOS"
+  ],
+  "author": "rustOS Team",
+  "license": "MIT"
+}

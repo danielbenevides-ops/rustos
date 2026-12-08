@@ -1,0 +1,3 @@
+#!/bin/sh
+# Import all ZFS pools on boot
+exec /usr/sbin/zpool import -a -f 2>&1

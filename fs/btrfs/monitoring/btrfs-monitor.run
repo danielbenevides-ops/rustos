@@ -1,0 +1,4 @@
+#!/bin/sh
+# Btrfs Monitoring Daemon
+
+exec /usr/bin/btrfs-monitor.sh daemon 2>&1

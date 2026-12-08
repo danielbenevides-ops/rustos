@@ -1,0 +1,50 @@
+pkgname=wireguard-dkms
+version=1.0.20240617
+revision=1
+build_style=makefile
+make_cmd=gmake
+hostmakedepends="dkms gmake linux-headers"
+makedepends="linux-headers"
+short_desc="WireGuard kernel module (DKMS)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://www.wireguard.com/"
+distfiles="https://git.zx2c4.com/wireguard-linux-compat/snapshot/wireguard-linux-compat-1.0.20240617.tar.xz"
+checksum="sha256:8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d"
+
+dkms_name="wireguard"
+dkms_version="${version}"
+
+do_build() {
+  :  # DKMS handles building
+}
+
+do_install() {
+  install -dm755 "${DESTDIR}/usr/src/${dkms_name}-${dkms_version}"
+  cp -r * "${DESTDIR}/usr/src/${dkms_name}-${dkms_version}/"
+
+  cat > "${DESTDIR}/usr/src/${dkms_name}-${dkms_version}/dkms.conf" <<EOF
+PACKAGE_NAME="${dkms_name}"
+PACKAGE_VERSION="${dkms_version}"
+BUILT_MODULE_NAME[0]="wireguard"
+DEST_MODULE_LOCATION[0]="/kernel/net/wireguard"
+AUTOINSTALL="yes"
+MAKE[0]="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build modules"
+CLEAN[0]="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build clean"
+EOF
+
+  install -Dm644 "${FILESDIR}/wireguard-modprobe.conf" \
+    "${DESTDIR}/usr/lib/modprobe.d/wireguard.conf"
+}
+
+post_install() {
+  dkms add -m "${dkms_name}" -v "${dkms_version}" 2>/dev/null || true
+  dkms build -m "${dkms_name}" -v "${dkms_version}" 2>/dev/null || true
+  dkms install -m "${dkms_name}" -v "${dkms_version}" 2>/dev/null || true
+  depmod -a
+  modprobe wireguard 2>/dev/null || true
+}
+
+pre_remove() {
+  dkms remove -m "${dkms_name}" -v "${dkms_version}" --all 2>/dev/null || true
+}

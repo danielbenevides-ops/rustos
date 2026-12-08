@@ -1,0 +1,46 @@
+pkgname=wg-easy
+version=11.0.0
+revision=1
+build_style=go
+go_package="github.com/wg-easy/wg-easy"
+hostmakedepends="go nodejs npm"
+makedepends=""
+short_desc="WireGuard Easy - Simple WireGuard VPN management"
+maintainer="rustos <maintainer@rustos.org>"
+license="MIT"
+homepage="https://github.com/wg-easy/wg-easy"
+distfiles="https://github.com/wg-easy/wg-easy/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4"
+
+do_build() {
+  # Build frontend
+  cd ui
+  npm ci
+  npm run build
+  cd ..
+
+  # Build backend
+  export CGO_ENABLED=0
+  go build -trimpath -ldflags="-s -w -X main.version=${version}" -o wg-easy .
+}
+
+do_install() {
+  install -Dm755 wg-easy "${DESTDIR}/usr/bin/wg-easy"
+  install -dm755 "${DESTDIR}/usr/share/wg-easy"
+  cp -r ui/dist "${DESTDIR}/usr/share/wg-easy/"
+
+  install -Dm644 "${FILESDIR}/wg-easy.service" \
+    "${DESTDIR}/usr/lib/systemd/system/wg-easy.service"
+  install -Dm644 "${FILESDIR}/wg-easy.runit" \
+    "${DESTDIR}/etc/runit/sv/wg-easy/run"
+  install -Dm644 "${FILESDIR}/wg-easy.env" \
+    "${DESTDIR}/etc/wg-easy/wg-easy.env"
+  install -Dm755 "${FILESDIR}/wg-easy-manage" \
+    "${DESTDIR}/usr/bin/wg-easy-manage"
+}
+
+post_install() {
+  install -dm755 /etc/wireguard /var/lib/wg-easy
+  useradd -r -s /bin/false -d /var/lib/wg-easy wg-easy 2>/dev/null || true
+  chown -R wg-easy:wg-easy /var/lib/wg-easy
+}

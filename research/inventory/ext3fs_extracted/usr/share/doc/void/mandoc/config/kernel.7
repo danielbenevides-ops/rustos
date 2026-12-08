@@ -1,0 +1,333 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "kernel" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Kernel
+.SS
+Kernel series
+.LP
+Void Linux provides many kernel series in the default repository. These are
+named \f(CRlinux<x>.<y>\fR: for example, \f(CRlinux4.19\fR. You can query for all available
+kernel series by running:
+.LP
+.EX
+$ xbps-query --regex -Rs '\(halinux[0-9.]+-[0-9._]+'
+.EE
+.PP
+The \f(CRlinux\fR meta package, installed by default, depends on one of the kernel
+packages, usually the package containing the latest mainline kernel that works
+with all DKMS modules. Newer kernels might be available in the repository, but
+are not necessarily considered stable enough to be the default; use these at
+your own risk. If you wish to use a more recent kernel and have DKMS modules
+that you need to build, install the relevant \f(CRlinux<x>.<y>-headers\fR package,
+then use \c
+.UR https://man.voidlinux.org/xbps-reconfigure.1
+xbps-reconfigure(1)
+.UE
+to
+reconfigure the \f(CRlinux<x>.<y>\fR package you installed. This will build the DKMS
+modules.
+.SS
+Removing old kernels
+.LP
+When updating the kernel, old versions are left behind in case it is necessary
+to roll back to an older version. Over time, old kernel versions can accumulate,
+consuming disk space and increasing the time taken by DKMS module updates.
+Furthermore, if \f(CR/boot\fR is a separate partition and fills up with old kernels,
+updating can fail or result in incomplete initramfs filesystems to be generated
+and result in kernel panics if they are being booted. Thus, it may be advisable
+to clean old kernels from time to time.
+.PP
+Removing old kernels is done using the
+.UR https://man.voidlinux.org/vkpurge.8
+vkpurge(8)
+.UE
+utility. \f(CRvkpurge\fR comes
+pre-installed on every Void Linux system. This utility runs the necessary
+.UR #kernel-hooks
+hooks
+.UE
+when removing old kernels. Note that \f(CRvkpurge\fR does not
+remove kernel \fIpackages\fR, only particular \fIkernels\fR.
+.SS
+Removing the default kernel series
+.LP
+If you\(cqve installed a kernel package for a series other than the default, and
+want to remove the default kernel packages, you should install the \f(CRlinux-base\fR
+package or \c
+.UR https://man.voidlinux.org/xbps-pkgdb.1
+mark it as a manual package
+.UE
+in case it is already installed. After this procedure, you can remove the
+default kernel packages with
+.UR https://man.voidlinux.org/xbps-remove.1
+xbps-remove(1)
+.UE \c
+\&. It might be necessary
+to add \f(CRlinux\fR and \f(CRlinux-headers\fR to an \f(CRignorepkg\fR entry in
+.UR https://man.voidlinux.org/xbps.d.5
+xbps.d(5)
+.UE \c
+, since base packages can depend
+on them.
+.SS
+Switching to another kernel series
+.LP
+If you\(cqd like to use the \f(CRlinux-lts\fR or \f(CRlinux-mainline\fR kernel series instead
+of the default \f(CRlinux\fR, first install the desired series metapackage (and the
+\f(CRlinux-lts-headers\fR or \f(CRlinux-mainline-headers\fR metapackage if needed). Then you
+can add \f(CRlinux\fR and \f(CRlinux-headers\fR to an \f(CRignorepkg\fR entry in
+.UR https://man.voidlinux.org/xbps.d.5
+xbps.d(5)
+.UE
+and uninstall those packages.
+.SS
+Changing the default initramfs generator
+.LP
+By default, Void Linux uses \c
+.UR https://man.voidlinux.org/dracut.8
+dracut
+.UE
+to
+prepare initramfs images for installed kernels. Alternatives such as
+.UR https://man.voidlinux.org/mkinitcpio.8
+mkinitcpio
+.UE
+are available. Each
+initramfs generator registers an \c
+.UR https://man.voidlinux.org/xbps-alternatives.1
+XBPS
+alternative
+.UE
+in the \f(CRinitramfs\fR
+group to link its \c
+.UR #kernel-hooks
+kernel hooks
+.UE
+to be used when creating or
+removing initramfs images for a given kernel.
+.PP
+To replace dracut with, \fIe.g.\fR, mkinitcpio, install the \f(CRmkinitcpio\fR package;
+confirm that \f(CRmkinitcpio\fR appears in the list of available alternatives by
+running
+.LP
+.EX
+$ xbps-alternatives -l -g initramfs
+.EE
+.PP
+Issue the command
+.LP
+.EX
+# xbps-alternatives -s mkinitcpio
+.EE
+.PP
+to replace the dracut kernel hooks with those provided by mkinitcpio. With
+subsequent kernel updates (or updates to DKMS packages that trigger initramfs
+regeneration), mkinitcpio will be used instead of dracut to prepare initramfs
+images. To force images to regenerate, reconfigure your kernel packages by
+invoking
+.LP
+.EX
+# xbps-reconfigure -f linux<x>.<y>
+.EE
+.PP
+for each \f(CRlinux<x>.<y>\fR package that is currently installed.
+.SS
+cmdline
+.LP
+The kernel, the initial RAM disk (initrd) and some system programs can be
+configured at boot by kernel command line arguments. The parameters understood
+by the kernel are explained in the \c
+.UR https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html
+kernel-parameters
+documentation
+.UE
+and by \c
+.UR https://man.voidlinux.org/bootparam.7
+bootparam(7)
+.UE \c
+\&. Parameters
+understood by dracut can be found in
+.UR https://man.voidlinux.org/dracut.cmdline.7
+dracut.cmdline(7)
+.UE \c
+\&.
+.PP
+Once the system is booted, the current kernel command line parameters can be
+found in the \f(CR/proc/cmdline\fR file. Some system programs can change their
+behavior based on the parameters passed in the command line, which is what
+happens when \c
+.UR ./services/index.md#booting-a-different-runsvdir
+booting a different
+runsvdir
+.UE \c
+, for example.
+.PP
+There are different ways of setting these parameters, some of which are
+explained below.
+.SS
+GRUB
+.LP
+Kernel command line arguments can be added through the GRUB bootloader by
+editing \f(CR/etc/default/grub\fR, changing the \f(CRGRUB_CMDLINE_LINUX_DEFAULT\fR variable
+and then running \f(CRupdate-grub\fR.
+.SS
+dracut
+.LP
+Dracut offers a \c
+.UR https://man.voidlinux.org/dracut.conf.5
+\f(CRkernel_cmdline\fR configuration
+option
+.UE
+and \c
+.UR https://man.voidlinux.org/dracut.8
+\f(CR--kernel-cmdline\fR
+command-line option
+.UE
+that will encode
+command-line arguments directly in the initramfs image. When dracut is used to
+create a UEFI executable, arguments set with these options will be passed to the
+kernel. However, when an ordinary initramfs is produced, these options will
+\fInot\fR be passed to the kernel at boot. Instead, they will be written to a
+configuration file in \f(CR/etc/cmdline.d\fR within the image. While dracut parses
+this configuration to control its own boot-time behavior, the kernel itself will
+not be aware of anything set via this mechanism.
+.PP
+After modifying a dracut configuration, \c
+.UR #kernel-hooks
+regenerate
+.UE
+the
+initramfs to ensure that it includes the changes.
+.SS
+Kernel hardening
+.LP
+Void Linux ships with some kernel security options enabled by default. This was
+originally provided by kernel command line arguments \f(CRslub_debug=P
+page_poison=1\fR, but since kernel series 5.3, these have been replaced with
+\f(CRinit_on_alloc\fR and \f(CRinit_on_free\fR (see \c
+.UR https://github.com/torvalds/linux/commit/6471384af
+this
+commit
+.UE \c
+).
+.PP
+Void\(cqs kernels come with the \f(CRinit_on_alloc\fR option enabled by default where
+available (i.e. \f(CRlinux5.4\fR and greater). In most cases you should usually not
+disable it, as it has a fairly minimal impact on performance (within 1%). The
+\f(CRinit_on_free\fR option is more expensive (around 5% on average) and needs to be
+enabled manually by passing \f(CRinit_on_free=1\fR on the kernel command line. If you
+need to disable \f(CRinit_on_alloc\fR, you can do that similarly by passing
+\f(CRinit_on_alloc=0\fR.
+.PP
+There is a chance that your existing system still has the old options enabled.
+They still work in newer kernels, but have a performance impact more in line
+with \f(CRinit_on_free=1\fR. On older hardware this can be quite noticeable. If you
+are running a kernel series older than 5.4, you can keep them (or add them) for
+extra security at the cost of speed; otherwise you should remove them.
+.SS
+Kernel modules
+.LP
+Kernel modules are typically drivers for devices or filesystems.
+.SS
+Loading kernel modules during boot
+.LP
+Normally the kernel automatically loads required modules, but sometimes it may
+be necessary to explicitly specify modules to be loaded during boot.
+.PP
+To load kernel modules during boot, a \f(CR.conf\fR file like
+\f(CR/etc/modules-load.d/virtio.conf\fR needs to be created with the contents:
+.LP
+.EX
+# load virtio-net
+virtio-net
+.EE
+.SS
+Blacklisting kernel modules
+.LP
+Blacklisting kernel modules is a method for preventing modules from being loaded
+by the kernel. There are two different methods for blacklisting kernel modules,
+one for modules loaded by the initramfs and one for modules loaded after the
+initramfs process is done. Modules loaded by the initramfs have to be
+blacklisted in the initramfs configuration.
+.PP
+To blacklist modules loaded after the initramfs process, create a \f(CR.conf\fR file,
+like \f(CR/etc/modprobe.d/radeon.conf\fR, with the contents:
+.LP
+.EX
+blacklist radeon
+.EE
+.SS
+Blacklisting modules in the initramfs
+.LP
+After making the necessary changes to the configuration files, the initramfs
+needs to be \c
+.UR #kernel-hooks
+regenerated
+.UE
+for the changes to take effect on the
+next boot.
+.SS
+dracut
+.LP
+Dracut can be configured to not include kernel modules through a configuration
+file. To blacklist modules from being included in a dracut initramfs, create a
+\f(CR.conf\fR file, like \f(CR/etc/dracut.conf.d/radeon.conf\fR, with the contents:
+.LP
+.EX
+omit_drivers+=\(dq radeon \(dq
+.EE
+.SS
+mkinitcpio
+.LP
+To blacklist modules from being included in a mkinitcpio initramfs a \f(CR.conf\fR
+file needs to be created like \f(CR/etc/modprobe.d/radeon.conf\fR with the contents:
+.LP
+.EX
+blacklist radeon
+.EE
+.SS
+Kernel hooks
+.LP
+Void Linux provides directories for kernel hooks in
+\f(CR/etc/kernel.d/{pre-install,post-install,pre-remove,post-remove}\fR.
+.PP
+These hooks are used to update the boot menus for bootloaders like \f(CRgrub\fR,
+\f(CRgummiboot\fR and \f(CRlilo\fR.
+.SS
+Install hooks
+.LP
+The \f(CR{pre,post}-install\fR hooks are executed by
+.UR https://man.voidlinux.org/xbps-reconfigure.1
+xbps-reconfigure(1)
+.UE
+when
+configuring a Linux kernel, such as building its initramfs. This happens when a
+kernel series is installed for the first time or updated, but can also be run
+manually:
+.LP
+.EX
+# xbps-reconfigure --force linux<x>.<y>
+.EE
+.PP
+If run manually, they serve to apply initramfs configuration changes to the next
+boot.
+.SS
+Remove hooks
+.LP
+The \f(CR{pre,post}-remove\fR hooks are executed by
+.UR https://man.voidlinux.org/vkpurge.8
+vkpurge(8)
+.UE
+when removing old kernels.
+.SS
+Dynamic Kernel Module Support (DKMS)
+.LP
+There are kernel modules that are not part of the Linux source tree that are
+built at install time using DKMS and \c
+.UR #kernel-hooks
+kernel hooks
+.UE \c
+\&. The
+available modules can be listed by searching for \f(CRdkms\fR in the package
+repositories.
+.PP
+DKMS build logs are available in \f(CR/var/lib/dkms/\fR.

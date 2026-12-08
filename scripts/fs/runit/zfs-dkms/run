@@ -1,0 +1,41 @@
+#!/bin/sh
+# ZFS DKMS module build service
+
+exec 2>&1
+
+echo "Starting ZFS DKMS build service..."
+
+# Wait for kernel headers and SPL
+while [ ! -d /usr/src/linux ]; do
+    echo "Waiting for kernel headers..."
+    sleep 5
+done
+
+# Check if DKMS is available
+if ! command -v dkms >/dev/null 2>&1; then
+    echo "DKMS not found, exiting"
+    exit 1
+fi
+
+# Wait for SPL to be built
+while ! dkms status | grep -q "spl.*installed"; do
+    echo "Waiting for SPL module..."
+    sleep 5
+done
+
+# Build and install ZFS module
+dkms add -m zfs -v 2.2.6 2>/dev/null || true
+dkms build -m zfs -v 2.2.6
+dkms install -m zfs -v 2.2.6
+
+# Load modules
+modprobe zfs
+modprobe zunicode
+modprobe zavl
+modprobe zcommon
+modprobe znvpair
+modprobe zlib
+modprobe icp
+
+echo "ZFS DKMS build complete. Service will exit."
+exit 0

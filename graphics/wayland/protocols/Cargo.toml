@@ -1,0 +1,43 @@
+[package]
+name = "wayland-protocols-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Wayland protocol definitions and generated code"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+wayland-sys = { version = "0.31", features = ["client", "server"] }
+wayland-protocols-sys = "0.31"
+wayland-scanner = { version = "0.31", optional = true }
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "1.0"
+
+[features]
+default = ["xdg-shell", "layer-shell", "foreign-toplevel", "text-input", "pointer-constraints", "relative-pointer", "idle-inhibit", "activation", "fractional-scale", "viewporter", "presentation-time", "linux-dmabuf", "linux-explicit-synchronization", "drm-lease", "wp-content-type", "wp-single-pixel-buffer", "wp-viewporter", "wp-fractional-scale", "wp-alpha-modifier", "wp-drm-lease-v2", "ext-session-lock", "ext-foreign-toplevel-list", "ext-image-capture-source", "ext-workspace", "ext-idle-notify"]
+xdg-shell = []
+layer-shell = []
+foreign-toplevel = []
+text-input = []
+pointer-constraints = []
+relative-pointer = []
+idle-inhibit = []
+activation = []
+fractional-scale = []
+viewporter = []
+presentation-time = []
+linux-dmabuf = []
+linux-explicit-synchronization = []
+drm-lease = []
+wp-content-type = []
+wp-single-pixel-buffer = []
+wp-viewporter = []
+wp-fractional-scale = []
+wp-alpha-modifier = []
+wp-drm-lease-v2 = []
+ext-session-lock = []
+ext-foreign-toplevel-list = []
+ext-image-capture-source = []
+ext-workspace = []
+ext-idle-notify = []
+generate = ["wayland-scanner"]

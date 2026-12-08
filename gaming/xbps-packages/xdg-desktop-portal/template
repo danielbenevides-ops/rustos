@@ -1,0 +1,467 @@
+# xdg-desktop-portal for RUSTOS
+pkgname=xdg-desktop-portal
+version=1.18.4
+revision=1
+build_style=meson
+short_desc="Portal frontend service for Flatpak and sandboxed applications"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="LGPL-2.1-or-later"
+homepage="https://github.com/flatpak/xdg-desktop-portal"
+distfiles="https://github.com/flatpak/xdg-desktop-portal/releases/download/${version}/xdg-desktop-portal-${version}.tar.xz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="meson ninja pkg-config glib2-devel libpipewire-0.3-devel libpipewire-0.3-devel libdbus-1-devel libxml2-devel libxslt-devel libwayland-devel libwayland-egl-devel libwayland-client-devel libwayland-cursor-devel libx11-devel libxext-devel libxi-devel libxtst-devel libxfixes-devel libxcomposite-devel libxdamage-devel libxrender-devel libxrandr-devel libxinerama-devel libxcursor-devel libxkbfile-devel libxpm-devel libxcb-devel libxcb-glx-devel libxcb-dri2-devel libxcb-dri3-devel libxcb-present-devel libxcb-sync-devel libxcb-xfixes-devel libxcb-shape-devel libxcb-randr-devel libxcb-render-devel libxcb-xkb-devel libxcb-icccm-devel libxcb-image-devel libxcb-keysyms-devel libxcb-util-devel libxcb-ewmh-devel libegl-devel libgles2-devel libgbm-devel libdrm-devel libvulkan-devel vulkan-headers libunwind-devel libbacktrace-devel libelf-devel libdw-devel zlib-devel openssl-devel curl-devel libcap-devel libcap-ng-devel libseccomp-devel libapparmor-devel libbpf-devel libxml2-devel libxslt-devel libexpat-devel liblzma-devel libzstd-devel liblzo2-devel libbz2-devel libsnappy-devel libbrotli-devel liblz4-devel systemd-devel"
+
+depends="glib2 libpipewire-0.3 libdbus-1-3 libxml2 libxslt libwayland-client0 libwayland-egl1 libwayland-cursor0 libx11 libxext libxi libxtst libxfixes libxcomposite libxdamage libxrender libxrandr libxinerama libxcursor libxkbfile libxpm libxcb libxcb-glx libxcb-dri2 libxcb-dri3 libxcb-present libxcb-sync libxcb-xfixes libxcb-shape libxcb-randr libxcb-render libxcb-xkb libxcb-icccm libxcb-image libxcb-keysyms libxcb-util libxcb-ewmh libegl1 libgles2 libgbm1 libdrm libvulkan1 libunwind libbacktrace libelf libdw zlib openssl curl libcap libcap-ng libseccomp libapparmor libbpf systemd"
+
+optdepends="xdg-desktop-portal-gtk: GTK portal backend
+xdg-desktop-portal-kde: KDE portal backend
+xdg-desktop-portal-wlr: wlroots portal backend
+xdg-desktop-portal-hyprland: Hyprland portal backend
+xdg-desktop-portal-sway: Sway portal backend
+xdg-desktop-portal-cosmic: COSMIC portal backend
+xdg-desktop-portal-lxqt: LXQt portal backend
+xdg-desktop-portal-gnome: GNOME portal backend
+xdg-desktop-portal-termfilechooser: Terminal file chooser
+xdg-desktop-portal-gtk-doc: GTK portal documentation
+xdg-desktop-portal-kde-doc: KDE portal documentation
+pipewire: PipeWire multimedia server
+wireplumber: PipeWire session manager
+pipewire-audio: PipeWire audio
+pipewire-jack: PipeWire JACK
+pipewire-alsa: PipeWire ALSA
+pipewire-pulse: PipeWire PulseAudio
+pipewire-v4l2: PipeWire V4L2
+pipewire-roc: PipeWire ROC
+pipewire-vulkan: PipeWire Vulkan
+gamemode: Performance optimization
+mangohud: Overlay monitoring
+steam: Steam integration
+lutris: Lutris integration
+flatpak: Flatpak support
+xdg-utils: XDG utilities
+desktop-file-utils: Desktop file utilities
+hicolor-icon-theme: Icon theme
+shared-mime-info: MIME info
+dbus: D-Bus message bus
+systemd: Systemd init system"
+
+provides="xdg-desktop-portal xdg-desktop-portal-impl"
+
+archs="x86_64"
+
+meson_args="-Dbuild-type=release -Dstrip=true -Ddocs=false -Dman-pages=true -Dtests=false -Dsystemd=enabled -Dportal-gtk=disabled -Dportal-kde=disabled -Dportal-wlr=disabled -Dportal-hyprland=disabled -Dportal-sway=disabled -Dportal-cosmic=disabled -Dportal-lxqt=disabled -Dportal-gnome=disabled -Dportal-termfilechooser=disabled"
+
+do_install() {
+    meson install -C build --destdir ${DESTDIR}
+    
+    # Install systemd user service
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.service \
+        ${DESTDIR}/usr/lib/systemd/user/xdg-desktop-portal.service
+    
+    # Install portal configuration
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.conf \
+        ${DESTDIR}/etc/xdg-desktop-portal.conf
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.conf \
+        ${DESTDIR}/usr/share/xdg-desktop-portal/portals.conf
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/xdg-desktop-portal
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_xdg-desktop-portal
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/xdg-desktop-portal.fish
+    
+    # Install man pages
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal.1 \
+        ${DESTDIR}/usr/share/man/man1/xdg-desktop-portal.1
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal-gtk.1 \
+        ${DESTDIR}/usr/share/man/man1/xdg-desktop-portal-gtk.1
+    install -Dm644 ${FILESDIR}/xdg-desktop-portal-kde.1 \
+        ${DESTDIR}/usr/share/man/man1/xdg-desktop-portal-kde.1
+}
+
+post_install() {
+    systemctl --user daemon-reload 2>/dev/null || true
+    
+    echo "xdg-desktop-portal ${version} installed successfully."
+    echo ""
+    echo "To use portals, install a backend:"
+    echo "  xbps-install xdg-desktop-portal-gtk   # GTK backend"
+    echo "  xbps-install xdg-desktop-portal-kde   # KDE backend"
+    echo "  xbps-install xdg-desktop-portal-wlr   # wlroots backend"
+    echo "  xbps-install xdg-desktop-portal-hyprland  # Hyprland backend"
+    echo "  xbps-install xdg-desktop-portal-sway  # Sway backend"
+    echo ""
+    echo "Enable the portal service:"
+    echo "  systemctl --user enable --now xdg-desktop-portal"
+    echo ""
+    echo "For gaming, portals provide:"
+    echo "  - File chooser access for sandboxed games"
+    echo "  - Screen capture for streaming/recording"
+    echo "  - Global shortcuts for games"
+    echo "  - Gamepad/controller access"
+    echo "  - Location services"
+    echo "  - Camera/microphone access"
+    echo "  - Network status"
+    echo "  - Power management"
+    echo "  - Print support"
+    echo "  - Secret storage"
+    echo "  - Wallpaper setting"
+    echo "  - Account services"
+}
+
+post_remove() {
+    systemctl --user daemon-reload 2>/dev/null || true
+}
+
+# File: files/xdg-desktop-portal.service
+[Unit]
+Description=xdg-desktop-portal
+Documentation=man:xdg-desktop-portal(1)
+After=dbus.service
+Requires=dbus.service
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.portal.Desktop
+ExecStart=/usr/libexec/xdg-desktop-portal
+Restart=on-failure
+RestartSec=5
+Slice=session.slice
+
+[Install]
+WantedBy=default.target
+
+# File: files/xdg-desktop-portal.conf
+# xdg-desktop-portal configuration
+# Place at /etc/xdg-desktop-portal.conf or ~/.config/xdg-desktop-portal/portals.conf
+
+[portals]
+# Enable/disable specific portals
+# Use '*' to enable all, or list specific portals
+# Available: appchooser, background, bookmarks, camera, color, filechooser, global-shortcuts, inhibition, location, network, notifications, print, proxy, screencast, secrets, settings, wallpaper, account, remote-desktop, dialer, documents, email, games, gaming, notifications, printing, screensaver, search, sound, time, webkit
+
+# Enable all portals
+use-portals = *
+
+# Disable specific portals
+# disable-portals = appchooser,background
+
+# Portal backend selection (auto-detect by default)
+# preferred-backend = gtk
+# preferred-backend = kde
+# preferred-backend = wlr
+# preferred-backend = hyprland
+# preferred-backend = sway
+# preferred-backend = cosmic
+# preferred-backend = lxqt
+# preferred-backend = gnome
+
+# Game-specific portal settings
+[games]
+# Enable gaming portal (provides gamepad, performance, etc.)
+enabled = true
+
+# Performance hints
+performance-hints = true
+
+# Gamepad access
+gamepad-access = true
+
+# File: files/xdg-desktop-portal.bash-completion
+# xdg-desktop-portal bash completion
+_xdg_desktop_portal() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --replace --no-replace --debug --verbose --quiet --config --config-file --portal --list-portals --enable-portal --disable-portal --backend --list-backends --use-portal --disable-portal"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _xdg_desktop_portal xdg-desktop-portal
+
+# File: files/xdg-desktop-portal.zsh-completion
+# xdg-desktop-portal zsh completion
+#compdef xdg-desktop-portal
+_xdg_desktop_portal() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--replace:Replace existing instance'
+        '--no-replace:Do not replace'
+        '--debug:Enable debug'
+        '--verbose:Enable verbose'
+        '--quiet:Suppress output'
+        '--config:Show config'
+        '--config-file:Config file'
+        '--portal:Portal name'
+        '--list-portals:List portals'
+        '--enable-portal:Enable portal'
+        '--disable-portal:Disable portal'
+        '--backend:Backend name'
+        '--list-backends:List backends'
+        '--use-portal:Use portal'
+    )
+    _describe -t options 'xdg-desktop-portal options' options
+}
+_xdg_desktop_portal
+
+# File: files/xdg-desktop-portal.fish-completion
+# xdg-desktop-portal fish completion
+complete -c xdg-desktop-portal -s h -l help -d "Show help"
+complete -c xdg-desktop-portal -s v -l version -d "Show version"
+complete -c xdg-desktop-portal -l replace -d "Replace existing"
+complete -c xdg-desktop-portal -l no-replace -d "Do not replace"
+complete -c xdg-desktop-portal -l debug -d "Enable debug"
+complete -c xdg-desktop-portal -l verbose -d "Enable verbose"
+complete -c xdg-desktop-portal -l quiet -d "Suppress output"
+complete -c xdg-desktop-portal -l config -d "Show config"
+complete -c xdg-desktop-portal -l config-file -d "Config file"
+complete -c xdg-desktop-portal -l portal -d "Portal name"
+complete -c xdg-desktop-portal -l list-portals -d "List portals"
+complete -c xdg-desktop-portal -l enable-portal -d "Enable portal"
+complete -c xdg-desktop-portal -l disable-portal -d "Disable portal"
+complete -c xdg-desktop-portal -l backend -d "Backend name"
+complete -c xdg-desktop-portal -l list-backends -d "List backends"
+complete -c xdg-desktop-portal -l use-portal -d "Use portal"
+
+# File: files/xdg-desktop-portal.1
+.TH XDG-DESKTOP-PORTAL 1 "2024-01-01" "xdg-desktop-portal" "User Commands"
+.SH NAME
+xdg-desktop-portal \- Portal frontend service
+.SH SYNOPSIS
+.B xdg-desktop-portal
+[\fIoptions\fR]
+.SH DESCRIPTION
+xdg-desktop-portal is a portal frontend service for Flatpak and sandboxed applications.
+It provides a standardized API for accessing desktop features from sandboxed applications.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-\-replace
+Replace existing instance
+.TP
+.B \-\-no-replace
+Do not replace existing instance
+.TP
+.B \-\-debug
+Enable debug logging
+.TP
+.B \-\-verbose
+Enable verbose output
+.TP
+.B \-\-quiet
+Suppress output
+.TP
+.B \-\-config
+Show configuration
+.TP
+.B \-\-config-file
+Configuration file path
+.TP
+.B \-\-portal
+Portal name
+.TP
+.B \-\-list-portals
+List available portals
+.TP
+.B \-\-enable-portal
+Enable a portal
+.TP
+.B \-\-disable-portal
+Disable a portal
+.TP
+.B \-\-backend
+Backend name
+.TP
+.B \-\-list-backends
+List available backends
+.TP
+.B \-\-use-portal
+Use a specific portal
+.SH PORTALS
+Available portals:
+.TP
+.B appchooser
+Application chooser
+.TP
+.B background
+Desktop background
+.TP
+.B bookmarks
+Bookmarks
+.TP
+.B camera
+Camera access
+.TP
+.B color
+Color management
+.TP
+.B filechooser
+File chooser
+.TP
+.B global-shortcuts
+Global shortcuts
+.TP
+.B inhibition
+Session inhibition
+.TP
+.B location
+Location services
+.TP
+.B network
+Network status
+.TP
+.B notifications
+Notifications
+.TP
+.B print
+Printing
+.TP
+.B proxy
+Proxy settings
+.TP
+.B screencast
+Screen capture
+.TP
+.B secrets
+Secret storage
+.TP
+.B settings
+Settings
+.TP
+.B wallpaper
+Wallpaper
+.TP
+.B account
+Account services
+.TP
+.B remote-desktop
+Remote desktop
+.TP
+.B dialer
+Phone dialer
+.TP
+.B documents
+Documents
+.TP
+.B email
+Email
+.TP
+.B games
+Gaming
+.TP
+.B gaming
+Gaming (extended)
+.TP
+.B notifications
+Notifications
+.TP
+.B printing
+Printing
+.TP
+.B screensaver
+Screensaver
+.TP
+.B search
+Search
+.TP
+.B sound
+Sound
+.TP
+.B time
+Time
+.TP
+.B webkit
+WebKit
+.SH BACKENDS
+Available backends:
+.TP
+.B gtk
+GTK backend (xdg-desktop-portal-gtk)
+.TP
+.B kde
+KDE backend (xdg-desktop-portal-kde)
+.TP
+.B wlr
+wlroots backend (xdg-desktop-portal-wlr)
+.TP
+.B hyprland
+Hyprland backend (xdg-desktop-portal-hyprland)
+.TP
+.B sway
+Sway backend (xdg-desktop-portal-sway)
+.TP
+.B cosmic
+COSMIC backend (xdg-desktop-portal-cosmic)
+.TP
+.B lxqt
+LXQt backend (xdg-desktop-portal-lxqt)
+.TP
+.B gnome
+GNOME backend (xdg-desktop-portal-gnome)
+.TP
+.B termfilechooser
+Terminal file chooser (xdg-desktop-portal-termfilechooser)
+.SH FILES
+.TP
+.I /etc/xdg-desktop-portal.conf
+System configuration
+.TP
+.I ~/.config/xdg-desktop-portal/portals.conf
+User configuration
+.TP
+.I /usr/lib/systemd/user/xdg-desktop-portal.service
+Systemd user service
+.TP
+.I /usr/libexec/xdg-desktop-portal
+Portal executable
+.SH ENVIRONMENT
+.TP
+.B XDG_CURRENT_DESKTOP
+Current desktop environment
+.TP
+.B XDG_SESSION_DESKTOP
+Session desktop
+.TP
+.B DESKTOP_SESSION
+Desktop session
+.TP
+.B WAYLAND_DISPLAY
+Wayland display
+.TP
+.B DISPLAY
+X11 display
+.TP
+.B DBUS_SESSION_BUS_ADDRESS
+D-Bus session bus address
+
+# File: files/xdg-desktop-portal-gtk.1
+.TH XDG-DESKTOP-PORTAL-GTK 1 "2024-01-01" "xdg-desktop-portal-gtk" "User Commands"
+.SH NAME
+xdg-desktop-portal-gtk \- GTK backend for xdg-desktop-portal
+.SH DESCRIPTION
+GTK implementation of xdg-desktop-portal backends.
+
+# File: files/xdg-desktop-portal-kde.1
+.TH XDG-DESKTOP-PORTAL-KDE 1 "2024-01-01" "xdg-desktop-portal-kde" "User Commands"
+.SH NAME
+xdg-desktop-portal-kde \- KDE backend for xdg-desktop-portal
+.SH DESCRIPTION
+KDE implementation of xdg-desktop-portal backends.

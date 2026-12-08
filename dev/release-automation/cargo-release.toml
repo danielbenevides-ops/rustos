@@ -1,0 +1,221 @@
+# rustOS cargo-release Configuration
+# Automated release management for Rust projects
+
+[workspace]
+# Release all packages in workspace
+workspace = true
+
+# Release only changed packages
+# changed-packages = false
+
+[release]
+# Tag format
+tag-name = "v{{version}}"
+
+# Tag message
+tag-message = "Release {{version}}"
+
+# Sign tags
+sign-tag = true
+sign-commit = true
+
+# GPG key for signing
+# gpg-key = "your-key-id"
+
+# Pre-release hooks
+pre-release-hook = [
+    "cargo test --all-targets --all-features",
+    "cargo clippy --all-targets --all-features -- -D warnings",
+    "cargo fmt --all -- --check",
+]
+
+# Post-release hooks
+post-release-hook = [
+    "git push origin --tags",
+    "cargo publish --all-features",
+]
+
+# Disable publishing to crates.io (for internal packages)
+# publish = false
+
+# Dry run by default
+dry-run = false
+
+# No verify
+no-verify = false
+
+# Skip confirmations
+execute = true
+
+# Custom changelog
+changelog = "CHANGELOG.md"
+
+# Changelog settings
+[changelog]
+# Header template
+header = "# Changelog\n\nAll notable changes to this project will be documented in this file.\n\nThe format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),\nand this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n"
+
+# Version template
+version-template = "## [{{version}}] - {{date}}\n"
+
+# Commit template
+commit-template = "- {{message}} ({{author}})\n"
+
+# Group commits by type
+group-by-type = true
+
+# Commit types order
+type-order = [
+    "feat",
+    "fix",
+    "security",
+    "perf",
+    "refactor",
+    "deps",
+    "build",
+    "ci",
+    "docs",
+    "test",
+    "chore",
+    "style",
+    "revert"
+]
+
+# Type labels
+type-labels = {
+    "feat" = "### Added",
+    "fix" = "### Fixed",
+    "security" = "### Security",
+    "perf" = "### Performance",
+    "refactor" = "### Changed",
+    "deps" = "### Dependencies",
+    "build" = "### Build",
+    "ci" = "### CI",
+    "docs" = "### Documentation",
+    "test" = "### Tests",
+    "chore" = "### Maintenance",
+    "style" = "### Style",
+    "revert" = "### Reverted"
+}
+
+# Include merge commits
+include-merge-commits = false
+
+# Include empty types
+include-empty-types = false
+
+# Trim commit messages
+trim-commit-messages = true
+
+# Max commit message length
+max-commit-message-length = 100
+
+# Link to commits
+commit-links = true
+
+# Link to issues
+issue-links = true
+issue-url = "https://github.com/rustos/rustos/issues/"
+
+# Link to PRs
+pr-links = true
+pr-url = "https://github.com/rustos/rustos/pull/"
+
+# Custom sections
+sections = [
+    { name = "Added", type = "feat" },
+    { name = "Fixed", type = "fix" },
+    { name = "Security", type = "security" },
+    { name = "Performance", type = "perf" },
+    { name = "Changed", type = "refactor" },
+    { name = "Dependencies", type = "deps" },
+    { name = "Build", type = "build" },
+    { name = "CI", type = "ci" },
+    { name = "Documentation", type = "docs" },
+    { name = "Tests", type = "test" },
+    { name = "Maintenance", type = "chore" },
+    { name = "Style", type = "style" },
+    { name = "Reverted", type = "revert" }
+]
+
+# Breaking changes
+breaking-changes = true
+breaking-label = "### ⚠ BREAKING CHANGES"
+
+# Unreleased section
+unreleased = true
+unreleased-label = "## [Unreleased]"
+
+# Compare URL
+compare-url = "https://github.com/rustos/rustos/compare/{{previous_tag}}...{{current_tag}}"
+
+# Previous version
+previous-version = "latest-tag"
+
+# Date format
+date-format = "%Y-%m-%d"
+
+# Timezone
+timezone = "UTC"
+
+# Commit sorting
+sort-commits = "date"
+
+# Author format
+author-format = "{{author}}"
+
+# Scope handling
+scope-in-commit = true
+scope-format = "({{scope}})"
+
+# Custom footnotes
+footnotes = [
+    "See the [release notes](https://github.com/rustos/rustos/releases) for more details.",
+    "Full changelog: [{{compare_url}}]({{compare_url}})"
+]
+
+# Hooks
+[hooks]
+# Pre-release
+pre-release = [
+    "cargo test --all-targets --all-features",
+    "cargo clippy --all-targets --all-features -- -D warnings",
+    "cargo fmt --all -- --check",
+    "cargo audit",
+]
+
+# Post-release
+post-release = [
+    "git push origin --tags",
+    "./scripts/release-notify.sh",
+]
+
+# Pre-publish
+pre-publish = [
+    "cargo package --all-features --allow-dirty",
+]
+
+# Post-publish
+post-publish = [
+    "cargo publish --all-features",
+]
+
+# Custom commands
+[commands]
+# Release command
+release = "cargo release --workspace --execute"
+
+# Patch release
+patch = "cargo release patch --workspace --execute"
+
+# Minor release
+minor = "cargo release minor --workspace --execute"
+
+# Major release
+major = "cargo release major --workspace --execute"
+
+# Pre-release
+pre = "cargo release --workspace --pre-release alpha --execute"
+
+# Dry run
+dry-run = "cargo release --workspace --dry-run"

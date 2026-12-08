@@ -1,0 +1,373 @@
+{
+  "dashboard": {
+    "annotations": {
+      "list": [
+        {
+          "builtIn": 1,
+          "datasource": "-- Grafana --",
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "type": "dashboard"
+        }
+      ]
+    },
+    "editable": true,
+    "gnetId": null,
+    "graphTooltip": 0,
+    "id": 6,
+    "links": [],
+    "panels": [
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "thresholds"},
+            "mappings": [{"options": {"0": {"color": "red", "text": "Breached"}, "1": {"color": "green", "text": "Met"}}, "type": "value"}],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "yellow", "value": 0.9}, {"color": "green", "value": 1}]}
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0},
+        "id": 1,
+        "options": {"colorMode": "value", "graphMode": "none", "justify": 0, "orientation": "auto", "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "textMode": "auto"},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_availability_api_gateway_30d",
+            "legendFormat": "API Availability (30d)",
+            "refId": "A"
+          },
+          {
+            "expr": "slo_latency_p95_api_gateway_30d",
+            "legendFormat": "API Latency P95 (30d)",
+            "refId": "B"
+          },
+          {
+            "expr": "slo_availability_postgresql_30d",
+            "legendFormat": "DB Availability (30d)",
+            "refId": "C"
+          },
+          {
+            "expr": "slo_latency_p95_postgresql_30d",
+            "legendFormat": "DB Latency P95 (30d)",
+            "refId": "D"
+          },
+          {
+            "expr": "slo_hit_rate_redis_30d",
+            "legendFormat": "Cache Hit Rate (30d)",
+            "refId": "E"
+          }
+        ],
+        "title": "SLO Status Overview",
+        "type": "stat"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "id": 2,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_availability_api_gateway_30d",
+            "legendFormat": "API Availability",
+            "refId": "A"
+          },
+          {
+            "expr": "slo_availability_api_gateway_7d",
+            "legendFormat": "API Availability (7d)",
+            "refId": "B"
+          },
+          {
+            "expr": "0.999",
+            "legendFormat": "Target (99.9%)",
+            "refId": "C"
+          }
+        ],
+        "title": "API Availability SLO",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "id": 3,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_latency_p95_api_gateway_30d",
+            "legendFormat": "API Latency P95 < 500ms",
+            "refId": "A"
+          },
+          {
+            "expr": "slo_latency_p95_api_gateway_7d",
+            "legendFormat": "API Latency P95 < 500ms (7d)",
+            "refId": "B"
+          },
+          {
+            "expr": "0.99",
+            "legendFormat": "Target (99%)",
+            "refId": "C"
+          }
+        ],
+        "title": "API Latency SLO",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+        "id": 4,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_availability_postgresql_30d",
+            "legendFormat": "DB Availability",
+            "refId": "A"
+          },
+          {
+            "expr": "0.9999",
+            "legendFormat": "Target (99.99%)",
+            "refId": "B"
+          }
+        ],
+        "title": "Database Availability SLO",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+        "id": 5,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_latency_p95_postgresql_30d",
+            "legendFormat": "DB Latency P95 < 100ms",
+            "refId": "A"
+          },
+          {
+            "expr": "0.99",
+            "legendFormat": "Target (99%)",
+            "refId": "B"
+          }
+        ],
+        "title": "Database Latency SLO",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+        "id": 6,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_hit_rate_redis_30d",
+            "legendFormat": "Cache Hit Rate",
+            "refId": "A"
+          },
+          {
+            "expr": "0.95",
+            "legendFormat": "Target (95%)",
+            "refId": "B"
+          }
+        ],
+        "title": "Cache Hit Rate SLO",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "displayMode": "auto", "filterable": false, "inspect": false, "sortBy": [{"displayName": "Error Budget Remaining", "sortOrder": "Asc"}], "sortOptions": [{"displayName": "SLO", "sortOrder": "Asc"}]},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28},
+        "id": 7,
+        "options": {"showHeader": true},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_error_budget_remaining_api_gateway_30d",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "API Availability",
+            "refId": "A"
+          },
+          {
+            "expr": "slo_error_budget_remaining_api_latency_30d",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "API Latency",
+            "refId": "B"
+          },
+          {
+            "expr": "slo_error_budget_remaining_db_availability_30d",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "DB Availability",
+            "refId": "C"
+          },
+          {
+            "expr": "slo_error_budget_remaining_db_latency_30d",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "DB Latency",
+            "refId": "D"
+          },
+          {
+            "expr": "slo_error_budget_remaining_cache_hit_rate_30d",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "Cache Hit Rate",
+            "refId": "E"
+          }
+        ],
+        "title": "Error Budget Remaining",
+        "type": "table"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 36},
+        "id": 8,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_burn_rate_api_gateway_availability_2h",
+            "legendFormat": "Availability (2h)",
+            "refId": "A"
+          },
+          {
+            "expr": "slo_burn_rate_api_gateway_availability_6h",
+            "legendFormat": "Availability (6h)",
+            "refId": "B"
+          },
+          {
+            "expr": "1",
+            "legendFormat": "Baseline",
+            "refId": "C"
+          }
+        ],
+        "title": "Burn Rate - API Availability",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Prometheus",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 36},
+        "id": 9,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "expr": "slo_burn_rate_api_gateway_latency_2h",
+            "legendFormat": "Latency (2h)",
+            "refId": "A"
+          },
+          {
+            "expr": "slo_burn_rate_api_gateway_latency_6h",
+            "legendFormat": "Latency (6h)",
+            "refId": "B"
+          },
+          {
+            "expr": "1",
+            "legendFormat": "Baseline",
+            "refId": "C"
+          }
+        ],
+        "title": "Burn Rate - API Latency",
+        "type": "timeseries"
+      }
+    ],
+    "refresh": "60s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "tags": ["slo", "sli", "error-budget", "burn-rate"],
+    "templating": {
+      "list": []
+    },
+    "time": {"from": "now-7d", "to": "now"},
+    "timepicker": {},
+    "timezone": "browser",
+    "title": "SLO Dashboard",
+    "uid": "slo-dashboard",
+    "version": 1
+  }
+}

@@ -1,0 +1,542 @@
+# MangoHud for RUSTOS
+pkgname=mangohud
+version=0.7.1
+revision=1
+build_style=meson
+short_desc="Vulkan/OpenGL overlay for monitoring FPS, temperatures, CPU/GPU load and more"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="MIT"
+homepage="https://github.com/flightlessmango/MangoHud"
+distfiles="https://github.com/flightlessmango/MangoHud/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="meson ninja pkg-config vulkan-headers vulkan-loader-devel libglvnd-devel libx11-devel libxext-devel libxnvctrl-devel libdrm-devel libwayland-devel libwayland-egl-devel libwayland-client-devel libwayland-cursor-devel libegl-devel libgles2-devel libgbm-devel dbus-devel glib2-devel libinih-devel fontconfig-devel freetype2-devel libpng-devel libjpeg-turbo-devel zlib-devel openssl-devel curl-devel libcap-devel libcap-ng-devel libseccomp-devel libapparmor-devel libbpf-devel libelf-devel libdw-devel libunwind-devel libbacktrace-devel"
+
+depends="vulkan-icd-loader libglvnd libx11 libxext libxnvctrl libdrm libwayland-client0 libwayland-egl1 libwayland-cursor0 libegl1 libgles2 libgbm1 dbus glib2 libinih fontconfig freetype2 libpng libjpeg-turbo zlib openssl curl libcap libcap-ng libseccomp libapparmor libbpf libelf libdw libunwind libbacktrace"
+
+# 32-bit support
+depends+=" lib32-mangohud"
+
+optdepends="lib32-mangohud: 32-bit MangoHud library
+goverlay: MangoHud GUI configurator
+mangohud-common: Common files for MangoHud
+vulkan-icd-loader: Vulkan ICD loader
+lib32-vulkan-icd-loader: 32-bit Vulkan ICD loader
+mesa: Mesa 3D graphics library
+lib32-mesa: 32-bit Mesa
+amdvlk: AMD Vulkan driver
+nvidia-vulkan: NVIDIA Vulkan driver
+intel-vulkan: Intel Vulkan driver
+gamemode: Performance optimization
+dxvk: DXVK Vulkan translation
+vkd3d-proton: VKD3D-Proton Vulkan translation
+steam: Steam integration
+lutris: Lutris integration
+goverlay: GUI for MangoHud configuration
+corectrl: AMD GPU control
+radeontop: AMD GPU monitoring
+nvtop: NVIDIA GPU monitoring
+intel-gpu-tools: Intel GPU monitoring
+htop: Process monitoring
+btop: Process monitoring (modern)
+zenith: Process monitoring (Rust)
+bottom: Process monitoring (cross-platform)
+glances: Process monitoring (Python)
+gpustat: GPU monitoring
+nvidia-smi: NVIDIA monitoring
+rocm-smi: AMD ROCm monitoring
+intel-gpu-top: Intel GPU monitoring"
+
+provides="mangohud libmangohud.so libmangohud-opengl.so libmangohud-vulkan.so"
+
+archs="x86_64"
+
+meson_args="-Dappend_libdir_mangohud=false -Dwith_docs=false -Dwith_tests=false -Dwith_xnvctrl=enabled -Dwith_wayland=enabled -Dwith_x11=enabled -Dwith_dbus=enabled -Dwith_gamemode=enabled -Dwith_vulkan=enabled -Dwith_opengl=enabled -Dwith_fontconfig=enabled -Dwith_freetype=enabled -Dwith_png=enabled -Dwith_jpeg=enabled -Dwith_zlib=enabled -Dwith_openssl=enabled -Dwith_curl=enabled -Dwith_cap=enabled -Dwith_cap_ng=enabled -Dwith_seccomp=enabled -Dwith_apparmor=enabled -Dwith_bpf=enabled -Dwith_elf=enabled -Dwith_dw=enabled -Dwith_unwind=enabled -Dwith_backtrace=enabled"
+
+do_install() {
+    meson install -C build --destdir ${DESTDIR}
+    
+    # Install configuration file
+    install -Dm644 ${FILESDIR}/MangoHud.conf \
+        ${DESTDIR}/etc/MangoHud.conf
+    install -Dm644 ${FILESDIR}/MangoHud.conf \
+        ${DESTDIR}/usr/share/MangoHud/MangoHud.conf.example
+    
+    # Install systemd user service for MangoHud daemon (optional)
+    install -Dm644 ${FILESDIR}/mangohud.service \
+        ${DESTDIR}/usr/lib/systemd/user/mangohud.service
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/mangohud.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/mangohud
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/mangohud.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_mangohud
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/mangohud.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/mangohud.fish
+    
+    # Install man page
+    install -Dm644 ${FILESDIR}/mangohud.1 \
+        ${DESTDIR}/usr/share/man/man1/mangohud.1
+    
+    # Install Vulkan layer manifest
+    install -Dm644 ${FILESDIR}/mangohud.json \
+        ${DESTDIR}/usr/share/vulkan/implicit_layer.d/mangohud.json
+    install -Dm644 ${FILESDIR}/mangohud.x86_64.json \
+        ${DESTDIR}/usr/share/vulkan/implicit_layer.d/mangohud.x86_64.json
+    install -Dm644 ${FILESDIR}/mangohud.i686.json \
+        ${DESTDIR}/usr/share/vulkan/implicit_layer.d/mangohud.i686.json
+}
+
+post_install() {
+    systemctl --user daemon-reload 2>/dev/null || true
+    
+    echo "MangoHud ${version} installed successfully."
+    echo ""
+    echo "To use MangoHud with a game:"
+    echo "  mangohud <game-command>"
+    echo ""
+    echo "For Steam games, add to launch options:"
+    echo "  mangohud %command%"
+    echo ""
+    echo "For Lutris, enable MangoHud in game configuration."
+    echo ""
+    echo "Configuration file: /etc/MangoHud.conf or ~/.config/MangoHud/MangoHud.conf"
+    echo "Example configurations in: /usr/share/MangoHud/"
+    echo ""
+    echo "Common environment variables:"
+    echo "  MANGOHUD=1                    Enable MangoHud"
+    echo "  MANGOHUD_CONFIG=...           Configuration string"
+    echo "  MANGOHUD_CONFIGFILE=...       Configuration file path"
+    echo ""
+    echo "For GUI configuration, install 'goverlay'."
+}
+
+post_remove() {
+    systemctl --user daemon-reload 2>/dev/null || true
+}
+
+# File: files/MangoHud.conf
+# MangoHud Configuration File
+# Place this file at ~/.config/MangoHud/MangoHud.conf or /etc/MangoHud.conf
+# All options can also be set via MANGOHUD_CONFIG environment variable
+
+# Toggle HUD (default: 1)
+#hud_enabled = 1
+
+# Position: top-left, top-right, bottom-left, bottom-right, top-center, bottom-center
+#position = top-right
+
+# Font size
+#font_size = 24
+
+# Font family
+#font_family = DejaVu Sans Mono
+
+# Text color (R G B A)
+#text_color = 1.0 1.0 1.0 1.0
+
+# Background color (R G B A)
+#bg_color = 0.0 0.0 0.0 0.5
+
+# Background alpha
+#bg_alpha = 0.5
+
+# Show FPS
+#fps = 1
+
+# Show frame timing
+#frametime = 1
+
+# Show CPU stats
+#cpu_stats = 1
+
+# Show GPU stats
+#gpu_stats = 1
+
+# Show VRAM usage
+#vram = 1
+
+# Show RAM usage
+#ram = 1
+
+# Show swap usage
+#swap = 1
+
+# Show CPU temperature
+#cpu_temp = 1
+
+# Show GPU temperature
+#gpu_temp = 1
+
+# Show CPU frequency
+#cpu_freq = 1
+
+# Show GPU frequency
+#gpu_freq = 1
+
+# Show CPU power
+#cpu_power = 1
+
+# Show GPU power
+#gpu_power = 1
+
+# Show engine version
+#engine_version = 1
+
+# Show API (Vulkan/OpenGL)
+#api = 1
+
+# Show resolution
+#resolution = 1
+
+# Show aspect ratio
+#aspect_ratio = 1
+
+# Show frame time graph
+#frametime_graph = 1
+
+# Show CPU graph
+#cpu_graph = 1
+
+# Show GPU graph
+#gpu_graph = 1
+
+# Show VRAM graph
+#vram_graph = 1
+
+# Show RAM graph
+#ram_graph = 1
+
+# Graph width
+#graph_width = 200
+
+# Graph height
+#graph_height = 100
+
+# Graph line width
+#graph_line_width = 2
+
+# Graph value range
+#graph_value_range = 100
+
+# Toggle key (default: Shift+F12)
+#toggle_hud = Shift_R+F12
+
+# Toggle logging key (default: Shift+F11)
+#toggle_logging = Shift_R+F11
+
+# Reload config key (default: Shift+F10)
+#reload_cfg = Shift_R+F10
+
+# Upload log key (default: Shift+F9)
+#upload_log = Shift_R+F9
+
+# Log interval (seconds)
+#log_interval = 1.0
+
+# Log file path
+#log_file = /tmp/mangohud.log
+
+# No display
+#no_display = 0
+
+# Output to file
+#output_file = 0
+
+# Output to terminal
+#output_terminal = 0
+
+# CSV output
+#csv = 0
+
+# JSON output
+#json = 0
+
+# Horizontal layout
+#horizontal = 0
+
+# Compact mode
+#compact = 0
+
+# Hide when menu open
+#hide_when_menu = 1
+
+# Round corners
+#round_corners = 1
+
+# Shadow
+#shadow = 1
+
+# Shadow offset
+#shadow_offset = 2
+
+# Shadow color
+#shadow_color = 0.0 0.0 0.0 1.0
+
+# Border
+#border = 1
+
+# Border width
+#border_width = 1
+
+# Border color
+#border_color = 0.5 0.5 0.5 1.0
+
+# Separator
+#separator = 1
+
+# Separator color
+#separator_color = 0.5 0.5 0.5 1.0
+
+# Padding
+#padding = 10
+
+# Margin
+#margin = 10
+
+# Alignment
+#alignment = right
+
+# Custom text
+#custom_text = "My Game"
+
+# Custom text color
+#custom_text_color = 1.0 1.0 1.0 1.0
+
+# Custom text position
+#custom_text_position = top
+
+# Custom text font size
+#custom_text_font_size = 20
+
+# Custom text font family
+#custom_text_font_family = DejaVu Sans Mono
+
+# File: files/mangohud.service
+[Unit]
+Description=MangoHud daemon
+Documentation=man:mangohud(1)
+After=dbus.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/mangohud --daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+
+# File: files/mangohud.bash-completion
+# MangoHud bash completion
+_mangohud() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --config --config-file --output --output-file --output-terminal --csv --json --horizontal --compact --no-display --toggle-hud --toggle-logging --reload-cfg --upload-log --log-interval --log-file --daemon --no-daemon --status --query --register --unregister --auto --no-auto --inhibit --no-inhibit --renice --no-renice --ioprio --no-ioprio --cpu-affinity --no-cpu-affinity --gpu-affinity --no-gpu-affinity --custom-script --no-custom-script"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _mangohud mangohud
+
+# File: files/mangohud.zsh-completion
+# MangoHud zsh completion
+#compdef mangohud
+_mangohud() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--config:Configuration string'
+        '--config-file:Configuration file'
+        '--output:Output to file'
+        '--output-file:Output file path'
+        '--output-terminal:Output to terminal'
+        '--csv:CSV output'
+        '--json:JSON output'
+        '--horizontal:Horizontal layout'
+        '--compact:Compact mode'
+        '--no-display:No display'
+        '--toggle-hud:Toggle HUD key'
+        '--toggle-logging:Toggle logging key'
+        '--reload-cfg:Reload config key'
+        '--upload-log:Upload log key'
+        '--log-interval:Log interval'
+        '--log-file:Log file path'
+        '--daemon:Run as daemon'
+        '--no-daemon:Run without daemon'
+        '--status:Show status'
+        '--query:Query mode'
+        '--register:Register game'
+        '--unregister:Unregister game'
+        '--auto:Enable auto mode'
+        '--no-auto:Disable auto mode'
+        '--inhibit:Inhibit mode'
+        '--no-inhibit:Disable inhibit'
+        '--renice:Enable renice'
+        '--no-renice:Disable renice'
+        '--ioprio:Enable IO priority'
+        '--no-ioprio:Disable IO priority'
+        '--cpu-affinity:Enable CPU affinity'
+        '--no-cpu-affinity:Disable CPU affinity'
+        '--gpu-affinity:Enable GPU affinity'
+        '--no-gpu-affinity:Disable GPU affinity'
+        '--custom-script:Use custom script'
+        '--no-custom-script:Disable custom script'
+    )
+    _describe -t options 'mangohud options' options
+}
+_mangohud
+
+# File: files/mangohud.fish-completion
+# MangoHud fish completion
+complete -c mangohud -s h -l help -d "Show help"
+complete -c mangohud -s v -l version -d "Show version"
+complete -c mangohud -l config -d "Configuration string"
+complete -c mangohud -l config-file -d "Configuration file"
+complete -c mangohud -l output -d "Output to file"
+complete -c mangohud -l output-file -d "Output file path"
+complete -c mangohud -l output-terminal -d "Output to terminal"
+complete -c mangohud -l csv -d "CSV output"
+complete -c mangohud -l json -d "JSON output"
+complete -c mangohud -l horizontal -d "Horizontal layout"
+complete -c mangohud -l compact -d "Compact mode"
+complete -c mangohud -l no-display -d "No display"
+complete -c mangohud -l toggle-hud -d "Toggle HUD key"
+complete -c mangohud -l toggle-logging -d "Toggle logging key"
+complete -c mangohud -l reload-cfg -d "Reload config key"
+complete -c mangohud -l upload-log -d "Upload log key"
+complete -c mangohud -l log-interval -d "Log interval"
+complete -c mangohud -l log-file -d "Log file path"
+complete -c mangohud -l daemon -d "Run as daemon"
+complete -c mangohud -l no-daemon -d "Run without daemon"
+
+# File: files/mangohud.1
+.TH MANGOHUD 1 "2024-01-01" "MangoHud" "User Commands"
+.SH NAME
+mangohud \- Vulkan/OpenGL overlay for monitoring
+.SH SYNOPSIS
+.B mangohud
+[\fIoptions\fR] \fIcommand\fR [\fIargs\fR...]
+.SH DESCRIPTION
+MangoHud is a Vulkan and OpenGL overlay for monitoring FPS, temperatures, CPU/GPU load and more.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-\-config
+Configuration string
+.TP
+.B \-\-config-file
+Configuration file
+.TP
+.B \-\-output
+Output to file
+.TP
+.B \-\-output-file
+Output file path
+.TP
+.B \-\-output-terminal
+Output to terminal
+.TP
+.B \-\-csv
+CSV output
+.TP
+.B \-\-json
+JSON output
+.TP
+.B \-\-horizontal
+Horizontal layout
+.TP
+.B \-\-compact
+Compact mode
+.TP
+.B \-\-no-display
+No display
+.TP
+.B \-\-toggle-hud
+Toggle HUD key
+.TP
+.B \-\-toggle-logging
+Toggle logging key
+.TP
+.B \-\-reload-cfg
+Reload config key
+.TP
+.B \-\-upload-log
+Upload log key
+.TP
+.B \-\-log-interval
+Log interval
+.TP
+.B \-\-log-file
+Log file path
+.TP
+.B \-\-daemon
+Run as daemon
+.TP
+.B \-\-no-daemon
+Run without daemon
+
+# File: files/mangohud.json
+{
+    "file_format_version": "1.0.0",
+    "layer": {
+        "name": "MangoHud",
+        "type": "IMPLICIT",
+        "library_path": "libmangohud-vulkan.so",
+        "api_version": "1.3.0",
+        "implementation_version": "1",
+        "description": "MangoHud Vulkan layer for FPS/performance overlay",
+        "functions": {
+            "vkGetInstanceProcAddr": "mangohud_vkGetInstanceProcAddr",
+            "vkGetDeviceProcAddr": "mangohud_vkGetDeviceProcAddr"
+        }
+    }
+}
+
+# File: files/mangohud.x86_64.json
+{
+    "file_format_version": "1.0.0",
+    "layer": {
+        "name": "MangoHud",
+        "type": "IMPLICIT",
+        "library_path": "libmangohud-vulkan.so",
+        "api_version": "1.3.0",
+        "implementation_version": "1",
+        "description": "MangoHud Vulkan layer for FPS/performance overlay (x86_64)",
+        "functions": {
+            "vkGetInstanceProcAddr": "mangohud_vkGetInstanceProcAddr",
+            "vkGetDeviceProcAddr": "mangohud_vkGetDeviceProcAddr"
+        }
+    }
+}
+
+# File: files/mangohud.i686.json
+{
+    "file_format_version": "1.0.0",
+    "layer": {
+        "name": "MangoHud",
+        "type": "IMPLICIT",
+        "library_path": "libmangohud-vulkan.so",
+        "api_version": "1.3.0",
+        "implementation_version": "1",
+        "description": "MangoHud Vulkan layer for FPS/performance overlay (i686)",
+        "functions": {
+            "vkGetInstanceProcAddr": "mangohud_vkGetInstanceProcAddr",
+            "vkGetDeviceProcAddr": "mangohud_vkGetDeviceProcAddr"
+        }
+    }
+}

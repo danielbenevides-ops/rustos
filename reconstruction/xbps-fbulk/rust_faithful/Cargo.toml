@@ -1,0 +1,27 @@
+[package]
+name = "xbps-fbulk"
+version = "0.1.0"
+edition = "2021"
+description = "Faithful Rust reconstruction of xbps-fbulk - XBPS fast bulk build utility"
+license = "BSD-2-Clause"
+repository = "https://github.com/rustos/rustos"
+
+[dependencies]
+libc = "0.2"
+clap = { version = "4", features = ["derive", "cargo"] }
+thiserror = "1.0"
+anyhow = "1.0"
+env_logger = "0.10"
+log = "0.4"
+walkdir = "2"
+tempfile = "3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[dev-dependencies]
+tempfile = "3"
+predicates = "3"
+
+[[bin]]
+name = "xbps-fbulk"
+path = "src/main.rs"

@@ -1,0 +1,7 @@
+#!/bin/sh
+# ZFS Snapshot Cron Service
+# Uses snooze or chrono to run periodically
+
+# Run every 15 minutes (900 seconds)
+# Using snooze for precise timing
+exec snooze -H 0 -M '*/15' -s 300 /usr/bin/zfs-snapshot.sh 2>&1

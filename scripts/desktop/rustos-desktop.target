@@ -1,0 +1,12 @@
+[Unit]
+Description=RUSTOS Desktop Session
+Documentation=man:systemd.special(7)
+Requires=graphical.target
+After=graphical.target
+Wants=seatd.service
+Wants=dbus.socket
+Wants=pipewire.socket
+Wants=wireplumber.service
+
+[Install]
+Alias=default.target

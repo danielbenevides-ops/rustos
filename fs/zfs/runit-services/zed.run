@@ -1,0 +1,3 @@
+#!/bin/sh
+# ZFS Event Daemon (zed) - handles ZFS events like vdev state changes
+exec /usr/sbin/zed -F 2>&1

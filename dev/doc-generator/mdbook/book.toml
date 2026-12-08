@@ -1,0 +1,98 @@
+# rustOS mdBook Configuration
+# Documentation generator for rustOS handbook
+
+[book]
+title = "rustOS Handbook"
+description = "Complete guide to rustOS development and usage"
+authors = ["rustOS Team"]
+language = "en"
+multilingual = false
+src = "src"
+build-dir = "book"
+
+[output.html]
+default-theme = "rustos"
+curly-quotes = true
+mathjax-support = true
+fold = {
+    enable = true,
+    level = 2
+}
+additional-css = ["custom.css"]
+additional-js = ["custom.js"]
+no-section-label = false
+git-repository-url = "https://github.com/rustos/rustos"
+git-repository-icon = "fa-github"
+edit-url-template = "https://github.com/rustos/rustos/edit/main/docs/{path}"
+version = { enable = true }
+search = { enable = true, limit-results = 10, teaser-word-count = 30, use-boolean-and = true, boost-header = 2, boost-header-level = 2, boost-code = 1 }
+print = { enable = true, command = "mdbook-print" }
+favicon = "favicon.ico"
+logo = "logo.svg"
+
+[output.html.fold]
+enable = true
+level = 2
+
+[output.epub]
+metadata = {
+    identifier = "rustos-handbook",
+    publisher = "rustOS Team",
+    rights = "CC-BY-SA-4.0",
+    cover-image = "cover.jpg"
+}
+
+[output.pdf]
+page = {
+    size = "A4",
+    margin = { top = "25mm", bottom = "25mm", inner = "30mm", outer = "20mm" }
+}
+font = {
+    family = "DejaVu Sans",
+    size = 11,
+    line-height = 1.5
+}
+heading = {
+    h1 = { size = 28, color = "#1a1a2e", margin-top = 30, margin-bottom = 16 },
+    h2 = { size = 22, color = "#16213e", margin-top = 24, margin-bottom = 12 },
+    h3 = { size = 18, color = "#0f3460", margin-top = 20, margin-bottom = 10 }
+}
+
+[preprocessor.links]
+enable = true
+
+[preprocessor.index]
+enable = true
+
+[preprocessor.rustdoc]
+enable = true
+rustdoc-path = "target/doc"
+
+[preprocessor.include]
+enable = true
+
+[preprocessor.mermaid]
+enable = true
+command = "mmdc"
+args = ["-i", "{{input}}", "-o", "{{output}}", "-b", "transparent", "-w", "800"]
+
+[preprocessor.katex]
+enable = true
+
+[rustdoc]
+compile-fail-mode = "build-fail"
+document-private-items = false
+document-hidden-items = false
+
+[lints]
+non-local-links = "warn"
+bare-urls = "warn"
+unused-variables = "warn"
+
+[links]
+"rustos" = "https://github.com/rustos"
+"xbps" = "https://github.com/void-linux/xbps"
+"runit" = "https://github.com/void-linux/runit"
+"niri" = "https://github.com/YaLTeR/niri"
+"waybar" = "https://github.com/Alexays/Waybar"
+EOF

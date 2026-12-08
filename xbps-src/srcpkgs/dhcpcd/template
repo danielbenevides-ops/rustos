@@ -1,0 +1,19 @@
+# Template file for 'dhcpcd'
+pkgname=dhcpcd
+version=10.0.1
+revision=1
+build_style=gnu-configure
+short_desc="DHCP client daemon"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-2-Clause"
+homepage="https://roy.marples.name/projects/dhcpcd"
+depends="libelf"
+hostmakedepends="pkgconf"
+configure_args="--enable-ipv6 --enable-dhcpv6 --enable-ndisc --enable-dhcpv4"
+distfiles="https://roy.marples.name/downloads/dhcpcd/dhcpcd-${version}.tar.xz"
+do_build() {
+	make
+}
+do_install() {
+	make install DESTDIR="${DESTDIR}"
+}

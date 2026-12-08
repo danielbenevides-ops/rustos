@@ -1,0 +1,613 @@
+# Helix Editor Configuration - Catppuccin Theme
+# Modern modal editor with tree-sitter support
+
+# =============================================================================
+# EDITOR SETTINGS
+# =============================================================================
+editor.line-number = "relative"
+editor.cursorline = true
+editor.cursor-shape = "block"
+editor.cursor-blink = "on"
+editor.cursor-blink-timeout = 500
+editor.auto-format = true
+editor.format-on-save = true
+editor.tab-width = 4
+editor.indent-width = 4
+editor.indent-style = "space"
+editor.insert-final-newline = true
+editor.trim-trailing-whitespace = true
+editor.soft-wrap = "none"
+editor.word-wrap = false
+editor.large-file-size = 10485760
+editor.auto-save = "focus-lost"
+editor.confirm-quit = true
+editor.mouse = true
+editor.middle-mouse-paste = true
+editor.hover.time = 500
+editor.hover.diagnostics = true
+editor.diagnostic.display = "inline"
+editor.completion.max-items = 10
+editor.completion.auto-show = true
+editor.completion.auto-insert = true
+editor.completion.snippet-behavior = "expand"
+editor.snippets.expand-on-tab = true
+editor.snippets.trigger-characters = [".", ":", "::", "->", "=>"]
+
+# Search
+editor.search.wrap = true
+editor.search.case-sensitive = "smart"
+editor.search.highlight-matches = true
+
+# Scrolling
+editor.scrolloff = 8
+editor.sidescrolloff = 8
+
+# Splits
+editor.split-direction = "horizontal"
+
+# =============================================================================
+# THEME
+# =============================================================================
+theme = "catppuccin_mocha"
+
+# Available themes: catppuccin_latte, catppuccin_frappe, catppuccin_macchiato, catppuccin_mocha, dracula, nord, solarized_dark, solarized_light, gruvbox, onedark, github_dark, tokyonight, kanagawa, rose_pine, everforest, nightfox, carbonfox
+
+# =============================================================================
+# KEYMAPS
+# =============================================================================
+[keys.normal]
+
+# Navigation
+h = "move_char_left"
+j = "move_line_down"
+k = "move_line_up"
+l = "move_char_right"
+H = "move_word_left"
+L = "move_word_right"
+w = "move_word_right"
+b = "move_word_left"
+e = "move_word_end"
+W = "move_bigword_right"
+B = "move_bigword_left"
+E = "move_bigword_end"
+0 = "move_line_start"
+$ = "move_line_end"
+^ = "move_line_first_non_whitespace"
+g_ = "move_line_last_non_whitespace"
+gg = "goto_line_start"
+G = "goto_line_end"
+"<c-u>" = "scroll_page_up"
+"<c-d>" = "scroll_page_down"
+"<c-b>" = "scroll_half_page_up"
+"<c-f>" = "scroll_half_page_down"
+"<c-y>" = "scroll_line_up"
+"<c-e>" = "scroll_line_down"
+"zt" = "scroll_cursor_top"
+"zz" = "scroll_cursor_center"
+"zb" = "scroll_cursor_bottom"
+
+# Editing
+i = "enter_insert_mode"
+I = "enter_insert_mode_at_line_start"
+a = "enter_insert_mode_after_char"
+A = "enter_insert_mode_at_line_end"
+o = "open_line_below"
+O = "open_line_above"
+x = "delete_char"
+X = "delete_char_left"
+dd = "delete_line"
+D = "delete_to_line_end"
+cc = "change_line"
+C = "change_to_line_end"
+s = "change_char"
+S = "change_line"
+r = "replace_char"
+R = "enter_replace_mode"
+u = "undo"
+U = "redo"
+. = "repeat_last_edit"
+J = "join_lines"
+
+# Selection
+v = "enter_select_mode"
+V = "enter_select_mode_linewise"
+"<c-v>" = "enter_select_mode_columnwise"
+"<esc>" = "collapse_selection"
+"y" = "yank_selection"
+"d" = "delete_selection"
+"c" = "change_selection"
+"p" = "paste_after"
+"P" = "paste_before"
+"Y" = "yank_line"
+"yY" = "yank_line"
+
+# Window management
+"<c-w>h" = "hsplit_left"
+"<c-w>j" = "hsplit_down"
+"<c-w>k" = "hsplit_up"
+"<c-w>l" = "hsplit_right"
+"<c-w>H" = "hsplit_left"
+"<c-w>J" = "hsplit_down"
+"<c-w>K" = "hsplit_up"
+"<c-w>L" = "hsplit_right"
+"<c-w>s" = "hsplit_down"
+"<c-w>v" = "hsplit_right"
+"<c-w>q" = "close_window"
+"<c-w>o" = "close_other_windows"
+"<c-w>=" = "balance_windows"
+"<c-w>_" = "maximize_window_height"
+"<c-w>|" = "maximize_window_width"
+"<c-w>w" = "next_window"
+"<c-w>W" = "prev_window"
+"<c-w>p" = "prev_window"
+
+# Tabs
+"gt" = "next_tab"
+"gT" = "prev_tab"
+"g1" = "goto_tab 1"
+"g2" = "goto_tab 2"
+"g3" = "goto_tab 3"
+"g4" = "goto_tab 4"
+"g5" = "goto_tab 5"
+"g6" = "goto_tab 6"
+"g7" = "goto_tab 7"
+"g8" = "goto_tab 8"
+"g9" = "goto_tab 9"
+"g0" = "goto_tab_last"
+"g$" = "goto_tab_last"
+"gN" = "new_tab"
+"gC" = "close_tab"
+"go" = "close_other_tabs"
+
+# Search
+"/" = "search_forward"
+"?" = "search_backward"
+"n" = "search_next"
+"N" = "search_prev"
+"*" = "search_word_forward"
+"#" = "search_word_backward"
+"g*" = "search_word_forward_partial"
+"g#" = "search_word_backward_partial"
+
+# LSP
+"gd" = "goto_definition"
+"gD" = "goto_declaration"
+"gr" = "goto_references"
+"gi" = "goto_implementation"
+"gt" = "goto_type_definition"
+"K" = "hover"
+"gh" = "hover"
+"<c-k>" = "signature_help"
+"<leader>ca" = "code_actions"
+"<leader>rn" = "rename"
+"<leader>f" = "format"
+"<leader>wa" = "workspace_add_folder"
+"<leader>wr" = "workspace_remove_folder"
+"<leader>wl" = "workspace_list_folders"
+
+# Diagnostics
+"[d" = "diagnostic_prev"
+"]d" = "diagnostic_next"
+"[D" = "diagnostic_prev_severity"
+"]D" = "diagnostic_next_severity"
+"<leader>cd" = "diagnostic_open"
+"<leader>cl" = "diagnostic_list"
+
+# Git
+"[c" = "hunk_prev"
+"]c" = "hunk_next"
+"<leader>gs" = "hunk_stage"
+"<leader>gr" = "hunk_reset"
+"<leader>gp" = "hunk_preview"
+"<leader>gu" = "hunk_undo"
+"<leader>gb" = "blame_line"
+"<leader>gd" = "diff_this"
+"<leader>gD" = "diff_this ~"
+
+# File operations
+"<leader>e" = "file_explorer"
+"<leader>ff" = "file_finder"
+"<leader>fg" = "file_grep"
+"<leader>fb" = "file_buffers"
+"<leader>fh" = "file_help"
+"<leader>fr" = "file_recent"
+"<leader>fc" = "file_commands"
+"<leader>fk" = "file_keymaps"
+"<leader>fs" = "file_grep_string"
+"<leader>fd" = "file_diagnostics"
+"<leader>fm" = "file_marks"
+
+# Mode switching
+"<space>" = "enter_space_mode"
+":" = "enter_command_mode"
+";" = "enter_command_mode"
+"!" = "enter_shell_mode"
+
+# Misc
+"<leader>q" = "quit"
+"<leader>Q" = "quit_all"
+"<leader>w" = "save"
+"<leader>W" = "save_all"
+"<leader>h" = "nohlsearch"
+"<leader>tn" = "toggle_line_number"
+"<leader>tr" = "toggle_relative_number"
+"<leader>tw" = "toggle_wrap"
+"<leader>ts" = "toggle_spell"
+"<leader>tl" = "toggle_list"
+
+# =============================================================================
+# INSERT MODE
+# =============================================================================
+[keys.insert]
+"<esc>" = "enter_normal_mode"
+"<c-c>" = "enter_normal_mode"
+"<c-h>" = "delete_char_left"
+"<c-w>" = "delete_word_left"
+"<c-u>" = "delete_line_left"
+"<c-a>" = "move_line_start"
+"<c-e>" = "move_line_end"
+"<c-f>" = "move_char_right"
+"<c-b>" = "move_char_left"
+"<c-n>" = "completion_next"
+"<c-p>" = "completion_prev"
+"<c-y>" = "completion_confirm"
+"<c-e>" = "completion_cancel"
+"<tab>" = "snippet_next"
+"<s-tab>" = "snippet_prev"
+
+# =============================================================================
+# SELECT MODE
+# =============================================================================
+[keys.select]
+"<esc>" = "collapse_selection"
+"h" = "select_char_left"
+"j" = "select_line_down"
+"k" = "select_line_up"
+"l" = "select_char_right"
+"H" = "select_word_left"
+"L" = "select_word_right"
+"w" = "select_word_right"
+"b" = "select_word_left"
+"e" = "select_word_end"
+"W" = "select_bigword_right"
+"B" = "select_bigword_left"
+"E" = "select_bigword_end"
+"0" = "select_line_start"
+"$" = "select_line_end"
+"^" = "select_line_first_non_whitespace"
+"g_" = "select_line_last_non_whitespace"
+"gg" = "select_goto_line_start"
+"G" = "select_goto_line_end"
+"o" = "select_open_line_below"
+"O" = "select_open_line_above"
+"y" = "yank_selection"
+"d" = "delete_selection"
+"c" = "change_selection"
+"p" = "paste_after"
+"P" = "paste_before"
+"J" = "select_join_lines"
+
+# =============================================================================
+# SPACE MODE (Leader key)
+# =============================================================================
+[keys.normal.space]
+# File
+f = "file_finder"
+F = "file_finder_hidden"
+b = "file_buffers"
+r = "file_recent"
+e = "file_explorer"
+w = "save"
+W = "save_all"
+q = "quit"
+Q = "quit_all"
+
+# Search
+s = "file_grep"
+S = "file_grep_string"
+/ = "file_grep"
+? = "file_grep_reverse"
+
+# Git
+g = "git_status"
+gs = "hunk_stage"
+gr = "hunk_reset"
+gp = "hunk_preview"
+gu = "hunk_undo"
+gb = "blame_line"
+gd = "diff_this"
+gD = "diff_this ~"
+
+# LSP
+d = "diagnostic_open"
+l = "diagnostic_list"
+rn = "rename"
+ca = "code_actions"
+f = "format"
+gd = "goto_definition"
+gD = "goto_declaration"
+gr = "goto_references"
+gi = "goto_implementation"
+gt = "goto_type_definition"
+K = "hover"
+gh = "hover"
+
+# Window
+wh = "hsplit_left"
+wj = "hsplit_down"
+wk = "hsplit_up"
+wl = "hsplit_right"
+wq = "close_window"
+wo = "close_other_windows"
+w= = "balance_windows"
+w_ = "maximize_window_height"
+w| = "maximize_window_width"
+
+# Tab
+tn = "new_tab"
+tc = "close_tab"
+to = "close_other_tabs"
+tp = "prev_tab"
+tn = "next_tab"
+
+# UI
+tn = "toggle_line_number"
+tr = "toggle_relative_number"
+tw = "toggle_wrap"
+ts = "toggle_spell"
+tl = "toggle_list"
+h = "nohlsearch"
+
+# Terminal
+tf = "terminal_new"
+tv = "terminal_new_vertical"
+th = "terminal_new_horizontal"
+
+# Help
+hk = "keymap_help"
+hh = "help"
+hm = "man_page"
+
+# =============================================================================
+# LANGUAGES
+# =============================================================================
+[language]
+# Auto-detect language
+auto-detect = true
+
+# Language-specific settings
+[language.rust]
+formatter = { command = "rustfmt" }
+lsp = "rust_analyzer"
+comment-token = "//"
+injection-regex = "^rust$"
+
+[language.typescript]
+formatter = { command = "prettier" }
+lsp = "ts_ls"
+comment-token = "//"
+injection-regex = "^typescript$"
+
+[language.javascript]
+formatter = { command = "prettier" }
+lsp = "ts_ls"
+comment-token = "//"
+injection-regex = "^javascript$"
+
+[language.python]
+formatter = { command = "black" }
+lsp = "pyright"
+comment-token = "#"
+injection-regex = "^python$"
+
+[language.go]
+formatter = { command = "gofmt" }
+lsp = "gopls"
+comment-token = "//"
+injection-regex = "^go$"
+
+[language.lua]
+formatter = { command = "stylua" }
+lsp = "lua_ls"
+comment-token = "--"
+injection-regex = "^lua$"
+
+[language.toml]
+formatter = { command = "taplo" }
+lsp = "taplo"
+comment-token = "#"
+injection-regex = "^toml$"
+
+[language.json]
+formatter = { command = "prettier" }
+lsp = "jsonls"
+comment-token = "//"
+injection-regex = "^json$"
+
+[language.yaml]
+formatter = { command = "prettier" }
+lsp = "yamlls"
+comment-token = "#"
+injection-regex = "^yaml$"
+
+[language.html]
+formatter = { command = "prettier" }
+lsp = "html"
+comment-token = "<!-- -->"
+injection-regex = "^html$"
+
+[language.css]
+formatter = { command = "prettier" }
+lsp = "cssls"
+comment-token = "/* */"
+injection-regex = "^css$"
+
+[language.markdown]
+formatter = { command = "prettier" }
+lsp = "marksman"
+comment-token = "<!-- -->"
+injection-regex = "^markdown$"
+
+[language.bash]
+formatter = { command = "shfmt" }
+lsp = "bashls"
+comment-token = "#"
+injection-regex = "^bash$"
+
+[language.dockerfile]
+formatter = { command = "hadolint" }
+lsp = "dockerls"
+comment-token = "#"
+injection-regex = "^dockerfile$"
+
+[language.c]
+formatter = { command = "clang-format" }
+lsp = "clangd"
+comment-token = "//"
+injection-regex = "^c$"
+
+[language.cpp]
+formatter = { command = "clang-format" }
+lsp = "clangd"
+comment-token = "//"
+injection-regex = "^cpp$"
+
+# =============================================================================
+# LSP SETTINGS
+# =============================================================================
+[lsp]
+display-messages = true
+diagnostic-severity = "hint"
+document-highlight = true
+completion = true
+signature-help = true
+hover = true
+code-actions = true
+code-lens = true
+inlay-hints = true
+semantic-tokens = true
+workspace-symbols = true
+
+[lsp.servers.rust-analyzer]
+command = "rust-analyzer"
+
+[lsp.servers.ts_ls]
+command = "typescript-language-server"
+args = ["--stdio"]
+
+[lsp.servers.pyright]
+command = "pyright-langserver"
+args = ["--stdio"]
+
+[lsp.servers.gopls]
+command = "gopls"
+
+[lsp.servers.clangd]
+command = "clangd"
+
+[lsp.servers.bashls]
+command = "bash-language-server"
+args = ["start"]
+
+[lsp.servers.dockerls]
+command = "docker-langserver"
+args = ["--stdio"]
+
+[lsp.servers.jsonls]
+command = "vscode-json-language-server"
+args = ["--stdio"]
+
+[lsp.servers.yamlls]
+command = "yaml-language-server"
+args = ["--stdio"]
+
+[lsp.servers.taplo]
+command = "taplo"
+args = ["lsp", "stdio"]
+
+[lsp.servers.lua_ls]
+command = "lua-language-server"
+
+[lsp.servers.marksman]
+command = "marksman"
+
+[lsp.servers.html]
+command = "vscode-html-language-server"
+args = ["--stdio"]
+
+[lsp.servers.cssls]
+command = "vscode-css-language-server"
+args = ["--stdio"]
+
+# =============================================================================
+# TOOLS
+# =============================================================================
+[tools]
+# File picker
+picker = "fzf"
+
+# Grep
+grep = "rg"
+
+# File finder
+finder = "fd"
+
+# Terminal
+terminal = "foot"
+
+# =============================================================================
+# WHITESPACE
+# =============================================================================
+[whitespace]
+render = "none"
+render-trailing = true
+render-leading = false
+render-tabs = true
+render-newlines = false
+render-nbsp = true
+
+# =============================================================================
+# DIAGNOSTICS
+# =============================================================================
+[diagnostics]
+# Show diagnostics in gutter
+gutter = true
+# Show diagnostics in status line
+status = true
+# Show diagnostics as virtual text
+virtual-text = true
+# Underline diagnostics
+underline = true
+
+# =============================================================================
+# GUTTER
+# =============================================================================
+[gutter]
+render = "all"
+# Show line numbers
+line-numbers = true
+# Show relative line numbers
+relative-line-numbers = true
+# Show git modifications
+git-modifications = true
+# Show diagnostics
+diagnostics = true
+# Show folds
+folds = true
+
+# =============================================================================
+# STATUS LINE
+# =============================================================================
+[statusline]
+left = ["mode", "spinner", "git-branch", "git-status", "diagnostics"]
+center = ["file-name", "file-position", "selection"]
+right = ["lsp", "encoding", "line-ending", "cursor-position"]
+
+# =============================================================================
+# EXPERIMENTAL
+# =============================================================================
+[experimental]
+# Enable experimental features
+# tree-sitter = true
+# lsp = true
+# completion = true

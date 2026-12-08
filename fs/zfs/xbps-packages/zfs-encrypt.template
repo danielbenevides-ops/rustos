@@ -1,0 +1,22 @@
+# ZFS Encryption Package
+pkgname=zfs-encrypt
+version=2.2.6
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash"
+depends="zfs-tools openssl"
+short_desc="ZFS native encryption management tools"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+
+post_install() {
+    install -Dm755 ${FILESDIR}/zfs-encrypt.sh ${DESTDIR}/usr/bin/zfs-encrypt.sh
+    install -d ${DESTDIR}/etc/zfs/keys
+    chmod 700 ${DESTDIR}/etc/zfs/keys
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/usr/bin/zfs-encrypt.sh
+}

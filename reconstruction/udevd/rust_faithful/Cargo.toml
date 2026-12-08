@@ -1,0 +1,45 @@
+[workspace]
+members = [
+    "udevd-core",
+    "udevd-daemon",
+    "udevadm",
+    "udevd-rules",
+]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+debug = 2
+
+# Common dependencies used across workspace
+[workspace.dependencies]
+nix = { version = "0.28", features = ["net", "socket", "fs", "dir", "process", "signal"] }
+tokio = { version = "1.38", features = ["full", "rt-multi-thread", "macros", "sync", "time", "io-util", "net", "process", "signal", "fs"] }
+tracing = { version = "0.1", features = ["std"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+anyhow = "1.0"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+glob = "0.3"
+walkdir = "2"
+clap = { version = "4.5", features = ["derive", "env", "wrap_help"] }
+nom = "7.1"
+pest = { version = "2.7", features = ["serde"] }
+pest_derive = "2.7"
+parking_lot = "0.12"
+dashmap = "5.5"
+crossbeam = "0.8"
+futures = "0.3"
+bytes = "1.5"
+smallvec = "1.11"
+ahash = "0.8"
+libc = "0.2"
+signal-hook = "0.3"
+rustix = { version = "0.38", features = ["fs", "process", "net", "event", "param", "termios", "pipe"] }
+regex = { version = "1.10", features = ["std", "unicode"] }
+notify = { version = "6.1", features = ["mio"] }

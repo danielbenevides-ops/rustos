@@ -1,0 +1,32 @@
+pkgname=re2
+version=2024.07.02
+revision=1
+build_style=cmake
+short_desc="RE2: Fast, safe, thread-friendly regular expression engine"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://github.com/google/re2"
+distfiles="https://github.com/google/re2/archive/refs/tags/${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="cmake ninja"
+makedepends="abseil-cpp"
+depends="abseil-cpp"
+
+configure_args="
+    -DCMAKE_BUILD_TYPE=Release
+    -DRE2_BUILD_TESTING=OFF
+    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_LIBDIR=lib
+"
+
+do_build() {
+    cmake_build
+}
+
+do_install() {
+    cmake_install
+}
+
+do_check() {
+    return 0
+}

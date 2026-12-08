@@ -1,0 +1,76 @@
+#!/bin/bash
+# check-updates - Check for package updates (supports multiple package managers)
+# Outputs count for Waybar
+
+# Try different package managers in order of preference
+check_pacman() {
+    if command -v pacman &> /dev/null; then
+        # Check official repos
+        pacman -Qu 2>/dev/null | wc -l
+        return 0
+    fi
+    return 1
+}
+
+check_apt() {
+    if command -v apt &> /dev/null; then
+        apt list --upgradable 2>/dev/null | grep -c upgradable
+        return 0
+    fi
+    return 1
+}
+
+check_dnf() {
+    if command -v dnf &> /dev/null; then
+        dnf check-update -q 2>/dev/null | grep -c "^[a-z]"
+        return 0
+    fi
+    return 1
+}
+
+check_zypper() {
+    if command -v zypper &> /dev/null; then
+        zypper lu 2>/dev/null | grep -c "^v | "
+        return 0
+    fi
+    return 1
+}
+
+check_flatpak() {
+    if command -v flatpak &> /dev/null; then
+        flatpak remote-ls --updates 2>/dev/null | wc -l
+        return 0
+    fi
+    return 1
+}
+
+# Main
+total=0
+
+# Check each package manager
+for check in check_pacman check_apt check_dnf check_zypper check_flatpak; do
+    count=$($check 2>/dev/null || echo 0)
+    total=$((total + count))
+done
+
+# Also check for AUR updates if yay/paru available
+if command -v yay &> /dev/null; then
+    aur_count=$(yay -Qu --aur 2>/dev/null | wc -l)
+    total=$((total + aur_count))
+elif command -v paru &> /dev/null; then
+    aur_count=$(paru -Qu --aur 2>/dev/null | wc -l)
+    total=$((total + aur_count))
+fi
+
+echo $total
+
+# Tooltip with breakdown
+if [[ $total -gt 0 ]]; then
+    echo "---"
+    command -v pacman &> /dev/null && echo "Pacman: $(pacman -Qu 2>/dev/null | wc -l)"
+    command -v apt &> /dev/null && echo "APT: $(apt list --upgradable 2>/dev/null | grep -c upgradable)"
+    command -v dnf &> /dev/null && echo "DNF: $(dnf check-update -q 2>/dev/null | grep -c "^[a-z]")"
+    command -v flatpak &> /dev/null && echo "Flatpak: $(flatpak remote-ls --updates 2>/dev/null | wc -l)"
+    command -v yay &> /dev/null && echo "AUR (yay): $(yay -Qu --aur 2>/dev/null | wc -l)"
+    command -v paru &> /dev/null && echo "AUR (paru): $(paru -Qu --aur 2>/dev/null | wc -l)"
+fi

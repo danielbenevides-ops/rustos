@@ -1,0 +1,359 @@
+name: Performance Benchmarks
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'benchmarks/**'
+      - 'kernel/**'
+      - 'initramfs-rust/**'
+      - 'xbps-src/**'
+      - 'mkiso-rust/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'benchmarks/**'
+      - 'kernel/**'
+      - 'initramfs-rust/**'
+      - 'xbps-src/**'
+      - 'mkiso-rust/**'
+  schedule:
+    - cron: '0 2 * * 0'  # Weekly on Sunday
+  workflow_dispatch:
+    inputs:
+      baseline-ref:
+        description: 'Git ref to compare against (baseline)'
+        required: false
+        default: 'main'
+        type: string
+      runs:
+        description: 'Number of benchmark runs'
+        required: false
+        default: '10'
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  RUST_BACKTRACE: 1
+
+jobs:
+  build-benchmarks:
+    name: Build Benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      benchmark-path: ${{ steps.build.outputs.benchmark-path }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ubuntu-cargo-bench-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ubuntu-cargo-bench-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libssl-dev \
+            libclang-dev \
+            clang \
+            lld \
+            mold \
+            qemu-system-x86 \
+            qemu-system-aarch64 \
+            qemu-system-riscv64 \
+            ovmf \
+            xorriso \
+            mtools \
+            dosfstools \
+            squashfs-tools \
+            xz-utils \
+            zstd \
+            bzip2 \
+            gzip \
+            cpio \
+            libarchive-tools \
+            gpiod \
+            libgpgme-dev \
+            libsqlite3-dev
+
+      - name: Build benchmarks
+        id: build
+        working-directory: ./benchmarks
+        run: |
+          cargo build --release
+          BENCH_PATH=$(realpath target/release/rustos-benchmarks)
+          echo "benchmark-path=$BENCH_PATH" >> $GITHUB_OUTPUT
+
+      - name: Upload benchmark binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-binary
+          path: benchmarks/target/release/rustos-benchmarks*
+          retention-days: 30
+
+  run-benchmarks:
+    name: Run Benchmarks (${{ matrix.benchmark }})
+    runs-on: ubuntu-latest
+    needs: build-benchmarks
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        benchmark:
+          - boot-time
+          - package-operations
+          - memory-usage
+          - disk-io
+          - network-throughput
+          - kernel-syscalls
+          - initramfs-generation
+          - iso-build-time
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Download benchmark binary
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmark-binary
+          path: benchmarks/target/release/
+
+      - name: Make benchmark executable
+        run: chmod +x benchmarks/target/release/rustos-benchmarks*
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            ovmf \
+            xorriso \
+            mtools \
+            dosfstools \
+            squashfs-tools \
+            xz-utils \
+            zstd \
+            bzip2 \
+            gzip \
+            cpio \
+            libarchive-tools \
+            bc \
+            jq
+
+      - name: Run benchmark
+        id: bench
+        run: |
+          BENCHMARK="${{ matrix.benchmark }}"
+          RUNS="${{ github.event.inputs.runs || '10' }}"
+          
+          cd benchmarks
+          
+          # Run the specific benchmark
+          case $BENCHMARK in
+            boot-time)
+              ./target/release/rustos-benchmarks boot-time --runs $RUNS --output results.json
+              ;;
+            package-operations)
+              ./target/release/rustos-benchmarks package-ops --runs $RUNS --output results.json
+              ;;
+            memory-usage)
+              ./target/release/rustos-benchmarks memory --runs $RUNS --output results.json
+              ;;
+            disk-io)
+              ./target/release/rustos-benchmarks disk-io --runs $RUNS --output results.json
+              ;;
+            network-throughput)
+              ./target/release/rustos-benchmarks network --runs $RUNS --output results.json
+              ;;
+            kernel-syscalls)
+              ./target/release/rustos-benchmarks syscalls --runs $RUNS --output results.json
+              ;;
+            initramfs-generation)
+              ./target/release/rustos-benchmarks initramfs --runs $RUNS --output results.json
+              ;;
+            iso-build-time)
+              ./target/release/rustos-benchmarks iso-build --runs $RUNS --output results.json
+              ;;
+          esac
+          
+          # Extract key metrics
+          MEAN=$(jq -r '.mean // .median // .avg' results.json)
+          MEDIAN=$(jq -r '.median // .mean // .avg' results.json)
+          STDDEV=$(jq -r '.stddev // .stdev // "0"' results.json)
+          
+          echo "mean=$MEAN" >> $GITHUB_OUTPUT
+          echo "median=$MEDIAN" >> $GITHUB_OUTPUT
+          echo "stddev=$STDDEV" >> $GITHUB_OUTPUT
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results-${{ matrix.benchmark }}
+          path: benchmarks/results.json
+          retention-days: 90
+
+  compare-baseline:
+    name: Compare with Baseline
+    runs-on: ubuntu-latest
+    needs: run-benchmarks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all benchmark results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: benchmark-results-*
+          path: benchmark-results/
+          merge-multiple: true
+
+      - name: Download baseline results
+        run: |
+          BASELINE_REF="${{ github.event.inputs.baseline-ref || 'main' }}"
+          # In a real setup, you'd fetch from a baseline storage (S3, GitHub Pages, etc.)
+          # For now, we'll use the previous run's artifacts if available
+          echo "Baseline comparison would be done here against $BASELINE_REF"
+          
+          # Example comparison logic:
+          # 1. Download baseline results from storage
+          # 2. Run statistical comparison (t-test, etc.)
+          # 3. Generate comparison report
+          # 4. Fail if regression detected beyond threshold
+
+      - name: Generate comparison report
+        run: |
+          cat > benchmark-comparison.md << 'EOF'
+          # Benchmark Comparison Report
+          
+          **Commit**: ${{ github.sha }}
+          **Baseline**: ${{ github.event.inputs.baseline-ref || 'main' }}
+          **Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          
+          ## Results Summary
+          
+          | Benchmark | Current Mean | Baseline Mean | Change | Status |
+          |-----------|-------------|---------------|--------|--------|
+          | boot-time | TBD | TBD | TBD | ⏳ |
+          | package-operations | TBD | TBD | TBD | ⏳ |
+          | memory-usage | TBD | TBD | TBD | ⏳ |
+          | disk-io | TBD | TBD | TBD | ⏳ |
+          | network-throughput | TBD | TBD | TBD | ⏳ |
+          | kernel-syscalls | TBD | TBD | TBD | ⏳ |
+          | initramfs-generation | TBD | TBD | TBD | ⏳ |
+          | iso-build-time | TBD | TBD | TBD | ⏳ |
+          
+          ## Regression Thresholds
+          
+          - **Critical**: > 20% regression
+          - **Warning**: > 10% regression
+          - **Info**: > 5% regression
+          
+          ## Notes
+          
+          Comparison logic runs when baseline data is available in artifact storage.
+          EOF
+          
+          cat benchmark-comparison.md
+
+      - name: Upload comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-comparison
+          path: benchmark-comparison.md
+          retention-days: 90
+
+  benchmark-ci-comment:
+    name: Post Benchmark Comment
+    runs-on: ubuntu-latest
+    needs: [run-benchmarks, compare-baseline]
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Download benchmark results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: benchmark-results-*
+          path: benchmark-results/
+          merge-multiple: true
+
+      - name: Generate PR comment
+        run: |
+          cat > pr-comment.md << 'EOF'
+          ## 📊 Benchmark Results
+          
+          | Benchmark | Mean | Median | StdDev | Unit |
+          |-----------|------|--------|--------|------|
+          EOF
+          
+          for file in benchmark-results/results.json; do
+            if [ -f "$file" ]; then
+              # Extract benchmark name from directory
+              BENCH_NAME=$(basename $(dirname "$file"))
+              MEAN=$(jq -r '.mean // .median // "N/A"' "$file")
+              MEDIAN=$(jq -r '.median // .mean // "N/A"' "$file")
+              STDDEV=$(jq -r '.stddev // .stdev // "N/A"' "$file")
+              UNIT=$(jq -r '.unit // "ms"' "$file")
+              echo "| $BENCH_NAME | $MEAN | $MEDIAN | $STDDEV | $UNIT |" >> pr-comment.md
+            fi
+          done
+          
+          cat pr-comment.md
+
+      - name: Comment on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const comment = fs.readFileSync('pr-comment.md', 'utf8');
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [build-benchmarks, run-benchmarks, compare-baseline, benchmark-ci-comment]
+    if: failure()
+    steps:
+      - uses: ./.github/actions/notify
+        with:
+          status: failure
+          workflow: Performance Benchmarks
+          job: ${{ needs.[build-benchmarks, run-benchmarks, compare-baseline, benchmark-ci-comment].result }}
+          message: "Benchmarks failed for ${{ matrix.benchmark }}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_PASS: ${{ secrets.EMAIL_SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}

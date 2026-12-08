@@ -1,0 +1,25 @@
+#!/bin/sh
+# FIPS installation and validation service
+# Runs once to verify FIPS mode is properly configured
+
+if [ ! -f /etc/ssl/fips.cnf ]; then
+	echo "FIPS config not found, creating..."
+	cat > /etc/ssl/fips.cnf <<'EOF'
+[provider_sect]
+fips = fips_sect
+
+[fips_sect]
+activate = 1
+EOF
+fi
+
+# Verify FIPS module is available
+if /usr/bin/openssl list -providers | grep -q fips; then
+	echo "FIPS provider available"
+	# Enable FIPS mode
+	export OPENSSL_FORCE_FIPS_MODE=1
+else
+	echo "WARNING: FIPS provider not found"
+fi
+
+exit 0

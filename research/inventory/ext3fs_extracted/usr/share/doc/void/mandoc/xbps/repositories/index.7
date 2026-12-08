@@ -1,0 +1,127 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Repositories
+.LP
+Repositories are the heart of the XBPS package system. Repositories can be local
+or remote. A repository contains binary package files, which may have
+signatures, and a data file named \f(CR$ARCH-repodata\fR (e.g. \f(CRx86_64-repodata\fR),
+which may also be signed.
+.PP
+Note that, while local repositories do not require signatures, remote
+repositories \fBmust\fR be signed.
+.SS
+The main repository
+.LP
+The locations of the main repository in relation to a base \c
+.UR ./mirrors/index.md
+mirror
+URL
+.UE
+are:
+.IP "\(bu" 3
+glibc: \f(CR/current\fR
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+musl: \f(CR/current/musl\fR
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+aarch64 and aarch64-musl: \f(CR/current/aarch64\fR
+.SS
+Subrepositories
+.LP
+In addition to the main repository, which is enabled upon installation, Void
+provides other official repositories maintained by the Void project, but not
+enabled by default:
+.IP "\(bu" 3
+nonfree: contains software packages with non-free licenses
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+multilib: contains 32-bit libraries for 64-bit systems (glibc only)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+multilib/nonfree: contains non-free multilib packages
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+debug: contains debugging symbols for packages
+.LP
+These repositories can be enabled via the installation of the relevant package.
+These packages only install a repository configuration file in
+\f(CR/usr/share/xbps.d\fR.
+.SS
+nonfree
+.LP
+Void has a \f(CRnonfree\fR repository for packages that don\(cqt have free licenses. It
+can be enabled by installing the \f(CRvoid-repo-nonfree\fR package.
+.PP
+Packages can end up in the \f(CRnonfree\fR repository for a number of reasons:
+.IP "\(bu" 3
+Non-free licensed software with released source-code.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Software released only as redistributable binary packages.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Patented technology, which may or may not have an (otherwise) open
+implementation.
+.SS
+multilib
+.LP
+The \f(CRmultilib\fR repository provides 32-bit packages as a compatibility layer
+inside a 64-bit system. It can be enabled by installing the \f(CRvoid-repo-multilib\fR
+package.
+.PP
+These repositories are only available for \f(CRx86_64\fR systems running the \f(CRglibc\fR C
+library.
+.SS
+multilib/nonfree
+.LP
+The \f(CRmultilib/nonfree\fR repository provides additional 32-bit packages which have
+non-free licenses. It can be enabled by installing the
+\f(CRvoid-repo-multilib-nonfree\fR package.
+.SS
+debug
+.LP
+Void Linux packages come without debugging symbols. If you want to debug
+software or look at a core dump you will need the debugging symbols. These
+packages are contained in the debug repository. It can be enabled by installing
+the \f(CRvoid-repo-debug\fR package.
+.PP
+Once enabled, symbols may be obtained for \f(CR<package>\fR by installing
+\f(CR<package>-dbg\fR.
+.SS
+Finding debug dependencies
+.LP
+The \f(CRxtools\fR package contains the \c
+.UR https://man.voidlinux.org/xtools.1
+xdbg(1)
+.UE
+utility to retrieve a list of debug packages, including dependencies, for a
+package:
+.LP
+.EX
+$ xdbg bash
+bash-dbg
+glibc-dbg
+# xbps-install -S $(xdbg bash)
+.EE

@@ -1,0 +1,15 @@
+[package]
+name = "x11rb-render"
+version = "0.1.0"
+edition = "2024"
+description = "XRender extension (x11rb)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+x11rb = { workspace = true, features = ["render"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = []

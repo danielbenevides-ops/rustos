@@ -1,0 +1,35 @@
+#!/bin/sh
+# GRUB ZFS/btrfs module installation service
+
+exec 2>&1
+
+echo "Installing GRUB ZFS/btrfs modules..."
+
+# Wait for GRUB to be installed
+while [ ! -f /usr/bin/grub-mkconfig ] && [ ! -f /usr/bin/grub2-mkconfig ]; do
+    echo "Waiting for GRUB..."
+    sleep 5
+done
+
+# Install ZFS/btrfs modules to GRUB
+GRUB_DIRS=$(ls -d /usr/lib/grub/*/ 2>/dev/null)
+
+for dir in $GRUB_DIRS; do
+    # Copy modules if they exist in source
+    for mod in zfs.mod zfscrypt.mod zfsinfo.mod btrfs.mod luks2.mod cryptodisk.mod; do
+        if [ -f "/usr/lib/grub/$mod" ]; then
+            cp "/usr/lib/grub/$mod" "$dir/" 2>/dev/null || true
+        fi
+    done
+done
+
+# Regenerate GRUB config
+if command -v grub-mkconfig >/dev/null 2>&1; then
+    grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+fi
+if command -v grub2-mkconfig >/dev/null 2>&1; then
+    grub2-mkconfig -o /boot/grub2/grub.cfg 2>/dev/null || true
+fi
+
+echo "GRUB ZFS/btrfs modules installed."
+exit 0

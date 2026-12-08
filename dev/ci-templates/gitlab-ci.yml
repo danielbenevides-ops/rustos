@@ -1,0 +1,513 @@
+# rustOS GitLab CI Configuration
+# Supports Rust, C/C++, XBPS packages, and cross-compilation
+
+stages:
+  - validate
+  - test
+  - build
+  - package
+  - deploy
+  - release
+
+variables:
+  # Rust
+  CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  CARGO_TARGET_DIR: "$CI_PROJECT_DIR/target"
+  RUSTFLAGS: "-D warnings"
+  RUST_BACKTRACE: 1
+
+  # C/C++
+  CC: "gcc"
+  CXX: "g++"
+  CFLAGS: "-Wall -Wextra -Werror -O2"
+  CXXFLAGS: "-Wall -Wextra -Werror -O2"
+
+  # XBPS
+  XBPS_DISTDIR: "$CI_PROJECT_DIR"
+  XBPS_HOSTDIR: "$CI_PROJECT_DIR/hostdir"
+  XBPS_REPOSITORY: "$CI_PROJECT_DIR/hostdir/binpkgs"
+
+  # Cache
+  CARGO_REGISTRY_CACHE: "$CI_PROJECT_DIR/.cargo/registry"
+  CARGO_GIT_CACHE: "$CI_PROJECT_DIR/.cargo/git"
+
+# Default image
+default:
+  image: rust:latest
+  before_script:
+    - rustup component add rustfmt clippy llvm-tools-preview
+    - cargo --version && rustc --version
+
+# Cache configuration
+cache:
+  key: "${CI_JOB_NAME}-${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .cargo/registry/
+    - .cargo/git/
+    - target/
+    - hostdir/
+    - build/
+  policy: pull-push
+
+# =============================================================================
+# Validation Stage
+# =============================================================================
+
+fmt:
+  stage: validate
+  name: Format Check (Rust)
+  script:
+    - cargo fmt --all -- --check
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+
+clippy:
+  stage: validate
+  name: Clippy Lint
+  script:
+    - cargo clippy --all-targets --all-features -- -D warnings
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+
+c-cpp-format:
+  stage: validate
+  name: Format Check (C/C++)
+  image: ubuntu:latest
+  before_script:
+    - apt-get update && apt-get install -y clang-format
+  script:
+    - find . -name "*.c" -o -name "*.h" -o -name "*.cpp" -o -name "*.hpp" | grep -v target | grep -v build | xargs clang-format --dry-run --Werror
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /\.c$|\.h$|\.cpp$|\.hpp$/
+
+xbps-lint:
+  stage: validate
+  name: Lint XBPS Templates
+  image: voidlinux/voidlinux:latest
+  before_script:
+    - xbps-install -Sy xbps-src
+  script:
+    - for template in xbps/*.template; do ./xbps-src lint "$template"; done
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /xbps\/.*\.template$/
+
+# =============================================================================
+# Test Stage
+# =============================================================================
+
+test:rust:stable:
+  stage: test
+  name: Test Rust (stable)
+  script:
+    - cargo test --all-targets --all-features
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+
+test:rust:beta:
+  stage: test
+  name: Test Rust (beta)
+  image: rustlang/rust:beta
+  script:
+    - cargo test --all-targets --all-features
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+
+test:rust:nightly:
+  stage: test
+  name: Test Rust (nightly)
+  image: rustlang/rust:nightly
+  script:
+    - cargo test --all-targets --all-features
+  allow_failure: true
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+
+test:rust:msrv:
+  stage: test
+  name: Test Rust (MSRV)
+  image: rust:1.70
+  script:
+    - cargo test --all-targets --all-features
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+    - tags
+
+test:c:meson:
+  stage: test
+  name: Test C/C++ (Meson)
+  image: ubuntu:latest
+  before_script:
+    - apt-get update && apt-get install -y meson ninja-build pkg-config gcc g++ clang
+  script:
+    - meson setup build --buildtype=debug -Dwerror=true
+    - meson compile -C build
+    - meson test -C build --print-errorlogs
+  rules:
+    - if: $CI_PROJECT_DIR =~ /meson\.build$/
+
+test:c:cmake:
+  stage: test
+  name: Test C/C++ (CMake)
+  image: ubuntu:latest
+  before_script:
+    - apt-get update && apt-get install -y cmake ninja-build pkg-config gcc g++ clang
+  script:
+    - cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-Wall -Wextra -Werror" -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
+    - cmake --build build
+    - ctest --test-dir build --output-on-failure
+  rules:
+    - if: $CI_PROJECT_DIR =~ /CMakeLists\.txt$/
+
+test:coverage:
+  stage: test
+  name: Code Coverage
+  script:
+    - cargo install cargo-llvm-cov
+    - cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+  coverage: '/Lines executed: (\d+\.\d+)%/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: lcov.info
+  only:
+    - main
+    - master
+    - develop
+
+# =============================================================================
+# Build Stage
+# =============================================================================
+
+build:rust:release:
+  stage: build
+  name: Build Rust Release
+  script:
+    - cargo build --release --all-targets --all-features
+  artifacts:
+    paths:
+      - target/release/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - develop
+    - tags
+
+build:c:release:
+  stage: build
+  name: Build C/C++ Release
+  image: ubuntu:latest
+  before_script:
+    - apt-get update && apt-get install -y meson ninja-build cmake pkg-config gcc g++
+  script:
+    - |
+      if [ -f meson.build ]; then
+        meson setup build-release --buildtype=release -Dstrip=true
+        meson compile -C build-release
+        artifacts_path="build-release"
+      elif [ -f CMakeLists.txt ]; then
+        cmake -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="-O3 -DNDEBUG" -DCMAKE_CXX_FLAGS="-O3 -DNDEBUG"
+        cmake --build build-release --config Release
+        artifacts_path="build-release"
+      else
+        echo "No build system found"
+        exit 1
+      fi
+  artifacts:
+    paths:
+      - build-release/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - develop
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /meson\.build$|CMakeLists\.txt$/
+
+# Cross-compilation
+build:cross:aarch64:
+  stage: build
+  name: Cross-compile aarch64
+  image: ubuntu:latest
+  before_script:
+    - apt-get update && apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu pkg-config-aarch64-linux-gnu
+  script:
+    - |
+      if [ -f meson.build ]; then
+        cat > cross-aarch64.txt << 'EOF'
+        [binaries]
+        c = 'aarch64-linux-gnu-gcc'
+        cpp = 'aarch64-linux-gnu-g++'
+        ar = 'aarch64-linux-gnu-ar'
+        strip = 'aarch64-linux-gnu-strip'
+        pkgconfig = 'aarch64-linux-gnu-pkg-config'
+        [host_machine]
+        system = 'linux'
+        cpu_family = 'aarch64'
+        cpu = 'aarch64'
+        endian = 'little'
+        EOF
+        meson setup build-aarch64 --cross-file cross-aarch64.txt --buildtype=release
+        meson compile -C build-aarch64
+      elif [ -f CMakeLists.txt ]; then
+        cmake -B build-aarch64 -DCMAKE_TOOLCHAIN_FILE=cmake/aarch64-linux-gnu.cmake -DCMAKE_BUILD_TYPE=Release
+        cmake --build build-aarch64
+      fi
+  artifacts:
+    paths:
+      - build-aarch64/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /meson\.build$|CMakeLists\.txt$/
+
+# Sanitizers
+build:sanitizers:
+  stage: build
+  name: Build with Sanitizers
+  script:
+    - cargo build --all-targets --all-features -Z sanitizer=address
+    - cargo test --all-targets --all-features -Z sanitizer=address
+  image: rustlang/rust:nightly
+  allow_failure: true
+  only:
+    - main
+    - master
+    - develop
+
+# =============================================================================
+# Package Stage (XBPS)
+# =============================================================================
+
+package:xbps:x86_64:
+  stage: package
+  name: Build XBPS Packages (x86_64)
+  image: voidlinux/voidlinux:latest
+  before_script:
+    - xbps-install -Sy xbps-src qemu-user-static binfmt-support
+    - ./xbps-src binary-bootstrap
+  script:
+    - |
+      if [ -n "$PACKAGE_NAME" ]; then
+        ./xbps-src pkg "$PACKAGE_NAME"
+      else
+        ./xbps-src pkg -a
+      fi
+  artifacts:
+    paths:
+      - hostdir/binpkgs/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - develop
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /xbps\/.*\.template$/
+  variables:
+    PACKAGE_NAME: ""
+
+package:xbps:aarch64:
+  stage: package
+  name: Build XBPS Packages (aarch64)
+  image: voidlinux/voidlinux:latest-aarch64
+  before_script:
+    - xbps-install -Sy xbps-src
+    - ./xbps-src -a aarch64 binary-bootstrap
+  script:
+    - |
+      if [ -n "$PACKAGE_NAME" ]; then
+        ./xbps-src -a aarch64 pkg "$PACKAGE_NAME"
+      else
+        ./xbps-src -a aarch64 pkg -a
+      fi
+  artifacts:
+    paths:
+      - hostdir/binpkgs/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - develop
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /xbps\/.*\.template$/
+  variables:
+    PACKAGE_NAME: ""
+
+package:repo:
+  stage: package
+  name: Create Repository Index
+  image: voidlinux/voidlinux:latest
+  needs:
+    - package:xbps:x86_64
+    - package:xbps:aarch64
+  script:
+    - xbps-install -Sy xbps
+    - mkdir -p repo
+    - find hostdir/binpkgs -name "*.xbps" -exec cp {} repo/ \;
+    - xbps-rindex -a repo/*.xbps
+    - xbps-rindex -s repo/*.xbps
+    - |
+      if [ -n "$GPG_PRIVATE_KEY" ]; then
+        echo "$GPG_PRIVATE_KEY" | gpg --import
+        xbps-rindex --sign --signedby "rustOS Repository <team@rustos.org>" repo/*.xbps
+      fi
+  artifacts:
+    paths:
+      - repo/
+    expire_in: 1 month
+  only:
+    - main
+    - master
+    - develop
+    - tags
+  rules:
+    - if: $CI_PROJECT_DIR =~ /xbps\/.*\.template$/
+
+# =============================================================================
+# Deploy Stage
+# =============================================================================
+
+deploy:staging:
+  stage: deploy
+  name: Deploy to Staging
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache rsync openssh-client
+  script:
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H "$STAGING_HOST" >> ~/.ssh/known_hosts
+    - rsync -avz --delete repo/ "$STAGING_USER@$STAGING_HOST:$STAGING_PATH/"
+  environment:
+    name: staging
+    url: https://staging.rustos.org
+  only:
+    - develop
+  when: manual
+
+deploy:production:
+  stage: deploy
+  name: Deploy to Production
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache rsync openssh-client
+  script:
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H "$PRODUCTION_HOST" >> ~/.ssh/known_hosts
+    - rsync -avz --delete repo/ "$PRODUCTION_USER@$PRODUCTION_HOST:$PRODUCTION_PATH/"
+  environment:
+    name: production
+    url: https://pkg.rustos.org
+  only:
+    - tags
+  when: manual
+
+# =============================================================================
+# Release Stage
+# =============================================================================
+
+release:
+  stage: release
+  name: Create Release
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git
+  script:
+    - git tag -a "$CI_COMMIT_TAG" -m "Release $CI_COMMIT_TAG"
+    - git push origin "$CI_COMMIT_TAG"
+  only:
+    - tags
+  when: manual
+
+# =============================================================================
+# Security
+# =============================================================================
+
+security:audit:
+  stage: test
+  name: Security Audit
+  script:
+    - cargo install cargo-audit
+    - cargo audit
+  allow_failure: false
+  only:
+    - main
+    - master
+    - develop
+    - tags
+
+security:deps:
+  stage: test
+  name: Dependency Check
+  script:
+    - cargo install cargo-outdated
+    - cargo outdated --exit-code 1 || true
+  allow_failure: true
+  only:
+    - schedules
+    - main
+    - master
+
+# =============================================================================
+# Documentation
+# =============================================================================
+
+docs:
+  stage: build
+  name: Build Documentation
+  script:
+    - cargo doc --all-features --no-deps --document-private-items
+  artifacts:
+    paths:
+      - target/doc/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - develop
+    - tags

@@ -1,0 +1,195 @@
+# aarch64 (ARM64) Cross-compilation Configuration for Rust-for-Linux
+
+[target.aarch64-unknown-linux-gnu]
+# Target specification
+llvm-target = "aarch64-unknown-linux-gnu"
+target-pointer-width = "64"
+target-endian = "little"
+target-c-int-width = "32"
+data-layout = "e-m:e-i8:8:8-i16:16:16-i64:64-i128:128-n32:64-S128"
+arch = "aarch64"
+os = "linux"
+env = "gnu"
+vendor = "unknown"
+
+# CPU features
+features = "+neon,+fp-armv8,+crc,+crypto,+lse,+rcpc,+rdm,+fp16fml,+dotprod,+aes,+sha2,+sha3,+sm3,+sm4,+i8mm"
+
+# Linker
+linker = "aarch64-linux-gnu-gcc"
+linker-flavor = "gcc"
+
+# Prelink args
+pre-link-args = {
+    gcc = [
+        "-march=armv8-a",
+        "-O2",
+        "-pipe",
+        "-fno-plt",
+        "-fexceptions",
+        "-Wp,-D_FORTIFY_SOURCE=2",
+        "-Wformat",
+        "-Werror=format-security",
+        "-fstack-clash-protection",
+    ]
+}
+
+# Post-link args
+post-link-args = {
+    gcc = [
+        "-Wl,-O1",
+        "-Wl,--sort-common",
+        "-Wl,--as-needed",
+        "-Wl,-z,relro",
+        "-Wl,-z,now",
+    ]
+}
+
+# Rust target options
+[target.aarch64-unknown-linux-gnu.rust]
+# Disable red zone for kernel
+disable-redzone = true
+
+# Stack probe settings
+stack-probes = "inline"
+
+# Panic strategy
+panic-strategy = "abort"
+
+# Code model
+code-model = "kernel"
+
+# Relocation model
+relocation-model = "static"
+
+# TLS model
+tls-model = "local-exec"
+
+# Target features for kernel
+target-cpu = "generic"
+target-feature = "+neon,+fp-armv8,+crc,+crypto"
+
+# Kernel-specific
+[target.aarch64-unknown-linux-gnu.kernel]
+# Kernel page size
+page-size = 4096
+
+# Kernel virtual address space (48-bit VA)
+virt-addr-start = "0xffff000000000000"
+virt-addr-end = "0xffffffffffffffff"
+
+# Kernel physical address space (48-bit PA)
+phys-addr-start = "0x0000000000000000"
+phys-addr-end = "0x0000ffffffffffff"
+
+# Module memory layout
+module-alloc-start = "0xffff000008000000"
+module-alloc-end = "0xffff0000ffffffff"
+
+# KASLR offset range
+kaslr-offset-min = "0x0000000000000000"
+kaslr-offset-max = "0x0000007fffffffff"
+
+# CPU features required
+required-features = [
+    "fp",
+    "simd",
+    "crc",
+]
+
+# Optional features
+optional-features = [
+    "lse",
+    "rcpc",
+    "rdm",
+    "fp16",
+    "fp16fml",
+    "dotprod",
+    "aes",
+    "sha2",
+    "sha3",
+    "sm3",
+    "sm4",
+    "i8mm",
+    "bf16",
+    "i8mm",
+]
+
+# Cross-compilation toolchain
+[target.aarch64-unknown-linux-gnu.toolchain]
+# GCC toolchain
+cc = "aarch64-linux-gnu-gcc"
+cxx = "aarch64-linux-gnu-g++"
+ar = "aarch64-linux-gnu-ar"
+nm = "aarch64-linux-gnu-nm"
+objcopy = "aarch64-linux-gnu-objcopy"
+objdump = "aarch64-linux-gnu-objdump"
+readelf = "aarch64-linux-gnu-readelf"
+strip = "aarch64-linux-gnu-strip"
+
+# Sysroot
+sysroot = "/usr/aarch64-linux-gnu"
+
+# Kernel headers
+kernel-headers = "/usr/src/linux-headers-$(uname -r)"
+
+# QEMU for testing
+[target.aarch64-unknown-linux-gnu.qemu]
+binary = "qemu-system-aarch64"
+args = [
+    "-cpu", "cortex-a72",
+    "-smp", "4",
+    "-m", "4G",
+    "-machine", "virt",
+    "-kernel", "Image",
+    "-initrd", "initrd.img",
+    "-append", "console=ttyAMA0 root=/dev/vda rw",
+    "-nographic",
+    "-device", "virtio-net-pci,netdev=net0",
+    "-netdev", "user,id=net0,hostfwd=tcp::2222-:22",
+]
+
+# Kernel config options for aarch64
+[target.aarch64-unknown-linux-gnu.kconfig]
+CONFIG_ARM64 = "y"
+CONFIG_64BIT = "y"
+CONFIG_ARM = "y"
+CONFIG_INSTRUCTION_DECODER = "y"
+CONFIG_OUTPUT_FORMAT = "\"elf64-littleaarch64\""
+CONFIG_ARCH_DEFCONFIG = "\"arch/arm64/configs/defconfig\""
+CONFIG_LOCKDEP_SUPPORT = "y"
+CONFIG_STACKTRACE_SUPPORT = "y"
+CONFIG_MMU = "y"
+CONFIG_ARCH_MMAP_RND_BITS_MIN = "18"
+CONFIG_ARCH_MMAP_RND_BITS_MAX = "24"
+CONFIG_ARCH_MMAP_RND_COMPAT_BITS_MIN = "11"
+CONFIG_ARCH_MMAP_RND_COMPAT_BITS_MAX = "16"
+CONFIG_GENERIC_ISA_DMA = "y"
+CONFIG_GENERIC_BUG = "y"
+CONFIG_GENERIC_HWEIGHT = "y"
+CONFIG_RWSEM_GENERIC_SPINLOCK = "y"
+CONFIG_GENERIC_CALIBRATE_DELAY = "y"
+CONFIG_ARCH_HAS_CPU_RELAX = "y"
+CONFIG_ARCH_HAS_CACHE_LINE_SIZE = "y"
+CONFIG_ARCH_HAS_FILTER_PGPROT = "y"
+CONFIG_HAVE_SETUP_PER_CPU_AREA = "y"
+CONFIG_NEED_PER_CPU_EMBED_FIRST_CHUNK = "y"
+CONFIG_NEED_PER_CPU_PAGE_FIRST_CHUNK = "y"
+CONFIG_ARCH_HIBERNATION_POSSIBLE = "y"
+CONFIG_ARCH_SUSPEND_POSSIBLE = "y"
+CONFIG_ARCH_WANT_HUGE_PMD_SHARE = "y"
+CONFIG_ARCH_WANT_GENERAL_HUGETLB = "y"
+CONFIG_ZONE_DMA32 = "y"
+CONFIG_AUDIT_ARCH = "y"
+CONFIG_ARCH_SUPPORTS_OPTIMIZED_INLINING = "y"
+CONFIG_ARCH_SUPPORTS_DEBUG_PAGEALLOC = "y"
+CONFIG_ARM64_SMP = "y"
+CONFIG_SCHED_MC = "y"
+CONFIG_SCHED_MC_PRIO = "y"
+CONFIG_PGTABLE_LEVELS = "3"
+CONFIG_ARM64_4K_PAGES = "y"
+CONFIG_ARM64_VA_BITS = "48"
+CONFIG_ARM64_VA_BITS_52 = "n"
+CONFIG_ARM64_PA_BITS = "48"
+CONFIG_ARM64_16K_PAGES = "n"
+CONFIG_ARM64_64K_PAGES = "n"

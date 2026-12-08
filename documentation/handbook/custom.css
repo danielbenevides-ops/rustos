@@ -1,0 +1,175 @@
+/* RUSTOS Handbook Custom Styles */
+
+/* Color Variables */
+:root {
+    --rustos-primary: #e06c75;
+    --rustos-secondary: #61afef;
+    --rustos-accent: #d19a66;
+    --rustos-success: #98c379;
+    --rustos-warning: #e5c07b;
+    --rustos-bg: #1e1e2e;
+    --rustos-surface: #282c34;
+    --rustos-text: #abb2bf;
+    --rustos-text-bright: #ffffff;
+    --rustos-border: #3e4451;
+}
+
+/* Base */
+body {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Monospace';
+    line-height: 1.6;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+    color: var(--rustos-primary);
+    font-weight: 600;
+}
+
+h1 { border-bottom: 2px solid var(--rustos-primary); padding-bottom: 0.5rem; }
+h2 { border-bottom: 1px solid var(--rustos-border); padding-bottom: 0.3rem; }
+
+/* Links */
+a { color: var(--rustos-secondary); }
+a:hover { color: var(--rustos-accent); }
+
+/* Code */
+code {
+    background: var(--rustos-surface);
+    color: var(--rustos-accent);
+    padding: 0.15em 0.4em;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+pre {
+    background: var(--rustos-bg);
+    border: 1px solid var(--rustos-border);
+    border-radius: 6px;
+    padding: 1rem;
+    overflow-x: auto;
+}
+
+pre code {
+    background: transparent;
+    color: var(--rustos-text);
+    padding: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+/* Tables */
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+}
+
+th, td {
+    border: 1px solid var(--rustos-border);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+}
+
+th {
+    background: var(--rustos-surface);
+    color: var(--rustos-primary);
+    font-weight: 600;
+}
+
+tr:nth-child(even) { background: var(--rustos-surface); }
+tr:hover { background: var(--rustos-border); }
+
+/* Blockquotes */
+blockquote {
+    border-left: 4px solid var(--rustos-secondary);
+    background: var(--rustos-surface);
+    padding: 0.5rem 1rem;
+    margin: 1rem 0;
+    color: var(--rustos-text);
+}
+
+/* Mermaid diagrams */
+.mermaid {
+    background: var(--rustos-bg);
+    border: 1px solid var(--rustos-border);
+    border-radius: 6px;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+
+/* Admonitions (via markdown) */
+.admonition {
+    border-left: 4px solid;
+    padding: 0.75rem 1rem;
+    margin: 1rem 0;
+    border-radius: 0 6px 6px 0;
+    background: var(--rustos-surface);
+}
+
+.admonition.note { border-color: var(--rustos-secondary); }
+.admonition.tip { border-color: var(--rustos-success); }
+.admonition.warning { border-color: var(--rustos-warning); }
+.admonition.danger { border-color: var(--rustos-primary); }
+
+.admonition-title {
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Navigation */
+.nav-chapters { border-top: 1px solid var(--rustos-border); }
+.nav-chapters a { color: var(--rustos-text); }
+.nav-chapters a:hover { color: var(--rustos-primary); }
+
+/* Sidebar */
+.sidebar .chapter-item { border-left: 2px solid transparent; }
+.sidebar .chapter-item.active { border-left-color: var(--rustos-primary); }
+.sidebar .chapter-item.active a { color: var(--rustos-primary); font-weight: 500; }
+
+/* Print styles */
+@media print {
+    body { font-size: 11pt; }
+    h1, h2, h3 { page-break-after: avoid; }
+    pre, table, blockquote { page-break-inside: avoid; }
+    .no-print { display: none !important; }
+}
+
+/* Custom utility classes */
+.rust-badge {
+    display: inline-block;
+    background: var(--rustos-primary);
+    color: white;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-built { color: var(--rustos-success); }
+.status-progress { color: var(--rustos-warning); }
+.status-queued { color: var(--rustos-text); }
+.status-blocked { color: var(--rustos-primary); }
+
+.command-ref {
+    background: var(--rustos-bg);
+    border: 1px solid var(--rustos-border);
+    border-radius: 4px;
+    padding: 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+}
+
+.architecture-diagram {
+    text-align: center;
+    margin: 1.5rem 0;
+}
+
+.architecture-diagram .mermaid {
+    max-width: 100%;
+    overflow: auto;
+}

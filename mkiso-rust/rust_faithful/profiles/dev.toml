@@ -1,0 +1,174 @@
+# RUSTOS Dev Profile
+# Full desktop environment with development tools
+
+[profile]
+name = "dev"
+description = "RUSTOS with full development environment"
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = true
+include_dev = true
+iso_label = "RUSTOS_DEV"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Dev Live"
+
+# Base packages from void-packages
+packages = [
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    # Wayland/desktop
+    "niri",
+    "waybar",
+    "foot",
+    "wlroots",
+    "libseat",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "libpipewire",
+    "gtk4",
+    "gtk3",
+    "adwaita-icon-theme",
+    "fontconfig",
+    "noto-fonts",
+    "noto-fonts-emoji",
+    "polkit",
+    "dbus",
+    "elogind",
+    # Network
+    "networkmanager",
+    "openssh",
+    "sudo",
+    # Utils
+    "curl",
+    "wget",
+    "git",
+    "htop",
+    "btop",
+    # Development
+    "rust",
+    "cargo",
+    "rustfmt",
+    "clippy",
+    "rust-analyzer",
+    "gcc",
+    "make",
+    "cmake",
+    "pkg-config",
+    "llvm",
+    "lldb",
+    "gdb",
+    "valgrind",
+    "strace",
+    "ltrace",
+]
+
+extra_packages = []
+exclude_packages = []
+
+[profile.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profile.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profile.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profile.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+[profile.services]
+enabled = [
+    "dhcpcd",
+    "sshd",
+    "udevd",
+    "dbus",
+    "seatd",
+    "pipewire",
+    "wireplumber",
+    "NetworkManager",
+    "elogind",
+]
+disabled = []
+
+[profile.users]
+[[profile.users.user]]
+name = "rustos"
+uid = 0
+group = "users"
+groups = ["wheel", "video", "audio", "seat"]
+home = ""
+shell = "/bin/bash"
+password = ""
+password_algo = "sha512"
+ssh_keys = []
+sudo = true
+
+[profile.groups]
+[[profile.groups.group]]
+name = "autologin"
+gid = 0
+members = ["rustos"]
+
+[profile.overlays]
+# Desktop config overlay
+[[profile.overlays.overlay]]
+source = "/h/rustos/userspace/desktop-rice/.config"
+destination = "/etc/skel/.config"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+# yamiwall overlay
+[[profile.overlays.overlay]]
+source = "/h/rustos/userspace/desktop-rice/yamiwall_port"
+destination = "/opt/yamiwall"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []

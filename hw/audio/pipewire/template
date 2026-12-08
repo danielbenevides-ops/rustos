@@ -1,0 +1,103 @@
+pkgname=pipewire
+version=1.0.7
+revision=1
+build_style=meson
+short_desc="Low-latency audio/video router and processor"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://pipewire.org"
+depends="alsa-lib libudev systemd dbus glib2 gstreamer v4l-utils libsndfile bluez-libs avahi openssl"
+makedepends="meson pkg-config python3 docbook-xsl-nonsystemd libxslt"
+
+do_install() {
+    # Install udev rules for PipeWire
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-pipewire.rules << 'EOF'
+# PipeWire udev rules for device access
+SUBSYSTEM=="sound", GROUP="audio", MODE="0660"
+SUBSYSTEM=="drm", GROUP="video", MODE="0660"
+KERNEL=="v4l-subdev*", GROUP="video", MODE="0660"
+KERNEL=="video*", GROUP="video", MODE="0660"
+KERNEL=="media*", GROUP="video", MODE="0660"
+EOF
+
+    # Install systemd user services
+    install -d -m 755 $DESTDIR/usr/lib/systemd/user
+    cat > $DESTDIR/usr/lib/systemd/user/pipewire.service << 'EOF'
+[Unit]
+Description=PipeWire Multimedia Service
+Documentation=man:pipewire(1)
+After=dbus.socket
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/pipewire
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+
+    cat > $DESTDIR/usr/lib/systemd/user/pipewire-pulse.service << 'EOF'
+[Unit]
+Description=PipeWire PulseAudio Compatibility
+Documentation=man:pipewire-pulse(1)
+After=pipewire.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/pipewire-pulse
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+
+    cat > $DESTDIR/usr/lib/systemd/user/pipewire-jack.service << 'EOF'
+[Unit]
+Description=PipeWire JACK Compatibility
+Documentation=man:pipewire-jack(1)
+After=pipewire.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/pipewire-jack
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+
+    # runit services
+    for svc in pipewire pipewire-pulse pipewire-jack; do
+        install -d -m 755 $DESTDIR/etc/runit/sv/$svc
+        cat > $DESTDIR/etc/runit/sv/$svc/run << EOF
+#!/bin/sh
+exec $svc
+EOF
+        chmod 755 $DESTDIR/etc/runit/sv/$svc/run
+    done
+
+    # ALSA configuration for PipeWire
+    install -d -m 755 $DESTDIR/usr/share/alsa/alsa.conf.d
+    cat > $DESTDIR/usr/share/alsa/alsa.conf.d/99-pipewire.conf << 'EOF'
+# PipeWire ALSA configuration
+defaults.pcm.pipewire {
+    @args [ CARD ]
+    @args.CARD {
+        type string
+    }
+    type pipewire
+}
+defaults.ctl.pipewire {
+    @args [ CARD ]
+    @args.CARD {
+        type string
+    }
+    type pipewire
+}
+EOF
+}

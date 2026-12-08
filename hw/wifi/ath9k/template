@@ -1,0 +1,56 @@
+pkgname=ath9k-firmware
+version=20240315
+revision=1
+build_style=meta
+short_desc="Atheros 802.11n (ath9k) firmware and kernel module"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:linux-firmware"
+homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+depends="linux linux-firmware"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/firmware/ath9k
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+
+    # udev rules for ath9k
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-ath9k.rules << 'EOF'
+# Atheros ath9k wireless
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="ath9k", NAME="wlan%k"
+EOF
+
+    # modprobe configuration for ath9k
+    cat > $DESTDIR/etc/modprobe.d/ath9k.conf << 'EOF'
+# Atheros ath9k kernel module options
+options ath9k btcoex_enable=1
+options ath9k blink=1
+options ath9k led_active_high=1
+options ath9k nohwcrypt=0
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/ath9k-init.service << 'EOF'
+[Unit]
+Description=Atheros ath9k Wireless Initialization
+After=systemd-udev-settle.service
+Before=network.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe ath9k
+RemainAfterExit=yes
+
+[Install]
+WantedBy=network.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/ath9k
+    cat > $DESTDIR/etc/runit/sv/ath9k/run << 'EOF'
+#!/bin/sh
+exec modprobe ath9k
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/ath9k/run
+}

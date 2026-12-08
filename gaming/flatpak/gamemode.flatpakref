@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=GameMode
+Name=com.feralinteractive.GameMode
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/com.feralinteractive.GameMode.flatpakref
+Homepage=https://github.com/FeralInteractive/gamemode
+Comment=GameMode daemon for optimizing Linux system performance for games
+Icon=https://github.com/FeralInteractive/gamemode/raw/master/icon.png
+Categories=System;Runtime;
+Keywords=gamemode;feral;performance;optimization;daemon;cpu;gpu;governor;
+License=BSD-3-Clause
+LicenseUrl=https://github.com/FeralInteractive/gamemode/blob/master/LICENSE.txt
+Size=50MB
+DownloadSize=20MB
+InstalledSize=100MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

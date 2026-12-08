@@ -1,0 +1,113 @@
+#!/bin/sh
+# pprof Continuous Profiling runit service
+
+exec 2>&1
+
+# Environment
+export PPROF_CONFIG_FILE=/etc/pprof/config.yml
+export PPROF_OUTPUT_DIR=/var/lib/pprof/profiles
+export PPROF_WEB_UI_PORT=6061
+
+# Create output directory
+mkdir -p "$PPROF_OUTPUT_DIR"
+
+# Check config
+if [ ! -f "$PPROF_CONFIG_FILE" ]; then
+    echo "ERROR: pprof config not found at $PPROF_CONFIG_FILE"
+    exit 1
+fi
+
+# Function to collect profile from endpoint
+collect_profile() {
+    local name=$1
+    local url=$2
+    local profile_type=$3
+    local duration=${4:-30}
+
+    local output_file="$PPROF_OUTPUT_DIR/$name-$profile_type-$(date +%Y%m%d-%H%M%S).pb.gz"
+
+    echo "Collecting $profile_type profile from $name ($url)"
+
+    case "$profile_type" in
+        cpu)
+            curl -s -f --max-time $((duration + 10)) "$url/debug/pprof/profile?seconds=$duration" | gzip > "$output_file"
+            ;;
+        heap|goroutine|block|mutex|threadcreate|alloc)
+            curl -s -f --max-time 30 "$url/debug/pprof/$profile_type" | gzip > "$output_file"
+            ;;
+        trace)
+            curl -s -f --max-time $((duration + 10)) "$url/debug/pprof/trace?seconds=$duration" | gzip > "$output_file"
+            ;;
+        *)
+            echo "Unknown profile type: $profile_type"
+            return 1
+            ;;
+    esac
+
+    if [ $? -eq 0 ] && [ -s "$output_file" ]; then
+        echo "Profile saved to $output_file"
+        return 0
+    else
+        echo "Failed to collect profile from $name"
+        rm -f "$output_file"
+        return 1
+    fi
+}
+
+# Parse config for endpoints (simplified - in production use a proper parser)
+# For now, define known endpoints
+ENDPOINTS="
+api-gateway:http://api-gateway:6060
+auth-service:http://auth-service:6060
+worker-service:http://worker-service:6060
+rust-api:http://rust-api:6060
+rust-worker:http://rust-worker:6060
+python-api:http://python-api:4040
+"
+
+# Profile types to collect
+CPU_PROFILES="cpu"
+HEAP_PROFILES="heap goroutine block mutex threadcreate alloc"
+# TRACE_PROFILES="trace"  # Disabled by default
+
+# Continuous collection loop
+echo "Starting continuous pprof collection..."
+
+while true; do
+    # Collect CPU profiles every minute
+    for endpoint in $ENDPOINTS; do
+        name=$(echo "$endpoint" | cut -d: -f1)
+        url=$(echo "$endpoint" | cut -d: -f2-)
+
+        for profile in $CPU_PROFILES; do
+            collect_profile "$name" "$url" "$profile" 30 &
+        done
+    done
+
+    wait
+
+    # Collect heap profiles every 5 minutes
+    if [ $(($(date +%s) % 300)) -lt 60 ]; then
+        for endpoint in $ENDPOINTS; do
+            name=$(echo "$endpoint" | cut -d: -f1)
+            url=$(echo "$endpoint" | cut -d: -f2-)
+
+            for profile in $HEAP_PROFILES; do
+                collect_profile "$name" "$url" "$profile" &
+            done
+        done
+        wait
+    fi
+
+    # Cleanup old profiles (keep last 100 per service)
+    find "$PPROF_OUTPUT_DIR" -name "*.pb.gz" -type f | \
+        sort -r | \
+        awk -F/ '{print $NF}' | \
+        sed 's/-[^-]*-[0-9]*\.pb\.gz$//' | \
+        sort -u | \
+        while read service; do
+            find "$PPROF_OUTPUT_DIR" -name "$service-*.pb.gz" -type f | sort -r | tail -n +101 | xargs -r rm -f
+        done
+
+    sleep 60
+done

@@ -1,0 +1,101 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "partitions" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Partitioning Notes
+.LP
+Partitioning for a modern Linux distribution is generally very simple, however
+the introduction of GPT and UEFI booting does bring new complexity to the
+process. When creating your new partition table you will need a partition for
+the root filesystem, along with a swap partition and possibly another partition
+or two to facilitate booting, if required.
+.PP
+Note that if the disk has already been initialized, the top of the \f(CRcfdisk\fR
+screen will show the partition layout already present: \f(CRLabel: dos\fR for the MBR
+scheme, \f(CRLabel: gpt\fR for the GPT scheme. If you just want to erase the partition
+table before starting the installer, use \f(CRwipefs(8)\fR. Otherwise, you can run
+\f(CRcfdisk(8)\fR manually with the \f(CR-z\fR option to start with an uninitialized disk
+layout; \f(CRcfdisk\fR will prompt you for the label type before continuing to the
+main screen.
+.PP
+The following sections will detail the options for partition configuration.
+.SS
+BIOS system notes
+.LP
+It is recommended that you create an MBR partition table if you are using a BIOS
+boot system. This will limit the number of partitions you create to four.
+.PP
+It is possible to use a GPT partition table on a BIOS system, but GRUB will
+require a special partition to boot properly. This partition should be at the
+beginning of your disk and have a size of 1MB, with type \f(CRBIOS boot\fR (GUID
+\f(CR21686148-6449-6E6F-744E-656564454649\fR). Don\(cqt create any filesystem in it. GRUB
+should then install itself successfully.
+.SS
+UEFI system notes
+.LP
+UEFI users are recommended to create a GPT partition table. UEFI booting with
+GRUB also requires a special partition of the type \f(CREFI System\fR with a \f(CRvfat\fR
+filesystem mounted at \f(CR/boot/efi\fR. A reasonable size for this partition could be
+between 200MB and 1GB. With this partition setup during the live image
+installation, the installer should successfully set up the bootloader
+automatically.
+.SS
+Swap partitions
+.LP
+A swap partition is not strictly required, but recommended for systems with low
+RAM. If you want to use hibernation, you will need a swap partition. The
+following table has recommendations for swap partition size.
+.TS
+tab(|) expand allbox;
+lb lb lb
+l l l.
+T{
+System RAM
+T}|T{
+Recommended swap space
+T}|T{
+Swap space if using hibernation
+T}
+T{
+< 2GB
+T}|T{
+2x the amount of RAM
+T}|T{
+3x the amount of RAM
+T}
+T{
+2-8GB
+T}|T{
+Equal to amount of RAM
+T}|T{
+2x the amount of RAM
+T}
+T{
+8-64GB
+T}|T{
+At least 4GB
+T}|T{
+1.5x the amount of RAM
+T}
+T{
+64GB
+T}|T{
+At least 4GB
+T}|T{
+Hibernation not recommended
+T}
+.TE
+.SS
+Boot partition (optional)
+.LP
+On most modern systems, a separate \f(CR/boot\fR partition is no longer necessary to
+boot properly. If you choose to use one, note that Void does not remove old
+kernels after updates by default and also that the kernel tends to increase in
+size with each new version, so plan accordingly (e.g. \f(CR/boot\fR with one Linux 5.x
+\f(CRx86_64\fR kernel and GRUB occupies about 60MB).
+.SS
+Other partitions
+.LP
+It is fine to install your system with only a large root partition, but you may
+create other partitions if you want. One helpful addition could be a separate
+partition for your \f(CR/home\fR directory. This way if you need to reinstall Void (or
+another distribution) you can save the data and configuration files in your home
+directory for your new system.

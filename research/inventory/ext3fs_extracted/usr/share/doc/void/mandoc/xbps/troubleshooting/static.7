@@ -1,0 +1,38 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "static" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Static XBPS
+.LP
+In rare cases, it is possible to break the system sufficiently that XBPS can no
+longer function. This usually happens while trying to do unsupported things with
+libc, but can also happen when an update contains a corrupt glibc archive or
+otherwise fails to unpack and configure fully.
+.PP
+Another issue that can present itself is in systems with a XBPS version before
+\f(CR0.54\fR (released June 2019). These systems will be impossible to update from the
+official repositories using the regular update procedure, due a change in the
+compression format used for repository data, which was made in March 2020.
+.PP
+In these cases it is possible to recover your system with a separate, statically
+compiled copy of XBPS.
+.SS
+Obtaining static XBPS
+.LP
+Statically compiled versions of XBPS are available on all mirrors in the
+\f(CRstatic/\fR directory. The link below points to the static copies on the primary
+mirror in the EU:
+.PP
+.UR https://repo-default.voidlinux.org/static
+.UE
+.PP
+Download and unpack the latest version, or the version that matches the broken
+copy on your system (with a preference for the latest copy).
+.SS
+Using static XBPS
+.LP
+The tools in the static set are identical to the normal ones found on most
+systems. The only difference is that these tools are statically linked to the
+musl C library, and should work on systems where nothing else does. On systems
+that can no longer boot, it is recommended to chroot in using a Void
+installation medium and use the static tools from there, as it is unlikely that
+even a shell will work correctly on those systems. When using static XBPS with a
+glibc installation, the environment variable \f(CRXBPS_ARCH\fR needs to be set.

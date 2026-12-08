@@ -1,0 +1,68 @@
+---
+- name: Disaster Recovery - Bare Metal Restore
+  hosts: recovery_targets
+  become: yes
+  vars:
+    backup_source: "{{ vault_backup_source | default('/mnt/backup/system.img.zst') }}"
+    target_disk: "{{ target_disk }}"
+    verify_only: "{{ vault_verify_only | default(false) }}"
+
+  tasks:
+    - name: Check target system connectivity
+      ping:
+
+    - name: Verify backup image exists
+      stat:
+        path: "{{ backup_source }}"
+      delegate_to: localhost
+      register: backup_stat
+
+    - name: Fail if backup not found
+      fail:
+        msg: "Backup image not found: {{ backup_source }}"
+      when: not backup_stat.stat.exists
+
+    - name: Verify backup image integrity
+      command: disaster-recovery verify-image {{ backup_source }}
+      delegate_to: localhost
+      register: verify_result
+      changed_when: false
+
+    - name: Display verification result
+      debug:
+        msg: "Backup verification: {{ verify_result.stdout }}"
+
+    - name: Stop if verify only
+      meta: end_play
+      when: verify_only
+
+    - name: Confirm restore operation
+      pause:
+        prompt: "WARNING: This will DESTROY all data on {{ target_disk }}. Type 'YES' to continue."
+        echo: yes
+      register: confirm
+      when: not ansible_check_mode
+
+    - name: Abort if not confirmed
+      fail:
+        msg: "Restore aborted by user"
+      when: confirm.user_input != "YES" and not ansible_check_mode
+
+    - name: Restore system image
+      command: disaster-recovery restore-image {{ backup_source }} {{ target_disk }}
+      register: restore_result
+      changed_when: restore_result.rc == 0
+
+    - name: Display restore result
+      debug:
+        msg: "Restore completed: {{ restore_result.stdout }}"
+
+    - name: Verify restored system
+      command: disaster-recovery verify-image {{ backup_source }}
+      delegate_to: localhost
+      register: post_verify
+      changed_when: false
+
+    - name: Display post-restore verification
+      debug:
+        msg: "Post-restore verification: {{ post_verify.stdout }}"

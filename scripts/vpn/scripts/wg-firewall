@@ -1,0 +1,215 @@
+#!/bin/sh
+# wg-firewall - WireGuard nftables firewall management
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-firewall COMMAND [OPTIONS]
+
+Commands:
+  enable INTERFACE              Enable firewall rules for interface
+  disable INTERFACE             Disable firewall rules for interface
+  status INTERFACE              Show firewall status for interface
+  allow-input INTERFACE [PORT]  Allow WireGuard input (default: 51820/udp)
+  allow-forward INTERFACE       Allow forwarding through interface
+  allow-output INTERFACE        Allow WireGuard output
+  nat INTERFACE [OUT_IFACE]     Enable NAT for interface (masquerade)
+  list                          List all WireGuard firewall rules
+  flush                         Remove all WireGuard firewall rules
+
+Options:
+  --table TABLE         nftables table name (default: inet wireguard)
+  --chain CHAIN         nftables chain name
+  --help                Show this help
+
+Examples:
+  wg-firewall enable wg0
+  wg-firewall allow-input wg0 51820
+  wg-firewall nat wg0 eth0
+  wg-firewall status wg0
+  wg-firewall list
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+TABLE="inet wireguard"
+WIREGUARD_PORT="51820"
+
+# Parse global options
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --table) TABLE="$2"; shift 2 ;;
+    --help) usage; exit 0 ;;
+    *) break ;;
+  esac
+done
+
+[ $# -ge 1 ] || { usage; exit 1; }
+
+CMD="$1"
+shift
+
+ensure_table() {
+  nft list table "$TABLE" >/dev/null 2>&1 || nft add table "$TABLE"
+}
+
+ensure_chains() {
+  ensure_table
+  nft list chain "$TABLE" input >/dev/null 2>&1 || nft add chain "$TABLE" input "{ type filter hook input priority 0; policy accept; }"
+  nft list chain "$TABLE" forward >/dev/null 2>&1 || nft add chain "$TABLE" forward "{ type filter hook forward priority 0; policy accept; }"
+  nft list chain "$TABLE" output >/dev/null 2>&1 || nft add chain "$TABLE" output "{ type filter hook output priority 0; policy accept; }"
+  nft list chain "$TABLE" postrouting >/dev/null 2>&1 || nft add chain "$TABLE" postrouting "{ type nat hook postrouting priority 100; policy accept; }"
+}
+
+cmd_enable() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: enable INTERFACE"
+
+  ensure_chains
+
+  # Input: Allow WireGuard UDP packets
+  nft add rule "$TABLE" input iifname "$interface" udp dport "$WIREGUARD_PORT" accept comment "WireGuard $interface input" 2>/dev/null || true
+
+  # Input: Allow established/related
+  nft add rule "$TABLE" input iifname "$interface" ct state established,related accept comment "WireGuard $interface established" 2>/dev/null || true
+
+  # Forward: Allow traffic from WireGuard interface
+  nft add rule "$TABLE" forward iifname "$interface" accept comment "WireGuard $interface forward in" 2>/dev/null || true
+
+  # Forward: Allow traffic to WireGuard interface
+  nft add rule "$TABLE" forward oifname "$interface" ct state established,related accept comment "WireGuard $interface forward out" 2>/dev/null || true
+
+  # Output: Allow WireGuard traffic
+  nft add rule "$TABLE" output oifname "$interface" accept comment "WireGuard $interface output" 2>/dev/null || true
+
+  echo "Firewall rules enabled for $interface"
+}
+
+cmd_disable() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: disable INTERFACE"
+
+  # Remove rules for this interface
+  nft delete rule "$TABLE" input iifname "$interface" udp dport "$WIREGUARD_PORT" accept 2>/dev/null || true
+  nft delete rule "$TABLE" input iifname "$interface" ct state established,related accept 2>/dev/null || true
+  nft delete rule "$TABLE" forward iifname "$interface" accept 2>/dev/null || true
+  nft delete rule "$TABLE" forward oifname "$interface" ct state established,related accept 2>/dev/null || true
+  nft delete rule "$TABLE" output oifname "$interface" accept 2>/dev/null || true
+
+  # Remove NAT rules
+  nft delete rule "$TABLE" postrouting oifname "$interface" masquerade 2>/dev/null || true
+
+  echo "Firewall rules disabled for $interface"
+}
+
+cmd_allow_input() {
+  local interface="$1"
+  local port="${2:-$WIREGUARD_PORT}"
+  [ -n "$interface" ] || die "Usage: allow-input INTERFACE [PORT]"
+
+  ensure_chains
+  nft add rule "$TABLE" input iifname "$interface" udp dport "$port" accept comment "WireGuard $interface input port $port"
+  echo "Allowed input on $interface port $port/udp"
+}
+
+cmd_allow_forward() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: allow-forward INTERFACE"
+
+  ensure_chains
+  nft add rule "$TABLE" forward iifname "$interface" accept comment "WireGuard $interface forward in"
+  nft add rule "$TABLE" forward oifname "$interface" ct state established,related accept comment "WireGuard $interface forward out"
+  echo "Allowed forwarding for $interface"
+}
+
+cmd_allow_output() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: allow-output INTERFACE"
+
+  ensure_chains
+  nft add rule "$TABLE" output oifname "$interface" accept comment "WireGuard $interface output"
+  echo "Allowed output for $interface"
+}
+
+cmd_nat() {
+  local interface="$1"
+  local out_iface="${2:-}"
+  [ -n "$interface" ] || die "Usage: nat INTERFACE [OUT_IFACE]"
+
+  ensure_chains
+
+  if [ -n "$out_iface" ]; then
+    nft add rule "$TABLE" postrouting oifname "$out_iface" masquerade comment "WireGuard $interface NAT via $out_iface"
+    echo "Enabled NAT for $interface via $out_iface"
+  else
+    nft add rule "$TABLE" postrouting oifname "$interface" masquerade comment "WireGuard $interface NAT"
+    echo "Enabled NAT for $interface"
+  fi
+}
+
+cmd_status() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: status INTERFACE"
+
+  echo "=== Firewall Status for $interface ==="
+  echo ""
+
+  echo "Input rules:"
+  nft list chain "$TABLE" input 2>/dev/null | grep "$interface" | sed 's/^/  /' || echo "  (none)"
+
+  echo ""
+  echo "Forward rules:"
+  nft list chain "$TABLE" forward 2>/dev/null | grep "$interface" | sed 's/^/  /' || echo "  (none)"
+
+  echo ""
+  echo "Output rules:"
+  nft list chain "$TABLE" output 2>/dev/null | grep "$interface" | sed 's/^/  /' || echo "  (none)"
+
+  echo ""
+  echo "NAT rules:"
+  nft list chain "$TABLE" postrouting 2>/dev/null | grep "$interface" | sed 's/^/  /' || echo "  (none)"
+}
+
+cmd_list() {
+  echo "=== All WireGuard Firewall Rules ==="
+  echo ""
+
+  for chain in input forward output postrouting; do
+    echo "$chain chain:"
+    nft list chain "$TABLE" "$chain" 2>/dev/null | grep -E "WireGuard|wg[0-9]+" | sed 's/^/  /' || echo "  (none)"
+    echo ""
+  done
+}
+
+cmd_flush() {
+  echo "Flushing all WireGuard firewall rules..."
+  for chain in input forward output postrouting; do
+    nft list chain "$TABLE" "$chain" 2>/dev/null | grep -E "WireGuard|wg[0-9]+" | while read -r line; do
+      handle=$(echo "$line" | sed -n 's/.*handle \([0-9]*\).*/\1/p')
+      [ -n "$handle" ] && nft delete rule "$TABLE" "$chain" handle "$handle" 2>/dev/null || true
+    done
+  done
+  echo "All WireGuard firewall rules flushed"
+}
+
+main() {
+  case "$CMD" in
+    enable) cmd_enable "$1" ;;
+    disable) cmd_disable "$1" ;;
+    allow-input) cmd_allow_input "$1" "$2" ;;
+    allow-forward) cmd_allow_forward "$1" ;;
+    allow-output) cmd_allow_output "$1" ;;
+    nat) cmd_nat "$1" "$2" ;;
+    status) cmd_status "$1" ;;
+    list) cmd_list ;;
+    flush) cmd_flush ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,14 @@
+# runit-timer configuration for duplicity-backup
+# Runs daily at 4:00 AM
+
+SERVICE=duplicity-backup
+SCHEDULE="0 4 * * *"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=duplicity-backup.log
+
+RUN_ON_START=false

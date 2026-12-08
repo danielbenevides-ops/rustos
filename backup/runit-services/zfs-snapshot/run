@@ -1,0 +1,10 @@
+#!/bin/bash
+# runit service: zfs-snapshot
+
+exec 2>&1
+
+source /etc/backup/backup.conf
+
+mkdir -p /var/log/backup
+
+exec /usr/local/bin/zfs-snapshot.sh

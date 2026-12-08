@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=xdg-desktop-portal
+Name=org.freedesktop.portal.Desktop
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.portal.Desktop.flatpakref
+Homepage=https://github.com/flatpak/xdg-desktop-portal
+Comment=Portal frontend service for Flatpak and sandboxed applications
+Icon=https://github.com/flatpak/xdg-desktop-portal/raw/master/icon.png
+Categories=System;Runtime;
+Keywords=xdg;desktop;portal;flatpak;sandbox;gaming;filechooser;screencast;gamepad;camera;microphone;
+License=LGPL-2.1-or-later
+LicenseUrl=https://github.com/flatpak/xdg-desktop-portal/blob/master/COPYING
+Size=100MB
+DownloadSize=40MB
+InstalledSize=200MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

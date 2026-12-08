@@ -1,0 +1,50 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Contributing
+.LP
+There\(cqs more to running a distribution than just writing code.
+.PP
+To contribute to the Void packages repository, start by reading the
+.UR https://github.com/void-linux/void-packages/blob/master/CONTRIBUTING.md
+CONTRIBUTING
+.UE
+document in the void-packages GitHub repository.
+.PP
+To contribute to this Handbook, read
+.UR https://github.com/void-linux/void-docs/blob/master/CONTRIBUTING.md
+CONTRIBUTING
+.UE
+in the void-docs repository.
+.PP
+If you have any questions, feel free to ask them via IRC in #voidlinux on
+irc.libera.chat, or in \c
+.UR https://reddit.com/r/voidlinux
+the voidlinux
+subreddit
+.UE \c
+\&.
+.SS
+Usage Statistics
+.LP
+If you would like to contribute usage reports, the
+.UR https://github.com/the-maldridge/popcorn
+PopCorn
+.UE
+program reports installation
+statistics back to the Void project. These statistics are purely opt-in -
+PopCorn is \fInot\fR installed or enabled by default on any Void systems.
+.PP
+\fIPopCorn\fR only reports which packages are installed, their version, and the host
+CPU architecture (the output of \f(CRxuname\fR). This does not report which services
+are enabled, or any other personal information. Individual systems are tracked
+persistently by a random (client-generated) UUID, to ensure that each system is
+only counted once in each 24-hour sampling period.
+.PP
+The data collected by \fIPopCorn\fR is available to view at
+.UR http://popcorn.voidlinux.org
+.UE
+.SS
+Setting up PopCorn
+.LP
+First, install the \f(CRPopCorn\fR package. Then, enable the \f(CRpopcorn\fR service, which
+will attempt to report statistics once per day.

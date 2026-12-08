@@ -1,0 +1,14 @@
+# runit-timer configuration for db-backup
+# Runs daily at 3:30 AM
+
+SERVICE=db-backup
+SCHEDULE="30 3 * * *"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=db-backup.log
+
+RUN_ON_START=false

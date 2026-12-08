@@ -1,0 +1,40 @@
+# Clippy configuration for initramfs-rust
+
+# Allow some lints that are noisy in this codebase
+avoid-breaking-exported-api = false
+msrv = "1.70"
+
+# Lint levels
+warn = [
+    "unused_imports",
+    "unused_variables",
+    "dead_code",
+    "missing_docs",
+    "clippy::all",
+    "clippy::pedantic",
+    "clippy::nursery",
+    "clippy::cargo",
+]
+
+allow = [
+    "clippy::module_name_repetitions",
+    "clippy::must_use_candidate",
+    "clippy::missing_errors_doc",
+    "clippy::missing_panics_doc",
+    "clippy::similar_names",
+    "clippy::too_many_lines",
+    "clippy::enum_glob_use",
+    "clippy::wildcard_imports",
+    "clippy::cast_possible_truncation",
+    "clippy::cast_sign_loss",
+    "clippy::cast_precision_loss",
+    "clippy::default_trait_access",
+]
+
+deny = [
+    "clippy::unwrap_used",
+    "clippy::expect_used",
+    "clippy::panic",
+    "clippy::todo",
+    "clippy::unimplemented",
+]

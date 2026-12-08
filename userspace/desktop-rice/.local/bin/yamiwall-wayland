@@ -1,0 +1,76 @@
+#!/bin/bash
+# yamiwall-wayland launcher script
+# Starts the yamiwall animated wallpaper on Wayland
+
+set -euo pipefail
+
+# Configuration
+RICE_DIR="/h/rustos/userspace/desktop-rice"
+YAMIWALL_RUST="$RICE_DIR/yamiwall_port/target/release/yamiwall-wayland"
+YAMIWALL_PYTHON="$RICE_DIR/yamiwall_port/yamiwall_wayland.py"
+LOCAL_BIN="$HOME/.local/bin"
+
+# Default options
+SCALE=3
+FPS=30
+WIDTH=1920
+HEIGHT=1080
+NO_AUDIO=false
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --scale) SCALE="$2"; shift 2 ;;
+        --fps) FPS="$2"; shift 2 ;;
+        --width) WIDTH="$2"; shift 2 ;;
+        --height) HEIGHT="$2"; shift 2 ;;
+        --no-audio) NO_AUDIO=true; shift ;;
+        --help)
+            cat << EOF
+Usage: yamiwall-wayland [options]
+
+Options:
+  --scale N       Render scale (default: 3)
+  --fps N         Target FPS (default: 30)
+  --width N       Output width (default: 1920)
+  --height N      Output height (default: 1080)
+  --no-audio      Disable audio capture (use synthetic)
+  --help          Show this help
+
+This script launches the yamiwall "espectro" scene as a Wayland
+layer-shell surface at the BACKGROUND layer.
+EOF
+            exit 0
+            ;;
+        *) echo "Unknown option: $1"; exit 1 ;;
+    esac
+done
+
+# Build audio flags
+AUDIO_FLAGS=""
+if $NO_AUDIO; then
+    AUDIO_FLAGS="--no-audio"
+fi
+
+# Try Rust binary first
+if [[ -f "$YAMIWALL_RUST" ]]; then
+    echo "Starting yamiwall-wayland (Rust version)..."
+    exec "$YAMIWALL_RUST" --scale "$SCALE" --fps "$FPS" --width "$WIDTH" --height "$HEIGHT" $AUDIO_FLAGS
+elif [[ -f "$LOCAL_BIN/yamiwall-wayland" ]]; then
+    echo "Starting yamiwall-wayland (installed Rust version)..."
+    exec "$LOCAL_BIN/yamiwall-wayland" --scale "$SCALE" --fps "$FPS" --width "$WIDTH" --height "$HEIGHT" $AUDIO_FLAGS
+# Fallback to Python version
+elif [[ -f "$YAMIWALL_PYTHON" ]] && command -v python3 &> /dev/null; then
+    echo "Starting yamiwall-wayland (Python version)..."
+    exec python3 "$YAMIWALL_PYTHON" --scale "$SCALE" --fps "$FPS" --width "$WIDTH" --height "$HEIGHT" $AUDIO_FLAGS
+elif command -v yamiwall-wayland-python &> /dev/null; then
+    echo "Starting yamiwall-wayland (installed Python version)..."
+    exec yamiwall-wayland-python --scale "$SCALE" --fps "$FPS" --width "$WIDTH" --height "$HEIGHT" $AUDIO_FLAGS
+else
+    echo "Error: yamiwall-wayland not found!"
+    echo "Please build it first:"
+    echo "  cd $RICE_DIR/yamiwall_port && cargo build --release"
+    echo "Or install Python dependencies:"
+    echo "  pip install gi numpy pillow"
+    exit 1
+fi

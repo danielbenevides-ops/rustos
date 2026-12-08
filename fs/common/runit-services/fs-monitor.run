@@ -1,0 +1,5 @@
+#!/bin/sh
+# Unified Filesystem Monitor Service
+# Monitors both ZFS and btrfs filesystems
+
+exec /usr/bin/fs-monitor.sh 2>&1

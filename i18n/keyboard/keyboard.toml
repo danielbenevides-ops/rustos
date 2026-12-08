@@ -1,0 +1,742 @@
+# Keyboard Layout Configuration for rustOS
+# xkb, console-setup, and keyboard configuration
+
+[keyboard]
+# Enable keyboard configuration
+enabled = true
+# Default layout
+default_layout = "us"
+# Default variant
+default_variant = ""
+# Default options
+default_options = "grp:alt_shift_toggle,grp_led:scroll,compose:ralt"
+
+# XKB configuration
+xkb = {
+    # Rules file
+    rules = "evdev"
+    # Model
+    model = "pc105"
+    # Layout(s)
+    layout = "us"
+    # Variant(s)
+    variant = ""
+    # Options
+    options = "grp:alt_shift_toggle,grp_led:scroll,compose:ralt"
+    # Keycodes
+    keycodes = "evdev"
+    # Types
+    types = "complete"
+    # Compat
+    compat = "complete"
+    # Symbols
+    symbols = "pc+us+inet(evdev)"
+    # Geometry
+    geometry = "pc(pc105)"
+}
+
+# Console-setup configuration
+console = {
+    # Enable console setup
+    enabled = true
+    # Keyboard layout for console
+    layout = "us"
+    # Variant for console
+    variant = ""
+    # Font for console
+    font = "Uni3-Terminus16"
+    # Font size
+    font_size = "16"
+    # Character map
+    charmap = "UTF-8"
+    # Codepage
+    codepage = "utf8"
+}
+
+# Available layouts with variants and options
+layouts = {
+    # US English
+    "us" = {
+        name = "English (US)"
+        variants = ["", "dvorak", "intl", "altgr-intl", "colemak", "workman", "dvp"]
+        options = ["grp:alt_shift_toggle", "grp:ctrl_shift_toggle", "grp:win_switch", "compose:ralt", "compose:menu", "caps:escape"]
+        languages = ["en"]
+    }
+    
+    # US International
+    "us-intl" = {
+        name = "English (US, international with dead keys)"
+        variants = ["", "altgr-intl"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["en", "nl", "de", "fr", "es", "pt"]
+    }
+    
+    # United Kingdom
+    "gb" = {
+        name = "English (UK)"
+        variants = ["", "dvorak", "extd", "intl", "mac"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["en_GB"]
+    }
+    
+    # German
+    "de" = {
+        name = "German"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "neo", "qwertz", "deadacute", "deadgraveacute", "ro", "ro_nodeadkeys", "tr", "mac_nodeadkeys"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["de", "de_AT", "de_CH"]
+    }
+    
+    # French
+    "fr" = {
+        name = "French"
+        variants = ["", "nodeadkeys", "dvorak", "bepo", "bepo_latin9", "oss", "oss_latin9", "oss_nodeadkeys", "oss_sundeadkeys", "latin9", "latin9_nodeadkeys", "latin9_sundeadkeys", "mac", "oci", "sundeadkeys", "geo", "bre"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["fr", "fr_CA", "fr_BE", "fr_CH"]
+    }
+    
+    # French Canada
+    "ca" = {
+        name = "French (Canada)"
+        variants = ["", "multix", "multi", "fr-legacy", "fr-dvorak", "eng", "ike", "multix-eng"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["fr_CA"]
+    }
+    
+    # Spanish
+    "es" = {
+        name = "Spanish"
+        variants = ["", "nodeadkeys", "dvorak", "deadtilde", "sundeadkeys", "mac", "cat"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["es", "es_MX", "es_AR", "es_CO", "es_PE"]
+    }
+    
+    # Italian
+    "it" = {
+        name = "Italian"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "ibm", "geo"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["it", "it_CH"]
+    }
+    
+    # Portuguese
+    "pt" = {
+        name = "Portuguese"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "nativo", "nativo-epo", "nativo-us"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["pt", "pt_BR"]
+    }
+    
+    # Russian
+    "ru" = {
+        name = "Russian"
+        variants = ["", "typewriter", "legacy", "dos", "tt", "phonetic", "phonetic_azerty", "phonetic_dvorak", "phonetic_fr", "phonetic_pt", "bak", "cv", "chm", "mac", "winkeys"]
+        options = ["grp:alt_shift_toggle", "grp:ctrl_shift_toggle", "grp:win_switch", "compose:ralt"]
+        languages = ["ru", "ru_UA"]
+    }
+    
+    # Arabic
+    "ara" = {
+        name = "Arabic"
+        variants = ["", "azerty", "azerty_digits", "buckwalter", "digits", "mac", "pc", "qwerty", "qwerty_digits"]
+        options = ["grp:alt_shift_toggle", "grp:ctrl_shift_toggle"]
+        languages = ["ar"]
+    }
+    
+    # Hebrew
+    "il" = {
+        name = "Hebrew"
+        variants = ["", "lyx", "phonetic", "biblical"]
+        options = ["grp:alt_shift_toggle", "grp:ctrl_shift_toggle"]
+        languages = ["he"]
+    }
+    
+    # Chinese
+    "cn" = {
+        name = "Chinese"
+        variants = ["", "pinyin", "zhuyin", "cangjie", "quick", "boshiamy", "array", "dayi", "easy", "strokes", "t9", "cantonese"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["zh_CN", "zh_TW", "zh_HK"]
+    }
+    
+    # Japanese
+    "jp" = {
+        name = "Japanese"
+        variants = ["", "kana", "OADG109A", "nicola_f", "nicola_u"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["ja"]
+    }
+    
+    # Korean
+    "kr" = {
+        name = "Korean"
+        variants = ["", "kr104", "kr106", "dubeolsik", "sebulsik", "sebulsik2"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["ko"]
+    }
+    
+    # Hindi/Devanagari
+    "in" = {
+        name = "Indian"
+        variants = ["", "ben", "ben_probhat", "deva", "guj", "guru", "kan", "mal", "mal_lalitha", "ori", "tam", "tam_TAB", "tam_unicode", "tel", "urd", "urd_phonetic"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["hi", "bn", "gu", "pa", "kn", "ml", "or", "ta", "te"]
+    }
+    
+    # Thai
+    "th" = {
+        name = "Thai"
+        variants = ["", "pat", "tis"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["th"]
+    }
+    
+    # Vietnamese
+    "vn" = {
+        name = "Vietnamese"
+        variants = ["", "unikey", "vni", "telex", "viqr"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["vi"]
+    }
+    
+    # Polish
+    "pl" = {
+        name = "Polish"
+        variants = ["", "csb", "dvorak", "dvorak_quotes", "dvorak_alt", "dvp", "qwertz", "legacy", "szl"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["pl"]
+    }
+    
+    # Czech
+    "cz" = {
+        name = "Czech"
+        variants = ["", "qwerty", "dvorak", "ucw"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["cs"]
+    }
+    
+    # Hungarian
+    "hu" = {
+        name = "Hungarian"
+        variants = ["", "101_qwerty_comma_dead", "101_qwerty_dot_dead", "101_qwertz_comma_dead", "101_qwertz_dot_dead", "standard"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["hu"]
+    }
+    
+    # Romanian
+    "ro" = {
+        name = "Romanian"
+        variants = ["", "std", "cedilla", "winkeys"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["ro"]
+    }
+    
+    # Bulgarian
+    "bg" = {
+        name = "Bulgarian"
+        variants = ["", "phonetic", "bas_phonetic"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["bg"]
+    }
+    
+    # Greek
+    "gr" = {
+        name = "Greek"
+        variants = ["", "nodeadkeys", "extended", "polytonic", "simple"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["el"]
+    }
+    
+    # Turkish
+    "tr" = {
+        name = "Turkish"
+        variants = ["", "f", "intl", "alt"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["tr"]
+    }
+    
+    # Swedish
+    "se" = {
+        name = "Swedish"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "smi", "svdvorak"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["sv"]
+    }
+    
+    # Norwegian
+    "no" = {
+        name = "Norwegian"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "smi", "smi_nodeadkeys"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["nb", "nn"]
+    }
+    
+    # Danish
+    "dk" = {
+        name = "Danish"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "winkeys"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["da"]
+    }
+    
+    # Finnish
+    "fi" = {
+        name = "Finnish"
+        variants = ["", "nodeadkeys", "dvorak", "mac", "classic", "smi", "smi_nodeadkeys"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["fi"]
+    }
+    
+    # Dutch
+    "nl" = {
+        name = "Dutch"
+        variants = ["", "std", "mac", "sundeadkeys"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["nl", "nl_BE"]
+    }
+    
+    # Belgian
+    "be" = {
+        name = "Belgian"
+        variants = ["", "nodeadkeys", "oss", "oss_latin9", "oss_sundeadkeys", "wang"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["nl_BE", "fr_BE"]
+    }
+    
+    # Swiss
+    "ch" = {
+        name = "Swiss"
+        variants = ["", "de_nodeadkeys", "de_mac", "fr", "fr_nodeadkeys", "fr_mac", "legacy"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["de_CH", "fr_CH", "it_CH"]
+    }
+    
+    # Croatian
+    "hr" = {
+        name = "Croatian"
+        variants = ["", "us", "unicode", "alternatequotes", "alternatequotes_unicode"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["hr"]
+    }
+    
+    # Serbian
+    "rs" = {
+        name = "Serbian"
+        variants = ["", "latin", "latinunicode", "latinyz", "alternatequotes", "yz", "latinalternatequotes", "latinunicodeyz"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["sr"]
+    }
+    
+    # Slovenian
+    "si" = {
+        name = "Slovenian"
+        variants = ["", "us", "alternatequotes"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["sl"]
+    }
+    
+    # Slovak
+    "sk" = {
+        name = "Slovak"
+        variants = ["", "qwerty", "bksl"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["sk"]
+    }
+    
+    # Lithuanian
+    "lt" = {
+        name = "Lithuanian"
+        variants = ["", "std", "us", "ibm", "lekp", "lekpa"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["lt"]
+    }
+    
+    # Latvian
+    "lv" = {
+        name = "Latvian"
+        variants = ["", "apostrophe", "tilde", "fkey", "adapted", "ergonomic"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["lv"]
+    }
+    
+    # Estonian
+    "ee" = {
+        name = "Estonian"
+        variants = ["", "nodeadkeys", "dvorak"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["et"]
+    }
+    
+    # Ukrainian
+    "ua" = {
+        name = "Ukrainian"
+        variants = ["", "legacy", "phonetic", "winkeys", "rstu", "rstu_ru"]
+        options = ["grp:alt_shift_toggle", "compose:ralt"]
+        languages = ["uk"]
+    }
+    
+    # Georgian
+    "ge" = {
+        name = "Georgian"
+        variants = ["", "mess", "ergonomic"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["ka"]
+    }
+    
+    # Armenian
+    "am" = {
+        name = "Armenian"
+        variants = ["", "western", "phonetic", "phonetic_alt"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["hy"]
+    }
+    
+    # Persian
+    "ir" = {
+        name = "Persian"
+        variants = ["", "ku", "ku_f", "ku_alt"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["fa"]
+    }
+    
+    # Kurdish
+    "iq" = {
+        name = "Iraqi"
+        variants = ["", "ku", "ku_f", "ku_alt"]
+        options = ["grp:alt_shift_toggle"]
+        languages = ["ku"]
+    }
+}
+
+# Layout switching options
+switch_options = {
+    "grp:alt_shift_toggle" = "Alt+Shift"
+    "grp:ctrl_shift_toggle" = "Ctrl+Shift"
+    "grp:win_switch" = "Win+Space"
+    "grp:caps_switch" = "Caps Lock"
+    "grp:lctrl_lshift_toggle" = "Left Ctrl+Left Shift"
+    "grp:rctrl_rshift_toggle" = "Right Ctrl+Right Shift"
+    "grp:lwin_switch" = "Left Win"
+    "grp:rwin_switch" = "Right Win"
+    "grp:menu_switch" = "Menu"
+    "grp:lctrl_toggle" = "Left Ctrl"
+    "grp:rctrl_toggle" = "Right Ctrl"
+    "grp:shift_toggle" = "Shift"
+    "grp:shift_caps_toggle" = "Shift+Caps Lock"
+}
+
+# Compose key options
+compose_options = {
+    "compose:ralt" = "Right Alt"
+    "compose:lalt" = "Left Alt"
+    "compose:rctrl" = "Right Ctrl"
+    "compose:lctrl" = "Left Ctrl"
+    "compose:menu" = "Menu"
+    "compose:caps" = "Caps Lock"
+    "compose:lwin" = "Left Win"
+    "compose:rwin" = "Right Win"
+    "compose:prsc" = "Print Screen"
+    "compose:sclk" = "Scroll Lock"
+    "compose:paus" = "Pause"
+}
+
+# Caps lock options
+caps_options = {
+    "caps:escape" = "Escape"
+    "caps:ctrl_modifier" = "Ctrl"
+    "caps:shiftlock" = "Shift Lock"
+    "caps:swapescape" = "Swap Escape and Caps Lock"
+    "caps:backspace" = "Backspace"
+    "caps:super" = "Super"
+    "caps:hyper" = "Hyper"
+    "caps:alt" = "Alt"
+    "caps:none" = "Disabled"
+}
+
+# LED options
+led_options = {
+    "grp_led:scroll" = "Scroll Lock"
+    "grp_led:num" = "Num Lock"
+    "grp_led:caps" = "Caps Lock"
+    "grp_led:all" = "All"
+}
+
+# Model options
+models = {
+    "pc101" = "Generic 101-key PC"
+    "pc102" = "Generic 102-key PC"
+    "pc104" = "Generic 104-key PC"
+    "pc105" = "Generic 105-key PC (Intl)"
+    "pc106" = "Generic 106-key PC"
+    "pc107" = "Generic 107-key PC"
+    "pc108" = "Generic 108-key PC"
+    "pc109" = "Generic 109-key PC"
+    "pc98" = "PC-98xx Series"
+    "pc9800" = "PC-9800 Series"
+    "pc9801" = "PC-9801 Series"
+    "microsoftpro" = "Microsoft Natural Keyboard Pro"
+    "microsoftprose" = "Microsoft Natural Keyboard Pro (Swedish)"
+    "microsoftprousb" = "Microsoft Natural Keyboard Pro USB"
+    "microsoftprooem" = "Microsoft Natural Keyboard Pro OEM"
+    "microsoft7000" = "Microsoft Natural Wireless Ergonomic Keyboard 7000"
+    "microsoftccurve2k" = "Microsoft Comfort Curve Keyboard 2000"
+    "microsoftelite" = "Microsoft Natural Keyboard Elite"
+    "microsoftinet" = "Microsoft Internet Keyboard"
+    "microsoft4000" = "Microsoft Natural Ergonomic Keyboard 4000"
+    "microsoftmult" = "Microsoft Wireless Multimedia Keyboard 1.0A"
+    "microsoft" = "Microsoft Natural"
+    "logitech_base" = "Logitech Generic Keyboard"
+    "logitech_g15" = "Logitech G15 extra keys via G15daemon"
+    "logitech_g15_gaming" = "Logitech G15 Gaming Keyboard"
+    "logitech_g15_lcd" = "Logitech G15 LCD"
+    "logitech_lx7" = "Logitech LX7"
+    "logitech_mx5000" = "Logitech MX5000"
+    "logitech_mx5500" = "Logitech MX5500"
+    "logitech_mx7000" = "Logitech MX7000"
+    "logitech_wave" = "Logitech Wave"
+    "logitech_wave_pro" = "Logitech Wave Pro"
+    "logitech_wave_cordless" = "Logitech Wave Cordless"
+    "logitech_dinovo" = "Logitech diNovo"
+    "logitech_dinovo_edge" = "Logitech diNovo Edge"
+    "logitech_dinovo_laptop" = "Logitech diNovo Laptop"
+    "logitech_dinovo_media" = "Logitech diNovo Media Desktop"
+    "logitech_dinovo_mini" = "Logitech diNovo Mini"
+    "logitech_ease_access" = "Logitech Ease Access"
+    "logitech_ex110" = "Logitech EX110"
+    "logitech_gaming" = "Logitech Gaming Keyboard"
+    "logitech_ikbd" = "Logitech Internet Keyboard"
+    "logitech_k120" = "Logitech K120"
+    "logitech_k400" = "Logitech K400"
+    "logitech_k750" = "Logitech K750"
+    "logitech_k800" = "Logitech K800"
+    "logitech_k810" = "Logitech K810"
+    "logitech_k830" = "Logitech K830"
+    "logitech_lx300" = "Logitech LX300"
+    "logitech_lx500" = "Logitech LX500"
+    "logitech_lx710" = "Logitech LX710"
+    "logitech_mx1998" = "Logitech MX1998"
+    "logitech_mx2500" = "Logitech MX2500"
+    "logitech_mx2750" = "Logitech MX2750"
+    "logitech_mx3000" = "Logitech MX3000"
+    "logitech_mx3200" = "Logitech MX3200"
+    "logitech_mx5000" = "Logitech MX5000"
+    "logitech_mx5500" = "Logitech MX5500"
+    "logitech_mx7000" = "Logitech MX7000"
+    "logitech_nultralight" = "Logitech UltraLight"
+    "logitech_ultrax" = "Logitech UltraX"
+    "logitech_y_uc" = "Logitech Y-UC"
+    "apple" = "Apple"
+    "applealu_ansi" = "Apple Aluminium Keyboard (ANSI)"
+    "applealu_iso" = "Apple Aluminium Keyboard (ISO)"
+    "applealu_jis" = "Apple Aluminium Keyboard (JIS)"
+    "apple_laptop" = "Apple Laptop"
+    "asus_laptop" = "Asus Laptop"
+    "dell" = "Dell"
+    "dell101" = "Dell 101-key PC"
+    "dell_laptop" = "Dell Laptop"
+    "dellm65" = "Dell Precision M65"
+    "dellsk8125" = "Dell SK-8125"
+    "dellsk8135" = "Dell SK-8135"
+    "hp" = "HP"
+    "hp2500" = "HP 2500"
+    "hp500fa" = "HP 500 FA"
+    "hp5xx" = "HP 5xx"
+    "hp6000" = "HP 6000"
+    "hpmini110" = "HP Mini 110"
+    "hpzt11xx" = "HP ZT11xx"
+    "hpxe3gc" = "HP XE3 GC"
+    "hpxe3gf" = "HP XE3 GF"
+    "ibm_thinkpad" = "IBM ThinkPad"
+    "ibm_thinkpad_60" = "IBM ThinkPad 600"
+    "ibm_thinkpad_z60" = "IBM ThinkPad Z60"
+    "lenovo" = "Lenovo"
+    "lenovo_3000" = "Lenovo 3000"
+    "lenovo_100e" = "Lenovo 100e"
+    "lenovo_100s" = "Lenovo 100s"
+    "macbook78" = "MacBook 7,8"
+    "macbook79" = "MacBook 7,9"
+    "macbook81" = "MacBook 8,1"
+    "macintosh" = "Macintosh"
+    "macintosh_old" = "Macintosh Old"
+    "sony_laptop" = "Sony Laptop"
+    "sony_vaio" = "Sony VAIO"
+    "toshiba_s3000" = "Toshiba Satellite S3000"
+    "toshiba_satellite" = "Toshiba Satellite"
+    "toshiba_tecra" = "Toshiba Tecra"
+    "fujitsu_laptop" = "Fujitsu Laptop"
+    "acer_laptop" = "Acer Laptop"
+    "acer_c300" = "Acer C300"
+    "acer_ferrari4k" = "Acer Ferrari 4000"
+    "airkey" = "AIRKey"
+    "amiga" = "Amiga"
+    "amiga600" = "Amiga 600"
+    "amiga1200" = "Amiga 1200"
+    "ataritt" = "Atari TT"
+    "ataritt32" = "Atari TT 32-bit"
+    "atarist" = "Atari ST"
+    "atarist32" = "Atari ST 32-bit"
+    "benqx" = "BenQ X-Touch"
+    "btc5090" = "BTC 5090"
+    "btc5113rf" = "BTC 5113RF Multimedia"
+    "btc5126t" = "BTC 5126T"
+    "btc6301urf" = "BTC 6301URF"
+    "btc9000" = "BTC 9000"
+    "btc9000a" = "BTC 9000A"
+    "btc9001ah" = "BTC 9001AH"
+    "btc9019u" = "BTC 9019U"
+    "btc9116u" = "BTC 9116U"
+    "cherryblue" = "Cherry Blue Line CyBo@rd"
+    "cherrybluea" = "Cherry Blue Line CyBo@rd (alternate)"
+    "cherrycmexpert" = "Cherry CyMotion Expert"
+    "cherrycyboard" = "Cherry CyBo@rd USB-Hub"
+    "cherrycyb@rd" = "Cherry CyBo@rd"
+    "compaqeak8" = "Compaq Easy Access Keyboard"
+    "compaqik13" = "Compaq Internet Keyboard (13 keys)"
+    "compaqik18" = "Compaq Internet Keyboard (18 keys)"
+    "compaqik7" = "Compaq Internet Keyboard (7 keys)"
+    "cybercom" = "Cybercom"
+    "cybercom2" = "Cybercom 2"
+    "data9800" = "Data 9800"
+    "dtk2000" = "DTK2000"
+    "everex" = "Everex STEPnote"
+    "flexpro" = "FlexPro"
+    "genius" = "Genius Comfy KB-12e"
+    "geniuscomfy" = "Genius Comfy KB-21e"
+    "geniuscomfy2" = "Genius Comfy KB-21e (USB)"
+    "geniuskb19e" = "Genius KB-19e"
+    "geniuskkb2050hs" = "Genius KKB-2050HS"
+    "gyration" = "Gyration"
+    "hpxe3gc" = "HP XE3 GC"
+    "hpxe3gf" = "HP XE3 GF"
+    "ibook" = "iBook"
+    "ibook2" = "iBook 2"
+    "ibookg3" = "iBook G3"
+    "ibookg4" = "iBook G4"
+    "itouch" = "iTouch"
+    "japan" = "Japan"
+    "japan06" = "Japan 06"
+    "japan106" = "Japan 106-key"
+    "japan24" = "Japan 24-key"
+    "japan30" = "Japan 30-key"
+    "japan42" = "Japan 42-key"
+    "japan68" = "Japan 68-key"
+    "japan86" = "Japan 86-key"
+    "japan98" = "Japan 98-key"
+    "kbtalking" = "KB Talking"
+    "macbook" = "MacBook"
+    "macbookpro" = "MacBook Pro"
+    "macintosh_hhk" = "Macintosh HHK"
+    "microsoft_elite" = "Microsoft Natural Keyboard Elite"
+    "microsoft_inet" = "Microsoft Internet Keyboard"
+    "microsoft_multi" = "Microsoft Wireless Multimedia Keyboard 1.0A"
+    "microsoft_natural" = "Microsoft Natural"
+    "microsoft_pro" = "Microsoft Natural Keyboard Pro"
+    "microsoft_pro_usb" = "Microsoft Natural Keyboard Pro USB"
+    "microsoft_pro_oem" = "Microsoft Natural Keyboard Pro OEM"
+    "microsoft_7000" = "Microsoft Natural Wireless Ergonomic Keyboard 7000"
+    "microsoft_ccurve2k" = "Microsoft Comfort Curve Keyboard 2000"
+    "microsoft_4000" = "Microsoft Natural Ergonomic Keyboard 4000"
+    "microsoft_mult" = "Microsoft Wireless Multimedia Keyboard 1.0A"
+    "microsoft" = "Microsoft Natural"
+    "mx1998" = "MX1998"
+    "mx2500" = "MX2500"
+    "mx2750" = "MX2750"
+    "mx3000" = "MX3000"
+    "mx3200" = "MX3200"
+    "mx5000" = "MX5000"
+    "mx5500" = "MX5500"
+    "mx7000" = "MX7000"
+    "nultralight" = "UltraLight"
+    "ultrax" = "UltraX"
+    "y_uc" = "Y-UC"
+}
+
+# Language to layout mapping
+language_layouts = {
+    "en" = "us"
+    "en_US" = "us"
+    "en_GB" = "gb"
+    "en_CA" = "ca"
+    "en_AU" = "us"
+    "en_NZ" = "us"
+    "de" = "de"
+    "de_AT" = "de"
+    "de_CH" = "ch"
+    "fr" = "fr"
+    "fr_CA" = "ca"
+    "fr_BE" = "be"
+    "fr_CH" = "ch"
+    "es" = "es"
+    "es_MX" = "es"
+    "es_AR" = "es"
+    "it" = "it"
+    "it_CH" = "ch"
+    "pt" = "pt"
+    "pt_BR" = "pt"
+    "ru" = "ru"
+    "ru_UA" = "ru"
+    "ar" = "ara"
+    "he" = "il"
+    "zh_CN" = "cn"
+    "zh_TW" = "cn"
+    "zh_HK" = "cn"
+    "ja" = "jp"
+    "ko" = "kr"
+    "hi" = "in"
+    "bn" = "in"
+    "gu" = "in"
+    "pa" = "in"
+    "kn" = "in"
+    "ml" = "in"
+    "or" = "in"
+    "ta" = "in"
+    "te" = "in"
+    "th" = "th"
+    "vi" = "vn"
+    "pl" = "pl"
+    "cs" = "cz"
+    "hu" = "hu"
+    "ro" = "ro"
+    "bg" = "bg"
+    "el" = "gr"
+    "tr" = "tr"
+    "sv" = "se"
+    "nb" = "no"
+    "nn" = "no"
+    "da" = "dk"
+    "fi" = "fi"
+    "nl" = "nl"
+    "nl_BE" = "be"
+    "fr_BE" = "be"
+    "de_CH" = "ch"
+    "fr_CH" = "ch"
+    "it_CH" = "ch"
+    "hr" = "hr"
+    "sr" = "rs"
+    "sl" = "si"
+    "sk" = "sk"
+    "lt" = "lt"
+    "lv" = "lv"
+    "et" = "ee"
+    "uk" = "ua"
+    "ka" = "ge"
+    "hy" = "am"
+    "fa" = "ir"
+    "ku" = "iq"
+}
+
+[packages]
+void = ["xkeyboard-config", "console-setup", "kbd"]
+arch = ["xkeyboard-config", "console-setup", "kbd"]
+debian = ["xkeyboard-config", "console-setup", "keyboard-configuration"]
+fedora = ["xkeyboard-config", "console-setup", "kbd"]
+alpine = ["xkeyboard-config", "console-setup", "kbd"]
+
+[mkiso_overlay]
+enabled = true
+files = [
+    "/etc/default/keyboard",
+    "/etc/X11/xorg.conf.d/00-keyboard.conf",
+    "/etc/vconsole.conf",
+    "/usr/share/X11/xkb",
+]

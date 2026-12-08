@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/utempter</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libutempter.so.1.2.1</string>
+			<key>mtime</key>
+			<integer>1671145150</integer>
+			<key>sha256</key>
+			<string>bf629f2305ea37110e0e3c57c01779caaf56e639c531e75af8af96c7c236c645</string>
+			<key>size</key>
+			<integer>14336</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/utempter/utempter</string>
+			<key>mtime</key>
+			<integer>1671145150</integer>
+			<key>sha256</key>
+			<string>a08df8697fa2578f9aa4f88fc242c0c4f5bbebd24673b777ab5ceec9debd03f2</string>
+			<key>size</key>
+			<integer>14400</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libutempter.so.0</string>
+			<key>mtime</key>
+			<integer>1671145150</integer>
+			<key>target</key>
+			<string>/usr/lib/libutempter.so.1.2.1</string>
+		</dict>
+	</array>
+</dict>
+</plist>

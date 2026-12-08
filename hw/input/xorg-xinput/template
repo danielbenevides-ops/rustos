@@ -1,0 +1,16 @@
+pkgname=xorg-xinput
+version=1.6.3
+revision=1
+build_style=gnu-configure
+short_desc="X.Org xinput utility for configuring input devices"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://xorg.freedesktop.org"
+depends="libxi libx11 libxtst libxinerama libxrandr libxi"
+makedepends="pkg-config xorgproto"
+
+do_install() {
+    # xorg-xinput doesn't need additional udev rules
+    # It uses the existing libinput/udev infrastructure
+    :
+}

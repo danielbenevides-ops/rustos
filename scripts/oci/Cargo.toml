@@ -1,0 +1,47 @@
+[package]
+name = "oci-builder"
+version = "0.1.0"
+edition = "2021"
+description = "OCI Image Builder from xbps packages with full supply chain security"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/oci-builder"
+keywords = ["oci", "container", "xbps", "sbom", "cosign", "trivy", "kubernetes"]
+categories = ["command-line-utilities", "development-tools", "development-tools::build-utils"]
+
+[dependencies]
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+clap = { version = "4.4", features = ["derive", "env"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.6", features = ["serde", "v4"] }
+sha2 = "0.10"
+walkdir = "2.3"
+toml = "0.8"
+base64 = "0.21"
+dirs = "5.0"
+
+[dev-dependencies]
+tempfile = "3.8"
+
+[[bin]]
+name = "oci-builder"
+path = "build.rs"
+
+[profile.release]
+lto = true
+opt-level = 3
+strip = true
+codegen-units = 1
+
+[workspace]
+members = [
+    "builders",
+    "generators",
+    "signers",
+    "scanners",
+    "deploy",
+    "registry",
+    "cache",
+]

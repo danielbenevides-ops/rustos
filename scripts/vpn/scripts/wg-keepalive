@@ -1,0 +1,237 @@
+#!/bin/sh
+# wg-keepalive - WireGuard persistent keepalive and auto-reconnect management
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-keepalive COMMAND [OPTIONS]
+
+Commands:
+  set INTERFACE PEER_NAME SECONDS    Set persistent keepalive for peer
+  get INTERFACE PEER_NAME            Get current keepalive setting
+  enable INTERFACE PEER_NAME         Enable keepalive (default: 25s)
+  disable INTERFACE PEER_NAME        Disable keepalive
+  list INTERFACE                     List keepalive settings for all peers
+  monitor INTERFACE [INTERVAL]       Monitor peer connections
+  watchdog INTERFACE                 Run connection watchdog (daemon)
+
+Options:
+  --all                  Apply to all peers on interface
+  --interval SECONDS     Check interval for monitor/watchdog (default: 30)
+  --timeout SECONDS      Handshake timeout for watchdog (default: 180)
+  --reconnect            Attempt reconnect on timeout (watchdog)
+  --help                 Show this help
+
+Examples:
+  wg-keepalive set wg0 client1 25
+  wg-keepalive enable wg0 client1
+  wg-keepalive list wg0
+  wg-keepalive monitor wg0 10
+  wg-keepalive watchdog wg0 --interval 60 --timeout 120 --reconnect
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+cmd_set() {
+  local interface="$1"
+  local peer_name="$2"
+  local seconds="$3"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] && [ -n "$seconds" ] || die "Usage: set INTERFACE PEER_NAME SECONDS"
+
+  local peer_conf="/etc/wireguard/peers/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  local public_key=$(grep "PublicKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$public_key" ] || die "PublicKey not found in peer config"
+
+  # Update running interface
+  wg set "$interface" peer "$public_key" persistent-keepalive "$seconds"
+
+  # Update config file
+  if grep -q "PersistentKeepalive" "$peer_conf"; then
+    sed -i "s/^PersistentKeepalive\s*=.*/PersistentKeepalive = $seconds/" "$peer_conf"
+  else
+    sed -i "/^\[Peer\]/a PersistentKeepalive = $seconds" "$peer_conf"
+  fi
+
+  echo "Set keepalive for $peer_name on $interface to $seconds seconds"
+}
+
+cmd_get() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: get INTERFACE PEER_NAME"
+
+  local peer_conf="/etc/wireguard/peers/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  local keepalive=$(grep "PersistentKeepalive" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+  [ -n "$keepalive" ] && echo "$keepalive" || echo "off (0)"
+}
+
+cmd_enable() {
+  local interface="$1"
+  local peer_name="$2"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: enable INTERFACE PEER_NAME"
+
+  cmd_set "$interface" "$peer_name" 25
+}
+
+cmd_disable() {
+  local interface="$1"
+  local peer_name="$2"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: disable INTERFACE PEER_NAME"
+
+  local peer_conf="/etc/wireguard/peers/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  local public_key=$(grep "PublicKey" "$peer_conf" | cut -d'=' -f2 | tr -d ' ')
+
+  # Update running interface (0 = disabled)
+  wg set "$interface" peer "$public_key" persistent-keepalive 0
+
+  # Update config file
+  sed -i "s/^PersistentKeepalive\s*=.*/PersistentKeepalive = 0/" "$peer_conf"
+
+  echo "Disabled keepalive for $peer_name on $interface"
+}
+
+cmd_list() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: list INTERFACE"
+
+  echo "Keepalive settings for $interface:"
+  echo ""
+
+  # From config files
+  for conf in /etc/wireguard/peers/$interface/*.conf 2>/dev/null; do
+    [ -f "$conf" ] || continue
+    local peer=$(basename "$conf" .conf)
+    local public_key=$(grep "PublicKey" "$conf" | cut -d'=' -f2 | tr -d ' ')
+    local keepalive=$(grep "PersistentKeepalive" "$conf" | cut -d'=' -f2 | tr -d ' ')
+    [ -z "$keepalive" ] && keepalive="off (0)"
+
+    # Get runtime value
+    local runtime_ka=$(wg show "$interface" peer "$public_key" persistent-keepalive 2>/dev/null | awk '{print $2}')
+    [ -z "$runtime_ka" ] && runtime_ka="N/A"
+
+    printf "  %-20s Config: %-10s Runtime: %s\n" "$peer" "$keepalive" "$runtime_ka"
+  done
+}
+
+cmd_monitor() {
+  local interface="$1"
+  local interval="${2:-30}"
+
+  [ -n "$interface" ] || die "Usage: monitor INTERFACE [INTERVAL]"
+
+  echo "Monitoring $interface every ${interval}s (Ctrl+C to stop)..."
+  echo ""
+
+  while true; do
+    clear
+    echo "=== WireGuard Monitor: $interface ==="
+    echo "Time: $(date)"
+    echo ""
+
+    wg show "$interface" 2>/dev/null || echo "Interface not up"
+    echo ""
+
+    echo "Peer Details:"
+    wg show "$interface" peers 2>/dev/null | while read peer; do
+      echo "  Peer: $peer"
+      wg show "$interface" peer "$peer" endpoint allowed-ips latest-handshake transfer persistent-keepalive 2>/dev/null | sed 's/^/    /'
+      echo ""
+    done
+
+    sleep "$interval"
+  done
+}
+
+cmd_watchdog() {
+  local interface="$1"
+  shift
+
+  [ -n "$interface" ] || die "Usage: watchdog INTERFACE [OPTIONS]"
+
+  local interval=30
+  local timeout=180
+  local reconnect=false
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --interval) interval="$2"; shift 2 ;;
+      --timeout) timeout="$2"; shift 2 ;;
+      --reconnect) reconnect=true; shift ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  echo "Starting watchdog for $interface (interval: ${interval}s, timeout: ${timeout}s, reconnect: $reconnect)"
+  echo "Press Ctrl+C to stop"
+
+  while true; do
+    sleep "$interval"
+
+    # Check each peer
+    wg show "$interface" peers 2>/dev/null | while read peer; do
+      local last_handshake=$(wg show "$interface" peer "$peer" latest-handshake 2>/dev/null | awk '{print $2}')
+      local endpoint=$(wg show "$interface" peer "$peer" endpoint 2>/dev/null | awk '{print $2}')
+
+      if [ "$last_handshake" = "0" ] || [ -z "$last_handshake" ]; then
+        # Never connected
+        if [ "$reconnect" = true ] && [ "$endpoint" != "(none)" ]; then
+          echo "[$(date)] Peer $peer never connected, attempting reconnect..."
+          wg set "$interface" peer "$peer" persistent-keepalive 25 2>/dev/null || true
+        fi
+      else
+        local now=$(date +%s)
+        local diff=$((now - last_handshake))
+        if [ "$diff" -gt "$timeout" ]; then
+          echo "[$(date)] Peer $peer timeout (${diff}s > ${timeout}s)"
+          if [ "$reconnect" = true ]; then
+            echo "[$(date)] Attempting reconnect for $peer..."
+            wg set "$interface" peer "$peer" persistent-keepalive 25 2>/dev/null || true
+            # Force re-handshake by temporarily removing and re-adding
+            local allowed_ips=$(wg show "$interface" peer "$peer" allowed-ips 2>/dev/null | awk '{print $2}')
+            local preshared_key=$(wg show "$interface" peer "$peer" preshared-key 2>/dev/null | awk '{print $2}')
+            wg set "$interface" peer "$peer" remove 2>/dev/null || true
+            sleep 1
+            local wg_args="peer $peer allowed-ips $allowed_ips"
+            [ "$preshared_key" != "(none)" ] && wg_args="$wg_args preshared-key $preshared_key"
+            [ "$endpoint" != "(none)" ] && wg_args="$wg_args endpoint $endpoint"
+            wg_args="$wg_args persistent-keepalive 25"
+            wg set "$interface" $wg_args 2>/dev/null || true
+          fi
+        fi
+      fi
+    done
+  done
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    set) cmd_set "$1" "$2" "$3" ;;
+    get) cmd_get "$1" "$2" ;;
+    enable) cmd_enable "$1" "$2" ;;
+    disable) cmd_disable "$1" "$2" ;;
+    list) cmd_list "$1" ;;
+    monitor) cmd_monitor "$1" "$2" ;;
+    watchdog) cmd_watchdog "$1" "$@" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

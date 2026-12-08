@@ -1,0 +1,27 @@
+[package]
+name = "rust_kernel_tests"
+version = "0.1.0"
+edition = "2021"
+description = "Testing framework for Rust kernel modules"
+license = "GPL-2.0-only"
+
+[dependencies]
+kernel = { workspace = true }
+kernel-test = { workspace = true }
+kernel-sync = { workspace = true }
+kernel-types = { workspace = true }
+kernel-macros = { workspace = true }
+
+[build-dependencies]
+bindgen = { workspace = true }
+cc = { workspace = true }
+
+[features]
+default = ["ktest"]
+ktest = ["kernel-test/ktest"]
+kselftest = []
+integration = []
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "rust_kernel_tests"

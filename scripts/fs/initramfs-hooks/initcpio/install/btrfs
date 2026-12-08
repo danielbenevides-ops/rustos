@@ -1,0 +1,34 @@
+#!/bin/bash
+# mkinitcpio install hook for btrfs
+
+build() {
+    # Add btrfs kernel module
+    add_module btrfs
+    add_module xor
+    add_module raid6_pq
+    add_module libcrc32c
+    add_module crc32c_generic
+
+    # Add btrfs binaries
+    add_binary btrfs
+    add_binary btrfsck
+    add_binary mkfs.btrfs
+    add_binary btrfstune
+
+    # Add btrfs libraries
+    add_library libbtrfs
+    add_library libbtrfsutil
+
+    # Add udev rules
+    add_udev_rule 64-btrfs.rules
+
+    # Add run hook
+    add_runscript
+}
+
+help() {
+    cat <<HELPEOF
+This hook adds btrfs support to the initramfs, including kernel module,
+userspace tools, and filesystem mount functionality.
+HELPEOF
+}

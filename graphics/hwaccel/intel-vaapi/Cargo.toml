@@ -1,0 +1,21 @@
+[package]
+name = "hwaccel-intel-vaapi"
+version = "0.1.0"
+edition = "2024"
+description = "Intel VAAPI (Gen9+, Xe, Xe2)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-intel = { workspace = true, package = "drm-intel" }
+hwaccel-vaapi = { path = "../vaapi" }
+drm-fourcc = { workspace = true }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["gen9", "gen12", "xe", "xe2"]
+gen9 = []
+gen12 = []
+xe = []
+xe2 = []

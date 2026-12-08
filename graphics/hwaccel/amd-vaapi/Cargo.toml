@@ -1,0 +1,19 @@
+[package]
+name = "hwaccel-amd-vaapi"
+version = "0.1.0"
+edition = "2024"
+description = "AMD VAAPI (VCE/VCN)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-amdgpu = { workspace = true, package = "drm-amdgpu" }
+hwaccel-vaapi = { path = "../vaapi" }
+drm-fourcc = { workspace = true }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["vce", "vcn"]
+vce = []   # Video Coding Engine (legacy)
+vcn = []   # Video Core Next (modern)

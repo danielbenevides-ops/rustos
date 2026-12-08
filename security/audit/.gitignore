@@ -1,0 +1,38 @@
+# Build artifacts
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/tmp/
+
+# Cache
+/cache/
+/.cargo/
+
+# Output reports
+*.html
+*.json
+*.md
+*.csv
+*.sarif
+*.xml
+*.pdf
+
+# CVE cache
+cve_cache/
+*.db
+
+# Local config
+config.local.toml

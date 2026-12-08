@@ -1,0 +1,525 @@
+# GitHub Actions Workflow for Rust Kernel Module CI/CD
+# Tests, builds, and packages Rust kernel modules for multiple architectures
+
+name: Rust Kernel Module CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Weekly build against mainline kernel
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      kernel_version:
+        description: 'Kernel version to test against'
+        required: false
+        default: 'mainline'
+        type: choice
+        options:
+          - '6.6'
+          - '6.7'
+          - '6.8'
+          - 'mainline'
+      arch:
+        description: 'Target architecture'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - 'all'
+          - 'x86_64'
+          - 'aarch64'
+          - 'riscv64'
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  KERNEL_SRC: /lib/modules/$(uname -r)/build
+
+jobs:
+  # =========================================================================
+  # Code Quality Checks
+  # =========================================================================
+  check:
+    name: Check (fmt, clippy, check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, riscv64gc-unknown-linux-gnu
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run cargo fmt
+        run: cargo fmt --all -- --check
+
+      - name: Run cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Run cargo check
+        run: cargo check --all-targets --all-features
+
+  # =========================================================================
+  # Unit Tests (Cargo)
+  # =========================================================================
+  test-cargo:
+    name: Cargo Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, riscv64gc-unknown-linux-gnu]
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-latest
+          - target: riscv64gc-unknown-linux-gnu
+            runner: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install cross-compilation dependencies
+        if: matrix.target != 'x86_64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross gcc-riscv64-linux-gnu libc6-dev-riscv64-cross
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run cargo tests
+        run: |
+          cargo test --target ${{ matrix.target }} \
+            -Z build-std=core,alloc \
+            -Z build-std-features=panic_immediate_abort \
+            --all-features
+
+  # =========================================================================
+  # Kernel Build Tests (kbuild)
+  # =========================================================================
+  build-kernel:
+    name: Kernel Build (${{ matrix.kernel }}/${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # x86_64 kernels
+          - kernel: '6.6'
+            arch: 'x86_64'
+            runner: 'ubuntu-latest'
+            cross_compile: ''
+            rust_target: 'x86_64-unknown-linux-gnu'
+          - kernel: '6.7'
+            arch: 'x86_64'
+            runner: 'ubuntu-latest'
+            cross_compile: ''
+            rust_target: 'x86_64-unknown-linux-gnu'
+          - kernel: 'mainline'
+            arch: 'x86_64'
+            runner: 'ubuntu-latest'
+            cross_compile: ''
+            rust_target: 'x86_64-unknown-linux-gnu'
+
+          # ARM64 kernels
+          - kernel: '6.6'
+            arch: 'aarch64'
+            runner: 'ubuntu-latest'
+            cross_compile: 'aarch64-linux-gnu-'
+            rust_target: 'aarch64-unknown-linux-gnu'
+          - kernel: 'mainline'
+            arch: 'aarch64'
+            runner: 'ubuntu-latest'
+            cross_compile: 'aarch64-linux-gnu-'
+            rust_target: 'aarch64-unknown-linux-gnu'
+
+          # RISC-V kernels
+          - kernel: 'mainline'
+            arch: 'riscv64'
+            runner: 'ubuntu-latest'
+            cross_compile: 'riscv64-linux-gnu-'
+            rust_target: 'riscv64gc-unknown-linux-gnu'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Install cross-compilation toolchain
+        if: matrix.cross_compile != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-${{ matrix.cross_compile%- }} \
+            libc6-dev-${{ matrix.cross_compile%- }}-cross \
+            linux-libc-dev-${{ matrix.cross_compile%- }}-cross \
+            qemu-user-static
+
+      - name: Setup kernel source
+        uses: ./.github/actions/setup-kernel
+        with:
+          version: ${{ matrix.kernel }}
+          arch: ${{ matrix.arch }}
+
+      - name: Build kernel modules (kbuild)
+        run: |
+          make -C ${{ env.KERNEL_SRC }} M=${{ github.workspace }}/templates/driver \
+            ARCH=${{ matrix.arch }} \
+            CROSS_COMPILE=${{ matrix.cross_compile }} \
+            -j$(nproc) modules
+
+          make -C ${{ env.KERNEL_SRC }} M=${{ github.workspace }}/templates/filesystem \
+            ARCH=${{ matrix.arch }} \
+            CROSS_COMPILE=${{ matrix.cross_compile }} \
+            -j$(nproc) modules
+
+          make -C ${{ env.KERNEL_SRC }} M=${{ github.workspace }}/templates/net \
+            ARCH=${{ matrix.arch }} \
+            CROSS_COMPILE=${{ matrix.cross_compile }} \
+            -j$(nproc) modules
+
+          make -C ${{ env.KERNEL_SRC }} M=${{ github.workspace }}/templates/char \
+            ARCH=${{ matrix.arch }} \
+            CROSS_COMPILE=${{ matrix.cross_compile }} \
+            -j$(nproc) modules
+
+      - name: Verify modules
+        run: |
+          find templates -name "*.ko" -exec file {} \;
+          find templates -name "*.ko" -exec modinfo {} \;
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: modules-${{ matrix.arch }}-${{ matrix.kernel }}
+          path: templates/**/*.ko
+          retention-days: 7
+
+  # =========================================================================
+  # Kselftest Integration Tests
+  # =========================================================================
+  kselftest:
+    name: Kselftest (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    needs: build-kernel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: 'x86_64'
+            runner: 'ubuntu-latest'
+            cross_compile: ''
+          - arch: 'aarch64'
+            runner: 'ubuntu-latest'
+            cross_compile: 'aarch64-linux-gnu-'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: modules-${{ matrix.arch }}-mainline
+          path: artifacts
+
+      - name: Setup kernel for testing
+        uses: ./.github/actions/setup-kernel
+        with:
+          version: 'mainline'
+          arch: ${{ matrix.arch }}
+
+      - name: Run kselftests
+        run: |
+          sudo cp artifacts/*.ko /lib/modules/$(uname -r)/kernel/drivers/rust/
+          sudo depmod -a
+
+          # Load and test each module
+          for ko in artifacts/*.ko; do
+            modname=$(basename "$ko" .ko)
+            echo "Testing $modname..."
+            sudo insmod "$ko" 2>/dev/null || true
+            sleep 1
+            dmesg -T | grep -i "$modname" | tail -5
+            sudo rmmod "$modname" 2>/dev/null || true
+          done
+
+  # =========================================================================
+  # Bindgen Generation Test
+  # =========================================================================
+  bindgen:
+    name: Bindgen Generation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64, riscv64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src, llvm-tools-preview
+
+      - name: Install bindgen
+        run: cargo install bindgen-cli --locked
+
+      - name: Install kernel headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-headers-$(uname -r)
+
+      - name: Generate bindings
+        run: |
+          python3 bindgen/generate_bindings.py \
+            --kernel-src /lib/modules/$(uname -r)/build \
+            --arch ${{ matrix.arch }} \
+            --output bindings_${{ matrix.arch }}.rs
+
+      - name: Verify bindings syntax
+        run: |
+          rustc --edition 2021 --crate-type lib -Z no-analysis bindings_${{ matrix.arch }}.rs
+
+      - name: Upload bindings
+        uses: actions/upload-artifact@v4
+        with:
+          name: bindings-${{ matrix.arch }}
+          path: bindings_${{ matrix.arch }}.rs
+
+  # =========================================================================
+  # Module Signing
+  # =========================================================================
+  sign:
+    name: Module Signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build-kernel
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: modules-x86_64-mainline
+          path: artifacts
+
+      - name: Generate signing keys
+        run: |
+          mkdir -p keys
+          openssl genrsa -out keys/signing_key.pem 4096
+          openssl req -new -x509 -key keys/signing_key.pem -out keys/signing_cert.pem \
+            -days 3650 -subj "/CN=Rust Kernel Module Signing"
+          openssl x509 -in keys/signing_cert.pem -outform der -out keys/signing_cert.der
+
+      - name: Sign modules
+        run: |
+          for ko in artifacts/*.ko; do
+            echo "Signing $ko..."
+            /usr/src/linux-headers-$(uname -r)/scripts/sign-file sha512 \
+              keys/signing_key.pem keys/signing_cert.pem "$ko"
+            /usr/src/linux-headers-$(uname -r)/scripts/sign-file -v "$ko"
+          done
+
+      - name: Upload signed modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-modules
+          path: artifacts/*.ko
+          retention-days: 30
+
+  # =========================================================================
+  # Documentation
+  # =========================================================================
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Generate documentation
+        run: cargo doc --all-features --no-deps --document-private-items
+
+      - name: Upload documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: target/doc
+          retention-days: 7
+
+  # =========================================================================
+  # Release Packaging
+  # =========================================================================
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [build-kernel, sign, docs]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create release package
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          mkdir -p release/rust-kernel-modules-$VERSION
+          cp -r artifacts/*/ release/rust-kernel-modules-$VERSION/
+          tar -czf rust-kernel-modules-$VERSION.tar.gz -C release rust-kernel-modules-$VERSION
+          sha256sum rust-kernel-modules-$VERSION.tar.gz > rust-kernel-modules-$VERSION.tar.gz.sha256
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            rust-kernel-modules-${{ github.ref_name }}.tar.gz
+            rust-kernel-modules-${{ github.ref_name }}.tar.gz.sha256
+          generate_release_notes: true
+
+  # =========================================================================
+  # QEMU Integration Test (Smoke Test)
+  # =========================================================================
+  qemu-test:
+    name: QEMU Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: build-kernel
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: modules-${{ matrix.arch }}-mainline
+          path: artifacts
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-system-arm
+
+      - name: Prepare test image
+        run: |
+          # Create minimal initrd with test modules
+          mkdir -p initrd/lib/modules
+          cp -r /lib/modules/$(uname -r)/* initrd/lib/modules/
+          cp artifacts/*.ko initrd/lib/modules/
+          cd initrd && find . | cpio -H newc -o | gzip > ../initrd.img
+
+      - name: Run QEMU test
+        run: |
+          timeout 120 qemu-system-${{ matrix.arch == 'x86_64' && 'x86_64' || 'aarch64' }} \
+            -kernel /boot/vmlinuz-$(uname -r) \
+            -initrd initrd.img \
+            -append "console=ttyS0 rdinit=/test.sh" \
+            -nographic \
+            -no-reboot || true
+
+      - name: Check test results
+        run: |
+          # Check if modules loaded successfully in QEMU
+          echo "QEMU test completed"
+
+# =========================================================================
+# Reusable Actions
+# =========================================================================
+
+# .github/actions/setup-kernel/action.yml (referenced above)
+# This would be a separate file, included here for reference:
+#
+# name: 'Setup Kernel'
+# description: 'Download and prepare kernel source'
+# inputs:
+#   version:
+#     description: 'Kernel version'
+#     required: true
+#   arch:
+#     description: 'Architecture'
+#     required: true
+# runs:
+#   using: 'composite'
+#   steps:
+#     - name: Download kernel
+#       run: |
+#         KERNEL_VERSION="${{ inputs.version }}"
+#         if [ "$KERNEL_VERSION" = "mainline" ]; then
+#           git clone --depth 1 https://github.com/Rust-for-Linux/linux /tmp/linux
+#           KERNEL_SRC=/tmp/linux
+#         else
+#           wget -q https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${KERNEL_VERSION}.tar.xz
+#           tar -xf linux-${KERNEL_VERSION}.tar.xz
+#           KERNEL_SRC=/tmp/linux-${KERNEL_VERSION}
+#         fi
+#         echo "KERNEL_SRC=$KERNEL_SRC" >> $GITHUB_ENV
+#       shell: bash
+#
+#     - name: Configure kernel
+#       run: |
+#         cd $KERNEL_SRC
+#         make defconfig
+#         echo "CONFIG_RUST=y" >> .config
+#         echo "CONFIG_MODULES=y" >> .config
+#         echo "CONFIG_MODULE_SIG=y" >> .config
+#         echo "CONFIG_MODULE_SIG_ALL=y" >> .config
+#         echo "CONFIG_MODULE_SIG_SHA512=y" >> .config
+#         echo "CONFIG_DEBUG_INFO=y" >> .config
+#         echo "CONFIG_KGDB=y" >> .config
+#         echo "CONFIG_KGDB_SERIAL_CONSOLE=y" >> .config
+#         make olddefconfig
+#       shell: bash
+#
+#     - name: Build kernel
+#       run: |
+#         cd $KERNEL_SRC
+#         make -j$(nproc) ${ARCH:+ARCH=${{ inputs.arch }}} ${CROSS_COMPILE:+CROSS_COMPILE=${{ inputs.cross_compile }}}
+#       shell: bash

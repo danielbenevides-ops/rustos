@@ -1,0 +1,62 @@
+[book]
+title = "RUSTOS Handbook"
+description = "Comprehensive documentation for RUSTOS - Progressive Rust reconstruction of Void Linux"
+authors = ["RUSTOS Team"]
+language = "en"
+multilingual = false
+src = "."
+build-dir = "../book"
+
+[build]
+create-missing = true
+
+[output.html]
+default-theme = "rust"
+curly-quotes = true
+mathjax-support = false
+additional-css = ["custom.css"]
+no-section-label = false
+git-repository-url = "https://github.com/rustos/rustos"
+git-repository-icon = "fa-github"
+edit-url-template = "https://github.com/rustos/rustos/edit/main/documentation/handbook/{path}"
+favicon = "favicon.ico"
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.search]
+enable = true
+limit-results = 10
+teaser-word-count = 30
+use-boolean-and = true
+boost-header = 2
+boost-header-level = 3
+bold-keys = true
+
+[output.html.print]
+enable = true
+
+[output.pdf]
+enable = true
+page-size = "A4"
+margin-top = "25mm"
+margin-bottom = "25mm"
+margin-left = "20mm"
+margin-right = "20mm"
+header-template = "RUSTOS Handbook"
+footer-template = "Page {{page}} of {{total_pages}}"
+
+[preprocessor.index]
+enable = true
+
+[preprocessor.links]
+enable = true
+
+[preprocessor.mermaid]
+enable = true
+command = "mmdc"
+args = ["-i", "{{infile}}", "-o", "{{outfile}}", "-b", "transparent", "-t", "dark"]
+
+[preprocessor.katex]
+enable = false

@@ -1,0 +1,55 @@
+[package]
+name = "rustos-podman"
+version = "0.1.0"
+edition = "2021"
+description = "Pure Rust pod/container management - Podman alternative with rootless, systemd/runit integration"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[dependencies]
+# Container runtime
+rustos-runc = { path = "../runc" }
+rustos-runc-runtime = { path = "../runc/crates/runtime" }
+rustos-runc-spec = { path = "../runc/crates/spec" }
+rustos-runc-namespace = { path = "../runc/crates/namespace" }
+rustos-runc-cgroup = { path = "../runc/crates/cgroup" }
+rustos-runc-rootless = { path = "../runc/crates/rootless" }
+rustos-runc-cli = { path = "../runc/crates/cli" }
+# Containerd client
+rustos-containerd-images = { path = "../containerd/crates/images" }
+rustos-containerd-snapshots = { path = "../containerd/crates/snapshots" }
+rustos-containerd-content = { path = "../containerd/crates/content" }
+rustos-containerd-metadata = { path = "../containerd/crates/metadata" }
+# CNI
+rustos-containerd-cni = { path = "../containerd/crates/cni" }
+rustos-cni-plugins = { path = "../cni/crates/plugins" }
+# Systemd/runit
+systemd = { version = "0.1", features = ["journald"] }
+nix = { version = "0.28", features = ["process", "sys", "unistd", "mount", "cgroup"] }
+# Logging
+tracing = { version = "0.1", features = ["std"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+# Config
+config = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+# CLI
+clap = { version = "4.5", features = ["derive", "env"] }
+# Async
+tokio = { version = "1.38", features = ["full", "signal", "rt-multi-thread"] }
+# Utils
+anyhow = "1.0"
+thiserror = "1.0"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+# YAML for kube
+serde_yaml = "0.9"
+# File system
+tempfile = "3.8"
+walkdir = "2.5"

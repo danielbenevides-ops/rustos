@@ -1,0 +1,23 @@
+# Smart cards - CoolKey PKCS#11 module
+pkgname=coolkey
+version=1.1.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--enable-pcsc
+"
+hostmakedepends="
+	pkgconf
+"
+makedepends="
+	pcsc-lite-devel
+"
+depends="
+	pcsc-lite
+"
+short_desc="CoolKey PKCS#11 smart card module"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://directory.fedora.redhat.com/wiki/CoolKey"

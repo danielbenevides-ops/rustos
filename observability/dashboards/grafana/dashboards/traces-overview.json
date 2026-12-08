@@ -1,0 +1,346 @@
+{
+  "dashboard": {
+    "annotations": {
+      "list": [
+        {
+          "builtIn": 1,
+          "datasource": "-- Grafana --",
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "type": "dashboard"
+        }
+      ]
+    },
+    "editable": true,
+    "gnetId": null,
+    "graphTooltip": 0,
+    "id": 4,
+    "links": [],
+    "panels": [
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "thresholds"},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "id": 1,
+        "options": {"colorMode": "value", "graphMode": "none", "justify": 0, "orientation": "auto", "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "textMode": "auto"},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum(rate(tempo_distributor_spans_received_total[5m]))"
+          }
+        ],
+        "title": "Spans Ingested (5m rate)",
+        "type": "stat"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "thresholds"},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 5}, {"color": "red", "value": 10}]},
+            "unit": "s"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "id": 2,
+        "options": {"colorMode": "value", "graphMode": "none", "justify": 0, "orientation": "auto", "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "textMode": "auto"},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "histogram_quantile(0.95, sum(rate(tempo_query_duration_seconds_bucket[5m])) by (le))"
+          }
+        ],
+        "title": "P95 Query Latency",
+        "type": "stat"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "thresholds"},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "id": 3,
+        "options": {"colorMode": "value", "graphMode": "none", "justify": 0, "orientation": "auto", "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "textMode": "auto"},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum(rate(tempo_ingester_traces_created_total[5m]))"
+          }
+        ],
+        "title": "Traces Created (5m rate)",
+        "type": "stat"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "thresholds"},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.01}, {"color": "red", "value": 0.05}]},
+            "unit": "percentunit"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "id": 4,
+        "options": {"colorMode": "value", "graphMode": "none", "justify": 0, "orientation": "auto", "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "textMode": "auto"},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum(rate(tempo_distributor_spans_sent_total{status=\"error\"}[5m])) / sum(rate(tempo_distributor_spans_sent_total[5m]))"
+          }
+        ],
+        "title": "Span Error Rate",
+        "type": "stat"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "id": 5,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum by (service_name) (rate(tempo_distributor_spans_received_total[5m]))"
+          }
+        ],
+        "title": "Spans Ingested by Service",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "s"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "id": 6,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "histogram_quantile(0.50, sum by (le, service_name) (rate(tempo_spanmetrics_duration_seconds_bucket[5m])))",
+            "legendFormat": "{{service_name}} - P50"
+          },
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "B",
+            "metricsQuery": "histogram_quantile(0.95, sum by (le, service_name) (rate(tempo_spanmetrics_duration_seconds_bucket[5m])))",
+            "legendFormat": "{{service_name}} - P95"
+          },
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "C",
+            "metricsQuery": "histogram_quantile(0.99, sum by (le, service_name) (rate(tempo_spanmetrics_duration_seconds_bucket[5m])))",
+            "legendFormat": "{{service_name}} - P99"
+          }
+        ],
+        "title": "Service Latency (from Span Metrics)",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+        "id": 7,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum by (status_code) (rate(tempo_spanmetrics_calls_total[5m]))"
+          }
+        ],
+        "title": "Span Status Codes",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideFrom": {"tooltip": false, "viz": false, "legend": false}, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": true},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+        "id": 8,
+        "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "time_series",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum by (span_kind) (rate(tempo_spanmetrics_calls_total[5m]))"
+          }
+        ],
+        "title": "Spans by Kind",
+        "type": "timeseries"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "displayMode": "auto", "filterable": false, "inspect": false, "sortBy": [{"displayName": "Count", "sortOrder": "Desc"}], "sortOptions": [{"displayName": "Service", "sortOrder": "Asc"}]},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+        "id": 9,
+        "options": {"showHeader": true},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "table",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum by (service_name) (rate(tempo_distributor_spans_received_total[5m]))"
+          }
+        ],
+        "title": "Top Services by Span Volume",
+        "type": "table"
+      },
+      {
+        "datasource": "Tempo",
+        "fieldConfig": {
+          "defaults": {
+            "color": {"mode": "palette-classic"},
+            "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "displayMode": "auto", "filterable": false, "inspect": false, "sortBy": [{"displayName": "Error Rate", "sortOrder": "Desc"}], "sortOptions": [{"displayName": "Service", "sortOrder": "Asc"}]},
+            "mappings": [],
+            "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+          },
+          "overrides": []
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+        "id": 10,
+        "options": {"showHeader": true},
+        "pluginVersion": "8.0.0",
+        "targets": [
+          {
+            "datasource": "Tempo",
+            "format": "table",
+            "queryType": "metrics",
+            "refId": "A",
+            "metricsQuery": "sum by (service_name) (rate(tempo_spanmetrics_calls_total{status_code=\"error\"}[5m])) / sum by (service_name) (rate(tempo_spanmetrics_calls_total[5m]))"
+          }
+        ],
+        "title": "Service Error Rates",
+        "type": "table"
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "tags": ["traces", "tempo", "distributed-tracing"],
+    "templating": {
+      "list": [
+        {
+          "current": {"selected": false, "text": "All", "value": "$__all"},
+          "datasource": "Tempo",
+          "definition": "label_values(tempo_distributor_spans_received_total, service_name)",
+          "hide": 0,
+          "includeAll": true,
+          "label": "Service",
+          "multi": true,
+          "name": "service",
+          "options": [],
+          "query": {"query": "label_values(tempo_distributor_spans_received_total, service_name)", "refId": "StandardVariableQuery"},
+          "refresh": 1,
+          "regex": "",
+          "skipUrlSync": false,
+          "sort": 1,
+          "type": "query"
+        }
+      ]
+    },
+    "time": {"from": "now-1h", "to": "now"},
+    "timepicker": {},
+    "timezone": "browser",
+    "title": "Distributed Tracing Overview",
+    "uid": "traces-overview",
+    "version": 1
+  }
+}

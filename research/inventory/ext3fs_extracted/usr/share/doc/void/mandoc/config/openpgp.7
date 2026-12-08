@@ -1,0 +1,41 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "openpgp" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH GnuPG
+.LP
+Void ships both GnuPG legacy (as \f(CRgnupg1\fR) and GnuPG stable (as \f(CRgnupg\fR).
+.SS
+Smartcards
+.LP
+For using smartcards such as Yubikeys with GnuPG, there are two backends for
+communicating with them through GnuPG: The internal CCID driver of GnuPG\(cqs
+scdaemon, or the PC/SC driver.
+.SS
+scdaemon with internal CCID driver
+.LP
+By default, scdaemon, which is required for using smartcards with GnuPG, uses
+its internal CCID driver. For this to work, your smartcard needs to be one of
+the smartcards in the udev rules
+.UR https://github.com/void-linux/void-packages/blob/master/srcpkgs/gnupg/files/60-scdaemon.rules
+here
+.UE
+and you need to either be using elogind or be a member of the plugdev group. If
+these two condition are fulfilled and you don\(cqt have pcscd running, \f(CRgpg
+--card-status\fR should successfully print your current card status.
+.SS
+scdaemon with pcscd backend
+.LP
+If you need to use pcscd for other reasons, run \f(CRecho disable-ccid >>
+\(ti/.gnupg/scdaemon.conf\fR. Now, assuming your pcscd setup works correctly, \f(CRgpg
+--card-status\fR should print your card status.
+.SH OpenPGP Card Tools
+.LP
+As an alternative to GnuPG with smartcards, Void also ships
+\f(CRopenpgp-card-tools\fR, a Rust based utility not reliant on GnuPG. It requires
+using \f(CRpcscd\fR for interacting with smart cards, so if you want to use it in
+parallel with GnuPG, ou need to configure \f(CRscdaemon\fR to use the pcscd backend,
+as described above in \(lq\c
+.UR #scdaemon-with-pcscd-backend
+scdaemon with pcscd
+backend
+.UE \c
+\(rq.

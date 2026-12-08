@@ -1,0 +1,261 @@
+#!/bin/sh
+# wg-dashboard-manage - Management script for WGDashboard
+
+set -e
+
+CONFIG_FILE="/etc/wg-dashboard/wg-dashboard.ini"
+DB_PATH="/var/lib/wg-dashboard/db.sqlite"
+WG_CONF_DIR="/etc/wireguard"
+
+usage() {
+  cat <<EOF
+Usage: wg-dashboard-manage COMMAND [OPTIONS]
+
+Commands:
+  init-db              Initialize the database
+  create-user USERNAME PASSWORD [--admin]  Create a new user
+  change-password USERNAME PASSWORD        Change user password
+  delete-user USERNAME                     Delete a user
+  list-users                               List all users
+  backup BACKUP_FILE                       Backup database and configs
+  restore BACKUP_FILE                      Restore from backup
+  generate-secret                          Generate a new secret key
+  sync-interfaces                          Sync WireGuard interfaces to dashboard
+  import-config INTERFACE CONFIG_FILE      Import a WireGuard config
+  export-config INTERFACE [OUTPUT_FILE]    Export a WireGuard config
+  qrcode INTERFACE PEER_NAME               Generate QR code for peer
+  status                                   Show dashboard status
+
+Options:
+  --admin              Create user as admin (for create-user)
+  --help               Show this help
+
+Examples:
+  wg-dashboard-manage init-db
+  wg-dashboard-manage create-user admin password123 --admin
+  wg-dashboard-manage backup /tmp/wg-dashboard-backup.tar.gz
+  wg-dashboard-manage qrcode wg0 client1
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+cmd_init_db() {
+  echo "Initializing database..."
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app, db
+with app.app_context():
+    db.create_all()
+    print('Database initialized')
+"
+}
+
+cmd_create_user() {
+  local username="$1"
+  local password="$2"
+  local is_admin="$3"
+
+  [ -n "$username" ] && [ -n "$password" ] || die "Usage: create-user USERNAME PASSWORD [--admin]"
+
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app, db
+from wgdashboard.models import User
+with app.app_context():
+    if User.query.filter_by(username='$username').first():
+        print('User already exists')
+        exit(1)
+    user = User(username='$username', is_admin=$is_admin)
+    user.set_password('$password')
+    db.session.add(user)
+    db.session.commit()
+    print('User created successfully')
+"
+}
+
+cmd_change_password() {
+  local username="$1"
+  local password="$2"
+
+  [ -n "$username" ] && [ -n "$password" ] || die "Usage: change-password USERNAME PASSWORD"
+
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app, db
+from wgdashboard.models import User
+with app.app_context():
+    user = User.query.filter_by(username='$username').first()
+    if not user:
+        print('User not found')
+        exit(1)
+    user.set_password('$password')
+    db.session.commit()
+    print('Password changed successfully')
+"
+}
+
+cmd_delete_user() {
+  local username="$1"
+
+  [ -n "$username" ] || die "Usage: delete-user USERNAME"
+
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app, db
+from wgdashboard.models import User
+with app.app_context():
+    user = User.query.filter_by(username='$username').first()
+    if not user:
+        print('User not found')
+        exit(1)
+    db.session.delete(user)
+    db.session.commit()
+    print('User deleted successfully')
+"
+}
+
+cmd_list_users() {
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app, db
+from wgdashboard.models import User
+with app.app_context():
+    users = User.query.all()
+    for u in users:
+        print(f'{u.username}  admin={u.is_admin}  created={u.created_at}')
+"
+}
+
+cmd_backup() {
+  local backup_file="$1"
+
+  [ -n "$backup_file" ] || die "Usage: backup BACKUP_FILE"
+
+  echo "Creating backup..."
+  tar -czf "$backup_file" -C /etc wg-dashboard wireguard -C /var/lib wg-dashboard 2>/dev/null
+  echo "Backup created: $backup_file"
+}
+
+cmd_restore() {
+  local backup_file="$1"
+
+  [ -n "$backup_file" ] || die "Usage: restore BACKUP_FILE"
+  [ -f "$backup_file" ] || die "Backup file not found: $backup_file"
+
+  echo "Restoring from backup..."
+  tar -xzf "$backup_file" -C /
+  echo "Restore completed"
+}
+
+cmd_generate_secret() {
+  python3 -c "import secrets; print(secrets.token_hex(32))"
+}
+
+cmd_sync_interfaces() {
+  echo "Syncing WireGuard interfaces..."
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app
+from wgdashboard.utils import sync_interfaces
+with app.app_context():
+    sync_interfaces()
+    print('Interfaces synced')
+"
+}
+
+cmd_import_config() {
+  local interface="$1"
+  local config_file="$2"
+
+  [ -n "$interface" ] && [ -n "$config_file" ] || die "Usage: import-config INTERFACE CONFIG_FILE"
+  [ -f "$config_file" ] || die "Config file not found: $config_file"
+
+  cp "$config_file" "$WG_CONF_DIR/$interface.conf"
+  chmod 600 "$WG_CONF_DIR/$interface.conf"
+  echo "Imported config for $interface"
+  cmd_sync_interfaces
+}
+
+cmd_export_config() {
+  local interface="$1"
+  local output_file="${2:-/dev/stdout}"
+
+  [ -n "$interface" ] || die "Usage: export-config INTERFACE [OUTPUT_FILE]"
+
+  local config_file="$WG_CONF_DIR/$interface.conf"
+  [ -f "$config_file" ] || die "Config file not found: $config_file"
+
+  if [ "$output_file" = "/dev/stdout" ]; then
+    cat "$config_file"
+  else
+    cp "$config_file" "$output_file"
+    echo "Exported to $output_file"
+  fi
+}
+
+cmd_qrcode() {
+  local interface="$1"
+  local peer_name="$2"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: qrcode INTERFACE PEER_NAME"
+
+  cd /opt/wg-dashboard
+  /opt/wg-dashboard/venv/bin/python3 -c "
+from wgdashboard import app
+from wgdashboard.utils import generate_qrcode
+with app.app_context():
+    qr = generate_qrcode('$interface', '$peer_name')
+    print(qr)
+"
+}
+
+cmd_status() {
+  echo "=== WGDashboard Status ==="
+  echo "Config: $CONFIG_FILE"
+  echo "Database: $DB_PATH"
+  echo "WireGuard Config Dir: $WG_CONF_DIR"
+  echo ""
+  echo "Interfaces:"
+  ls -1 "$WG_CONF_DIR"/*.conf 2>/dev/null | sed 's/.*\///;s/\.conf$//' | sed 's/^/  /' || echo "  (none)"
+  echo ""
+  echo "Service status:"
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl status wg-dashboard --no-pager 2>/dev/null | head -10
+  elif command -v sv >/dev/null 2>&1; then
+    sv status wg-dashboard 2>/dev/null
+  fi
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    init-db) cmd_init_db "$@" ;;
+    create-user)
+      local is_admin=false
+      [ "$2" = "--admin" ] && is_admin=true
+      cmd_create_user "$1" "$2" "$is_admin"
+      ;;
+    change-password) cmd_change_password "$1" "$2" ;;
+    delete-user) cmd_delete_user "$1" ;;
+    list-users) cmd_list_users ;;
+    backup) cmd_backup "$1" ;;
+    restore) cmd_restore "$1" ;;
+    generate-secret) cmd_generate_secret ;;
+    sync-interfaces) cmd_sync_interfaces ;;
+    import-config) cmd_import_config "$1" "$2" ;;
+    export-config) cmd_export_config "$1" "$2" ;;
+    qrcode) cmd_qrcode "$1" "$2" ;;
+    status) cmd_status ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

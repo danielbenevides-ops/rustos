@@ -1,0 +1,61 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "alsa" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH ALSA
+.LP
+To use ALSA, install the \f(CRalsa-utils\fR package and make sure your user is a
+member of the \f(CRaudio\fR group.
+.PP
+The \f(CRalsa-utils\fR package provides the \f(CRalsa\fR service. When enabled, this service
+saves and restores the state of ALSA (e.g. volume) at shutdown and boot,
+respectively.
+.PP
+To allow use of software requiring PulseAudio, install the \f(CRapulse\fR package.
+\f(CRapulse\fR provides part of the PulseAudio interface expected by applications,
+translating calls to that interface into calls to ALSA. For details about using
+\f(CRapulse\fR, consult \c
+.UR https://github.com/i-rinat/apulse/blob/master/README.md
+the project
+README
+.UE \c
+\&.
+.SS
+Configuration
+.LP
+The default sound card can be specified via ALSA configuration files or via
+kernel module options.
+.PP
+To obtain information about the order of loaded sound card modules:
+.LP
+.EX
+$ cat /proc/asound/modules
+ 0 snd_hda_intel
+ 1 snd_hda_intel
+ 2 snd_usb_audio
+.EE
+.PP
+To set a different card as the default, edit \f(CR/etc/asound.conf\fR or the per-user
+configuration file \f(CR\(ti/.asoundrc\fR:
+.LP
+.EX
+defaults.ctl.card 2;
+defaults.pcm.card 2;
+.EE
+.PP
+or specify sound card module order in \f(CR/etc/modprobe.d/alsa.conf\fR:
+.LP
+.EX
+options snd_usb_audio index=0
+.EE
+.SS
+Dmix
+.LP
+The \f(CRdmix\fR ALSA plugin allows playing sound from multiple sources. \f(CRdmix\fR is
+enabled by default for soundcards which do not support hardware mixing. To
+enable it for digital output, edit \f(CR/etc/asound.conf\fR:
+.LP
+.EX
+pcm.dsp {
+    type plug
+    slave.pcm \(dqdmix\(dq
+}
+.EE

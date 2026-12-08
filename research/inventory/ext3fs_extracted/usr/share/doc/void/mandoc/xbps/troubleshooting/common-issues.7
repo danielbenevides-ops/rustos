@@ -1,0 +1,136 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "common-issues" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Common Issues
+.SS
+Verifying RSA keys
+.LP
+If the Void RSA key has changed,
+.UR https://man.voidlinux.org/xbps-install.1
+xbps-install(1)
+.UE
+will report the new
+key fingerprint and ask you to confirm it:
+.LP
+.EX
+<repository> repository has been RSA signed by \(dqVoid Linux\(dq
+Fingerprint: <rsa_fingerprint>
+Do you want to import this public key? [Y/n]
+.EE
+.PP
+To verify the key, ensure the \f(CR<rsa_fingerprint>\fR matches one of the
+fingerprints in both
+.UR https://github.com/void-linux/void-packages/tree/master/common/repo-keys
+void-packages
+.UE
+and \c
+.UR https://github.com/void-linux/void-mklive/tree/master/keys
+void-mklive
+.UE \c
+\&.
+.SS
+Errors while updating or installing packages
+.LP
+If there are any errors while updating or installing a new package, make sure
+that you are using the latest version of the remote repository index. Running
+.UR https://man.voidlinux.org/xbps-install.1
+xbps-install(1)
+.UE
+with the \f(CR-S\fR option
+will guarantee that.
+.SS
+\(lqOperation not permitted\(rq
+.LP
+An \(lqOperation not permitted\(rq error, such as:
+.LP
+.EX
+ERROR: [reposync] failed to fetch file https://repo-default.voidlinux.org/current/nonfree/x86_64-repodata': Operation not permitted
+.EE
+.PP
+can be caused by your system\(cqs date and/or time being incorrect. Ensure your
+.UR ../../config/date-time.md
+date and time
+.UE
+are correct.
+.SS
+\(lqNot Found\(rq
+.LP
+A \(lqNot Found\(rq error, such as:
+.LP
+.EX
+ERROR: [reposync] failed to fetch file \(gahttps://repo-default.voidlinux.org/current/musl/x86_64-repodata': Not Found
+.EE
+.PP
+usually means your XBPS configuration is pointing to the wrong repositories for
+your system. Confirm that your \c
+.UR https://man.voidlinux.org/xbps.d.5
+xbps.d(5)
+.UE
+files refer to \c
+.UR ../repositories/index.md
+the correct repositories
+.UE \c
+\&.
+.SS
+shlib errors
+.LP
+An \(lqunresolvable shlib\(rq error, such as:
+.LP
+.EX
+libllvm8-8.0.1_2: broken, unresolvable shlib \(galibffi.so.6'
+.EE
+.PP
+is probably due to outdated or orphan packages. To check for outdated packages,
+simply try to \c
+.UR ../index.md#updating
+update your system
+.UE \c
+\&. Orphan packages, on
+the other hand, have been removed from the Void repos, but are still installed
+on your system; they can be removed by running
+.UR https://man.voidlinux.org/xbps-remove.1
+xbps-remove(1)
+.UE
+with the \f(CR-o\fR option.
+.PP
+If you get an error message saying:
+.LP
+.EX
+Transaction aborted due to unresolved shlibs
+.EE
+.PP
+the repositories are in the staging state, which can happen due to large builds.
+The solution is to wait for the builds to finish. You can view the builds\(cq
+progress in the \c
+.UR https://build.voidlinux.org
+Buildbot\(cqs web interface
+.UE \c
+\&.
+.SS
+repodata errors
+.LP
+In March 2020, the compression format used for the repository data (repodata)
+was changed from gzip to zstd. If XBPS wasn\(cqt updated to version \f(CR0.54\fR
+(released June 2019) or newer, it is not possible to update the system with it.
+Unfortunately, there isn\(cqt an error message for this case, but it can be
+detected by running \f(CRxbps-install\fR with the \f(CR-Sd\fR flags. The debug message for
+this error is shown below.
+.LP
+.EX
+[DEBUG] [repo] \(ga//var/db/xbps/https___repo-default_voidlinux_org_current/x86_64-repodata' failed to open repodata archive Invalid or incomplete multibyte or wide character
+.EE
+.PP
+In this situation, it is necessary to follow the steps in
+.UR ./static.md
+xbps-static
+.UE \c
+\&.
+.SS
+Broken systems
+.LP
+If your system is for some reason broken and can\(cqt perform updates or package
+installations, using a \c
+.UR ./static.md
+statically linked version of xbps
+.UE
+to
+update and install packages can help you avoid reinstalling the whole system.

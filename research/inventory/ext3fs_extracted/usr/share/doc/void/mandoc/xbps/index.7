@@ -1,0 +1,214 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH XBPS Package Manager
+.LP
+The X Binary Package System (XBPS) is a fast package manager that has been
+designed and implemented from scratch. XBPS is managed by the Void Linux team
+and developed at \c
+.UR https://github.com/void-linux/xbps
+.UE \c
+\&.
+.PP
+Most general package management is done with the following commands:
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-query.1
+xbps-query(1)
+.UE
+searches for and
+displays information about packages installed locally, or, if used with the
+\f(CR-R\fR flag, packages contained in repositories.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-install.1
+xbps-install(1)
+.UE
+installs and
+updates packages, and syncs repository indexes.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-remove.1
+xbps-remove(1)
+.UE
+removes installed
+packages, and can also remove orphaned packages and cached package files.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-reconfigure.1
+xbps-reconfigure(1)
+.UE
+runs the
+configuration steps for installed packages, and can be used to reconfigure
+certain packages after changes in their configuration files. The latter
+usually requires the \f(CR--force\fR flag.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-alternatives.1
+xbps-alternatives(1)
+.UE
+lists or
+sets the alternatives provided by installed packages. Alternatives is a
+system which allows multiple packages to provide common functionality through
+otherwise conflicting files, by creating symlinks from the common paths to
+package-specific versions that are selected by the user.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-pkgdb.1
+xbps-pkgdb(1)
+.UE
+can report and fix
+issues in the package database, as well as modify it.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR https://man.voidlinux.org/xbps-rindex.1
+xbps-rindex(1)
+.UE
+manages local binary
+package repositories.
+.LP
+Most questions can be answered by consulting the man pages for these tools,
+together with the \c
+.UR https://man.voidlinux.org/xbps.d.5
+xbps.d(5)
+.UE
+man page.
+.PP
+To learn how to build packages from source, refer to \c
+.UR https://github.com/void-linux/void-packages/blob/master/README.md
+the README for the
+void-packages
+repository
+.UE \c
+\&.
+.SS
+Updating
+.LP
+Like any other system, it is important to keep Void up-to-date. Use
+.UR https://man.voidlinux.org/xbps-install.1
+xbps-install(1)
+.UE
+to update:
+.LP
+.EX
+# xbps-install -Su
+.EE
+.PP
+XBPS must use a separate transaction to update itself. If your update includes
+the \f(CRxbps\fR package, you will need to run the above command a second time to
+apply the rest of the updates.
+.SS
+Restarting Services
+.LP
+XBPS does not restart services when they are updated. This task is left to the
+administrator, so they can orchestrate maintenance windows, ensure reasonable
+backup capacity, and generally be present for service upgrades.
+.PP
+To find processes running different versions than are present on disk, use the
+\f(CRxcheckrestart\fR tool provided by the \f(CRxtools\fR package:
+.LP
+.EX
+$ xcheckrestart
+11339 /opt/google/chrome/chrome (deleted) (google-chrome)
+.EE
+.PP
+\f(CRxcheckrestart\fR will print out the PID, path to the executable, status of the
+path that was launched (almost always \f(CRdeleted\fR) and the process name.
+.PP
+\f(CRxcheckrestart\fR can and should be run as an unprivileged user.
+.SS
+Kernel Panic After Update
+.LP
+If you get a kernel panic after an update, it is likely your system ran out of
+space in \f(CR/boot\fR. Refer to \(lq\c
+.UR ../config/kernel.md#removing-old-kernels
+Removing old
+kernels
+.UE \c
+\(rq for further information.
+.SS
+Finding Files and Packages
+.LP
+To search available repositories for packages, use
+.UR https://man.voidlinux.org/xbps-query.1
+xbps-query(1)
+.UE \c
+:
+.LP
+.EX
+$ xbps-query -Rs <search_pattern>
+.EE
+.PP
+The \f(CR-R\fR flag specifies that repositories should be searched. Without it, \f(CR-s\fR
+searches for locally-installed packages.
+.PP
+If you can\(cqt find a file or program you expected to find after installing a
+package, you can use \c
+.UR https://man.voidlinux.org/xbps-query.1
+xbps-query(1)
+.UE
+to
+list the files provided by that package:
+.LP
+.EX
+$ xbps-query -f <package_name>
+.EE
+.PP
+The \f(CRxtools\fR package contains the
+.UR https://man.voidlinux.org/xlocate.1
+xlocate(1)
+.UE
+utility. \f(CRxlocate\fR works like
+.UR https://man.voidlinux.org/locate.1
+locate(1)
+.UE \c
+, but for files in the Void
+package repositories:
+.LP
+.EX
+$ xlocate -S
+Fetching objects: 11688, done.
+From https://repo-default.voidlinux.org/xlocate/xlocate
+ + e122c3634...a2659176f master     -> master  (forced update)
+$ xlocate xlocate
+xtools-0.59_1   /usr/bin/xlocate
+xtools-0.59_1   /usr/share/man/man1/xlocate.1 -> /usr/share/man/man1/xtools.1
+.EE
+.PP
+It is also possible to use
+.UR https://man.voidlinux.org/xbps-query.1
+xbps-query(1)
+.UE
+to find files, though
+this is strongly discouraged:
+.LP
+.EX
+$ xbps-query -Ro /usr/bin/xlocate
+xtools-0.46_1: /usr/bin/xlocate (regular file)
+.EE
+.PP
+This requires \f(CRxbps-query\fR to download parts of every package to find the file.
+\f(CRxlocate\fR, however, queries a locally cached index of all files, so no network
+access is required.
+.PP
+To get a list of all installed packages, without their version:
+.LP
+.EX
+$ xbps-query -l | awk '{ print $2 }' | xargs -n1 xbps-uhelper getpkgname
+.EE

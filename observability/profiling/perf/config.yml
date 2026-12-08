@@ -1,0 +1,116 @@
+# Linux perf Configuration for Continuous Profiling
+# Requires: perf_event_open syscall, CAP_PERFMON or CAP_SYS_ADMIN
+
+server:
+  listen_address: "0.0.0.0:4041"
+  log_level: "info"
+
+profiling:
+  # Sampling frequency (Hz)
+  frequency: 99
+
+  # Events to record
+  events:
+    - "cpu-clock"
+    - "cycles"
+    - "instructions"
+    - "cache-references"
+    - "cache-misses"
+    - "branch-instructions"
+    - "branch-misses"
+
+  # Perf record options
+  record:
+    call_graph: "fp"  # frame pointer
+    # call_graph: "dwarf"  # DWARF (more accurate, slower)
+    # call_graph: "lbr"    # Last Branch Record (Intel)
+    stack_size: 65536
+    max_stack_depth: 127
+    inherit: true
+    freq: 99
+    duration: 30  # seconds per profile
+    output_dir: "/var/lib/perf/profiles"
+
+  # Output format
+  format:
+    - "perf.data"
+    - "flamegraph.svg"
+    - "speedscope.json"
+
+  # Retention
+  retention: "7d"
+  max_profiles: 1000
+
+# Target processes
+targets:
+  - name: "rust-service"
+    pid_file: "/var/run/rust-service.pid"
+    match_regex: ".*rust-service.*"
+    events:
+      - "cpu-clock"
+      - "cycles"
+      - "instructions"
+
+  - name: "go-service"
+    pid_file: "/var/run/go-service.pid"
+    match_regex: ".*go-service.*"
+
+  - name: "nginx"
+    pid_file: "/var/run/nginx.pid"
+    match_regex: ".*nginx: worker.*"
+
+  - name: "postgres"
+    pid_file: "/var/run/postgresql/.s.PGSQL.5432.lock"
+    match_regex: ".*postgres.*"
+
+# System-wide profiling
+system_wide:
+  enabled: false
+  duration: 60
+  interval: 300  # every 5 minutes
+  events:
+    - "cpu-clock"
+    - "cycles"
+    - "instructions"
+    - "cache-references"
+    - "cache-misses"
+
+# eBPF-based profiling (modern alternative)
+ebpf:
+  enabled: true
+  tools:
+    - "profile"      # CPU profiling
+    - "offcputime"   # Off-CPU time analysis
+    - "wakeuptime"   # Wakeup latency
+    - "oomkill"      # OOM kill tracking
+    - "execsnoop"    # Process execution tracing
+    - "opensnoop"    # File open tracing
+    - "biosnoop"     # Block I/O tracing
+    - "tcplife"      # TCP connection lifespan
+    - "tcpretrans"   # TCP retransmissions
+    - "tcpconnect"   # TCP connections
+    - "tcpack"       # TCP ACK analysis
+
+# Continuous profiling with fgprof (Go) or similar
+continuous:
+  enabled: true
+  interval: 60  # seconds
+  duration: 30  # seconds
+  output_format: "pprof"
+  upload_to: "http://pyroscope:4040/ingest"
+
+# Pyroscope integration
+pyroscope:
+  enabled: false
+  server_address: "http://pyroscope:4040"
+  application_name: "rustos-system"
+  tags:
+    cluster: "rustos"
+    environment: "production"
+    host: "${HOSTNAME}"
+
+# Export to Prometheus
+prometheus:
+  enabled: true
+  port: 9092
+  path: "/metrics"

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/webrtc-audio-processing</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libwebrtc-audio-coding-1.so.3</string>
+			<key>mtime</key>
+			<integer>1710015468</integer>
+			<key>sha256</key>
+			<string>6b6aad572d338ac9422c3b15427365b6644968132ce41d076a69584e0fd114ff</string>
+			<key>size</key>
+			<integer>274144</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libwebrtc-audio-processing-1.so.3</string>
+			<key>mtime</key>
+			<integer>1710015468</integer>
+			<key>sha256</key>
+			<string>9d0f6a93ac131bec8703629b289e443fbd878946bbc03f3f97dc9b146ed496dd</string>
+			<key>size</key>
+			<integer>981248</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/webrtc-audio-processing/COPYING</string>
+			<key>mtime</key>
+			<integer>1710015468</integer>
+			<key>sha256</key>
+			<string>9b79539028e216e813e152d45f5c1ed5fdd0554426ad50270fb03134e7082dac</string>
+			<key>size</key>
+			<integer>1495</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

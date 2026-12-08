@@ -1,0 +1,27 @@
+# Audit - Augeas configuration editing library
+pkgname=augeas
+version=1.14.1
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+"
+hostmakedepends="
+	pkgconf
+	bison
+	flex
+"
+makedepends="
+	libxml2-devel
+	readline-devel
+"
+depends="
+	libxml2
+	readline
+"
+short_desc="Configuration editing library and API"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://augeas.net/"

@@ -1,0 +1,23 @@
+[package]
+name = "portable-flatpak"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+portable-core = { path = "../portable-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+ostree = { workspace = true }
+gio = { workspace = true }
+glib = { workspace = true }
+zstd = { workspace = true }
+walkdir = { workspace = true }
+tempfile = { workspace = true }
+dirs = { workspace = true }
+tracing = { workspace = true }

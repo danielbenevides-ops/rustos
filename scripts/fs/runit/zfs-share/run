@@ -1,0 +1,22 @@
+#!/bin/sh
+# ZFS share service (NFS/SMB exports)
+
+exec 2>&1
+
+echo "Starting ZFS share service..."
+
+# Wait for zfs-mount to complete
+while [ ! -f /run/zfs/mounted ]; do
+    sleep 1
+done
+
+# Share all ZFS filesystems with sharenfs/sharesmb properties
+echo "Sharing ZFS filesystems..."
+zfs share -a
+
+echo "ZFS share service running."
+# Keep running to handle dynamic shares
+while true; do
+    sleep 3600
+    zfs share -a 2>/dev/null || true
+done

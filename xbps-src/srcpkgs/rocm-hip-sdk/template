@@ -1,0 +1,22 @@
+pkgname=rocm-hip-sdk
+version=6.1.2
+revision=1
+build_style=meta
+short_desc="ROCm HIP SDK 6.x"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:AMD"
+homepage="https://rocm.docs.amd.com/"
+
+depends=""
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

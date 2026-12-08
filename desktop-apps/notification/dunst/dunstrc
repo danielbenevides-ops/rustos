@@ -1,0 +1,418 @@
+# Dunst - X11 notification daemon
+# yamiwall theme (Catppuccin Mocha)
+
+[global]
+# Monitor to display notifications on
+monitor = 0
+
+# Follow keyboard focus
+follow = keyboard
+
+# Geometry: width x height +/- x +/- y
+geometry = "350x100-16+16"
+
+# Show notification age
+show_age_threshold = 60
+
+# Alignment: left, center, right
+alignment = left
+
+# Minimum gap between notifications
+gap_size = 8
+
+# Shrink notifications to fit screen
+shrink = false
+
+# Transparency (0-255)
+transparency = 0
+
+# Frame
+frame_width = 2
+frame_color = "#313244"
+
+# Separator
+separator_height = 1
+separator_color = "#313244"
+
+# Padding
+padding = 12
+horizontal_padding = 12
+vertical_padding = 12
+
+# Rounded corners
+corner_radius = 12
+
+# Font
+font = "JetBrainsMono Nerd Font 10"
+
+# Line height
+line_height = 0
+
+# Markup
+markup = full
+
+# Format
+format = "<b>%s</b>\n%b"
+
+# Progress bar
+progress_bar = true
+progress_bar_height = 4
+progress_bar_width = 10
+progress_bar_frame_width = 1
+progress_bar_corner_radius = 2
+progress_bar_min_width = 150
+progress_bar_max_width = 300
+
+# Icon
+icon_theme = "Papirus-Dark"
+icon_position = left
+icon_path = "/usr/share/icons/Papirus-Dark:/usr/share/icons/hicolor"
+icon_fallback = "dialog-information"
+max_icon_size = 64
+
+# Sticky history
+sticky_history = true
+
+# History length
+history_length = 20
+
+# D-Bus
+dbus_path = "/org/freedesktop/Notifications"
+dbus_service = "org.freedesktop.Notifications"
+
+# Force Xinerama
+force_xinerama = false
+
+# Mouse
+mouse_left_click = close_current
+mouse_middle_click = close_all
+mouse_right_click = context_menu
+
+# Keyboard shortcuts
+shortcut_close = ctrl+space
+shortcut_close_all = ctrl+shift+space
+shortcut_history = ctrl+grave
+shortcut_context = ctrl+shift+period
+
+# Startup notification
+startup_notification = false
+
+# Verbosity
+verbosity = mesg
+
+# Corner radius for progress bar
+progress_bar_corner_radius = 2
+
+[experimental]
+# Per-monitor DPI
+per_monitor_dpi = false
+
+# Wayland
+wayland = false
+
+# Image cache size
+image_cache_size = 10
+
+# Ignore D-Bus close
+ignore_dbusclose = false
+
+# Notification limit
+notification_limit = 0
+
+# Use Xft
+use_xft = true
+
+# Force Xft
+force_xft = false
+
+[frame]
+# Frame colors for different urgencies
+low = "#94e2d5"
+normal = "#89b4fa"
+critical = "#f38ba8"
+
+[width]
+# Width for different urgencies
+low = 350
+normal = 350
+critical = 400
+
+[height]
+# Height for different urgencies
+low = 100
+normal = 100
+critical = 120
+
+[origin]
+# Origin for different urgencies
+low = top-right
+normal = top-right
+critical = top-right
+
+[offset]
+# Offset for different urgencies
+low = 16x16
+normal = 16x16
+critical = 16x16
+
+[padding]
+# Padding for different urgencies
+low = 12
+normal = 12
+critical = 16
+
+[horizontal_padding]
+# Horizontal padding for different urgencies
+low = 12
+normal = 12
+critical = 16
+
+[vertical_padding]
+# Vertical padding for different urgencies
+low = 12
+normal = 12
+critical = 16
+
+[corner_radius]
+# Corner radius for different urgencies
+low = 12
+normal = 12
+critical = 12
+
+[transparency]
+# Transparency for different urgencies
+low = 0
+normal = 0
+critical = 0
+
+[timeout]
+# Timeout for different urgencies (milliseconds, 0 = never)
+low = 5000
+normal = 5000
+critical = 0
+
+[urgency_low]
+# Low urgency
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#94e2d5"
+timeout = 5000
+icon = "dialog-information"
+
+[urgency_normal]
+# Normal urgency
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#89b4fa"
+timeout = 5000
+icon = "dialog-information"
+
+[urgency_critical]
+# Critical urgency
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f38ba8"
+timeout = 0
+icon = "dialog-error"
+
+# Progress bar colors
+[progress_bar]
+low = "#94e2d5"
+normal = "#89b4fa"
+critical = "#f38ba8"
+background = "#313244"
+frame = "#313244"
+
+# Custom rules
+[rule=firefox]
+appname = "firefox"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f5c2e7"
+icon = "firefox"
+
+[rule=thunderbird]
+appname = "thunderbird"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#fab387"
+icon = "thunderbird"
+
+[rule=discord]
+appname = "discord"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cba6f7"
+icon = "discord"
+
+[rule=slack]
+appname = "slack"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#a6e3a1"
+icon = "slack"
+
+[rule=telegram]
+appname = "telegram"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#89b4fa"
+icon = "telegram"
+
+[rule=signal]
+appname = "signal"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#94e2d5"
+icon = "signal"
+
+[rule=element]
+appname = "element"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f5c2e7"
+icon = "element"
+
+[rule=spotify]
+appname = "spotify"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#a6e3a1"
+icon = "spotify"
+
+[rule=mpv]
+appname = "mpv"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f9e2af"
+icon = "mpv"
+
+[rule=vlc]
+appname = "vlc"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f38ba8"
+icon = "vlc"
+
+[rule=steam]
+appname = "steam"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cba6f7"
+icon = "steam"
+
+[rule=code]
+appname = "code"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#89b4fa"
+icon = "code"
+
+[rule=nvim]
+appname = "nvim"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#a6e3a1"
+icon = "nvim"
+
+[rule=helix]
+appname = "helix"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#89b4fa"
+icon = "helix"
+
+[rule=terminal]
+appname = "foot"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cdd6f4"
+icon = "terminal"
+
+[rule=alacritty]
+appname = "alacritty"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cdd6f4"
+icon = "alacritty"
+
+[rule=kitty]
+appname = "kitty"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cdd6f4"
+icon = "kitty"
+
+[rule=wezterm]
+appname = "wezterm"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cdd6f4"
+icon = "wezterm"
+
+# System notifications
+[rule=system]
+appname = "systemd"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#89b4fa"
+icon = "system"
+
+[rule=update]
+appname = "update-notifier"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f9e2af"
+icon = "system-software-update"
+
+[rule=battery]
+appname = "battery"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f9e2af"
+icon = "battery"
+
+[rule=network]
+appname = "network"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#89b4fa"
+icon = "network"
+
+[rule=volume]
+appname = "volume"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#cdd6f4"
+icon = "audio-volume-high"
+
+[rule=brightness]
+appname = "brightness"
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+frame_color = "#f9e2af"
+icon = "display-brightness"
+
+# Keywords for matching
+[keywords]
+# Low urgency
+low = "info,information,debug,trace"
+
+# Normal urgency
+normal = "warning,warn,notice"
+
+# Critical urgency
+critical = "error,critical,fatal,emergency,alert"
+
+# Regex patterns for matching
+[regex]
+# Match specific patterns
+error = ".*[Ee]rror.*"
+warning = ".*[Ww]arning.*"
+info = ".*[Ii]nfo.*"
+debug = ".*[Dd]ebug.*"
+trace = ".*[Tt]race.*"
+critical = ".*[Cc]ritical.*"
+fatal = ".*[Ff]atal.*"
+emergency = ".*[Ee]mergency.*"
+alert = ".*[Aa]lert.*"

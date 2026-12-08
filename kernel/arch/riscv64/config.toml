@@ -1,0 +1,224 @@
+# RISC-V 64-bit Cross-compilation Configuration for Rust-for-Linux
+
+[target.riscv64gc-unknown-linux-gnu]
+# Target specification
+llvm-target = "riscv64gc-unknown-linux-gnu"
+target-pointer-width = "64"
+target-endian = "little"
+target-c-int-width = "32"
+data-layout = "e-m:e-p:64:64-i64:64-i128:128-n32:64-S128"
+arch = "riscv64"
+os = "linux"
+env = "gnu"
+vendor = "unknown"
+
+# CPU features (RISC-V GC = General Computation = IMAFD)
+features = "+m,+a,+f,+d,+c,+zba,+zbb,+zbc,+zbs,+v"
+
+# Linker
+linker = "riscv64-linux-gnu-gcc"
+linker-flavor = "gcc"
+
+# Prelink args
+pre-link-args = {
+    gcc = [
+        "-march=rv64gc",
+        "-mabi=lp64d",
+        "-O2",
+        "-pipe",
+        "-fno-plt",
+        "-fexceptions",
+        "-Wp,-D_FORTIFY_SOURCE=2",
+        "-Wformat",
+        "-Werror=format-security",
+        "-fstack-clash-protection",
+    ]
+}
+
+# Post-link args
+post-link-args = {
+    gcc = [
+        "-Wl,-O1",
+        "-Wl,--sort-common",
+        "-Wl,--as-needed",
+        "-Wl,-z,relro",
+        "-Wl,-z,now",
+    ]
+}
+
+# Rust target options
+[target.riscv64gc-unknown-linux-gnu.rust]
+# Disable red zone for kernel
+disable-redzone = true
+
+# Stack probe settings
+stack-probes = "inline"
+
+# Panic strategy
+panic-strategy = "abort"
+
+# Code model
+code-model = "kernel"
+
+# Relocation model
+relocation-model = "static"
+
+# TLS model
+tls-model = "local-exec"
+
+# Target features for kernel
+target-cpu = "generic-rv64"
+target-feature = "+m,+a,+f,+d,+c"
+
+# Kernel-specific
+[target.riscv64gc-unknown-linux-gnu.kernel]
+# Kernel page size
+page-size = 4096
+
+# Kernel virtual address space (Sv48)
+virt-addr-start = "0xffffffffc0000000"
+virt-addr-end = "0xffffffffffffffff"
+
+# Kernel physical address space
+phys-addr-start = "0x0000000000000000"
+phys-addr-end = "0x000000ffffffffff"
+
+# Module memory layout
+module-alloc-start = "0xffffffffc0000000"
+module-alloc-end = "0xffffffffdfffffff"
+
+# KASLR offset range
+kaslr-offset-min = "0x0000000000000000"
+kaslr-offset-max = "0x00000000ffffffff"
+
+# CPU features required
+required-features = [
+    "m",
+    "a",
+    "f",
+    "d",
+    "c",
+]
+
+# Optional features
+optional-features = [
+    "v",        # Vector extension
+    "zba",      # Bit-manipulation
+    "zbb",      # Basic bit-manipulation
+    "zbc",      # Carry-less multiplication
+    "zbs",      # Single-bit instructions
+    "zk",       # Cryptography
+    "zknd",     # AES
+    "zkne",     # AES
+    "zknh",     # SHA
+    "zkt",      # Data-independent execution
+    "zvbb",     # Vector bit-manipulation
+    "zvbc",     # Vector carry-less
+    "zvkb",     # Vector AES
+    "zvkg",     # Vector GHASH
+    "zvkned",   # Vector AES
+    "zvknh",    # Vector SHA
+    "zvksed",   # Vector SM4
+    "zvksh",    # Vector SHA
+    "zvkt",     # Vector data-independent
+]
+
+# Cross-compilation toolchain
+[target.riscv64gc-unknown-linux-gnu.toolchain]
+# GCC toolchain
+cc = "riscv64-linux-gnu-gcc"
+cxx = "riscv64-linux-gnu-g++"
+ar = "riscv64-linux-gnu-ar"
+nm = "riscv64-linux-gnu-nm"
+objcopy = "riscv64-linux-gnu-objcopy"
+objdump = "riscv64-linux-gnu-objdump"
+readelf = "riscv64-linux-gnu-readelf"
+strip = "riscv64-linux-gnu-strip"
+
+# Sysroot
+sysroot = "/usr/riscv64-linux-gnu"
+
+# Kernel headers
+kernel-headers = "/usr/src/linux-headers-$(uname -r)"
+
+# QEMU for testing
+[target.riscv64gc-unknown-linux-gnu.qemu]
+binary = "qemu-system-riscv64"
+args = [
+    "-cpu", "rv64,v=true",
+    "-smp", "4",
+    "-m", "4G",
+    "-machine", "virt",
+    "-kernel", "Image",
+    "-initrd", "initrd.img",
+    "-append", "console=ttyS0 root=/dev/vda rw",
+    "-nographic",
+    "-device", "virtio-net-pci,netdev=net0",
+    "-netdev", "user,id=net0,hostfwd=tcp::2222-:22",
+    "-bios", "fw_payload.elf",
+]
+
+# Kernel config options for riscv64
+[target.riscv64gc-unknown-linux-gnu.kconfig]
+CONFIG_RISCV = "y"
+CONFIG_64BIT = "y"
+CONFIG_RISCV_ISA_EXTENSIONS = "y"
+CONFIG_RISCV_ISA_C = "y"
+CONFIG_RISCV_ISA_V = "n"
+CONFIG_RISCV_ISA_ZBA = "y"
+CONFIG_RISCV_ISA_ZBB = "y"
+CONFIG_RISCV_ISA_ZBC = "y"
+CONFIG_RISCV_ISA_ZBS = "y"
+CONFIG_RISCV_ISA_ZK = "n"
+CONFIG_RISCV_ISA_ZKND = "n"
+CONFIG_RISCV_ISA_ZKNE = "n"
+CONFIG_RISCV_ISA_ZKNH = "n"
+CONFIG_RISCV_ISA_ZKT = "n"
+CONFIG_RISCV_ISA_ZVBB = "n"
+CONFIG_RISCV_ISA_ZVBC = "n"
+CONFIG_RISCV_ISA_ZVKB = "n"
+CONFIG_RISCV_ISA_ZVKG = "n"
+CONFIG_RISCV_ISA_ZVKNED = "n"
+CONFIG_RISCV_ISA_ZVKNH = "n"
+CONFIG_RISCV_ISA_ZVKSED = "n"
+CONFIG_RISCV_ISA_ZVKSH = "n"
+CONFIG_RISCV_ISA_ZVKT = "n"
+CONFIG_OUTPUT_FORMAT = "\"elf64-littleriscv\""
+CONFIG_ARCH_DEFCONFIG = "\"arch/riscv/configs/defconfig\""
+CONFIG_LOCKDEP_SUPPORT = "y"
+CONFIG_STACKTRACE_SUPPORT = "y"
+CONFIG_MMU = "y"
+CONFIG_ARCH_MMAP_RND_BITS_MIN = "18"
+CONFIG_ARCH_MMAP_RND_BITS_MAX = "24"
+CONFIG_GENERIC_ISA_DMA = "y"
+CONFIG_GENERIC_BUG = "y"
+CONFIG_GENERIC_HWEIGHT = "y"
+CONFIG_RWSEM_GENERIC_SPINLOCK = "y"
+CONFIG_GENERIC_CALIBRATE_DELAY = "y"
+CONFIG_ARCH_HAS_CPU_RELAX = "y"
+CONFIG_ARCH_HAS_CACHE_LINE_SIZE = "y"
+CONFIG_ARCH_HAS_FILTER_PGPROT = "y"
+CONFIG_HAVE_SETUP_PER_CPU_AREA = "y"
+CONFIG_NEED_PER_CPU_EMBED_FIRST_CHUNK = "y"
+CONFIG_NEED_PER_CPU_PAGE_FIRST_CHUNK = "y"
+CONFIG_ARCH_HIBERNATION_POSSIBLE = "y"
+CONFIG_ARCH_SUSPEND_POSSIBLE = "y"
+CONFIG_ARCH_WANT_HUGE_PMD_SHARE = "y"
+CONFIG_ARCH_WANT_GENERAL_HUGETLB = "y"
+CONFIG_ZONE_DMA32 = "y"
+CONFIG_AUDIT_ARCH = "y"
+CONFIG_ARCH_SUPPORTS_OPTIMIZED_INLINING = "y"
+CONFIG_ARCH_SUPPORTS_DEBUG_PAGEALLOC = "y"
+CONFIG_SMP = "y"
+CONFIG_PGTABLE_LEVELS = "3"
+CONFIG_RISCV_SBI = "y"
+CONFIG_RISCV_SBI_V01 = "y"
+CONFIG_RISCV_ISA_A = "y"
+CONFIG_RISCV_ISA_F = "y"
+CONFIG_RISCV_ISA_D = "y"
+CONFIG_RISCV_ISA_M = "y"
+CONFIG_RISCV_ISA_C = "y"
+CONFIG_RISCV_ISA_V = "n"
+CONFIG_RISCV_V_LEN = "128"
+CONFIG_RISCV_ELF_ABI = "y"
+CONFIG_RISCV_LINUX_ABI = "y"

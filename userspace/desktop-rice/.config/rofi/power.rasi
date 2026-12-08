@@ -1,0 +1,78 @@
+/* Rofi power menu theme - yamiwall inspired */
+
+* {
+    font: "JetBrains Mono Nerd Font 14";
+
+    bg:       #07060cee;
+    bg-alt:   #0d0b18cc;
+    fg:       #ece6ff;
+    accent:   #d9577c;
+    accent-dim: #d9577c88;
+    accent-bright: #f2c35a;
+    subtle:   #56304f;
+    error:    #f38ba8;
+    warning:  #f9e2af;
+    success:  #a6e3a1;
+}
+
+window {
+    background-color: @bg;
+    border: 2px solid @accent;
+    border-radius: 20px;
+    padding: 32px;
+    spacing: 20px;
+    width: 400px;
+    location: center;
+    anchor: center;
+}
+
+#input {
+    enabled: false;
+}
+
+#list {
+    layout: horizontal;
+    spacing: 16px;
+    margin: 0;
+}
+
+element {
+    background-color: @bg-alt;
+    border: 1px solid @overlay;
+    border-radius: 16px;
+    padding: 24px 32px;
+    text-color: @fg;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+element:hover {
+    background-color: @overlay;
+    border-color: @accent-dim;
+    transform: scale(1.02);
+}
+
+element.selected {
+    background: linear-gradient(135deg, @accent 0%, @accent-bright 100%);
+    text-color: #07060c;
+    border-color: @accent;
+    box-shadow: 0 4px 24px -4px @accent;
+}
+
+/* Specific action colors */
+element:nth-child(1) { border-left: 4px solid @accent; }      /* Lock */
+element:nth-child(2) { border-left: 4px solid @success; }     /* Logout */
+element:nth-child(3) { border-left: 4px solid @warning; }     /* Reboot */
+element:nth-child(4) { border-left: 4px solid @error; }       /* Shutdown */
+element:nth-child(5) { border-left: 4px solid @subtle; }      /* Sleep */
+
+element:nth-child(1):selected { background: linear-gradient(135deg, @accent 0%, @accent-bright 100%); }
+element:nth-child(2):selected { background: linear-gradient(135deg, @success 0%, #b5f5b0 100%); }
+element:nth-child(3):selected { background: linear-gradient(135deg, @warning 0%, #fceb9f 100%); }
+element:nth-child(4):selected { background: linear-gradient(135deg, @error 0%, #f5a3aa 100%); }
+element:nth-child(5):selected { background: linear-gradient(135deg, @subtle 0%, #6a4058 100%); }
+
+element-text {
+    font-size: 14px;
+    font-weight: 500;
+}

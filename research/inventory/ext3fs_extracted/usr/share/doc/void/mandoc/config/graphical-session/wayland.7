@@ -1,0 +1,168 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "wayland" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Wayland
+.LP
+This section details the manual installation and configuration of Wayland
+compositors and related services and utilities.
+.SS
+Installation
+.LP
+Unlike \c
+.UR ./xorg.md
+Xorg
+.UE \c
+, Wayland implementations combine the display server,
+the window manager and the compositor in a single application.
+.SS
+Desktop Environments
+.LP
+GNOME, KDE Plasma and Enlightenment have Wayland sessions. GNOME uses its
+Wayland session by default. When using these desktop environments, applications
+built with GTK+ will automatically choose the Wayland backend, while Qt5 and EFL
+applications might require \c
+.UR #native-applications
+setting some environment
+variables
+.UE
+if used outside KDE or Enlightenment,
+respectively.
+.SS
+Standalone compositors
+.LP
+Void Linux currently packages the following Wayland compositors:
+.IP "\(bu" 3
+Weston: reference compositor for Wayland
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Sway: an i3-compatible Wayland compositor
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Wayfire: 3D Wayland compositor
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Hikari: a stacking compositor with some tiling features
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Cage: a Wayland kiosk
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+River: a dynamic tiling Wayland compositor
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+labwc: a window-stacking compositor, inspired by Openbox
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+Qtile: a dynamic tiling Wayland compositor (via qtile-wayland)
+.LP
+Some compositors do not depend on any \c
+.UR ./fonts.md
+fonts
+.UE \c
+, which can cause many
+applications to not work. Install a font package to fix this.
+.SS
+Video drivers
+.LP
+Both GNOME and KDE Plasma have EGLStreams backends for Wayland, which means they
+can use the proprietary NVIDIA drivers. Most other Wayland compositors require
+drivers that implement the GBM interface. The main driver for this purpose is
+provided by the \f(CRmesa-dri\fR package. The \(lq\c
+.UR ./graphics-drivers/index.md
+Graphics
+Drivers
+.UE \c
+\(rq section has more details regarding
+setting up graphics in different systems.
+.SS
+Seat management
+.LP
+Wayland compositors require some way of controlling the video display and
+accessing input devices. In Void systems, this requires a seat manager service,
+which can be either elogind or seatd. Enabling them is explained in the
+.UR ../session-management.md
+\(lqSession and Seat Management\(rq
+.UE
+session.
+.SS
+Native applications
+.LP
+Qt5-based applications require installing the \f(CRqt5-wayland\fR package and setting
+the environment variable \f(CRQT_QPA_PLATFORM=wayland-egl\fR to enable their Wayland
+backend. Some KDE specific applications also require installing the \f(CRkwayland\fR
+package. EFL-based applications require setting the environment variable
+\f(CRELM_DISPLAY=wl\fR, and can have issues without it, due to not supporting XWayland
+properly. \c
+.UR https://libsdl.org
+SDL
+.UE \c
+-based applications require setting the
+environment variable \f(CRSDL_VIDEODRIVER=wayland\fR.
+.UR https://wiki.gnome.org/Initiatives(2f)Wayland(2f)GTK(2b).html
+GTK+
+.UE \c
+-based
+applications should use the Wayland backend automatically.
+.PP
+Media applications, such as \c
+.UR https://man.voidlinux.org/mpv.1
+mpv(1)
+.UE \c
+,
+.UR https://man.voidlinux.org/vlc.1
+vlc(1)
+.UE
+and \f(CRimv\fR work natively on Wayland.
+.SS
+Web browsers
+.LP
+Mozilla Firefox ships with a Wayland backend which is disabled by default. To
+enable the Wayland backend, either set the environment variable
+\f(CRMOZ_ENABLE_WAYLAND=1\fR before running \f(CRfirefox\fR or use the provided
+\f(CRfirefox-wayland\fR script.
+.PP
+Browsers based on GTK+ or Qt5, such as Midori and
+.UR https://man.voidlinux.org/qutebrowser.1
+qutebrowser(1)
+.UE \c
+, should work on
+Wayland natively.
+.SS
+Running X applications inside Wayland
+.LP
+If an application doesn\(cqt support Wayland, it can still be used in a Wayland
+context. XWayland is an X server that bridges this gap for most Wayland
+compositors, and is installed as a dependency for most of them. Its package is
+\f(CRxorg-server-xwayland\fR. For Weston, the correct package is \f(CRweston-xwayland\fR.
+.SS
+Configuration
+.LP
+The Wayland library requires the
+.UR ../session-management.md#xdg_runtime_dir
+\f(CRXDG_RUNTIME_DIR\fR
+.UE
+environment
+variable to determine the directory for the Wayland socket.
+.PP
+It is also possible that some applications use the \f(CRXDG_SESSION_TYPE\fR
+environment variable in some way, which requires that you set it to \f(CRwayland\fR.

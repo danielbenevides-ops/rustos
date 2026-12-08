@@ -1,0 +1,119 @@
+# xbps Package Template for OCI Image Builder
+# Fill in the values for your package
+
+package:
+  name: "myapp"
+  version: "1.0.0"
+  revision: "1"
+  architecture:
+    - "x86_64"
+    - "aarch64"
+    - "riscv64"
+  maintainer: "Your Name <email@example.com>"
+  license: "MIT"
+  homepage: "https://example.com/myapp"
+  description: "A sample application built from xbps package"
+
+dependencies:
+  # Build dependencies (available in build stage)
+  - name: "gcc"
+    version: ""
+    kind: "build"
+  - name: "make"
+    version: ""
+    kind: "build"
+  - name: "pkg-config"
+    version: ""
+    kind: "build"
+  - name: "musl-devel"
+    version: ""
+    kind: "build"
+  
+  # Host build dependencies (tools that run on build host)
+  - name: "autoconf"
+    version: ""
+    kind: "build"
+  - name: "automake"
+    version: ""
+    kind: "build"
+  - name: "libtool"
+    version: ""
+    kind: "build"
+  
+  # Runtime dependencies (copied to runtime stage)
+  - name: "musl"
+    version: ""
+    kind: "runtime"
+  - name: "ca-certificates"
+    version: ""
+    kind: "runtime"
+  - name: "tzdata"
+    version: ""
+    kind: "runtime"
+  
+  # Test dependencies (optional)
+  - name: "check"
+    version: ""
+    kind: "test"
+
+build:
+  build_style: "gnu-configure"
+  configure_args:
+    - "--prefix=/usr/local"
+    - "--disable-static"
+    - "--enable-shared"
+  make_args:
+    - "-j$(nproc)"
+  install_args:
+    - "DESTDIR=/build/destdir"
+  hostmakedepends:
+    - "autoconf"
+    - "automake"
+    - "libtool"
+    - "pkg-config"
+  makedepends:
+    - "musl-devel"
+    - "zlib-devel"
+    - "openssl-devel"
+  checkdepends:
+    - "check"
+
+runtime:
+  entrypoint: ["/usr/local/bin/myapp"]
+  cmd: ["--help"]
+  env:
+    APP_ENV: "production"
+    RUST_LOG: "info"
+  exposed_ports:
+    - 8080
+    - 8443
+  volumes:
+    - "/data"
+    - "/config"
+  user: "appuser"
+  workdir: "/app"
+
+security:
+  run_as_non_root: true
+  read_only_root_fs: true
+  drop_capabilities:
+    - "ALL"
+  add_capabilities: []
+  seccomp_profile: "runtime/default"
+  apparmor_profile: "runtime/default"
+
+metadata:
+  created: "2026-01-01T00:00:00Z"
+  labels:
+    org.opencontainers.image.title: "myapp"
+    org.opencontainers.image.description: "A sample application"
+    org.opencontainers.image.version: "1.0.0"
+    org.opencontainers.image.authors: "Your Name <email@example.com>"
+    org.opencontainers.image.licenses: "MIT"
+    org.opencontainers.image.source: "https://github.com/user/myapp"
+    org.opencontainers.image.vendor: "My Organization"
+    org.opencontainers.image.base.name: "voidlinux/voidlinux"
+    org.opencontainers.image.base.digest: ""
+  annotations:
+    io.github.containers.description: "Built from xbps package template"
+    io.github.containers.source: "https://github.com/user/myapp"

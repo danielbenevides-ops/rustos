@@ -1,0 +1,95 @@
+# ZFS auto-snapshot service
+pkgname=zfs-auto-snapshot
+version=2.2.6
+revision=1
+archs="x86_64"
+build_style="meta"
+short_desc="Automatic ZFS snapshot management (hourly/daily/weekly/monthly)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/zfsonlinux/zfs-auto-snapshot"
+
+depends="zfs-userspace cronie"
+build_depends=""
+
+post_install() {
+    # Create snapshot directories
+    mkdir -p /etc/zfs/auto-snapshot
+    mkdir -p /var/lib/zfs/auto-snapshot
+
+    # Install cron jobs
+    install -Dm644 /usr/share/zfs-auto-snapshot/cron.hourly /etc/cron.hourly/zfs-auto-snapshot
+    install -Dm644 /usr/share/zfs-auto-snapshot/cron.daily /etc/cron.daily/zfs-auto-snapshot
+    install -Dm644 /usr/share/zfs-auto-snapshot/cron.weekly /etc/cron.weekly/zfs-auto-snapshot
+    install -Dm644 /usr/share/zfs-auto-snapshot/cron.monthly /etc/cron.monthly/zfs-auto-snapshot
+
+    # Install systemd timer units (alternative to cron)
+    install -Dm644 /usr/share/zfs-auto-snapshot/zfs-auto-snapshot@.service /usr/lib/systemd/system/
+    install -Dm644 /usr/share/zfs-auto-snapshot/zfs-auto-snapshot-hourly.timer /usr/lib/systemd/system/
+    install -Dm644 /usr/share/zfs-auto-snapshot/zfs-auto-snapshot-daily.timer /usr/lib/systemd/system/
+    install -Dm644 /usr/share/zfs-auto-snapshot/zfs-auto-snapshot-weekly.timer /usr/lib/systemd/system/
+    install -Dm644 /usr/share/zfs-auto-snapshot/zfs-auto-snapshot-monthly.timer /usr/lib/systemd/system/
+
+    # Install runit services
+    [ -d /etc/runit/sv ] && {
+        mkdir -p /etc/runit/sv/zfs-auto-snapshot-hourly
+        mkdir -p /etc/runit/sv/zfs-auto-snapshot-daily
+        mkdir -p /etc/runit/sv/zfs-auto-snapshot-weekly
+        mkdir -p /etc/runit/sv/zfs-auto-snapshot-monthly
+
+        cat > /etc/runit/sv/zfs-auto-snapshot-hourly/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/zfs-auto-snapshot --label=hourly --keep=24 --recursive --quiet //
+EOF
+        cat > /etc/runit/sv/zfs-auto-snapshot-daily/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/zfs-auto-snapshot --label=daily --keep=31 --recursive --quiet //
+EOF
+        cat > /etc/runit/sv/zfs-auto-snapshot-weekly/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/zfs-auto-snapshot --label=weekly --keep=8 --recursive --quiet //
+EOF
+        cat > /etc/runit/sv/zfs-auto-snapshot-monthly/run << 'EOF'
+#!/bin/sh
+exec /usr/bin/zfs-auto-snapshot --label=monthly --keep=12 --recursive --quiet //
+EOF
+        chmod +x /etc/runit/sv/zfs-auto-snapshot-*/run
+    }
+
+    # Enable timers
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl enable zfs-auto-snapshot-hourly.timer 2>/dev/null || true
+    systemctl enable zfs-auto-snapshot-daily.timer 2>/dev/null || true
+    systemctl enable zfs-auto-snapshot-weekly.timer 2>/dev/null || true
+    systemctl enable zfs-auto-snapshot-monthly.timer 2>/dev/null || true
+}
+
+pre_remove() {
+    systemctl disable zfs-auto-snapshot-hourly.timer 2>/dev/null || true
+    systemctl disable zfs-auto-snapshot-daily.timer 2>/dev/null || true
+    systemctl disable zfs-auto-snapshot-weekly.timer 2>/dev/null || true
+    systemctl disable zfs-auto-snapshot-monthly.timer 2>/dev/null || true
+
+    rm -f /etc/cron.hourly/zfs-auto-snapshot
+    rm -f /etc/cron.daily/zfs-auto-snapshot
+    rm -f /etc/cron.weekly/zfs-auto-snapshot
+    rm -f /etc/cron.monthly/zfs-auto-snapshot
+}
+
+files="
+    /usr/bin/zfs-auto-snapshot
+    /usr/share/zfs-auto-snapshot/
+    /etc/cron.hourly/zfs-auto-snapshot
+    /etc/cron.daily/zfs-auto-snapshot
+    /etc/cron.weekly/zfs-auto-snapshot
+    /etc/cron.monthly/zfs-auto-snapshot
+    /usr/lib/systemd/system/zfs-auto-snapshot@.service
+    /usr/lib/systemd/system/zfs-auto-snapshot-hourly.timer
+    /usr/lib/systemd/system/zfs-auto-snapshot-daily.timer
+    /usr/lib/systemd/system/zfs-auto-snapshot-weekly.timer
+    /usr/lib/systemd/system/zfs-auto-snapshot-monthly.timer
+    /etc/runit/sv/zfs-auto-snapshot-hourly/
+    /etc/runit/sv/zfs-auto-snapshot-daily/
+    /etc/runit/sv/zfs-auto-snapshot-weekly/
+    /etc/runit/sv/zfs-auto-snapshot-monthly/
+"

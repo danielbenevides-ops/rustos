@@ -1,0 +1,28 @@
+[Unit]
+Description=WGDashboard - WireGuard Dashboard
+Documentation=https://github.com/donaldzou/WGDashboard
+After=network.target wireguard-tools.service
+Wants=wireguard-tools.service
+
+[Service]
+Type=simple
+User=wg-dashboard
+Group=wg-dashboard
+WorkingDirectory=/opt/wg-dashboard
+Environment=PATH=/opt/wg-dashboard/venv/bin:/usr/bin:/bin
+Environment=WG_DASHBOARD_CONFIG=/etc/wg-dashboard/wg-dashboard.ini
+ExecStart=/opt/wg-dashboard/venv/bin/gunicorn --bind 0.0.0.0:10086 --workers 4 --timeout 120 wgdashboard:app
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=wg-dashboard
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/etc/wireguard /var/lib/wg-dashboard
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

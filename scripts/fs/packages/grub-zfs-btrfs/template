@@ -1,0 +1,86 @@
+# GRUB modules for ZFS and btrfs
+pkgname=grub-zfs-btrfs
+version=2.12
+revision=1
+archs="x86_64"
+build_style="gnu-configure"
+short_desc="GRUB bootloader with ZFS and btrfs support"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-3.0-or-later"
+homepage="https://www.gnu.org/software/grub/"
+distfiles="https://ftp.gnu.org/gnu/grub/grub-${version}.tar.xz"
+checksum="sha256:SKIP"
+
+# Dependencies
+depends="grub zfs-userspace btrfs-progs"
+build_depends="grub-devel zfs-userspace-devel btrfs-progs-devel gcc make autoconf automake libtool flex bison gettext texinfo xorriso"
+
+# Build arguments - enable ZFS and btrfs
+configure_args="
+    --prefix=/usr
+    --libdir=/usr/lib
+    --sysconfdir=/etc
+    --disable-werror
+    --enable-grub-mkfont
+    --enable-grub-mount
+    --with-platform=efi
+    --with-platform=pc
+    --enable-zfs
+    --enable-btrfs
+    --enable-cryptodisk
+    --enable-luks2
+    --enable-archelp
+"
+
+# Post-install
+post_install() {
+    # Install ZFS and btrfs GRUB modules
+    local grub_dir="/usr/lib/grub"
+    local target_dirs="$(ls -d ${grub_dir}/*/ 2>/dev/null)"
+
+    for dir in ${target_dirs}; do
+        # Copy ZFS module
+        [ -f "${dir}/zfs.mod" ] || cp /usr/lib/grub/zfs.mod "${dir}/" 2>/dev/null || true
+        [ -f "${dir}/zfscrypt.mod" ] || cp /usr/lib/grub/zfscrypt.mod "${dir}/" 2>/dev/null || true
+        [ -f "${dir}/zfsinfo.mod" ] || cp /usr/lib/grub/zfsinfo.mod "${dir}/" 2>/dev/null || true
+
+        # Copy btrfs module
+        [ -f "${dir}/btrfs.mod" ] || cp /usr/lib/grub/btrfs.mod "${dir}/" 2>/dev/null || true
+
+        # Copy LUKS2 module
+        [ -f "${dir}/luks2.mod" ] || cp /usr/lib/grub/luks2.mod "${dir}/" 2>/dev/null || true
+        [ -f "${dir}/cryptodisk.mod" ] || cp /usr/lib/grub/cryptodisk.mod "${dir}/" 2>/dev/null || true
+    done
+
+    # Generate GRUB config with ZFS/btrfs support
+    cat > /etc/default/grub.d/zfs-btrfs.cfg << 'EOF'
+# ZFS/btrfs GRUB configuration
+GRUB_PRELOAD_MODULES="zfs btrfs luks2 cryptodisk part_gpt part_msdos"
+GRUB_CMDLINE_LINUX_DEFAULT="root=ZFS=rpool/ROOT/default ro quiet"
+GRUB_CMDLINE_LINUX="root=ZFS=rpool/ROOT/default ro quiet"
+
+# For btrfs root
+# GRUB_CMDLINE_LINUX_DEFAULT="root=/dev/mapper/cryptroot rootflags=subvol=@ ro quiet"
+# GRUB_CMDLINE_LINUX="root=/dev/mapper/cryptroot rootflags=subvol=@ ro quiet"
+
+# Enable ZFS/btrfs in grub.cfg
+GRUB_ENABLE_ZFS=true
+GRUB_ENABLE_BTRFS=true
+GRUB_ENABLE_CRYPTODISK=y
+EOF
+
+    # Update grub.cfg
+    [ -x /usr/bin/grub-mkconfig ] && grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    [ -x /usr/bin/grub2-mkconfig ] && grub2-mkconfig -o /boot/grub2/grub.cfg 2>/dev/null || true
+}
+
+# Files
+files="
+    /usr/lib/grub/*/zfs.mod
+    /usr/lib/grub/*/zfscrypt.mod
+    /usr/lib/grub/*/zfsinfo.mod
+    /usr/lib/grub/*/btrfs.mod
+    /usr/lib/grub/*/luks2.mod
+    /usr/lib/grub/*/cryptodisk.mod
+    /etc/default/grub.d/zfs-btrfs.cfg
+"

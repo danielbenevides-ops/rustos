@@ -1,0 +1,68 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/var/log/
+/logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Config
+config.toml.local
+.env
+.env.local
+
+# Keys and certificates
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+gpg/*.sec
+gpg/*.rev
+
+# Packages
+packages/
+repodata/
+
+# Build artifacts
+release/
+dist/
+
+# Docker
+.docker/
+
+# Coverage
+coverage/
+*.profraw
+*.profdata
+
+# Benchmarks
+benchmarks/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Editor backup files
+*~
+*.bak
+*.orig

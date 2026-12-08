@@ -1,0 +1,418 @@
+# mkiso configuration file
+# Void Linux ISO image builder
+
+[global]
+# Default architecture (x86_64, x86_64-musl, aarch64, armv7, armv6, i686, riscv64)
+arch = "x86_64"
+
+# Default profile to build
+default_profile = "base"
+
+# Repository configuration
+repositories = [
+    { url = "https://repo-default.voidlinux.org/current", name = "void-repo", enabled = true, signed = true },
+    # { url = "https://repo-default.voidlinux.org/current/musl", name = "void-repo-musl", enabled = false, signed = true },
+    # { url = "https://repo-default.voidlinux.org/current/nonfree", name = "void-repo-nonfree", enabled = false, signed = true },
+]
+
+# Output directory for ISO images
+output_dir = "."
+
+# Temporary directory for build
+temp_dir = "/tmp/mkiso"
+
+# GPG key ID for signing (optional)
+# gpg_key = "YOUR_KEY_ID"
+
+# GPG passphrase (optional, uses gpg-agent if not set)
+# gpg_passphrase = "your-passphrase"
+
+# Number of parallel jobs (default: number of CPU cores)
+jobs = 4
+
+# Verbose output
+verbose = false
+
+# Dry run mode (don't create ISO)
+dry_run = false
+
+# Keep temporary files on failure
+keep_temp = false
+
+[profiles.base]
+description = "Base Void Linux system"
+packages = [
+    "base-system",
+    "base-files",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "linux",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "dracut",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["root=LABEL=RUSTOS_ROOT", "rw", "console=ttyS0,115200", "quiet", "initrd=initramfs-linux.img"]
+initramfs_modules = [
+    "virtio", "virtio_blk", "virtio_net", "virtio_scsi",
+    "scsi_mod", "sd_mod", "sr_mod", "cdrom",
+    "loop",
+    "squashfs", "zstd", "xfs", "btrfs", "ext4", "vfat",
+    "nls_utf8", "nls_cp437",
+]
+initramfs_hostonly = true
+
+[profiles.base.bootloader]
+grub_bios = true
+grub_efi = true
+grub_timeout = 10
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.base.overlays]
+# Example overlay:
+# [[profiles.base.overlays]]
+# source = "/path/to/overlay"
+# destination = "/etc"
+# preserve_permissions = true
+# preserve_ownership = false
+# exclude = ["*.bak", "*.tmp"]
+
+[profiles.base.system]
+hostname = "voidlinux"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+# root_password = "$6$..."  # SHA512 hashed password
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.base.system.network]
+dhcp = true
+# static_ip = "192.168.1.100/24"
+# gateway = "192.168.1.1"
+# dns = ["8.8.8.8", "8.8.4.4"]
+
+[profiles.base.services]
+# services = ["NetworkManager", "sshd", "cron"]
+services = ["NetworkManager", "sshd"]
+disabled_services = []
+
+[profiles.base.users]
+# [[profiles.base.users]]
+# name = "void"
+# uid = 1000
+# group = "users"
+# groups = ["wheel", "video", "audio"]
+# shell = "/bin/bash"
+# password = "$6$..."  # SHA512 hashed password
+# password_algo = "sha512"
+# ssh_keys = ["ssh-rsa AAAA..."]
+# sudo = true
+
+[profiles.base.groups]
+# [[profiles.base.groups]]
+# name = "autologin"
+# gid = 1001
+# members = ["void"]
+
+[profiles.base.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0  # 0 = auto
+fs_label = "VOID_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144  # 256KB
+
+[profiles.base]
+iso_label = "VOID_LINUX_BASE"
+iso_publisher = "Void Linux"
+iso_application = "Void Linux Base Live"
+
+[profiles.base-minimal]
+description = "Minimal Void Linux system"
+packages = [
+    "base-minimal",
+    "base-files",
+    "bash",
+    "coreutils",
+    "linux",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "dracut",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["root=LABEL=RUSTOS_ROOT", "rw", "console=ttyS0,115200", "quiet", "initrd=initramfs-linux.img"]
+initramfs_modules = [
+    "virtio", "virtio_blk", "virtio_net", "virtio_scsi",
+    "scsi_mod", "sd_mod", "sr_mod", "cdrom",
+    "loop",
+    "squashfs", "zstd", "xfs", "btrfs", "ext4", "vfat",
+    "nls_utf8", "nls_cp437",
+]
+initramfs_hostonly = true
+
+[profiles.base-minimal.bootloader]
+grub_bios = true
+grub_efi = true
+grub_timeout = 10
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.base-minimal.overlays]
+
+[profiles.base-minimal.system]
+hostname = "voidlinux"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.base-minimal.system.network]
+dhcp = true
+
+[profiles.base-minimal.services]
+services = []
+disabled_services = []
+
+[profiles.base-minimal.users]
+
+[profiles.base-minimal.groups]
+
+[profiles.base-minimal.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "VOID_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+[profiles.base-minimal]
+iso_label = "VOID_LINUX_MINIMAL"
+iso_publisher = "Void Linux"
+iso_application = "Void Linux Minimal Live"
+
+[profiles.lxde]
+description = "Void Linux with LXDE desktop"
+packages = [
+    "base-system",
+    "base-files",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "linux",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "dracut",
+    "lxde",
+    "lxdm",
+    "pcmanfm",
+    "leafpad",
+    "lxterminal",
+    "xarchiver",
+    "galculator",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["root=LABEL=RUSTOS_ROOT", "rw", "console=ttyS0,115200", "quiet", "initrd=initramfs-linux.img"]
+initramfs_modules = [
+    "virtio", "virtio_blk", "virtio_net", "virtio_scsi",
+    "scsi_mod", "sd_mod", "sr_mod", "cdrom",
+    "loop",
+    "squashfs", "zstd", "xfs", "btrfs", "ext4", "vfat",
+    "nls_utf8", "nls_cp437",
+]
+initramfs_hostonly = true
+
+[profiles.lxde.bootloader]
+grub_bios = true
+grub_efi = true
+grub_timeout = 10
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.lxde.overlays]
+
+[profiles.lxde.system]
+hostname = "voidlinux"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.lxde.system.network]
+dhcp = true
+
+[profiles.lxde.services]
+services = ["NetworkManager", "sshd", "lxdm"]
+disabled_services = []
+
+[profiles.lxde.users]
+[[profiles.lxde.users]]
+name = "void"
+group = "users"
+groups = ["wheel", "video", "audio"]
+shell = "/bin/bash"
+password_algo = "sha512"
+sudo = true
+
+[profiles.lxde.groups]
+[[profiles.lxde.groups]]
+name = "autologin"
+members = ["void"]
+
+[profiles.lxde.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "VOID_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+[profiles.lxde]
+iso_label = "VOID_LINUX_LXDE"
+iso_publisher = "Void Linux"
+iso_application = "Void Linux LXDE Live"
+
+[profiles.xfce]
+description = "Void Linux with XFCE desktop"
+packages = [
+    "base-system",
+    "base-files",
+    "bash",
+    "coreutils",
+    "findutils",
+    "grep",
+    "sed",
+    "gawk",
+    "diffutils",
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "less",
+    "vim",
+    "networkmanager",
+    "openssh",
+    "sudo",
+    "linux",
+    "linux-firmware",
+    "grub",
+    "efibootmgr",
+    "dracut",
+    "xfce4",
+    "lightdm",
+    "lightdm-gtk-greeter",
+    "thunar",
+    "mousepad",
+    "xfce4-terminal",
+    "ristretto",
+    "xfburn",
+]
+extra_packages = []
+exclude_packages = []
+kernel = "linux"
+kernel_params = ["root=LABEL=RUSTOS_ROOT", "rw", "console=ttyS0,115200", "quiet", "initrd=initramfs-linux.img"]
+initramfs_modules = [
+    "virtio", "virtio_blk", "virtio_net", "virtio_scsi",
+    "scsi_mod", "sd_mod", "sr_mod", "cdrom",
+    "loop",
+    "squashfs", "zstd", "xfs", "btrfs", "ext4", "vfat",
+    "nls_utf8", "nls_cp437",
+]
+initramfs_hostonly = true
+
+[profiles.xfce.bootloader]
+grub_bios = true
+grub_efi = true
+grub_timeout = 10
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.xfce.overlays]
+
+[profiles.xfce.system]
+hostname = "voidlinux"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.xfce.system.network]
+dhcp = true
+
+[profiles.xfce.services]
+services = ["NetworkManager", "sshd", "lightdm"]
+disabled_services = []
+
+[profiles.xfce.users]
+[[profiles.xfce.users]]
+name = "void"
+group = "users"
+groups = ["wheel", "video", "audio"]
+shell = "/bin/bash"
+password_algo = "sha512"
+sudo = true
+
+[profiles.xfce.groups]
+[[profiles.xfce.groups]]
+name = "autologin"
+members = ["void"]
+
+[profiles.xfce.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "VOID_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+[profiles.xfce]
+iso_label = "VOID_LINUX_XFCE"
+iso_publisher = "Void Linux"
+iso_application = "Void Linux XFCE Live"

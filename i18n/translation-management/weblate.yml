@@ -1,0 +1,238 @@
+# Weblate Configuration for rustOS
+# Translation management and synchronization
+
+version: '3.8'
+
+services:
+  weblate:
+    image: weblate/weblate:latest
+    container_name: rustos-weblate
+    restart: unless-stopped
+    environment:
+      # Database
+      POSTGRES_HOST: postgres
+      POSTGRES_DATABASE: weblate
+      POSTGRES_USER: weblate
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      
+      # Weblate settings
+      WEBLATE_SITE_TITLE: "rustOS Translation Platform"
+      WEBLATE_SITE_DOMAIN: "translate.rust-os.org"
+      WEBLATE_ADMIN_EMAIL: "i18n@rust-os.org"
+      WEBLATE_ADMIN_NAME: "rustOS i18n Team"
+      WEBLATE_ADMIN_PASSWORD_FILE: /run/secrets/weblate_admin_password
+      
+      # Email
+      EMAIL_HOST: smtp.rust-os.org
+      EMAIL_PORT: 587
+      EMAIL_HOST_USER: "noreply@rust-os.org"
+      EMAIL_HOST_PASSWORD_FILE: /run/secrets/email_password
+      EMAIL_USE_TLS: "true"
+      
+      # Registration
+      WEBLATE_REGISTRATION_OPEN: "true"
+      WEBLATE_REGISTRATION_ALLOW_BACKENDS: "github,gitlab,google"
+      
+      # Machine translation
+      WEBLATE_MT_DEEPL_API_URL: "https://api.deepl.com/v2"
+      WEBLATE_MT_DEEPL_KEY_FILE: /run/secrets/deepl_key
+      WEBLATE_MT_GOOGLE_API_KEY_FILE: /run/secrets/google_translate_key
+      WEBLATE_MT_MICROSOFT_TERMINOLOGY: "true"
+      WEBLATE_MT_MICROSOFT_TRANSLATOR_KEY_FILE: /run/secrets/ms_translator_key
+      
+      # GitHub integration
+      WEBLATE_GITHUB_USERNAME: "rustos-bot"
+      WEBLATE_GITHUB_TOKEN_FILE: /run/secrets/github_token
+      WEBLATE_GITHUB_WEBHOOK_SECRET_FILE: /run/secrets/github_webhook_secret
+      
+      # Project settings
+      WEBLATE_PROJECT_NAME: "rustOS"
+      WEBLATE_PROJECT_WEBSITE: "https://rust-os.org"
+      WEBLATE_PROJECT_REPO: "https://github.com/rustos/rustos.git"
+      WEBLATE_PROJECT_BRANCH: "main"
+      WEBLATE_PROJECT_FILEMASK: "i18n/gettext/po/*.po"
+      WEBLATE_PROJECT_TEMPLATE: "i18n/gettext/rustos.pot"
+      WEBLATE_PROJECT_NEW_BASE: "i18n/gettext/rustos.pot"
+      WEBLATE_PROJECT_LANGUAGE_REGEX: "^[a-z]{2}(_[A-Z]{2})?$"
+      
+      # VCS settings
+      WEBLATE_VCS_REPO_URL: "https://github.com/rustos/rustos.git"
+      WEBLATE_VCS_BRANCH: "main"
+      WEBLATE_VCS_PUSH_BRANCH: "weblate"
+      WEBLATE_VCS_PUSH_ON_COMMIT: "true"
+      WEBLATE_VCS_COMMIT_MESSAGE: "[i18n] Update translations from Weblate\n\nTranslated via Weblate: {{ url }}\n\nCo-authored-by: Weblate <noreply@weblate.org>"
+      
+      # Sync settings
+      WEBLATE_SYNC_INTERVAL: 300
+      WEBLATE_AUTO_COMMIT: "true"
+      WEBLATE_AUTO_PUSH: "true"
+      WEBLATE_PULL_ON_START: "true"
+      
+      # Quality checks
+      WEBLATE_CHECK_SAME: "true"
+      WEBLATE_CHECK_BB_CODE: "true"
+      WEBLATE_CHECK_CONSECUTIVE_DUPLICATES: "true"
+      WEBLATE_CHECK_DOUBLE_SPACE: "true"
+      WEBLATE_CHECK_FORMAT_STRING: "true"
+      WEBLATE_CHECK_INCONSISTENT: "true"
+      WEBLATE_CHECK_KANA: "true"
+      WEBLATE_CHECK_MARKDOWN: "true"
+      WEBLATE_CHECK_MAX_LENGTH: "true"
+      WEBLATE_CHECK_MAX_SIZE: "true"
+      WEBLATE_CHECK_ESCAPED_NEWLINE: "true"
+      WEBLATE_CHECK_END_NEWLINE: "true"
+      WEBLATE_CHECK_BEGIN_NEWLINE: "true"
+      WEBLATE_CHECK_ZERO_WIDTH: "true"
+      WEBLATE_CHECK_XML_TAGS: "true"
+      WEBLATE_CHECK_XML_VALIDITY: "true"
+      WEBLATE_CHECK_UNFORMATTED: "true"
+      WEBLATE_CHECK_URL: "true"
+      WEBLATE_CHECK_MARKDOWN_LINK: "true"
+      WEBLATE_CHECK_MARKDOWN_Syntax: "true"
+      WEBLATE_CHECK_MARKDOWN_REF: "true"
+      
+      # Custom checks for rustOS
+      WEBLATE_CUSTOM_CHECKS: "rustos_i18n.checks.RustFormatCheck,rustos_i18n.checks.KernelTerminologyCheck"
+      
+      # Addons
+      WEBLATE_ADDONS: "weblate.addons.cleanup.CleanupAddon,weblate.addons.consistency.ConsistencyAddon,weblate.addons.flags.FlagsAddon,weblate.addons.msgmerge.MsgMergeAddon,weblate.addons.generate.GenerateMoAddon,rustos_i18n.addons.RustOSAddon"
+      
+      # Language settings
+      WEBLATE_LANGUAGE_ALIASES: "ar=ar_SA,zh=zh_CN,zh_TW=zh_TW,en=en_US,pt=pt_PT,pt_BR=pt_BR"
+      WEBLATE_LANGUAGE_FALLBACKS: "ar_SA:ar,zh_CN:zh,zh_TW:zh,pt_PT:pt,pt_BR:pt"
+      
+      # Component settings
+      WEBLATE_COMPONENT_NAME: "rustOS Core"
+      WEBLATE_COMPONENT_SLUG: "rustos-core"
+      WEBLATE_COMPONENT_FILE_FORMAT: "po"
+      WEBLATE_COMPONENT_SOURCE_LANGUAGE: "en"
+      WEBLATE_COMPONENT_PUSH_ON_COMMIT: "true"
+      WEBLATE_COMPONENT_COMMIT_MESSAGE: "[i18n] Update {{ component }} translations\n\nTranslated via Weblate: {{ url }}"
+      WEBLATE_COMPONENT_ADD_MESSAGE: "[i18n] Add {{ component }} translation\n\nAdded via Weblate: {{ url }}"
+      WEBLATE_COMPONENT_DELETE_MESSAGE: "[i18n] Delete {{ component }} translation\n\nDeleted via Weblate: {{ url }}"
+      WEBLATE_COMPONENT_MERGE_MESSAGE: "[i18n] Merge {{ component }} translations\n\nMerged via Weblate: {{ url }}"
+      
+      # Stats and metrics
+      WEBLATE_ENABLE_PROMETHEUS: "true"
+      WEBLATE_PROMETHEUS_PORT: 9090
+      
+      # Security
+      WEBLATE_SECURE_PROXY_SSL_HEADER: "HTTP_X_FORWARDED_PROTO"
+      WEBLATE_SESSION_COOKIE_SECURE: "true"
+      WEBLATE_CSRF_COOKIE_SECURE: "true"
+      WEBLATE_SECURE_CONTENT_TYPE_NOSNIFF: "true"
+      WEBLATE_SECURE_BROWSER_XSS_FILTER: "true"
+      WEBLATE_X_FRAME_OPTIONS: "DENY"
+      
+      # Performance
+      WEBLATE_WORKERS: 4
+      WEBLATE_CELERY_WORKERS: 2
+      WEBLATE_CELERY_BROKER_URL: "redis://redis:6379/0"
+      WEBLATE_CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+      
+      # Backup
+      WEBLATE_BACKUP_DIR: "/app/data/backups"
+      WEBLATE_BACKUP_RETENTION: 30
+      
+    volumes:
+      - weblate_data:/app/data
+      - weblate_cache:/app/cache
+      - ./weblate_settings.py:/app/weblate_settings.py:ro
+      - ./custom_checks:/app/rustos_i18n:ro
+      - ./addons:/app/rustos_i18n/addons:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - rustos-i18n
+    secrets:
+      - postgres_password
+      - weblate_admin_password
+      - email_password
+      - deepl_key
+      - google_translate_key
+      - ms_translator_key
+      - github_token
+      - github_webhook_secret
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: rustos-weblate-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: weblate
+      POSTGRES_USER: weblate
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - rustos-i18n
+    secrets:
+      - postgres_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weblate"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: rustos-weblate-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - rustos-i18n
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Machine translation with LibreTranslate
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    container_name: rustos-libretranslate
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: "en,ar,zh,cs,da,nl,fi,fr,de,el,he,hi,hu,id,it,ja,ko,nb,pl,pt,ro,ru,sk,sl,es,sv,th,tr,uk,vi"
+      LT_UPDATE_INTERVAL: 86400
+    volumes:
+      - libretranslate_data:/home/libretranslate/.local/share/argos-translate
+    networks:
+      - rustos-i18n
+
+volumes:
+  weblate_data:
+  weblate_cache:
+  postgres_data:
+  redis_data:
+  libretranslate_data:
+
+networks:
+  rustos-i18n:
+    driver: bridge
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password.txt
+  weblate_admin_password:
+    file: ./secrets/weblate_admin_password.txt
+  email_password:
+    file: ./secrets/email_password.txt
+  deepl_key:
+    file: ./secrets/deepl_key.txt
+  google_translate_key:
+    file: ./secrets/google_translate_key.txt
+  ms_translator_key:
+    file: ./secrets/ms_translator_key.txt
+  github_token:
+    file: ./secrets/github_token.txt
+  github_webhook_secret:
+    file: ./secrets/github_webhook_secret.txt

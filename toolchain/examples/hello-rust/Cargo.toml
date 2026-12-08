@@ -1,0 +1,35 @@
+[package]
+name = "hello-rust"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS Cross-Compilation Toolchain Example"
+
+[dependencies]
+# Cross-platform compatible dependencies
+libc = "0.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+
+[profile.dev]
+opt-level = 0
+debug = true
+
+# Target-specific configuration
+[target.x86_64-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=x86-64"]
+
+[target.aarch64-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=cortex-a57"]
+
+[target.riscv64gc-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=generic-rv64"]
+
+[target.powerpc64le-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=power9"]
+
+[target.s390x-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=z13"]

@@ -1,0 +1,22 @@
+[package]
+name = "xbps-reconfigure"
+version = "0.1.0"
+edition = "2021"
+description = "Faithful pure-Rust reconstruction of Void Linux xbps-reconfigure (void-linux/xbps b834536)"
+license = "BSD-2-Clause"
+
+[dependencies]
+plist = { version = "1", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+base64 = "0.21"
+
+[[bin]]
+name = "xbps-reconfigure"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2

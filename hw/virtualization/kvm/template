@@ -1,0 +1,136 @@
+pkgname=kvm-modules
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="KVM kernel modules for hardware virtualization"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/doc/html/latest/virt/kvm/"
+depends="linux"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/modules-load.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # Modules to load
+    cat > $DESTDIR/usr/lib/modules-load.d/kvm.conf << 'EOF'
+# KVM kernel modules
+kvm
+kvm_intel
+kvm_amd
+EOF
+
+    # modprobe configuration
+    cat > $DESTDIR/etc/modprobe.d/kvm.conf << 'EOF'
+# KVM module options
+# Intel
+options kvm_intel nested=1
+options kvm_intel enable_shadow_vmcs=1
+options kvm_intel enable_apicv=1
+options kvm_intel ept=1
+options kvm_intel unrestricted_guest=1
+options kvm_intel flexpriority=1
+options kvm_intel vpid=1
+
+# AMD
+options kvm_amd nested=1
+options kvm_amd avic=1
+options kvm_amd npt=1
+
+# Generic
+options kvm ignore_msrs=1
+options kvm report_ignored_msrs=0
+EOF
+
+    # udev rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-kvm.rules << 'EOF'
+# KVM device udev rules
+KERNEL=="kvm", GROUP="kvm", MODE="0660"
+KERNEL=="kvm", TAG+="uaccess"
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/kvm-modules.service << 'EOF'
+[Unit]
+Description=Load KVM kernel modules
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=libvirtd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe -a kvm
+ExecStart=/usr/bin/modprobe kvm_intel || /usr/bin/modprobe kvm_amd
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/kvm-modules
+    cat > $DESTDIR/etc/runit/sv/kvm-modules/run << 'EOF'
+#!/bin/sh
+modprobe kvm
+if grep -q "Intel" /proc/cpuinfo; then
+    modprobe kvm_intel
+else
+    modprobe kvm_amd
+fi
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/kvm-modules/run
+
+    # KVM helper script
+    install -d -m 755 $DESTDIR/usr/bin
+    cat > $DESTDIR/usr/bin/kvm-ok << 'EOF'
+#!/bin/sh
+# Check if KVM is available and properly configured
+
+echo "Checking KVM support..."
+
+# Check CPU virtualization support
+if grep -q -E "(vmx|svm)" /proc/cpuinfo; then
+    echo "✓ CPU supports hardware virtualization"
+else
+    echo "✗ CPU does not support hardware virtualization"
+    exit 1
+fi
+
+# Check KVM module
+if lsmod | grep -q "^kvm"; then
+    echo "✓ KVM kernel module loaded"
+else
+    echo "✗ KVM kernel module not loaded"
+    exit 1
+fi
+
+# Check KVM device
+if [ -c /dev/kvm ]; then
+    echo "✓ /dev/kvm exists"
+    if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+        echo "✓ /dev/kvm is accessible"
+    else
+        echo "⚠ /dev/kvm exists but not accessible (check permissions)"
+    fi
+else
+    echo "✗ /dev/kvm does not exist"
+    exit 1
+fi
+
+# Check KVM type
+if lsmod | grep -q "^kvm_intel"; then
+    echo "✓ Using KVM Intel module"
+elif lsmod | grep -q "^kvm_amd"; then
+    echo "✓ Using KVM AMD module"
+else
+    echo "⚠ KVM loaded but no architecture-specific module"
+fi
+
+echo ""
+echo "KVM acceleration is available!"
+exit 0
+EOF
+    chmod 755 $DESTDIR/usr/bin/kvm-ok
+}

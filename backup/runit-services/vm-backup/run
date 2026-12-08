@@ -1,0 +1,21 @@
+#!/bin/bash
+# runit service: vm-backup
+
+exec 2>&1
+
+while ! mountpoint -q /mnt/backup; do
+    echo "Waiting for /mnt/backup to be mounted..."
+    sleep 5
+done
+
+# Wait for libvirtd
+while ! systemctl is-active --quiet libvirtd 2>/dev/null && ! sv check libvirtd >/dev/null 2>&1; do
+    echo "Waiting for libvirtd..."
+    sleep 5
+done
+
+source /etc/backup/backup.conf
+
+mkdir -p /var/log/backup
+
+exec /usr/local/bin/vm-backup.sh

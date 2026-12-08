@@ -1,0 +1,23 @@
+pkgname=parquet
+version=16.1.0
+revision=1
+build_style=meta
+short_desc="Apache Parquet C++ library (part of Apache Arrow)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="Apache-2.0"
+homepage="https://parquet.apache.org/"
+
+# Parquet is built as part of Arrow
+depends="arrow"
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

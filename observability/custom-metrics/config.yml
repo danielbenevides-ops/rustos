@@ -1,0 +1,545 @@
+# Custom Metrics Definitions for RustOS
+# Business, System, and Application Metrics
+
+# =============================================================================
+# BUSINESS METRICS
+# =============================================================================
+business_metrics:
+  # Revenue & Transactions
+  - name: "business_revenue_total"
+    type: "counter"
+    help: "Total revenue in cents"
+    labels: ["currency", "product", "region", "payment_method"]
+    unit: "cents"
+
+  - name: "business_orders_total"
+    type: "counter"
+    help: "Total number of orders placed"
+    labels: ["status", "product_category", "channel", "region"]
+    unit: "orders"
+
+  - name: "business_order_value"
+    type: "histogram"
+    help: "Order value distribution"
+    labels: ["product_category", "channel", "region"]
+    buckets: [1000, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
+    unit: "cents"
+
+  - name: "business_customers_active"
+    type: "gauge"
+    help: "Number of active customers"
+    labels: ["segment", "region", "plan"]
+    unit: "customers"
+
+  - name: "business_churn_rate"
+    type: "gauge"
+    help: "Customer churn rate"
+    labels: ["segment", "region", "plan"]
+    unit: "ratio"
+
+  - name: "business_conversion_rate"
+    type: "gauge"
+    help: "Conversion rate by funnel step"
+    labels: ["funnel", "step", "channel", "region"]
+    unit: "ratio"
+
+  # User Engagement
+  - name: "business_sessions_total"
+    type: "counter"
+    help: "Total user sessions"
+    labels: ["platform", "region", "user_type"]
+    unit: "sessions"
+
+  - name: "business_session_duration_seconds"
+    type: "histogram"
+    help: "User session duration"
+    labels: ["platform", "user_type"]
+    buckets: [30, 60, 180, 300, 600, 1800, 3600, 7200]
+    unit: "seconds"
+
+  - name: "business_feature_usage_total"
+    type: "counter"
+    help: "Feature usage count"
+    labels: ["feature", "user_segment", "plan"]
+    unit: "events"
+
+  - name: "business_api_calls_total"
+    type: "counter"
+    help: "API calls by external consumers"
+    labels: ["api_key", "endpoint", "status", "version"]
+    unit: "calls"
+
+# =============================================================================
+# SYSTEM METRICS
+# =============================================================================
+system_metrics:
+  # Host-level (from node_exporter)
+  - name: "system_cpu_utilization"
+    type: "gauge"
+    help: "CPU utilization percentage"
+    labels: ["instance", "cpu", "mode"]
+    unit: "percent"
+
+  - name: "system_memory_utilization"
+    type: "gauge"
+    help: "Memory utilization percentage"
+    labels: ["instance"]
+    unit: "percent"
+
+  - name: "system_disk_utilization"
+    type: "gauge"
+    help: "Disk utilization percentage"
+    labels: ["instance", "device", "mountpoint", "fstype"]
+    unit: "percent"
+
+  - name: "system_network_throughput_bytes"
+    type: "counter"
+    help: "Network throughput"
+    labels: ["instance", "device", "direction"]
+    unit: "bytes"
+
+  - name: "system_load_average"
+    type: "gauge"
+    help: "System load average"
+    labels: ["instance", "period"]
+    unit: "count"
+
+  # Container-level (from cAdvisor)
+  - name: "system_container_cpu_usage_seconds_total"
+    type: "counter"
+    help: "Container CPU usage"
+    labels: ["instance", "name", "id", "image"]
+    unit: "seconds"
+
+  - name: "system_container_memory_usage_bytes"
+    type: "gauge"
+    help: "Container memory usage"
+    labels: ["instance", "name", "id", "image"]
+    unit: "bytes"
+
+  - name: "system_container_network_bytes_total"
+    type: "counter"
+    help: "Container network I/O"
+    labels: ["instance", "name", "id", "direction"]
+    unit: "bytes"
+
+  - name: "system_container_fs_usage_bytes"
+    type: "gauge"
+    help: "Container filesystem usage"
+    labels: ["instance", "name", "id", "device"]
+    unit: "bytes"
+
+  # Kubernetes metrics (if applicable)
+  - name: "system_k8s_pod_cpu_usage_seconds_total"
+    type: "counter"
+    help: "Pod CPU usage"
+    labels: ["cluster", "namespace", "pod", "container"]
+    unit: "seconds"
+
+  - name: "system_k8s_pod_memory_usage_bytes"
+    type: "gauge"
+    help: "Pod memory usage"
+    labels: ["cluster", "namespace", "pod", "container"]
+    unit: "bytes"
+
+  - name: "system_k8s_pod_restarts_total"
+    type: "counter"
+    help: "Pod restart count"
+    labels: ["cluster", "namespace", "pod", "container"]
+    unit: "restarts"
+
+  # Database metrics
+  - name: "system_db_connections_active"
+    type: "gauge"
+    help: "Active database connections"
+    labels: ["instance", "database", "user"]
+    unit: "connections"
+
+  - name: "system_db_query_duration_seconds"
+    type: "histogram"
+    help: "Database query duration"
+    labels: ["instance", "database", "query_type"]
+    buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 10]
+    unit: "seconds"
+
+  - name: "system_db_query_errors_total"
+    type: "counter"
+    help: "Database query errors"
+    labels: ["instance", "database", "error_type"]
+    unit: "errors"
+
+  # Cache metrics
+  - name: "system_cache_hits_total"
+    type: "counter"
+    help: "Cache hits"
+    labels: ["instance", "cache_type"]
+    unit: "hits"
+
+  - name: "system_cache_misses_total"
+    type: "counter"
+    help: "Cache misses"
+    labels: ["instance", "cache_type"]
+    unit: "misses"
+
+  - name: "system_cache_memory_usage_bytes"
+    type: "gauge"
+    help: "Cache memory usage"
+    labels: ["instance", "cache_type"]
+    unit: "bytes"
+
+  # Message queue metrics
+  - name: "system_mq_messages_produced_total"
+    type: "counter"
+    help: "Messages produced"
+    labels: ["cluster", "topic", "partition"]
+    unit: "messages"
+
+  - name: "system_mq_messages_consumed_total"
+    type: "counter"
+    help: "Messages consumed"
+    labels: ["cluster", "topic", "consumer_group"]
+    unit: "messages"
+
+  - name: "system_mq_consumer_lag"
+    type: "gauge"
+    help: "Consumer lag"
+    labels: ["cluster", "topic", "partition", "consumer_group"]
+    unit: "messages"
+
+  - name: "system_mq_message_latency_seconds"
+    type: "histogram"
+    help: "Message end-to-end latency"
+    labels: ["cluster", "topic"]
+    buckets: [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 30, 60]
+    unit: "seconds"
+
+# =============================================================================
+# APPLICATION METRICS
+# =============================================================================
+application_metrics:
+  # HTTP Metrics (RED method)
+  - name: "app_http_requests_total"
+    type: "counter"
+    help: "Total HTTP requests"
+    labels: ["service", "instance", "method", "path", "status", "version"]
+    unit: "requests"
+
+  - name: "app_http_request_duration_seconds"
+    type: "histogram"
+    help: "HTTP request duration"
+    labels: ["service", "instance", "method", "path", "version"]
+    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+    unit: "seconds"
+
+  - name: "app_http_request_size_bytes"
+    type: "histogram"
+    help: "HTTP request size"
+    labels: ["service", "instance", "method", "path"]
+    buckets: [100, 1000, 10000, 100000, 1000000]
+    unit: "bytes"
+
+  - name: "app_http_response_size_bytes"
+    type: "histogram"
+    help: "HTTP response size"
+    labels: ["service", "instance", "method", "path"]
+    buckets: [100, 1000, 10000, 100000, 1000000]
+    unit: "bytes"
+
+  - name: "app_http_in_flight_requests"
+    type: "gauge"
+    help: "In-flight HTTP requests"
+    labels: ["service", "instance"]
+    unit: "requests"
+
+  # gRPC Metrics
+  - name: "app_grpc_requests_total"
+    type: "counter"
+    help: "Total gRPC requests"
+    labels: ["service", "instance", "method", "status", "version"]
+    unit: "requests"
+
+  - name: "app_grpc_request_duration_seconds"
+    type: "histogram"
+    help: "gRPC request duration"
+    labels: ["service", "instance", "method", "version"]
+    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+    unit: "seconds"
+
+  - name: "app_grpc_request_size_bytes"
+    type: "histogram"
+    help: "gRPC request size"
+    labels: ["service", "instance", "method"]
+    buckets: [100, 1000, 10000, 100000, 1000000]
+    unit: "bytes"
+
+  - name: "app_grpc_response_size_bytes"
+    type: "histogram"
+    help: "gRPC response size"
+    labels: ["service", "instance", "method"]
+    buckets: [100, 1000, 10000, 100000, 1000000]
+    unit: "bytes"
+
+  # Database Client Metrics
+  - name: "app_db_query_duration_seconds"
+    type: "histogram"
+    help: "Application database query duration"
+    labels: ["service", "instance", "query_type", "table"]
+    buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5]
+    unit: "seconds"
+
+  - name: "app_db_query_errors_total"
+    type: "counter"
+    help: "Application database query errors"
+    labels: ["service", "instance", "query_type", "error_code"]
+    unit: "errors"
+
+  - name: "app_db_pool_connections"
+    type: "gauge"
+    help: "Database connection pool status"
+    labels: ["service", "instance", "state"]
+    unit: "connections"
+
+  # Cache Client Metrics
+  - name: "app_cache_operation_duration_seconds"
+    type: "histogram"
+    help: "Cache operation duration"
+    labels: ["service", "instance", "operation", "cache_type"]
+    buckets: [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1]
+    unit: "seconds"
+
+  - name: "app_cache_operation_errors_total"
+    type: "counter"
+    help: "Cache operation errors"
+    labels: ["service", "instance", "operation", "cache_type", "error_code"]
+    unit: "errors"
+
+  # External API Calls
+  - name: "app_external_request_duration_seconds"
+    type: "histogram"
+    help: "External API call duration"
+    labels: ["service", "instance", "target_service", "endpoint", "status"]
+    buckets: [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 30]
+    unit: "seconds"
+
+  - name: "app_external_request_errors_total"
+    type: "counter"
+    help: "External API call errors"
+    labels: ["service", "instance", "target_service", "endpoint", "error_code"]
+    unit: "errors"
+
+  # Queue/Job Metrics
+  - name: "app_job_queue_depth"
+    type: "gauge"
+    help: "Job queue depth"
+    labels: ["service", "instance", "queue_name", "priority"]
+    unit: "jobs"
+
+  - name: "app_job_duration_seconds"
+    type: "histogram"
+    help: "Job processing duration"
+    labels: ["service", "instance", "job_type", "status"]
+    buckets: [1, 5, 10, 30, 60, 300, 600, 1800, 3600]
+    unit: "seconds"
+
+  - name: "app_job_retries_total"
+    type: "counter"
+    help: "Job retries"
+    labels: ["service", "instance", "job_type", "retry_reason"]
+    unit: "retries"
+
+  - name: "app_job_errors_total"
+    type: "counter"
+    help: "Job processing errors"
+    labels: ["service", "instance", "job_type", "error_type"]
+    unit: "errors"
+
+  # Business Logic Metrics
+  - name: "app_business_transactions_total"
+    type: "counter"
+    help: "Business transactions"
+    labels: ["service", "instance", "transaction_type", "status"]
+    unit: "transactions"
+
+  - name: "app_business_transaction_value"
+    type: "histogram"
+    help: "Business transaction value"
+    labels: ["service", "instance", "transaction_type", "currency"]
+    buckets: [100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000]
+    unit: "cents"
+
+  # Feature Flags
+  - name: "app_feature_flag_evaluations_total"
+    type: "counter"
+    help: "Feature flag evaluations"
+    labels: ["service", "instance", "flag_name", "variant", "result"]
+    unit: "evaluations"
+
+  # Rate Limiting
+  - name: "app_rate_limit_hits_total"
+    type: "counter"
+    help: "Rate limit hits"
+    labels: ["service", "instance", "limit_type", "key", "result"]
+    unit: "hits"
+
+  # Circuit Breaker
+  - name: "app_circuit_breaker_state"
+    type: "gauge"
+    help: "Circuit breaker state (0=closed, 1=half-open, 2=open)"
+    labels: ["service", "instance", "circuit_name"]
+    unit: "state"
+
+  - name: "app_circuit_breaker_calls_total"
+    type: "counter"
+    help: "Circuit breaker calls"
+    labels: ["service", "instance", "circuit_name", "result"]
+    unit: "calls"
+
+# =============================================================================
+# METRIC COLLECTION RULES
+# =============================================================================
+collection_rules:
+  # Scrape intervals by metric type
+  intervals:
+    business: "60s"
+    system: "15s"
+    application: "15s"
+
+  # Retention policies
+  retention:
+    high_cardinality: "7d"    # Metrics with many label values
+    standard: "30d"            # Standard metrics
+    slo: "90d"                 # SLO-related metrics
+    billing: "365d"            # Business/billing metrics
+
+  # Aggregation rules
+  aggregation:
+    - name: "http_requests_1m"
+      source: "app_http_requests_total"
+      interval: "1m"
+      operations: ["sum", "rate"]
+      group_by: ["service", "method", "status"]
+
+    - name: "http_latency_1m"
+      source: "app_http_request_duration_seconds"
+      interval: "1m"
+      operations: ["quantile:0.5", "quantile:0.95", "quantile:0.99"]
+      group_by: ["service", "method"]
+
+    - name: "business_revenue_1h"
+      source: "business_revenue_total"
+      interval: "1h"
+      operations: ["sum", "increase"]
+      group_by: ["product", "region"]
+
+# =============================================================================
+# ALERTING RULES FOR CUSTOM METRICS
+# =============================================================================
+alerting_rules:
+  - name: "BusinessRevenueDrop"
+    expr: |
+      sum(increase(business_revenue_total[1h])) < 1000
+    for: 15m
+    labels:
+      severity: "critical"
+      team: "business"
+    annotations:
+      summary: "Revenue drop detected"
+      description: "Revenue in the last hour is below $10"
+
+  - name: "HighOrderFailureRate"
+    expr: |
+      sum(rate(business_orders_total{status="failed"}[5m]))
+      /
+      sum(rate(business_orders_total[5m]))
+      > 0.05
+    for: 5m
+    labels:
+      severity: "critical"
+      team: "business"
+    annotations:
+      summary: "High order failure rate"
+      description: "Order failure rate exceeds 5%"
+
+  - name: "APIHighErrorRate"
+    expr: |
+      sum(rate(app_http_requests_total{status=~"5.."}[5m])) by (service)
+      /
+      sum(rate(app_http_requests_total[5m])) by (service)
+      > 0.05
+    for: 2m
+    labels:
+      severity: "critical"
+      team: "backend"
+    annotations:
+      summary: "High API error rate for {{ $labels.service }}"
+      description: "Error rate exceeds 5%"
+
+  - name: "APIHighLatency"
+    expr: |
+      histogram_quantile(0.95, sum(rate(app_http_request_duration_seconds_bucket[5m])) by (le, service))
+      > 1
+    for: 5m
+    labels:
+      severity: "warning"
+      team: "backend"
+    annotations:
+      summary: "High API latency for {{ $labels.service }}"
+      description: "P95 latency exceeds 1 second"
+
+  - name: "DatabaseConnectionPoolExhausted"
+    expr: |
+      app_db_pool_connections{state="idle"} == 0
+    for: 1m
+    labels:
+      severity: "critical"
+      team: "platform"
+    annotations:
+      summary: "Database connection pool exhausted"
+      description: "No idle connections available for {{ $labels.service }}"
+
+  - name: "CacheHitRateLow"
+    expr: |
+      sum(rate(system_cache_hits_total[5m]))
+      /
+      sum(rate(system_cache_hits_total[5m]) + rate(system_cache_misses_total[5m]))
+      < 0.8
+    for: 10m
+    labels:
+      severity: "warning"
+      team: "platform"
+    annotations:
+      summary: "Low cache hit rate"
+      description: "Cache hit rate below 80%"
+
+  - name: "MessageQueueLagHigh"
+    expr: |
+      system_mq_consumer_lag > 10000
+    for: 5m
+    labels:
+      severity: "warning"
+      team: "platform"
+    annotations:
+      summary: "High message queue lag"
+      description: "Consumer lag exceeds 10,000 messages for {{ $labels.topic }}"
+
+  - name: "JobQueueBacklog"
+    expr: |
+      app_job_queue_depth > 1000
+    for: 5m
+    labels:
+      severity: "warning"
+      team: "backend"
+    annotations:
+      summary: "Job queue backlog"
+      description: "Queue {{ $labels.queue_name }} has more than 1000 pending jobs"
+
+  - name: "CircuitBreakerOpen"
+    expr: |
+      app_circuit_breaker_state == 2
+    for: 1m
+    labels:
+      severity: "critical"
+      team: "backend"
+    annotations:
+      summary: "Circuit breaker open"
+      description: "Circuit breaker {{ $labels.circuit_name }} is open for {{ $labels.service }}"

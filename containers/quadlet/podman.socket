@@ -1,0 +1,18 @@
+# Quadlet socket definition for Podman - adapted for runit
+# This file describes the socket that runit will manage
+
+[Unit]
+Description=Podman API Socket
+Documentation=man:podman-system-service(1)
+Requires=containerd.service
+After=containerd.service
+
+[Socket]
+ListenStream=%t/podman/podman.sock
+ListenStream=%t/podman/docker.sock
+SocketMode=0660
+SocketUser=1000
+SocketGroup=1000
+
+[Install]
+WantedBy=sockets.target

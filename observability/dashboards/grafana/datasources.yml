@@ -1,0 +1,114 @@
+apiVersion: 1
+
+datasources:
+  # Prometheus
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      queryTimeout: 60s
+      httpMethod: POST
+    secureJsonData: {}
+
+  # Loki
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      derivedFields:
+        - name: trace_id
+          matcherRegex: "trace_id=(\\w+)"
+          url: '${__value.raw}'
+          urlDisplayLabel: 'View Trace'
+        - name: span_id
+          matcherRegex: "span_id=(\\w+)"
+          url: '${__value.raw}'
+          urlDisplayLabel: 'View Span'
+    secureJsonData: {}
+
+  # Tempo
+  - name: Tempo
+    type: tempo
+    uid: tempo
+    access: proxy
+    url: http://tempo:3200
+    editable: false
+    jsonData:
+      httpMethod: GET
+      tracesToLogs:
+        datasourceUid: loki
+        tags: ['service', 'namespace', 'pod']
+        spanStartTimeShift: -1h
+        spanEndTimeShift: 1h
+        filterByTraceID: true
+        filterBySpanID: true
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false
+    secureJsonData: {}
+
+  # Alertmanager
+  - name: Alertmanager
+    type: alertmanager
+    uid: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    editable: false
+    jsonData:
+      implementation: prometheus
+    secureJsonData: {}
+
+  # Pyroscope (if enabled)
+  - name: Pyroscope
+    type: pyroscope
+    uid: pyroscope
+    access: proxy
+    url: http://pyroscope:4040
+    editable: false
+    jsonData:
+      profileTypes:
+        - cpu
+        - memory
+        - goroutine
+        - block
+        - mutex
+    secureJsonData: {}
+
+  # Elasticsearch (if used)
+  - name: Elasticsearch
+    type: elasticsearch
+    uid: elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    editable: false
+    database: 'fluent-bit-*'
+    jsonData:
+      timeField: '@timestamp'
+      interval: Daily
+      esVersion: 80
+      logMessageField: message
+      logLevelField: level
+    secureJsonData: {}
+
+  # InfluxDB (for cAdvisor if used)
+  - name: InfluxDB
+    type: influxdb
+    uid: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    editable: false
+    database: cadvisor
+    jsonData:
+      httpMode: POST
+    secureJsonData:
+      username: cadvisor
+      password: '${CADVISOR_INFLUX_PASSWORD}'

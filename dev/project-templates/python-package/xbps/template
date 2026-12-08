@@ -1,0 +1,18 @@
+# XBPS Template for {{name}}
+pkgname=python3-{{name}}
+version={{version}}
+revision=1
+archs="x86_64 aarch64"
+build_style="python"
+configure_args=""
+make_build_args=""
+make_install_args=""
+hostmakedepends="python3-setuptools python3-wheel python3-setuptools_scm"
+makedepends=""
+depends="python3"
+short_desc="{{description}}"
+maintainer="rustOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://github.com/rustos/{{name}}"
+distfiles="https://files.pythonhosted.org/packages/source/{{name:0:1}}/{{name}}/{{name}}-{{version}}.tar.gz"
+checksum="sha256:SKIP"

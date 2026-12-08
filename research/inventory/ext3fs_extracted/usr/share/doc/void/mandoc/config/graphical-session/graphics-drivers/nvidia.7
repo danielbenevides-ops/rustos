@@ -1,0 +1,152 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "nvidia" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH NVIDIA
+.SS
+nouveau (Open Source Driver)
+.LP
+This is a reverse engineered driver largely developed by the community, with
+some documentation provided by Nvidia. It tends to perform well on older
+hardware, and is required to use a large portion of the available Wayland
+compositors.
+.PP
+At the time of writing, graphics cards starting with second generation Maxwell
+(GTX 9xx) are unable to perform at their full potential with \f(CRnouveau\fR. This is
+because the \f(CRlinux-firmware\fR collection is missing signed firmware blobs needed
+to reclock these cards past their boot frequencies.
+.PP
+To use \f(CRnouveau\fR with Wayland, you only need the \f(CRmesa-dri\fR package, which
+provides the accelerated OpenGL driver. On X11, you also need an appropriate
+Xorg driver. You can either install \f(CRxf86-video-nouveau\fR or use the universal
+\f(CRmodesetting\fR driver bundled with Xorg (this is the only option on Tegra based
+ARM boards). The former can make use of GPU-specific 2D acceleration paths,
+which is primarily useful on older cards with specialized fixed function
+hardware (the \f(CRmodesetting\fR driver will accelerate 2D using OpenGL via GLAMOR).
+When in doubt, it\(cqs a good idea to try \f(CRxf86-video-nouveau\fR first.
+.PP
+Note: \f(CRxf86-video-nouveau\fR is usually installed by default if you use the \f(CRxorg\fR
+metapackage. If you use \f(CRxorg-minimal\fR, you will need to install it manually,
+either directly or through \f(CRxorg-video-drivers\fR.
+.SS
+nvidia (Proprietary Driver)
+.LP
+The proprietary drivers are available in the \c
+.UR ../../../xbps/repositories/index.md#nonfree
+nonfree
+repository
+.UE \c
+\&.
+.PP
+Check if your graphics card belongs to the \c
+.UR https://www.nvidia.com/en-us/drivers/unix/legacy-gpu/
+legacy
+branch
+.UE \c
+\&. If it does not,
+install the \f(CRnvidia\fR package. Otherwise you should install the appropriate
+legacy driver, \f(CRnvidia470\fR or \f(CRnvidia390\fR. The older legacy driver, \f(CRnvidia340\fR,
+is no longer available, and users are encouraged to \c
+.UR #reverting-from-nvidia-to-nouveau
+switch to
+nouveau
+.UE \c
+\&.
+.TS
+tab(|) expand allbox;
+lb lb lb lb
+l l l l.
+T{
+Brand
+T}|T{
+Type
+T}|T{
+Model
+T}|T{
+Driver Package
+T}
+T{
+NVIDIA
+T}|T{
+Proprietary
+T}|T{
+800+
+T}|T{
+\f(CRnvidia\fR
+T}
+T{
+NVIDIA
+T}|T{
+Proprietary
+T}|T{
+600/700
+T}|T{
+\f(CRnvidia470\fR
+T}
+T{
+NVIDIA
+T}|T{
+Proprietary
+T}|T{
+400/500 Series
+T}|T{
+\f(CRnvidia390\fR
+T}
+.TE
+.PP
+The proprietary driver integrates in the kernel through
+.UR ../../kernel.md#dynamic-kernel-module-support-dkms
+DKMS
+.UE \c
+\&.
+.PP
+This driver offers better performance and power handling, and is recommended
+where performance is needed.
+.SS
+32-bit program support (glibc only)
+.LP
+In order to run 32-bit programs with driver support, you need to install
+additional packages.
+.PP
+If using the \f(CRnouveau\fR driver, install the \f(CRmesa-dri-32bit\fR package.
+.PP
+If using the \f(CRnvidia\fR driver, install the \f(CRnvidia<x>-libs-32bit\fR package. \f(CR<x>\fR
+represents the legacy driver version (\f(CR470\fR or \f(CR390\fR) or can be left empty for
+the main driver.
+.SS
+Reverting from nvidia to nouveau
+.SS
+Uninstalling nvidia
+.LP
+In order to revert to the \f(CRnouveau\fR driver, install the \c
+.UR #nouveau-open-source-driver
+\f(CRnouveau\fR
+driver
+.UE
+(if it was not installed already), then
+remove the \f(CRnvidia\fR, \f(CRnvidia470\fR, or \f(CRnvidia390\fR package, as appropriate.
+.PP
+If you were using the obsolete \f(CRnvidia340\fR driver, you might need to install the
+\f(CRlibglvnd\fR package after removing the \f(CRnvidia340\fR package.
+.SS
+Keeping both drivers
+.LP
+It is possible to use the \f(CRnouveau\fR driver while still having the \f(CRnvidia\fR
+driver installed. To do so, remove the blacklisting of \f(CRnouveau\fR in
+\f(CR/etc/modprobe.d/nouveau_blacklist.conf\fR, \f(CR/usr/lib/modprobe.d/nvidia.conf\fR, or
+\f(CR/usr/lib/modprobe.d/nvidia-dkms.conf\fR by commenting it out:
+.LP
+.EX
+#blacklist nouveau
+.EE
+.PP
+For Xorg, specify that it should load the \f(CRnouveau\fR driver rather than the
+\f(CRnvidia\fR driver by creating the file \f(CR/etc/X11/xorg.conf.d/20-nouveau.conf\fR with
+the following content:
+.LP
+.EX
+Section \(dqDevice\(dq
+    Identifier \(dqNvidia card\(dq
+    Driver \(dqnouveau\(dq
+EndSection
+.EE
+.PP
+You may need to reboot your system for these changes to take effect.

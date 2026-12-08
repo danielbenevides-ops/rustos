@@ -1,0 +1,51 @@
+#!/bin/sh
+# rustOS prepare-commit-msg hook
+# Adds template and helper information to commit message
+
+COMMIT_MSG_FILE="$1"
+COMMIT_SOURCE="$2"
+SHA1="$3"
+
+# Only add template for new commits (not merges, squashes, etc.)
+if [ "$COMMIT_SOURCE" = "" ] || [ "$COMMIT_SOURCE" = "message" ]; then
+    # Check if commit message is already populated
+    if [ -s "$COMMIT_MSG_FILE" ]; then
+        # Message already has content, don't overwrite
+        exit 0
+    fi
+
+    # Add conventional commit template
+    cat > "$COMMIT_MSG_FILE" << 'EOF'
+# Conventional Commits format:
+# <type>(<scope>): <subject>
+#
+# Types:
+#   feat      - A new feature
+#   fix       - A bug fix
+#   docs      - Documentation only changes
+#   style     - Changes that do not affect the meaning of the code
+#   refactor  - A code change that neither fixes a bug nor adds a feature
+#   perf      - A code change that improves performance
+#   test      - Adding missing tests or correcting existing tests
+#   chore     - Changes to the build process or auxiliary tools
+#   build     - Changes that affect the build system or external dependencies
+#   ci        - Changes to CI configuration files and scripts
+#   revert    - Reverts a previous commit
+#
+# Examples:
+#   feat(auth): add OAuth2 support
+#   fix: resolve memory leak in parser
+#   docs: update API documentation
+#   refactor(core): simplify error handling
+#
+# Body (optional):
+#   Explain the motivation for the change and contrast with previous behavior.
+#
+# Footer (optional):
+#   BREAKING CHANGE: description of breaking change
+#   Fixes: #123
+#   Closes: #456
+EOF
+fi
+
+exit 0

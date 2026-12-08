@@ -1,0 +1,15 @@
+#!/bin/bash
+# runit service: rclone-backup
+
+exec 2>&1
+
+while ! mountpoint -q /mnt/backup; do
+    echo "Waiting for /mnt/backup to be mounted..."
+    sleep 5
+done
+
+source /etc/backup/backup.conf
+
+mkdir -p /var/log/backup
+
+exec /usr/local/bin/rclone-backup.sh

@@ -1,0 +1,142 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "date-time" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Date and Time
+.LP
+To view your system\(cqs current date and time information, as well as make direct
+changes to it, use \c
+.UR https://man.voidlinux.org/date.1
+date(1)
+.UE \c
+\&.
+.SS
+Timezone
+.LP
+The default system timezone can be set by linking the timezone file to
+\f(CR/etc/localtime\fR:
+.LP
+.EX
+# ln -sf /usr/share/zoneinfo/<timezone> /etc/localtime
+.EE
+.RS
+.PP
+Note: If the variable \f(CRTIMEZONE\fR is set in \f(CR/etc/rc.conf\fR, it should be
+removed or commented out, as this will override what has been set with \f(CRln\fR on
+reboot.
+.RE
+.PP
+To change the timezone on a per user basis, the \f(CRTZ\fR variable can be exported
+from your shell\(cqs profile:
+.LP
+.EX
+export TZ=<timezone>
+.EE
+.PP
+Note that setting the \fItimezone\fR does not set the \fItime\fR (or date); instead, it
+simply specifies an offset from
+.UR https://en.wikipedia.org/wiki/Coordinated_Universal_Time
+UTC
+.UE \c
+, as described in
+.UR https://man.voidlinux.org/timezone.3
+timezone(3)
+.UE \c
+\&.
+.SS
+Hardware clock
+.LP
+By default, the hardware clock in Void is stored as UTC. Windows does not use
+UTC by default, and if you are dual-booting, this will conflict with Void. You
+can either change Windows to use UTC, or change Void Linux to use \f(CRlocaltime\fR by
+setting the \f(CRHARDWARECLOCK\fR variable in \f(CR/etc/rc.conf\fR:
+.LP
+.EX
+export HARDWARECLOCK=localtime
+.EE
+.PP
+For more details, see \c
+.UR https://man.voidlinux.org/hwclock.8
+hwclock(8)
+.UE \c
+\&.
+.SS
+NTP
+.LP
+To maintain accuracy of your system\(cqs clock, you can use the \c
+.UR https://en.wikipedia.org/wiki/Network_Time_Protocol
+Network Time
+Protocol
+.UE
+(NTP).
+.PP
+Void provides packages for the following NTP daemons: NTP, OpenNTPD, Chrony and
+ntpd-rs.
+.PP
+Once you have installed an NTP daemon, you can \c
+.UR ../config/services/index.md#managing-services
+enable the
+service
+.UE
+for it, either through
+its own service or the \f(CRntpd\fR service managed by
+.UR https://man.voidlinux.org/xbps-alternatives.1
+xbps-alternatives(1)
+.UE \c
+\&.
+.SS
+NTP
+.LP
+NTP is the official reference implementation of the Network Time Protocol.
+.PP
+The \f(CRntp\fR package provides NTP and the \f(CRisc-ntpd\fR service.
+.PP
+For further information, visit \c
+.UR https://www.ntp.org/
+the NTP site
+.UE \c
+\&.
+.SS
+OpenNTPD
+.LP
+OpenNTPD focuses on providing a secure, lean NTP implementation which \(lqjust
+works\(rq with reasonable accuracy for a majority of use-cases.
+.PP
+The \f(CRopenntpd\fR package provides OpenNTPD and the \f(CRopenntpd\fR service.
+.PP
+For further information, visit \c
+.UR https://www.openntpd.org/
+the OpenNTPD site
+.UE \c
+\&.
+.SS
+Chrony
+.LP
+Chrony is designed to work well in a variety of conditions; it can synchronize
+faster and with greater accuracy than NTP.
+.PP
+The \f(CRchrony\fR package provides Chrony and the \f(CRchronyd\fR service.
+.PP
+The Chrony site provides \c
+.UR https://chrony-project.org/faq.html#_how_does_chrony_compare_to_ntpd
+a brief overview of its advantages over
+NTP
+.UE \c
+, as
+well as \c
+.UR https://chrony-project.org/comparison.html
+a detailed feature comparison between Chrony, NTP and
+OpenNTPD
+.UE \c
+\&.
+.SS
+ntpd-rs
+.LP
+ntpd-rs is a full-featured NTP server and client implementation, including NTS
+support.
+.PP
+The \f(CRntpd-rs\fR package provides ntpd-rs and the \f(CRntpd-rs\fR service.
+.PP
+For further information and migration guides from other implementations, visit
+.UR https://docs.ntpd-rs.pendulum-project.org/
+the ntpd-rs docs
+.UE \c
+\&.

@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=BattlEye Support
+Name=org.freedesktop.Platform.VulkanLayer.BattlEye
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.VulkanLayer.BattlEye.flatpakref
+Homepage=https://www.battleye.com/
+Comment=BattlEye userspace support for Wine/Proton
+Icon=https://www.battleye.com/favicon.ico
+Categories=System;Runtime;
+Keywords=battleye;anti;cheat;anti-cheat;wine;proton;gaming;steam;valve;
+License=Proprietary
+LicenseUrl=https://www.battleye.com/eula
+Size=50MB
+DownloadSize=20MB
+InstalledSize=100MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

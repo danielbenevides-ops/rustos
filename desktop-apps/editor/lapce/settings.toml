@@ -1,0 +1,757 @@
+# Lapce - Rust native editor
+# yamiwall theme (Catppuccin Mocha)
+
+[core]
+theme = "Catppuccin Mocha"
+locale = "en-US"
+auto_check_update = true
+auto_update = false
+telemetry = false
+
+[editor]
+font_family = "JetBrainsMono Nerd Font"
+font_size = 13
+line_height = 1.6
+tab_width = 2
+indent_style = "space"
+indent_width = 2
+cursor_style = "Line"
+cursor_blink = true
+cursor_blink_interval = 750
+cursor_width = 2
+cursor_smooth = true
+smooth_scroll = true
+mouse_wheel_scroll_amount = 3
+scroll_offset = 8
+relative_line_numbers = true
+line_numbers = true
+show_whitespace = false
+show_invisibles = false
+show_indent_guides = true
+highlight_active_indent_guide = true
+bracket_pair_colorization = true
+minimap = false
+wrap = false
+wrap_indent = "indent"
+auto_indent = true
+smart_tab = true
+tab_completion = true
+snippet_completion = true
+parameter_hints = true
+hover = true
+completion_auto_popup = true
+completion_auto_popup_delay = 100
+diagnostic_display = "float"
+diagnostic_virtual_text = true
+diagnostic_virtual_text_current_line_only = false
+code_actions_on_save = ["source.organizeImports", "source.fixAll"]
+format_on_save = true
+format_on_type = false
+save_on_focus_lost = true
+trim_trailing_whitespace = true
+ensure_final_newline = true
+insert_final_newline = true
+detect_indentation = true
+large_file_threshold = 1048576
+max_file_size = 104857600
+
+[terminal]
+font_family = "JetBrainsMono Nerd Font"
+font_size = 12
+line_height = 1.2
+cursor_style = "Line"
+cursor_blink = true
+cursor_blink_interval = 750
+cursor_width = 2
+scrollback = 10000
+shell = "bash"
+shell_args = ["--login"]
+copy_on_select = true
+right_click_paste = false
+env = {}
+working_dir = ""
+
+[window]
+title_bar_style = "custom"
+command_center = true
+transparent_title_bar = false
+background_opacity = 1.0
+blur = false
+startup_maximized = false
+remember_window_state = true
+new_window_with_profile = ""
+
+[ui]
+panel_position = "bottom"
+panel_size = 300
+sidebar_position = "left"
+sidebar_size = 250
+status_bar = true
+activity_bar = true
+tab_bar = true
+tab_bar_position = "top"
+show_tab_close_button = true
+show_tab_icon = true
+tab_close_button_position = "right"
+tab_sizing = "shrink"
+wrap_tabs = true
+highlight_modified_tabs = true
+breadcrumb = true
+outline = true
+problems_panel = true
+terminal_panel = true
+search_panel = true
+git_panel = true
+extensions_panel = true
+
+[lsp]
+auto_attach = true
+show_virtual_text = true
+show_virtual_text_current_line_only = false
+show_code_actions = true
+show_document_symbols = true
+show_workspace_symbols = true
+show_diagnostics = true
+diagnostics_on_save = true
+diagnostics_on_type = false
+completion = true
+completion_auto_import = true
+completion_snippets = true
+completion_postfix = true
+hover = true
+signature_help = true
+inlay_hints = true
+inlay_hints_type_hints = true
+inlay_hints_parameter_hints = true
+inlay_hints_chaining_hints = true
+inlay_hints_closure_return_type_hints = true
+inlay_hints_lifetime_elision_hints = "always"
+code_lens = true
+code_lens_debug = true
+code_lens_run = true
+code_lens_references = true
+code_lens_implementations = true
+semantic_highlighting = true
+workspace_symbol_search_scope = "workspace"
+workspace_symbol_search_limit = 256
+workspace_symbol_search_kind = "all"
+import_granularity = "enforce"
+import_prefix = "self"
+import_merge_glob = true
+import_group = true
+
+[lsp.servers]
+rust-analyzer = { command = "rust-analyzer", args = [], root_markers = ["Cargo.toml", "rust-project.json"] }
+lua_ls = { command = "lua-language-server", args = [], root_markers = [".luarc.json", ".luarc.jsonc"] }
+taplo = { command = "taplo", args = ["lsp", "stdio"], root_markers = ["Cargo.toml"] }
+yamlls = { command = "yaml-language-server", args = ["--stdio"], root_markers = ["yaml-language-server.json"] }
+jsonls = { command = "vscode-json-language-server", args = ["--stdio"], root_markers = ["package.json", "tsconfig.json"] }
+bashls = { command = "bash-language-server", args = ["start"], root_markers = [".bashrc", ".bash_profile"] }
+pyright = { command = "pyright-langserver", args = ["--stdio"], root_markers = ["pyproject.toml", "setup.py", "requirements.txt"] }
+gopls = { command = "gopls", args = [], root_markers = ["go.mod", "go.work"] }
+clangd = { command = "clangd", args = [], root_markers = ["compile_commands.json", "compile_flags.txt"] }
+tsserver = { command = "typescript-language-server", args = ["--stdio"], root_markers = ["package.json", "tsconfig.json"] }
+html = { command = "vscode-html-language-server", args = ["--stdio"], root_markers = ["package.json"] }
+cssls = { command = "vscode-css-language-server", args = ["--stdio"], root_markers = ["package.json"] }
+marksman = { command = "marksman", args = ["server"], root_markers = [".marksman.toml"] }
+
+[git]
+enabled = true
+auto_fetch = true
+auto_fetch_interval = 180
+show_status = true
+show_branch = true
+show_remote = true
+show_stash = true
+show_tags = true
+sign_column = true
+blame = true
+blame_format = "{author}, {time} - {summary}"
+commit_sign = true
+commit_gpg_sign = false
+commit_template = ""
+push_default = "current"
+pull_rebase = false
+fetch_prune = true
+diff_algorithm = "histogram"
+diff_context_lines = 3
+diff_ignore_whitespace = true
+diff_word_wrap = true
+
+[search]
+case_sensitive = false
+whole_word = false
+regex = false
+hidden = true
+ignore_case = true
+smart_case = true
+max_results = 1000
+max_file_size = 1048576
+follow_symlinks = false
+use_gitignore = true
+use_ignore = true
+use_parent_ignore = true
+glob_pattern = ""
+file_pattern = ""
+exclude_pattern = ""
+
+[file_explorer]
+show_hidden = false
+show_gitignored = false
+show_system = false
+follow_symlinks = false
+auto_reveal = true
+auto_focus = false
+sort_by = "name"
+sort_order = "asc"
+folders_first = true
+group_by = "none"
+preview = false
+preview_size = 400
+width = 250
+
+[keymap]
+# Normal mode
+"Escape" = "clear_search"
+"Ctrl+s" = "save"
+"Ctrl+Shift+s" = "save_all"
+"Ctrl+q" = "quit"
+"Ctrl+Shift+q" = "force_quit"
+"Ctrl+w" = "close_editor"
+"Ctrl+Shift+w" = "close_all_editors"
+"Ctrl+n" = "new_file"
+"Ctrl+Shift+n" = "new_window"
+"Ctrl+o" = "open_file"
+"Ctrl+Shift+o" = "open_folder"
+"Ctrl+p" = "file_picker"
+"Ctrl+Shift+p" = "command_palette"
+"Ctrl+b" = "toggle_sidebar"
+"Ctrl+Shift+b" = "toggle_panel"
+"Ctrl+`" = "toggle_terminal"
+"Ctrl+Shift+`" = "new_terminal"
+"Ctrl+f" = "find"
+"Ctrl+Shift+f" = "find_in_files"
+"Ctrl+h" = "replace"
+"Ctrl+Shift+h" = "replace_in_files"
+"Ctrl+g" = "go_to_line"
+"Ctrl+Shift+g" = "go_to_symbol"
+"Ctrl+t" = "go_to_type"
+"Ctrl+Shift+t" = "go_to_file"
+"Ctrl+r" = "rename"
+"Ctrl+." = "code_action"
+"Ctrl+Shift+." = "refactor"
+"F12" = "go_to_definition"
+"Shift+F12" = "go_to_references"
+"Ctrl+F12" = "go_to_implementation"
+"Alt+F12" = "peek_definition"
+"Ctrl+Shift+F12" = "peek_references"
+"Ctrl+k" = "hover"
+"Ctrl+Shift+k" = "signature_help"
+"Ctrl+/" = "toggle_line_comment"
+"Ctrl+Shift+/" = "toggle_block_comment"
+"Alt+Up" = "move_line_up"
+"Alt+Down" = "move_line_down"
+"Shift+Alt+Up" = "copy_line_up"
+"Shift+Alt+Down" = "copy_line_down"
+"Ctrl+d" = "select_next_occurrence"
+"Ctrl+Shift+d" = "select_all_occurrences"
+"Ctrl+Alt+Up" = "add_cursor_above"
+"Ctrl+Alt+Down" = "add_cursor_below"
+"Ctrl+[" = "indent_outdent"
+"Ctrl+]" = "indent"
+"Ctrl+Shift+[" = "fold"
+"Ctrl+Shift+]" = "unfold"
+"Ctrl+Shift+{" = "fold_all"
+"Ctrl+Shift+}" = "unfold_all"
+"Ctrl+Tab" = "next_editor"
+"Ctrl+Shift+Tab" = "prev_editor"
+"Ctrl+1" = "editor_1"
+"Ctrl+2" = "editor_2"
+"Ctrl+3" = "editor_3"
+"Ctrl+4" = "editor_4"
+"Ctrl+5" = "editor_5"
+"Ctrl+6" = "editor_6"
+"Ctrl+7" = "editor_7"
+"Ctrl+8" = "editor_8"
+"Ctrl+9" = "editor_9"
+"Ctrl+0" = "editor_last"
+"Ctrl+PageUp" = "prev_tab_group"
+"Ctrl+PageDown" = "next_tab_group"
+"Ctrl+Shift+PageUp" = "move_tab_left"
+"Ctrl+Shift+PageDown" = "move_tab_right"
+"Ctrl+Up" = "scroll_up"
+"Ctrl+Down" = "scroll_down"
+"Ctrl+Shift+Up" = "scroll_page_up"
+"Ctrl+Shift+Down" = "scroll_page_down"
+"Ctrl+Home" = "scroll_top"
+"Ctrl+End" = "scroll_bottom"
+"Ctrl+Left" = "move_word_left"
+"Ctrl+Right" = "move_word_right"
+"Ctrl+Shift+Left" = "select_word_left"
+"Ctrl+Shift+Right" = "select_word_right"
+"Home" = "move_line_start"
+"End" = "move_line_end"
+"Shift+Home" = "select_line_start"
+"Shift+End" = "select_line_end"
+"Ctrl+Home" = "move_file_start"
+"Ctrl+End" = "move_file_end"
+"Ctrl+Shift+Home" = "select_file_start"
+"Ctrl+Shift+End" = "select_file_end"
+"PageUp" = "page_up"
+"PageDown" = "page_down"
+"Shift+PageUp" = "select_page_up"
+"Shift+PageDown" = "select_page_down"
+"Delete" = "delete_forward"
+"Backspace" = "delete_backward"
+"Ctrl+Delete" = "delete_word_forward"
+"Ctrl+Backspace" = "delete_word_backward"
+"Enter" = "new_line"
+"Shift+Enter" = "new_line_above"
+"Ctrl+Enter" = "new_line_below"
+"Tab" = "indent"
+"Shift+Tab" = "outdent"
+"Escape" = "escape"
+"F1" = "help"
+"F2" = "rename"
+"F3" = "find_next"
+"Shift+F3" = "find_prev"
+"F4" = "next_error"
+"Shift+F4" = "prev_error"
+"F5" = "debug_start"
+"Shift+F5" = "debug_stop"
+"F6" = "debug_pause"
+"F7" = "debug_step_into"
+"Shift+F7" = "debug_step_out"
+"F8" = "debug_step_over"
+"F9" = "toggle_breakpoint"
+"Shift+F9" = "toggle_conditional_breakpoint"
+"F10" = "debug_restart"
+"F11" = "debug_step_into"
+"Shift+F11" = "debug_step_out"
+"F12" = "debug_step_over"
+
+# Vim mode (optional)
+vim = true
+vim_mode = true
+vim_leader = " "
+vim_timeout = 1000
+vim_which_key = true
+vim_which_key_delay = 500
+vim_normal_mode_cursor = "Block"
+vim_insert_mode_cursor = "Line"
+vim_visual_mode_cursor = "Block"
+vim_replace_mode_cursor = "Underline"
+
+[vim.normal]
+"h" = "move_left"
+"j" = "move_down"
+"k" = "move_up"
+"l" = "move_right"
+"w" = "move_word_forward"
+"b" = "move_word_backward"
+"e" = "move_word_end"
+"0" = "move_line_start"
+"$" = "move_line_end"
+"^" = "move_first_non_blank"
+"gg" = "move_file_start"
+"G" = "move_file_end"
+"%" = "match_bracket"
+"f" = "find_char_forward"
+"F" = "find_char_backward"
+"t" = "until_char_forward"
+"T" = "until_char_backward"
+";" = "repeat_find"
+"," = "repeat_find_reverse"
+"i" = "insert"
+"I" = "insert_line_start"
+"a" = "append"
+"A" = "append_line_end"
+"o" = "open_line_below"
+"O" = "open_line_above"
+"x" = "delete_char"
+"X" = "delete_char_backward"
+"dw" = "delete_word"
+"db" = "delete_word_backward"
+"dd" = "delete_line"
+"D" = "delete_to_line_end"
+"cw" = "change_word"
+"cb" = "change_word_backward"
+"cc" = "change_line"
+"C" = "change_to_line_end"
+"yy" = "yank_line"
+"Y" = "yank_to_line_end"
+"yw" = "yank_word"
+"yb" = "yank_word_backward"
+"p" = "paste_after"
+"P" = "paste_before"
+"u" = "undo"
+"U" = "undo_line"
+"Ctrl+r" = "redo"
+"." = "repeat"
+"/" = "search_forward"
+"?" = "search_backward"
+"n" = "search_next"
+"N" = "search_prev"
+"*" = "search_word_forward"
+"#" = "search_word_backward"
+"g*" = "search_word_forward_partial"
+"g#" = "search_word_backward_partial"
+"h" = "left"
+"j" = "down"
+"k" = "up"
+"l" = "right"
+"H" = "screen_top"
+"M" = "screen_middle"
+"L" = "screen_bottom"
+"z" + "t" = "scroll_top"
+"z" + "z" = "scroll_center"
+"z" + "b" = "scroll_bottom"
+"Ctrl+u" = "half_page_up"
+"Ctrl+d" = "half_page_down"
+"Ctrl+b" = "page_up"
+"Ctrl+f" = "page_down"
+"Ctrl+y" = "scroll_up"
+"Ctrl+e" = "scroll_down"
+"{" = "prev_paragraph"
+"}" = "next_paragraph"
+"(" = "prev_sentence"
+")" = "next_sentence"
+"[[" = "prev_section"
+"]]" = "next_section"
+"[" + "(" = "prev_function"
+"]" + ")" = "next_function"
+"[" + "{" = "prev_class"
+"]" + "}" = "next_class"
+"g" + "h" = "select_left"
+"g" + "j" = "select_down"
+"g" + "k" = "select_up"
+"g" + "l" = "select_right"
+"v" = "visual"
+"V" = "visual_line"
+"Ctrl+v" = "visual_block"
+"gv" = "reselect"
+"o" = "visual_other_end"
+"O" = "visual_other_end_line"
+"aw" = "select_word"
+"iw" = "inner_word"
+"as" = "select_sentence"
+"is" = "inner_sentence"
+"ap" = "select_paragraph"
+"ip" = "inner_paragraph"
+"a(" = "select_parentheses"
+"i(" = "inner_parentheses"
+"a[" = "select_brackets"
+"i[" = "inner_brackets"
+"a{" = "select_braces"
+"i{" = "inner_braces"
+"a\"" = "select_double_quotes"
+"i\"" = "inner_double_quotes"
+"a'" = "select_single_quotes"
+"i'" = "inner_single_quotes"
+"a`" = "select_backticks"
+"i`" = "inner_backticks"
+"at" = "select_tag"
+"it" = "inner_tag"
+">" = "indent"
+"<" = "outdent"
+"=" = "format"
+"g" + "q" = "format_motion"
+"g" + "U" = "uppercase"
+"g" + "u" = "lowercase"
+"g" + "~" = "swap_case"
+"g" + "?" = "rot13"
+"J" = "join_lines"
+"g" + "J" = "join_lines_no_space"
+"K" = "hover"
+"g" + "f" = "goto_file"
+"g" + "x" = "execute"
+"g" + "g" = "goto_line"
+"g" + "G" = "goto_line"
+"g" + "0" = "move_screen_line_start"
+"g" + "$" = "move_screen_line_end"
+"g" + "^" = "move_screen_first_non_blank"
+"g" + "m" = "move_middle"
+"g" + "e" = "move_word_end_prev"
+"g" + "E" = "move_word_end_prev_big"
+"g" + "i" = "insert_last"
+"g" + "I" = "insert_first_non_blank"
+"g" + "a" = "append_last"
+"g" + "A" = "append_last"
+"g" + "o" = "open_line_below_no_insert"
+"g" + "O" = "open_line_above_no_insert"
+"g" + "d" = "goto_definition"
+"g" + "D" = "goto_declaration"
+"g" + "i" = "goto_implementation"
+"g" + "t" = "goto_type_definition"
+"g" + "r" = "goto_references"
+"g" + "R" = "rename"
+"g" + "a" = "code_action"
+"g" + "h" = "hover"
+"g" + "k" = "signature_help"
+"g" + "n" = "next_diagnostic"
+"g" + "p" = "prev_diagnostic"
+"g" + "e" = "show_diagnostics"
+"g" + "q" = "quickfix"
+"g" + "l" = "location_list"
+"g" + "f" = "format"
+"g" + "w" = "save"
+"g" + "W" = "save_all"
+"g" + "x" = "save_and_quit"
+"g" + "X" = "quit_all"
+"g" + "s" = "suspend"
+"g" + "S" = "save_suspend"
+"g" + "v" = "vsplit"
+"g" + "V" = "hsplit"
+"g" + "t" = "tabnew"
+"g" + "T" = "tabprev"
+"g" + "c" = "tabclose"
+"g" + "C" = "tabonly"
+"g" + "n" = "tabnext"
+"g" + "p" = "tabprev"
+"g" + "1" = "tab_1"
+"g" + "2" = "tab_2"
+"g" + "3" = "tab_3"
+"g" + "4" = "tab_4"
+"g" + "5" = "tab_5"
+"g" + "6" = "tab_6"
+"g" + "7" = "tab_7"
+"g" + "8" = "tab_8"
+"g" + "9" = "tab_9"
+"g" + "0" = "tab_last"
+"g" + "=" = "balance_windows"
+"g" + "+" = "increase_window_height"
+"g" + "-" = "decrease_window_height"
+"g" + ">" = "increase_window_width"
+"g" + "<" = "decrease_window_width"
+"g" + "H" = "move_window_left"
+"g" + "J" = "move_window_down"
+"g" + "K" = "move_window_up"
+"g" + "L" = "move_window_right"
+"g" + "r" = "rotate_windows"
+"g" + "R" = "rotate_windows_reverse"
+"g" + "x" = "exchange_windows"
+"g" + "X" = "exchange_windows_reverse"
+"g" + "w" = "next_window"
+"g" + "W" = "prev_window"
+"g" + "q" = "close_window"
+"g" + "Q" = "close_other_windows"
+"g" + "o" = "only_window"
+"g" + "O" = "only_window_force"
+
+[vim.insert]
+"Escape" = "normal_mode"
+"Ctrl+c" = "normal_mode"
+"Ctrl+[" = "normal_mode"
+"Ctrl+h" = "delete_backward"
+"Ctrl+w" = "delete_word_backward"
+"Ctrl+u" = "delete_to_line_start"
+"Ctrl+o" = "normal_mode_one"
+"Ctrl+n" = "completion_next"
+"Ctrl+p" = "completion_prev"
+"Ctrl+x" + "Ctrl+o" = "omni_completion"
+"Ctrl+x" + "Ctrl+n" = "keyword_completion_next"
+"Ctrl+x" + "Ctrl+p" = "keyword_completion_prev"
+"Ctrl+x" + "Ctrl+f" = "file_completion"
+"Ctrl+x" + "Ctrl+l" = "line_completion"
+"Ctrl+x" + "Ctrl+k" = "dictionary_completion"
+"Ctrl+x" + "Ctrl+t" = "thesaurus_completion"
+"Ctrl+x" + "Ctrl+i" = "include_completion"
+"Ctrl+x" + "Ctrl+]" = "tag_completion"
+"Ctrl+x" + "Ctrl+d" = "definition_completion"
+"Ctrl+x" + "Ctrl+v" = "vim_completion"
+"Ctrl+x" + "Ctrl+u" = "user_completion"
+"Ctrl+x" + "Ctrl+s" = "spell_completion"
+"Ctrl+x" + "Ctrl+z" = "stop_completion"
+"Ctrl+y" = "completion_accept"
+"Ctrl+e" = "completion_cancel"
+"Ctrl+@" = "completion_accept"
+"Ctrl+Space" = "completion_trigger"
+"Tab" = "completion_next_or_indent"
+"Shift+Tab" = "completion_prev_or_outdent"
+"Enter" = "new_line_or_completion_accept"
+"Ctrl+Enter" = "new_line_below"
+"Ctrl+Shift+Enter" = "new_line_above"
+
+[vim.visual]
+"Escape" = "normal_mode"
+"Ctrl+c" = "normal_mode"
+"Ctrl+[" = "normal_mode"
+"h" = "select_left"
+"j" = "select_down"
+"k" = "select_up"
+"l" = "select_right"
+"w" = "select_word_forward"
+"b" = "select_word_backward"
+"e" = "select_word_end"
+"0" = "select_line_start"
+"$" = "select_line_end"
+"^" = "select_first_non_blank"
+"gg" = "select_file_start"
+"G" = "select_file_end"
+"%" = "select_match_bracket"
+"f" = "select_find_char_forward"
+"F" = "select_find_char_backward"
+"t" = "select_until_char_forward"
+"T" = "select_until_char_backward"
+";" = "select_repeat_find"
+"," = "select_repeat_find_reverse"
+"o" = "visual_other_end"
+"O" = "visual_other_end_line"
+"aw" = "select_word"
+"iw" = "inner_word"
+"as" = "select_sentence"
+"is" = "inner_sentence"
+"ap" = "select_paragraph"
+"ip" = "inner_paragraph"
+"a(" = "select_parentheses"
+"i(" = "inner_parentheses"
+"a[" = "select_brackets"
+"i[" = "inner_brackets"
+"a{" = "select_braces"
+"i{" = "inner_braces"
+"a\"" = "select_double_quotes"
+"i\"" = "inner_double_quotes"
+"a'" = "select_single_quotes"
+"i'" = "inner_single_quotes"
+"a`" = "select_backticks"
+"i`" = "inner_backticks"
+"at" = "select_tag"
+"it" = "inner_tag"
+">" = "indent"
+"<" = "outdent"
+"=" = "format"
+"g" + "q" = "format_motion"
+"g" + "U" = "uppercase"
+"g" + "u" = "lowercase"
+"g" + "~" = "swap_case"
+"g" + "?" = "rot13"
+"J" = "join_lines"
+"g" + "J" = "join_lines_no_space"
+"K" = "hover"
+"g" + "f" = "goto_file"
+"g" + "x" = "execute"
+"g" + "g" = "goto_line"
+"g" + "G" = "goto_line"
+"g" + "0" = "move_screen_line_start"
+"g" + "$" = "move_screen_line_end"
+"g" + "^" = "move_screen_first_non_blank"
+"g" + "m" = "move_middle"
+"g" + "e" = "move_word_end_prev"
+"g" + "E" = "move_word_end_prev_big"
+"g" + "i" = "insert_last"
+"g" + "I" = "insert_first_non_blank"
+"g" + "a" = "append_last"
+"g" + "A" = "append_last"
+"g" + "o" = "open_line_below_no_insert"
+"g" + "O" = "open_line_above_no_insert"
+"g" + "d" = "goto_definition"
+"g" + "D" = "goto_declaration"
+"g" + "i" = "goto_implementation"
+"g" + "t" = "goto_type_definition"
+"g" + "r" = "goto_references"
+"g" + "R" = "rename"
+"g" + "a" = "code_action"
+"g" + "h" = "hover"
+"g" + "k" = "signature_help"
+"g" + "n" = "next_diagnostic"
+"g" + "p" = "prev_diagnostic"
+"g" + "e" = "show_diagnostics"
+"g" + "q" = "quickfix"
+"g" + "l" = "location_list"
+"g" + "f" = "format"
+"g" + "w" = "save"
+"g" + "W" = "save_all"
+"g" + "x" = "save_and_quit"
+"g" + "X" = "quit_all"
+"g" + "s" = "suspend"
+"g" + "S" = "save_suspend"
+"g" + "v" = "vsplit"
+"g" + "V" = "hsplit"
+"g" + "t" = "tabnew"
+"g" + "T" = "tabprev"
+"g" + "c" = "tabclose"
+"g" + "C" = "tabonly"
+"g" + "n" = "tabnext"
+"g" + "p" = "tabprev"
+"g" + "1" = "tab_1"
+"g" + "2" = "tab_2"
+"g" + "3" = "tab_3"
+"g" + "4" = "tab_4"
+"g" + "5" = "tab_5"
+"g" + "6" = "tab_6"
+"g" + "7" = "tab_7"
+"g" + "8" = "tab_8"
+"g" + "9" = "tab_9"
+"g" + "0" = "tab_last"
+"g" + "=" = "balance_windows"
+"g" + "+" = "increase_window_height"
+"g" + "-" = "decrease_window_height"
+"g" + ">" = "increase_window_width"
+"g" + "<" = "decrease_window_width"
+"g" + "H" = "move_window_left"
+"g" + "J" = "move_window_down"
+"g" + "K" = "move_window_up"
+"g" + "L" = "move_window_right"
+"g" + "r" = "rotate_windows"
+"g" + "R" = "rotate_windows_reverse"
+"g" + "x" = "exchange_windows"
+"g" + "X" = "exchange_windows_reverse"
+"g" + "w" = "next_window"
+"g" + "W" = "prev_window"
+"g" + "q" = "close_window"
+"g" + "Q" = "close_other_windows"
+"g" + "o" = "only_window"
+"g" + "O" = "only_window_force"
+
+[vim.visual_line]
+"Escape" = "normal_mode"
+"Ctrl+c" = "normal_mode"
+"Ctrl+[" = "normal_mode"
+
+[vim.visual_block]
+"Escape" = "normal_mode"
+"Ctrl+c" = "normal_mode"
+"Ctrl+[" = "normal_mode"
+"I" = "insert_block"
+"A" = "append_block"
+"g" + "I" = "insert_block_start"
+"g" + "A" = "append_block_end"
+"$" = "select_block_end"
+"0" = "select_block_start"
+"^" = "select_block_first_non_blank"
+"o" = "visual_block_other_end"
+"O" = "visual_block_other_corner"
+
+[plugins]
+rust-analyzer = true
+lua_ls = true
+taplo = true
+yamlls = true
+jsonls = true
+bashls = true
+pyright = true
+gopls = true
+clangd = true
+tsserver = true
+html = true
+cssls = true
+marksman = true
+
+[format]
+rust = { command = "rustfmt", args = ["--edition", "2021"] }
+lua = { command = "stylua", args = [] }
+toml = { command = "taplo", args = ["format", "-"] }
+yaml = { command = "yamlfmt", args = ["-"] }
+json = { command = "prettier", args = ["--parser", "json"] }
+markdown = { command = "prettier", args = ["--parser", "markdown"] }
+typescript = { command = "prettier", args = ["--parser", "typescript"] }
+typescriptreact = { command = "prettier", args = ["--parser", "typescript"] }
+javascript = { command = "prettier", args = ["--parser", "babel"] }
+javascriptreact = { command = "prettier", args = ["--parser", "babel"] }
+python = { command = "black", args = ["-"] }
+go = { command = "gofmt", args = [] }
+cpp = { command = "clang-format", args = [] }
+c = { command = "clang-format", args = [] }
+css = { command = "prettier", args = ["--parser", "css"] }
+html = { command = "prettier", args = ["--parser", "html"] }
+bash = { command = "shfmt", args = [] }

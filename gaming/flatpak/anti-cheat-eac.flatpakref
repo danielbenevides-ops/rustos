@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=Easy Anti-Cheat (EAC) Support
+Name=com.valvesoftware.Steam.UdevRules
+Branch=stable
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/com.valvesoftware.Steam.UdevRules.flatpakref
+Homepage=https://www.easy.ac/
+Comment=Easy Anti-Cheat userspace support for Wine/Proton
+Icon=https://www.easy.ac/favicon.ico
+Categories=System;Runtime;
+Keywords=eac;easy;anti;cheat;anti-cheat;wine;proton;gaming;steam;valve;
+License=Proprietary
+LicenseUrl=https://www.easy.ac/eula
+Size=50MB
+DownloadSize=20MB
+InstalledSize=100MB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

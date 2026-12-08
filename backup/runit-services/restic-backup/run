@@ -1,0 +1,22 @@
+#!/bin/bash
+# runit service: restic-backup
+
+exec 2>&1
+
+# Wait for backup storage to be mounted
+while ! mountpoint -q /mnt/backup; do
+    echo "Waiting for /mnt/backup to be mounted..."
+    sleep 5
+done
+
+# Source configuration
+source /etc/backup/backup.conf
+
+# Ensure log directory exists
+mkdir -p /var/log/backup
+
+# Ensure cache directory exists
+mkdir -p /var/cache/restic
+
+# Run backup
+exec /usr/local/bin/restic-backup.sh

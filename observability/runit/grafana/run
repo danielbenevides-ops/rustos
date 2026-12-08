@@ -1,0 +1,29 @@
+#!/bin/sh
+# Grafana runit service
+
+exec 2>&1
+
+# Environment
+export GRAFANA_CONFIG_FILE=/etc/grafana/grafana.ini
+export GRAFANA_DATA_DIR=/var/lib/grafana
+export GRAFANA_LOG_DIR=/var/log/grafana
+export GRAFANA_PLUGINS_DIR=/var/lib/grafana/plugins
+export GRAFANA_PROVISIONING_DIR=/etc/grafana/provisioning
+
+# Create directories
+mkdir -p "$GRAFANA_DATA_DIR" "$GRAFANA_LOG_DIR" "$GRAFANA_PLUGINS_DIR" "$GRAFANA_PROVISIONING_DIR"/{datasources,dashboards,alerting,notifiers}
+
+# Check config
+if [ ! -f "$GRAFANA_CONFIG_FILE" ]; then
+    echo "ERROR: Grafana config not found at $GRAFANA_CONFIG_FILE"
+    exit 1
+fi
+
+# Run Grafana
+exec grafana-server \
+    --config="$GRAFANA_CONFIG_FILE" \
+    --homepath=/usr/share/grafana \
+    cfg:default.paths.data="$GRAFANA_DATA_DIR" \
+    cfg:default.paths.logs="$GRAFANA_LOG_DIR" \
+    cfg:default.paths.plugins="$GRAFANA_PLUGINS_DIR" \
+    cfg:default.paths.provisioning="$GRAFANA_PROVISIONING_DIR"

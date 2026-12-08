@@ -1,0 +1,8 @@
+#!/bin/sh
+exec /usr/bin/grafana-server \
+	--config=/etc/grafana/grafana.ini \
+	--homepath=/usr/share/grafana \
+	cfg:default.paths.data=/var/lib/grafana \
+	cfg:default.paths.logs=/var/log/grafana \
+	cfg:default.paths.plugins=/var/lib/grafana/plugins \
+	cfg:default.paths.provisioning=/etc/grafana/provisioning

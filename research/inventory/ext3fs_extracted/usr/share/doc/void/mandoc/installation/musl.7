@@ -1,0 +1,47 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "musl" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH musl
+.LP
+.UR https://musl.libc.org/
+musl
+.UE
+is a libc implementation which strives to be
+lightweight, fast, simple, and correct.
+.PP
+Void officially supports musl by using it in its codebase for all target
+platforms (although binary packages are not available for i686). Additionally,
+all compatible packages in our official repositories are available with
+musl-linked binaries in addition to their glibc counterparts.
+.PP
+Currently, there are nonfree and debug sub-repositories for musl, but no
+multilib sub-repo.
+.SS
+Incompatible software
+.LP
+musl practices very strict and minimal standard compliance. Many commonly used
+platform-specific extensions are not present. Because of this, it is common for
+software to need modification to compile and/or function properly. Void
+developers work to patch such software and hopefully get portability/correctness
+changes accepted into the upstream projects.
+.PP
+Proprietary software usually supports only glibc systems, though sometimes such
+applications are available as
+.UR ../config/external-applications.md#flatpak
+flatpaks
+.UE
+and can be run on a musl
+system. In particular, the \c
+.UR ../config/graphical-session/graphics-drivers/nvidia.md#nvidia-proprietary-driver
+proprietary NVIDIA
+drivers
+.UE
+do not support musl, which should be taken into account when evaluating hardware
+compatibility.
+.SS
+glibc chroot
+.LP
+Software requiring glibc can be run in a glibc
+.UR ../config/containers-and-vms/chroot.md
+chroot
+.UE \c
+\&.

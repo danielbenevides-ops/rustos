@@ -1,0 +1,34 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "pulseaudio" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH PulseAudio
+.LP
+Depending on which applications you use, you might need to provide PulseAudio
+with a D-BUS session bus (e.g. via \f(CRdbus-run-session\fR) or a D-BUS system bus
+(via the \f(CRdbus\fR service).
+.PP
+For applications which use ALSA directly and don\(cqt support PulseAudio, the
+\f(CRalsa-plugins-pulseaudio\fR package can make them use PulseAudio through ALSA.
+.PP
+PulseAudio will automatically start when needed. If it is not starting
+automatically, it can be started manually by invoking
+.UR https://man.voidlinux.org/pulseaudio.1
+pulseaudio(1)
+.UE
+from the terminal as
+follows:
+.LP
+.EX
+$ pulseaudio --daemonize=no --exit-idle-time=-1
+.EE
+.PP
+On the other hand, PulseAudio can also end up being auto activated when it isn\(cqt
+desired. To inhibit this behavior, the \f(CRautospawn\fR directive from
+.UR https://man.voidlinux.org/pulse-client.conf.5
+pulse-client.conf(5)
+.UE
+can be set
+to \f(CRno\fR.
+.PP
+There are several methods of allowing PulseAudio to access to audio devices. The
+simplest one is to add your user to the \f(CRaudio\fR group. Alternatively, you can
+use a session manager, like \f(CRelogind\fR.

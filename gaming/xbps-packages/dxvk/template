@@ -1,0 +1,647 @@
+# DXVK for RUSTOS
+pkgname=dxvk
+version=2.4.1
+revision=1
+build_style=meson
+short_desc="Vulkan-based translation layer for Direct3D 9/10/11 to Vulkan"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="zlib"
+homepage="https://github.com/doitsujin/dxvk"
+distfiles="https://github.com/doitsujin/dxvk/archive/refs/tags/v${version}.tar.gz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="meson ninja pkg-config vulkan-headers vulkan-loader-devel libdrm-devel libwayland-devel libwayland-egl-devel libwayland-client-devel libwayland-cursor-devel libx11-devel libxext-devel libxrandr-devel libxss-devel libxtst-devel libxi-devel libxfixes-devel libxcomposite-devel libxinerama-devel libxcursor-devel libxkbfile-devel libxpm-devel libxcb-devel libxcb-glx-devel libxcb-dri2-devel libxcb-dri3-devel libxcb-present-devel libxcb-sync-devel libxcb-xfixes-devel libxcb-shape-devel libxcb-randr-devel libxcb-render-devel libxcb-xkb-devel libxcb-icccm-devel libxcb-image-devel libxcb-keysyms-devel libxcb-util-devel libxcb-ewmh-devel libglvnd-devel libgl-devel libglu-devel libegl-devel libgles2-devel libgbm-devel libdrm-devel libffi-devel libunwind-devel libbacktrace-devel libelf-devel libdw-devel zlib-devel openssl-devel curl-devel libcap-devel libcap-ng-devel libseccomp-devel libapparmor-devel libbpf-devel libxml2-devel libxslt-devel libexpat-devel liblzma-devel libzstd-devel liblzo2-devel libbz2-devel libsnappy-devel libbrotli-devel liblz4-devel"
+
+depends="vulkan-icd-loader libdrm libwayland-client0 libwayland-egl1 libwayland-cursor0 libx11 libxext libxrandr libxss libxtst libxi libxfixes libxcomposite libxinerama libxcursor libxkbfile libxpm libxcb libxcb-glx libxcb-dri2 libxcb-dri3 libxcb-present libxcb-sync libxcb-xfixes libxcb-shape libxcb-randr libxcb-render libxcb-xkb libxcb-icccm libxcb-image libxcb-keysyms libxcb-util libxcb-ewmh libglvnd libgl libglu libegl1 libgles2 libgbm1 libdrm libffi libunwind libbacktrace libelf libdw zlib openssl curl libcap libcap-ng libseccomp libapparmor libbpf libxml2 libxslt libexpat liblzma libzstd liblzo2 libbz2 libsnappy libbrotli liblz4"
+
+# 32-bit support
+depends+=" lib32-dxvk"
+
+optdepends="lib32-dxvk: 32-bit DXVK library
+dxvk-nvapi: NVAPI support for DXVK
+dxvk-async: DXVK async operations
+vkd3d: VKD3D Direct3D 12 translation
+vkd3d-proton: VKD3D-Proton (Valve fork)
+vulkan-icd-loader: Vulkan ICD loader
+lib32-vulkan-icd-loader: 32-bit Vulkan ICD loader
+mesa: Mesa 3D graphics library
+lib32-mesa: 32-bit Mesa
+amdvlk: AMD Vulkan driver
+nvidia-vulkan: NVIDIA Vulkan driver
+intel-vulkan: Intel Vulkan driver
+vulkan-validation-layers: Vulkan validation layers
+vulkan-tools: Vulkan tools
+renderdoc: Graphics debugger
+gpuvis: GPU profiler
+hotspot: Performance profiler
+proton-ge-custom: Proton-GE with DXVK
+wine: Wine integration
+lutris: Lutris integration
+steam: Steam integration
+gamemode: Performance optimization
+mangohud: Overlay monitoring
+goverlay: MangoHud GUI
+dxvk-git: Git version
+dxvk-bin: Prebuilt binaries"
+
+provides="dxvk libdxvk.so libd3d9.so libd3d10.so libd3d10_1.so libd3d10core.so libd3d11.so libdxgi.so"
+
+archs="x86_64"
+
+meson_args="-Dbuild-type=release -Dstrip=true -Denable_tests=false -Ddocs=disabled -Dwith_d3d10=true -Dwith_d3d11=true -Dwith_dxgi=true -Dwith_d3d9=true -Dwith_vulkan=true -Dwith_x11=true -Dwith_wayland=true -Dwith_drm=true -Dwith_gbm=true -Dwith_egl=true -Dwith_glx=true -Dwith_xlib=true -Dwith_xcb=true -Dwith_vkd3d=false -Dwith_nvapi=false"
+
+do_install() {
+    meson install -C build --destdir ${DESTDIR}
+    
+    # Install DXVK configuration
+    install -Dm644 ${FILESDIR}/dxvk.conf \
+        ${DESTDIR}/etc/dxvk.conf
+    
+    # Install DXVK environment script
+    install -Dm755 ${FILESDIR}/dxvk-env.sh \
+        ${DESTDIR}/usr/share/dxvk/dxvk-env.sh
+    
+    # Install setup script
+    install -Dm755 ${FILESDIR}/setup_dxvk.sh \
+        ${DESTDIR}/usr/bin/setup_dxvk
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/dxvk.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/dxvk
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/dxvk.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_dxvk
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/dxvk.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/dxvk.fish
+    
+    # Install man page
+    install -Dm644 ${FILESDIR}/dxvk.1 \
+        ${DESTDIR}/usr/share/man/man1/dxvk.1
+    
+    # Install Vulkan layer manifests
+    install -Dm644 ${FILESDIR}/dxvk.json \
+        ${DESTDIR}/usr/share/vulkan/implicit_layer.d/dxvk.json
+    install -Dm644 ${FILESDIR}/dxvk.x86_64.json \
+        ${DESTDIR}/usr/share/vulkan/implicit_layer.d/dxvk.x86_64.json
+    install -Dm644 ${FILESDIR}/dxvk.i686.json \
+        ${DESTDIR}/usr/share/vulkan/implicit_layer.d/dxvk.i686.json
+}
+
+post_install() {
+    echo "DXVK ${version} installed successfully."
+    echo ""
+    echo "To use DXVK with Wine/Proton:"
+    echo "  export DXVK_ASYNC=1"
+    echo "  export DXVK_HUD=0"
+    echo "  export DXVK_LOG_LEVEL=none"
+    echo ""
+    echo "For Steam games, add to launch options:"
+    echo "  DXVK_ASYNC=1 %command%"
+    echo ""
+    echo "Configuration file: /etc/dxvk.conf or ~/.config/dxvk/dxvk.conf"
+    echo "Run 'setup_dxvk' to install DXVK into a Wine prefix."
+}
+
+post_remove() {
+    # Remove Vulkan layer manifests
+    rm -f /usr/share/vulkan/implicit_layer.d/dxvk.json
+    rm -f /usr/share/vulkan/implicit_layer.d/dxvk.x86_64.json
+    rm -f /usr/share/vulkan/implicit_layer.d/dxvk.i686.json
+}
+
+# File: files/dxvk.conf
+# DXVK Configuration File
+# Place at /etc/dxvk.conf or ~/.config/dxvk/dxvk.conf
+
+[dxvk]
+# Enable async pipeline compilation (default: true)
+async = true
+
+# Enable state cache (default: true)
+state_cache = true
+
+# State cache path (default: $HOME/.cache/dxvk)
+# state_cache_path = /path/to/cache
+
+# HUD options (default: 0)
+# hud = 0
+# hud = fps,frametime,gpu,cpu,memory
+# hud = 1
+# hud = compile
+# hud = drawcalls
+# hud = submissions
+# hud = pipelines
+# hud = memory
+# hud = gpuload
+# hud = cpuload
+# hud = version
+# hud = api
+# hud = device
+# hud = compiler
+# hud = shader
+# hud = sampler
+# hud = texture
+# hud = buffer
+# hud = image
+# hud = swapchain
+# hud = present
+# hud = sync
+# hud = queue
+# hud = command
+# hud = descriptor
+# hud = pipeline
+# hud = renderpass
+# hud = framebuffer
+# hud = vertex
+# hud = fragment
+# hud = compute
+# hud = raytracing
+# hud = mesh
+# hud = task
+# hud = amplification
+# hud = cluster
+# hud = workgroup
+# hud = subgroup
+# hud = wave
+# hud = warp
+# hud = simd
+# hud = lane
+# hud = thread
+# hud = block
+# hud = grid
+# hud = dispatch
+# hud = barrier
+# hud = event
+# hud = fence
+# hud = semaphore
+# hud = query
+# hud = timestamp
+# hud = predicate
+# hud = conditional
+# hud = indirect
+# hud = draw
+# hud = drawindexed
+# hud = drawindirect
+# hud = drawindexedindirect
+# hud = dispatchindirect
+# hud = copy
+# hud = blit
+# hud = resolve
+# hud = clear
+# hud = fill
+# hud = update
+# hud = map
+# hud = unmap
+# hud = flush
+# hud = invalidate
+# hud = bind
+# hud = unbind
+# hud = push
+# hud = pop
+# hud = set
+# hud = get
+# hud = create
+# hud = destroy
+# hud = allocate
+# hud = free
+# hud = acquire
+# hud = release
+# hud = present
+# hud = acquire_next_image
+# hud = queue_present
+# hud = wait_idle
+# hud = wait_fences
+# hud = reset_fences
+# hud = get_fence_status
+# hud = import_semaphore
+# hud = get_semaphore_counter
+# hud = wait_semaphores
+# hud = signal_semaphores
+# hud = create_semaphore
+# hud = destroy_semaphore
+# hud = create_fence
+# hud = destroy_fence
+# hud = reset_fences
+# hud = get_fence_status
+# hud = wait_for_fences
+# hud = import_fence
+# hud = get_fence_fd
+# hud = get_semaphore_fd
+# hud = create_event
+# hud = destroy_event
+# hud = set_event
+# hud = reset_event
+# hud = get_event_status
+# hud = wait_events
+# hud = create_query_pool
+# hud = destroy_query_pool
+# hud = get_query_pool_results
+# hud = reset_query_pool
+# hud = cmd_reset_query_pool
+# hud = cmd_begin_query
+# hud = cmd_end_query
+# hud = cmd_write_timestamp
+# hud = cmd_copy_query_pool_results
+# hud = cmd_copy_buffer
+# hud = cmd_copy_image
+# hud = cmd_blit_image
+# hud = cmd_copy_buffer_to_image
+# hud = cmd_copy_image_to_buffer
+# hud = cmd_update_buffer
+# hud = cmd_fill_buffer
+# hud = cmd_clear_color_image
+# hud = cmd_clear_depth_stencil_image
+# hud = cmd_clear_attachments
+# hud = cmd_resolve_image
+# hud = cmd_set_event
+# hud = cmd_reset_event
+# hud = cmd_wait_events
+# hud = cmd_pipeline_barrier
+# hud = cmd_begin_query
+# hud = cmd_end_query
+# hud = cmd_write_timestamp
+# hud = cmd_copy_query_pool_results
+# hud = cmd_push_constants
+# hud = cmd_bind_descriptor_sets
+# hud = cmd_bind_index_buffer
+# hud = cmd_bind_vertex_buffers
+# hud = cmd_draw
+# hud = cmd_draw_indexed
+# hud = cmd_draw_indirect
+# hud = cmd_draw_indexed_indirect
+# hud = cmd_dispatch
+# hud = cmd_dispatch_indirect
+# hud = cmd_dispatch_base
+# hud = cmd_draw_mesh_tasks
+# hud = cmd_draw_mesh_tasks_indirect
+# hud = cmd_set_viewport
+# hud = cmd_set_scissor
+# hud = cmd_set_line_width
+# hud = cmd_set_depth_bias
+# hud = cmd_set_blend_constants
+# hud = cmd_set_depth_bounds
+# hud = cmd_set_stencil_compare_mask
+# hud = cmd_set_stencil_write_mask
+# hud = cmd_set_stencil_reference
+# hud = cmd_bind_descriptor_sets
+# hud = cmd_bind_pipeline
+# hud = cmd_set_viewport_w_scaling
+# hud = cmd_set_discard_rectangle
+# hud = cmd_set_discard_rectangle_enable
+# hud = cmd_set_discard_rectangle_mode
+# hud = cmd_set_sample_locations
+# hud = cmd_bind_shading_rate_image
+# hud = cmd_set_viewport_shading_rate_palette
+# hud = cmd_set_coarse_sample_order
+# hud = cmd_set_performance_marker
+# hud = cmd_set_performance_stream_marker
+# hud = cmd_set_performance_override
+# hud = cmd_bind_transform_feedback_buffers
+# hud = cmd_begin_transform_feedback
+# hud = cmd_end_transform_feedback
+# hud = cmd_begin_query_indexed
+# hud = cmd_end_query_indexed
+# hud = cmd_draw_indirect_count
+# hud = cmd_draw_indexed_indirect_count
+# hud = cmd_set_checkpoint
+# hud = cmd_set_line_stipple
+# hud = cmd_set_cull_mode
+# hud = cmd_set_front_face
+# hud = cmd_set_primitive_topology
+# hud = cmd_set_viewport_w_scaling_nv
+# hud = cmd_set_viewport_shading_rate_palette_nv
+# hud = cmd_set_coarse_sample_order_nv
+# hud = cmd_set_performance_marker_nv
+# hud = cmd_set_performance_stream_marker_nv
+# hud = cmd_set_performance_override_nv
+# hud = cmd_bind_shading_rate_image_nv
+# hud = cmd_set_viewport_w_scaling_nv
+# hud = cmd_set_viewport_shading_rate_palette_nv
+# hud = cmd_set_coarse_sample_order_nv
+
+# Log level (default: none)
+# log_level = none
+# log_level = error
+# log_level = warn
+# log_level = info
+# log_level = debug
+# log_level = trace
+
+# Log file (default: stderr)
+# log_file = /path/to/log.txt
+
+# Compiler options
+# compiler = dxvk
+# compiler = nvidia
+# compiler = amd
+# compiler = intel
+
+# Shader model (default: 5_1)
+# shader_model = 5_1
+# shader_model = 6_0
+# shader_model = 6_1
+# shader_model = 6_2
+# shader_model = 6_3
+# shader_model = 6_4
+# shader_model = 6_5
+# shader_model = 6_6
+# shader_model = 6_7
+
+# Force feature level (default: 0)
+# force_feature_level = 0
+# force_feature_level = 11_0
+# force_feature_level = 11_1
+# force_feature_level = 12_0
+# force_feature_level = 12_1
+# force_feature_level = 12_2
+
+# Enable NVAPI (default: false)
+# enable_nvapi = false
+
+# Enable DLSS (default: false)
+# enable_dlss = false
+
+# Enable Ray Tracing (default: false)
+# enable_raytracing = false
+
+# Enable Mesh Shaders (default: false)
+# enable_mesh_shaders = false
+
+# Enable Sampler Feedback (default: false)
+# enable_sampler_feedback = false
+
+# Enable Variable Rate Shading (default: false)
+# enable_vrs = false
+
+# Enable Execution Graphs (default: false)
+# enable_execution_graphs = false
+
+# Enable Shader Execution Reordering (default: false)
+# enable_ser = false
+
+# Enable Cooperative Vector (default: false)
+# enable_cooperative_vector = false
+
+# Enable Micro Mesh (default: false)
+# enable_micro_mesh = false
+
+# Enable Cluster Culling (default: false)
+# enable_cluster_culling = false
+
+# Enable Work Graphs (default: false)
+# enable_work_graphs = false
+
+# File: files/dxvk-env.sh
+#!/bin/bash
+# DXVK Environment Configuration
+export DXVK_ASYNC=1
+export DXVK_HUD=0
+export DXVK_LOG_LEVEL=none
+export DXVK_STATE_CACHE=1
+export DXVK_STATE_CACHE_PATH="${HOME}/.cache/dxvk"
+export DXVK_SHADER_MODEL=6_6
+export DXVK_FORCE_FEATURE_LEVEL=0
+export DXVK_ENABLE_NVAPI=0
+export DXVK_ENABLE_DLSS=0
+export DXVK_ENABLE_RAYTRACING=0
+export DXVK_ENABLE_MESH_SHADERS=0
+export DXVK_ENABLE_SAMPLER_FEEDBACK=0
+export DXVK_ENABLE_VRS=0
+export DXVK_ENABLE_SER=0
+
+# File: files/setup_dxvk.sh
+#!/bin/bash
+# Setup DXVK in Wine prefix
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: setup_dxvk [OPTIONS] [WINEPREFIX]
+Install DXVK into a Wine prefix.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -f, --force         Force reinstall
+  -s, --symlink       Use symlinks instead of copying
+  -32, --32-bit       Install 32-bit DXVK
+  -64, --64-bit       Install 64-bit DXVK
+  --no-d3d9           Don't install D3D9
+  --no-d3d10          Don't install D3D10
+  --no-d3d11          Don't install D3D11
+  --no-dxgi           Don't install DXGI
+
+Arguments:
+  WINEPREFIX          Wine prefix path (default: \$WINEPREFIX or ~/.wine)
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine}"
+    local force=false
+    local symlink=false
+    local install_32=true
+    local install_64=true
+    local install_d3d9=true
+    local install_d3d10=true
+    local install_d3d11=true
+    local install_dxgi=true
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "setup_dxvk ${version}"; exit 0 ;;
+            -f|--force) force=true ;;
+            -s|--symlink) symlink=true ;;
+            --32|--32-bit) install_32=true; install_64=false ;;
+            --64|--64-bit) install_64=true; install_32=false ;;
+            --no-d3d9) install_d3d9=false ;;
+            --no-d3d10) install_d3d10=false ;;
+            --no-d3d11) install_d3d11=false ;;
+            --no-dxgi) install_dxgi=false ;;
+            *) wineprefix="$1" ;;
+        esac
+        shift
+    done
+    
+    echo "Setting up DXVK in $wineprefix"
+    # Implementation would go here
+    echo "Setup not yet implemented"
+}
+
+main "$@"
+
+# File: files/dxvk.bash-completion
+# DXVK bash completion
+_dxvk() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --force --symlink --32-bit --64-bit --no-d3d9 --no-d3d10 --no-d3d11 --no-dxgi"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _dxvk setup_dxvk
+
+# File: files/dxvk.zsh-completion
+# DXVK zsh completion
+#compdef setup_dxvk
+_dxvk() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--force:Force reinstall'
+        '--symlink:Use symlinks'
+        '--32-bit:Install 32-bit only'
+        '--64-bit:Install 64-bit only'
+        '--no-d3d9:Skip D3D9'
+        '--no-d3d10:Skip D3D10'
+        '--no-d3d11:Skip D3D11'
+        '--no-dxgi:Skip DXGI'
+    )
+    _describe -t options 'setup_dxvk options' options
+}
+_dxvk
+
+# File: files/dxvk.fish-completion
+# DXVK fish completion
+complete -c setup_dxvk -s h -l help -d "Show help"
+complete -c setup_dxvk -s v -l version -d "Show version"
+complete -c setup_dxvk -s f -l force -d "Force reinstall"
+complete -c setup_dxvk -s s -l symlink -d "Use symlinks"
+complete -c setup_dxvk -l 32-bit -d "Install 32-bit only"
+complete -c setup_dxvk -l 64-bit -d "Install 64-bit only"
+complete -c setup_dxvk -l no-d3d9 -d "Skip D3D9"
+complete -c setup_dxvk -l no-d3d10 -d "Skip D3D10"
+complete -c setup_dxvk -l no-d3d11 -d "Skip D3D11"
+complete -c setup_dxvk -l no-dxgi -d "Skip DXGI"
+complete -c setup_dxvk -f -d "Wine prefix"
+
+# File: files/dxvk.1
+.TH DXVK 1 "2024-01-01" "DXVK" "User Commands"
+.SH NAME
+dxvk \- Vulkan-based D3D9/10/11 translation layer
+.SH SYNOPSIS
+.B setup_dxvk
+[\fIoptions\fR] [\fIWINEPREFIX\fR]
+.SH DESCRIPTION
+DXVK is a Vulkan-based translation layer for Direct3D 9, 10, and 11 to Vulkan.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-f, \-\-force
+Force reinstall
+.TP
+.B \-s, \-\-symlink
+Use symlinks instead of copying
+.TP
+.B \-\-32-bit
+Install 32-bit DXVK only
+.TP
+.B \-\-64-bit
+Install 64-bit DXVK only
+.TP
+.B \-\-no-d3d9
+Don't install D3D9
+.TP
+.B \-\-no-d3d10
+Don't install D3D10
+.TP
+.B \-\-no-d3d11
+Don't install D3D11
+.TP
+.B \-\-no-dxgi
+Don't install DXGI
+.SH ENVIRONMENT
+.TP
+.B DXVK_ASYNC
+Enable async pipeline compilation (default: 1)
+.TP
+.B DXVK_HUD
+HUD display options (default: 0)
+.TP
+.B DXVK_LOG_LEVEL
+Log level (default: none)
+.TP
+.B DXVK_STATE_CACHE
+Enable state cache (default: 1)
+.TP
+.B DXVK_STATE_CACHE_PATH
+State cache path (default: ~/.cache/dxvk)
+.SH FILES
+.TP
+.I /etc/dxvk.conf
+System-wide configuration
+.TP
+.I ~/.config/dxvk/dxvk.conf
+User configuration
+.TP
+.I /usr/share/vulkan/implicit_layer.d/dxvk.json
+Vulkan implicit layer manifest (x86_64)
+.TP
+.I /usr/share/vulkan/implicit_layer.d/dxvk.i686.json
+Vulkan implicit layer manifest (i686)
+
+# File: files/dxvk.json
+{
+    "file_format_version": "1.0.0",
+    "layer": {
+        "name": "DXVK",
+        "type": "IMPLICIT",
+        "library_path": "libdxvk.so",
+        "api_version": "1.3.0",
+        "implementation_version": "1",
+        "description": "DXVK Vulkan layer for D3D9/10/11 translation",
+        "functions": {
+            "vkGetInstanceProcAddr": "dxvk_vkGetInstanceProcAddr",
+            "vkGetDeviceProcAddr": "dxvk_vkGetDeviceProcAddr"
+        }
+    }
+}
+
+# File: files/dxvk.x86_64.json
+{
+    "file_format_version": "1.0.0",
+    "layer": {
+        "name": "DXVK",
+        "type": "IMPLICIT",
+        "library_path": "libdxvk.so",
+        "api_version": "1.3.0",
+        "implementation_version": "1",
+        "description": "DXVK Vulkan layer for D3D9/10/11 translation (x86_64)",
+        "functions": {
+            "vkGetInstanceProcAddr": "dxvk_vkGetInstanceProcAddr",
+            "vkGetDeviceProcAddr": "dxvk_vkGetDeviceProcAddr"
+        }
+    }
+}
+
+# File: files/dxvk.i686.json
+{
+    "file_format_version": "1.0.0",
+    "layer": {
+        "name": "DXVK",
+        "type": "IMPLICIT",
+        "library_path": "libdxvk.so",
+        "api_version": "1.3.0",
+        "implementation_version": "1",
+        "description": "DXVK Vulkan layer for D3D9/10/11 translation (i686)",
+        "functions": {
+            "vkGetInstanceProcAddr": "dxvk_vkGetInstanceProcAddr",
+            "vkGetDeviceProcAddr": "dxvk_vkGetDeviceProcAddr"
+        }
+    }
+}

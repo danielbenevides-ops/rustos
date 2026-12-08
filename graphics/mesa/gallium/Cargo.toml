@@ -1,0 +1,50 @@
+[package]
+name = "mesa-gallium"
+version = "0.1.0"
+edition = "2024"
+description = "Rust Gallium driver infrastructure for Mesa"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+ash = { workspace = true }
+gpu-alloc = { workspace = true }
+gpu-allocator = { workspace = true }
+drm = { workspace = true }
+drm-fourcc = { workspace = true }
+libdrm = { workspace = true }
+
+mesa-util = { path = "../util" }
+mesa-pipe = { path = "../pipe" }
+
+vkxml = "0.5"
+vk-parse = "0.5"
+nir = { version = "0.2", features = ["serde"] }
+spirv = "0.3"
+spirv-cross = { workspace = true }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+[features]
+default = ["radv", "nvk", "anv", "opengl", "vaapi", "vdpau"]
+radv = []
+nvk = []
+anv = []
+opengl = []
+vaapi = []
+vdpau = []
+video = ["vaapi", "vdpau"]
+vulkan = ["radv", "nvk", "anv"]
+debug = ["tracing"]
+
+[profile.dev]
+opt-level = 1
+debug = true
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

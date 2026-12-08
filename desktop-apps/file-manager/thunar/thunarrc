@@ -1,0 +1,100 @@
+# Thunar - GTK lightweight file manager
+# yamiwall theme configuration
+
+[Configuration]
+# Window
+LastWindowWidth=1200
+LastWindowHeight=800
+LastWindowMaximized=FALSE
+LastLocationBar=ThunarLocationEntry
+LastView=ThunarDetailsView
+LastShowHidden=FALSE
+LastShowSidebar=TRUE
+LastSidePane=ThunarShortcutsPane
+LastSortColumn=THUNAR_COLUMN_NAME
+LastSortOrder=GTK_SORT_ASCENDING
+LastStatusbarVisible=TRUE
+LastPathbarVisible=TRUE
+LastToolbarVisible=TRUE
+LastMenubarVisible=FALSE
+
+# View
+DefaultView=ThunarDetailsView
+DetailsViewShowColumnSizes=TRUE
+DetailsViewShowColumnMTime=TRUE
+DetailsViewShowColumnType=TRUE
+DetailsViewShowColumnPermissions=FALSE
+DetailsViewShowColumnOwner=FALSE
+DetailsViewShowColumnGroup=FALSE
+DetailsViewShowColumnMimeType=FALSE
+DetailsViewZoomLevel=THUNAR_ZOOM_LEVEL_NORMAL
+IconViewZoomLevel=THUNAR_ZOOM_LEVEL_NORMAL
+CompactViewZoomLevel=THUNAR_ZOOM_LEVEL_NORMAL
+ListViewZoomLevel=THUNAR_ZOOM_LEVEL_NORMAL
+
+# Behavior
+SingleClick=FALSE
+DeleteToTrash=TRUE
+AutoMount=TRUE
+AutoMountRemovable=TRUE
+AutoOpen=FALSE
+MiscCaseSensitive=FALSE
+MiscFoldersFirst=TRUE
+MiscShowThumbnails=TRUE
+MiscThumbnailSize=128
+MiscFullPathInTitle=FALSE
+MiscTextBesideIcons=FALSE
+MiscRememberGeometry=TRUE
+MiscShowHidden=FALSE
+MiscShowBackupFiles=FALSE
+MiscShowThumbnails=TRUE
+MiscThumbnailSize=128
+MiscDateStyle=THUNAR_DATE_STYLE_SIMPLE
+MiscTimeStyle=THUNAR_TIME_STYLE_SIMPLE
+MiscRecursivePermissions=THUNAR_RECURSIVE_PERMISSIONS_ALWAYS
+MiscExecutableTextFiles=THUNAR_EXECUTABLE_TEXT_FILES_ASK
+
+# Shortcuts
+ShortcutsIconSize=THUNAR_ICON_SIZE_SMALL
+ShortcutsView=ThunarIconView
+ShortcutsShowHidden=FALSE
+
+# Advanced
+AdvancedAutoSaveBookmarks=TRUE
+AdvancedAutoSaveDesktop=TRUE
+AdvancedAutoSaveTrash=TRUE
+AdvancedShowHidden=FALSE
+AdvancedShowBackupFiles=FALSE
+AdvancedShowThumbnails=TRUE
+AdvancedThumbnailSize=128
+AdvancedDateStyle=THUNAR_DATE_STYLE_SIMPLE
+AdvancedTimeStyle=THUNAR_TIME_STYLE_SIMPLE
+AdvancedRecursivePermissions=THUNAR_RECURSIVE_PERMISSIONS_ALWAYS
+AdvancedExecutableTextFiles=THUNAR_EXECUTABLE_TEXT_FILES_ASK
+
+# Custom actions
+[CustomActions]
+# Terminal here
+TerminalHere=exo-open --working-directory %f terminal
+TerminalHereLabel=Open Terminal Here
+TerminalHereIcon=terminal
+
+# Open as root
+OpenAsRoot=pkexec thunar %f
+OpenAsRootLabel=Open as Root
+OpenAsRootIcon=dialog-authentication
+
+# Create archive
+CreateArchive=file-roller --add %F
+CreateArchiveLabel=Create Archive
+CreateArchiveIcon=package-x-generic
+
+# Extract here
+ExtractHere=file-roller --extract-here %F
+ExtractHereLabel=Extract Here
+ExtractHereIcon=package-x-generic
+
+# Extract to
+ExtractTo=file-roller --extract-to=$(zenity --file-selection --directory) %F
+ExtractToLabel=Extract To...
+ExtractToIcon=package-x-generic

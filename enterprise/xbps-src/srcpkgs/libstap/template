@@ -1,0 +1,38 @@
+# Common Criteria - libstap (SystemTap runtime)
+pkgname=libstap
+version=5.1
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-python3
+	--without-ldunwind
+	--without-ldunwindstack
+"
+hostmakedepends="
+	pkgconf
+	python3
+	elfutils-devel
+"
+makedepends="
+	elfutils-devel
+	libunwind-devel
+	nss-devel
+	nspr-devel
+	sqlite-devel
+	libaudit-devel
+"
+depends="
+	elfutils
+	libunwind
+	nss
+	nspr
+	sqlite
+	libaudit
+"
+short_desc="SystemTap runtime library"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://sourceware.org/systemtap/"

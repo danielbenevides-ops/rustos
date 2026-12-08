@@ -1,0 +1,63 @@
+# Backup exclusion patterns
+# One pattern per line, supports wildcards
+
+# Temporary files
+/tmp/*
+/var/tmp/*
+/var/cache/*
+/var/log/*.log
+/var/log/journal/*
+
+# Virtual filesystems
+/proc/*
+/sys/*
+/dev/*
+/run/*
+/run/lock/*
+
+# Backup directories (avoid recursion)
+/mnt/backup/*
+/media/*
+/mnt/*
+
+# Swap and hibernation
+/swapfile
+/var/swap/*
+
+# Build directories
+/home/*/build/*
+/home/*/.cache/*
+/home/*/.local/share/Trash/*
+/root/build/*
+/root/.cache/*
+
+# Package manager caches
+/var/cache/pacman/pkg/*
+/var/cache/apt/archives/*
+/var/cache/xbps/*
+
+# Development
+/home/*/.cargo/registry/*
+/home/*/.cargo/git/*
+/home/*/go/pkg/mod/*
+/home/*/node_modules/*
+/opt/rustos/target/*
+/home/*/.rustup/toolchains/*
+
+# Container/VM images (backed up separately)
+/var/lib/libvirt/images/*.qcow2
+/var/lib/docker/*
+/var/lib/podman/*
+
+# Browser caches
+/home/*/.cache/mozilla/*
+/home/*/.cache/google-chrome/*
+/home/*/.config/chromium/Default/Cache/*
+
+# Other
+/lost+found/*
+/var/spool/*
+*.swp
+*.tmp
+*.bak
+~*

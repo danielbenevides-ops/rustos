@@ -1,0 +1,50 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "apparmor" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH AppArmor
+.LP
+AppArmor is a mandatory access control mechanism (like SELinux). It can
+constrain programs based on pre-defined or generated policy definitions.
+.PP
+Void ships with some default profiles for several services, such as \f(CRdhcpcd\fR and
+\f(CRwpa_supplicant\fR. Container runtimes such as LXC and podman integrate with
+AppArmor for better security for container payloads.
+.PP
+To use AppArmor on a system, one must:
+.IP "1." 3
+Install the \f(CRapparmor\fR package.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "2." 3
+Set \f(CRapparmor=1 security=apparmor\fR on the kernel commandline.
+.LP
+To accomplish the second step, consult \c
+.UR ./../kernel.md#cmdline
+the documentation on how to modify the
+kernel cmdline
+.UE \c
+\&.
+.PP
+The \f(CRAPPARMOR\fR variable in \f(CR/etc/default/apparmor\fR controls how profiles will be
+loaded at boot, the value is set to \f(CRcomplain\fR by default and corresponds to
+AppArmor modes (\f(CRdisable\fR, \f(CRcomplain\fR, \f(CRenforce\fR).
+.PP
+AppArmor tools \c
+.UR https://man.voidlinux.org/aa-genprof.8
+aa-genprof(8)
+.UE
+and
+.UR https://man.voidlinux.org/aa-logprof.8
+aa-logprof(8)
+.UE
+require either
+configured \c
+.UR ../services/logging.md
+syslog
+.UE
+or a running
+.UR https://man.voidlinux.org/auditd.8
+auditd(8)
+.UE
+service.

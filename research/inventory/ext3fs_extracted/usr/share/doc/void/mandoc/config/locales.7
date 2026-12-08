@@ -1,0 +1,44 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "locales" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Locales and Translations
+.LP
+\f(CRglibc\fR supports setting the system locale whereas \f(CRmusl\fR does not; both support
+setting the language for applications.
+.SS
+Listing locales
+.LP
+For a list of currently enabled locales, run:
+.LP
+.EX
+$ locale -a
+.EE
+.SS
+Enabling locales
+.LP
+To enable a certain locale, un-comment or add the relevant lines in
+\f(CR/etc/default/libc-locales\fR and \c
+.UR ../xbps/index.md
+force-reconfigure
+.UE
+the
+\f(CRglibc-locales\fR package.
+.SS
+Setting the system language
+.LP
+Set \f(CRLANG=xxxx\fR in \f(CR/etc/locale.conf\fR.
+.SS
+Application locale
+.LP
+Some programs have their translations in a separate package that must be
+installed in order to use them. You can
+.UR ../xbps/index.md#finding-files-and-packages
+search
+.UE
+for the desired language
+(e.g. \(lqgerman\(rq or \(lqportuguese\(rq) in the package repositories and install the
+packages relevant to the applications you use. An especially relevant case is
+when installing individual packages from the LibreOffice suite, such as
+\f(CRlibreoffice-writer\fR, which require installing at least one of the
+\f(CRlibreoffice-i18n-*\fR packages to work properly. This isn\(cqt necessary when
+installing the \f(CRlibreoffice\fR meta-package, since doing so will install the most
+common translation packages.

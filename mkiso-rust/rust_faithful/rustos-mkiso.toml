@@ -1,0 +1,393 @@
+# rustos-mkiso configuration file
+#
+# This file contains global settings and profile definitions for building
+# RUSTOS ISO images. Profiles can also be defined in separate files under
+# the profiles/ directory.
+
+[global]
+# Default architecture (x86_64, aarch64, etc.)
+arch = "x86_64"
+
+# Default profile to build
+default_profile = "desktop"
+
+# Repository configuration for xbps packages
+# These are Void Linux repositories used to install base packages
+[[global.repositories]]
+url = "https://repo-default.voidlinux.org/current"
+name = "void-repo"
+enabled = true
+signed = true
+
+# Output directory for generated ISOs
+output_dir = "."
+
+# Temporary directory for build artifacts
+temp_dir = "/tmp/rustos-mkiso"
+
+# GPG key ID for signing ISOs (optional)
+gpg_key = ""
+
+# GPG passphrase (optional, uses gpg-agent if not set)
+gpg_passphrase = ""
+
+# Number of parallel jobs (0 = auto-detect)
+jobs = 0
+
+# Verbose output
+verbose = false
+
+# Dry run mode (don't actually create ISO)
+dry_run = false
+
+# Keep temporary files on failure
+keep_temp = false
+
+# Source date epoch for reproducible builds (unix timestamp, 0 = auto)
+source_date_epoch = 0
+
+# Path to RUSTOS kernel source/build directory
+kernel_path = "/h/rustos/kernel/rust"
+
+# Path to initramfs source directory
+initramfs_path = "/h/rustos/initramfs-rust"
+
+# Path to yamiwall animated wallpaper
+yamiwall_path = "/h/rustos/userspace/desktop-rice/yamiwall_port"
+
+# Path to desktop configuration files
+desktop_config_path = "/h/rustos/userspace/desktop-rice/.config"
+
+# Profile definitions
+# Note: The actual package lists are defined in the package profiles in src/profile.rs
+# These profile configs provide additional settings
+
+[profiles.base]
+name = "base"
+description = "Base RUSTOS system with runit"
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = false
+include_dev = false
+iso_label = "RUSTOS_BASE"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Base Live"
+packages = [
+    "base-files", "base-system", "bash", "coreutils", "findutils",
+    "grep", "sed", "gawk", "diffutils", "tar", "gzip", "bzip2",
+    "xz", "zstd", "less", "vim", "runit", "runit-void", "xbps",
+    "busybox", "linux-firmware", "grub", "efibootmgr"
+]
+extra_packages = []
+exclude_packages = []
+
+[profiles.base.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.base.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.base.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profiles.base.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+services = ["dhcpcd", "sshd", "udevd", "cron", "ntpd", "agetty-tty1", "agetty-tty2", "agetty-tty3", "agetty-tty4", "agetty-tty5", "agetty-tty6"]
+disabled_services = []
+users = []
+groups = []
+overlays = []
+
+
+[profiles.desktop]
+name = "desktop"
+description = "RUSTOS with niri, waybar, foot, and yamiwall"
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = true
+include_dev = false
+iso_label = "RUSTOS_DESKTOP"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Desktop Live"
+packages = [
+    "base-files", "base-system", "bash", "coreutils", "findutils",
+    "grep", "sed", "gawk", "diffutils", "tar", "gzip", "bzip2",
+    "xz", "zstd", "less", "vim", "runit", "runit-void", "xbps",
+    "busybox", "linux-firmware", "grub", "efibootmgr",
+    "niri", "waybar", "foot", "wlroots", "libseat", "seatd",
+    "pipewire", "wireplumber", "libpipewire", "gtk4", "gtk3",
+    "adwaita-icon-theme", "fontconfig", "noto-fonts", "noto-fonts-emoji",
+    "polkit", "dbus", "elogind", "networkmanager", "openssh", "sudo",
+    "curl", "wget", "git", "htop", "btop"
+]
+extra_packages = []
+exclude_packages = []
+
+[profiles.desktop.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.desktop.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.desktop.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profiles.desktop.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+services = [
+    "dhcpcd", "sshd", "udevd", "dbus", "seatd",
+    "pipewire", "wireplumber", "NetworkManager", "elogind",
+    "cron", "ntpd",
+    "agetty-tty1", "agetty-tty2", "agetty-tty3",
+    "agetty-tty4", "agetty-tty5", "agetty-tty6"
+]
+disabled_services = []
+
+[[profiles.desktop.users]]
+name = "rustos"
+uid = 0
+group = "users"
+groups = ["wheel", "video", "audio", "seat"]
+home = ""
+shell = "/bin/bash"
+password = ""
+password_algo = "sha512"
+ssh_keys = []
+sudo = true
+
+[[profiles.desktop.groups]]
+name = "autologin"
+gid = 0
+members = ["rustos"]
+
+[[profiles.desktop.overlays]]
+source = "/h/rustos/userspace/desktop-rice/.config"
+destination = "/etc/skel/.config"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+[[profiles.desktop.overlays]]
+source = "/h/rustos/userspace/desktop-rice/yamiwall_port"
+destination = "/opt/yamiwall"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+
+[profiles.dev]
+name = "dev"
+description = "RUSTOS with full development environment"
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = true
+include_dev = true
+iso_label = "RUSTOS_DEV"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Dev Live"
+packages = [
+    "base-files", "base-system", "bash", "coreutils", "findutils",
+    "grep", "sed", "gawk", "diffutils", "tar", "gzip", "bzip2",
+    "xz", "zstd", "less", "vim", "runit", "runit-void", "xbps",
+    "busybox", "linux-firmware", "grub", "efibootmgr",
+    "niri", "waybar", "foot", "wlroots", "libseat", "seatd",
+    "pipewire", "wireplumber", "libpipewire", "gtk4", "gtk3",
+    "adwaita-icon-theme", "fontconfig", "noto-fonts", "noto-fonts-emoji",
+    "polkit", "dbus", "elogind", "networkmanager", "openssh", "sudo",
+    "curl", "wget", "git", "htop", "btop",
+    "rust", "cargo", "rustfmt", "clippy", "rust-analyzer",
+    "gcc", "make", "cmake", "pkg-config", "llvm", "lldb",
+    "gdb", "valgrind", "strace", "ltrace"
+]
+extra_packages = []
+exclude_packages = []
+
+[profiles.dev.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.dev.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.dev.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profiles.dev.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+services = [
+    "dhcpcd", "sshd", "udevd", "dbus", "seatd",
+    "pipewire", "wireplumber", "NetworkManager", "elogind",
+    "cron", "ntpd",
+    "agetty-tty1", "agetty-tty2", "agetty-tty3",
+    "agetty-tty4", "agetty-tty5", "agetty-tty6"
+]
+disabled_services = []
+
+[[profiles.dev.users]]
+name = "rustos"
+uid = 0
+group = "users"
+groups = ["wheel", "video", "audio", "seat"]
+home = ""
+shell = "/bin/bash"
+password = ""
+password_algo = "sha512"
+ssh_keys = []
+sudo = true
+
+[[profiles.dev.groups]]
+name = "autologin"
+gid = 0
+members = ["rustos"]
+
+[[profiles.dev.overlays]]
+source = "/h/rustos/userspace/desktop-rice/.config"
+destination = "/etc/skel/.config"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+[[profiles.dev.overlays]]
+source = "/h/rustos/userspace/desktop-rice/yamiwall_port"
+destination = "/opt/yamiwall"
+preserve_permissions = true
+preserve_ownership = false
+exclude = []
+
+# Minimal test profile for CI/testing with available fixture packages
+[profiles.test-minimal]
+name = "test-minimal"
+description = "Minimal test profile with available fixture packages"
+kernel = "linux"
+kernel_params = ["quiet"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = false
+include_dev = false
+iso_label = "RUSTOS_TEST_MINIMAL"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Minimal Test"
+packages = [
+    "testpkg-1.0_1"
+]
+extra_packages = []
+exclude_packages = []
+
+# Override repositories to use local fixture repo
+repositories = [
+    { url = "file:///H:/rustos/reconstruction/xbps-pkgdb/analysis/fixture/repo/current", name = "test-fixture", enabled = true, signed = false }
+]
+
+[profiles.test-minimal.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 10
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.test-minimal.system]
+hostname = "rustos-test"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = true
+
+[profiles.test-minimal.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profiles.test-minimal.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
+
+services = ["dhcpcd", "udevd", "cron", "ntpd"]
+disabled_services = []
+users = []
+groups = []
+overlays = []

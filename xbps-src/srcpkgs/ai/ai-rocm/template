@@ -1,0 +1,32 @@
+pkgname=ai-rocm
+version=1.0
+revision=1
+build_style=meta
+short_desc="ROCm AI/ML metapackage - pulls ROCm-enabled AI packages"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage="https://rustos.org/"
+
+depends="
+    ai-base
+    rocm-hip-sdk
+    rocm-opencl
+    rocm-miopen
+    rocm-rccl
+    pytorch-rocm
+    vllm-rocm
+    llama.cpp-metal
+    ggml-vulkan
+"
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

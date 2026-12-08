@@ -1,0 +1,26 @@
+# Common Criteria - EAL4+ certification packages meta-package
+pkgname=cc-eal4
+version=1.0
+revision=1
+build_style=meta
+depends="
+	selinux-policy
+	apparmor
+	audit
+	openssl-fips
+	dracut-fips
+	libcap-ng
+	libseccomp
+	hardening-check
+	libhardening
+	keylime
+	tpm2-tools
+	tpm2-tss
+	trousers
+	libstap
+	ima-evm-utils
+"
+short_desc="Common Criteria EAL4+ certification meta-package"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.commoncriteriaportal.org/"

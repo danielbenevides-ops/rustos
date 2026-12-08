@@ -1,0 +1,63 @@
+#!/bin/sh
+# runit service template for WireGuard interfaces
+# Usage: ln -s /etc/runit/sv/wg-quick@ /etc/runit/runsvdir/default/wg-quick@wg0
+
+INTERFACE="${1:-wg0}"
+CONFIG_FILE="/etc/wireguard/${INTERFACE}.conf"
+
+exec 2>&1
+
+# Wait for network to be ready
+while ! ip link show dev "$(ip route show default | awk '/default/ {print $5}' | head -1)" >/dev/null 2>&1; do
+  sleep 1
+done
+
+# Check if config exists
+[ -f "$CONFIG_FILE" ] || {
+  echo "Config file not found: $CONFIG_FILE"
+  exit 1
+}
+
+# Ensure wireguard module is loaded
+modprobe wireguard 2>/dev/null || true
+
+# Create interface if it doesn't exist
+ip link show "$INTERFACE" >/dev/null 2>&1 || ip link add "$INTERFACE" type wireguard
+
+# Apply configuration
+wg-quick strip "$CONFIG_FILE" | wg setconf "$INTERFACE" /dev/stdin
+
+# Set MTU if specified
+MTU=$(grep -E '^MTU\s*=' "$CONFIG_FILE" | cut -d'=' -f2 | tr -d ' ')
+[ -n "$MTU" ] && ip link set "$INTERFACE" mtu "$MTU"
+
+# Bring interface up
+ip link set "$INTERFACE" up
+
+# Add IP addresses
+ADDRESSES=$(grep -E '^Address\s*=' "$CONFIG_FILE" | cut -d'=' -f2 | tr -d ' ')
+for addr in $(echo "$ADDRESSES" | tr ',' ' '); do
+  ip address add "$addr" dev "$INTERFACE" 2>/dev/null || true
+done
+
+# Run PostUp commands
+POST_UP=$(grep -E '^PostUp\s*=' "$CONFIG_FILE" | cut -d'=' -f2- | sed 's/^[[:space:]]*//')
+[ -n "$POST_UP" ] && eval "$POST_UP"
+
+# Handle DNS
+DNS=$(grep -E '^DNS\s*=' "$CONFIG_FILE" | cut -d'=' -f2 | tr -d ' ')
+if [ -n "$DNS" ]; then
+  for dns in $(echo "$DNS" | tr ',' ' '); do
+    if command -v resolvconf >/dev/null 2>&1; then
+      echo "nameserver $dns" | resolvconf -a "$INTERFACE"
+    elif command -v systemd-resolve >/dev/null 2>&1; then
+      systemd-resolve --interface="$INTERFACE" --set-dns="$dns"
+    fi
+  done
+fi
+
+echo "WireGuard interface $INTERFACE started"
+
+# Wait for termination signal
+trap 'echo "Stopping $INTERFACE..."; exit 0' TERM INT
+wait

@@ -1,0 +1,57 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Build outputs
+*.tar
+*.tar.gz
+*.tgz
+distroless/
+work/
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.key
+*.pem
+*.crt
+.env
+.env.local
+*.token
+
+# Logs
+*.log
+logs/
+
+# Cache
+cache/
+.layer_cache.json
+
+# Test outputs
+test-results/
+coverage/
+*.profraw
+
+# Generated configs
+crio.conf
+containerd.toml
+k8s/
+sbom.*.json
+*-results.sarif
+*-results.json
+trivy-results.sarif
+grype-results.json

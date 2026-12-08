@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/inih</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libINIReader.so.0</string>
+			<key>mtime</key>
+			<integer>1707793309</integer>
+			<key>sha256</key>
+			<string>be42f310398898a3f30ee64e4b4ec8c6c2a9820fbcb5dfc6cf67448a01a1a3d7</string>
+			<key>size</key>
+			<integer>26704</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libinih.so.0</string>
+			<key>mtime</key>
+			<integer>1707793309</integer>
+			<key>sha256</key>
+			<string>fbb1df2ca5ec9909d34ba7d8ecbb2746ec380dc67d1128145823ed357822c214</string>
+			<key>size</key>
+			<integer>14320</integer>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/share/licenses/inih/LICENSE.txt</string>
+			<key>mtime</key>
+			<integer>1707793309</integer>
+			<key>sha256</key>
+			<string>9ae3b39e83e9158e44b67733baa3bb2d84e80efdcfb14a5820210a42c7abdf7f</string>
+			<key>size</key>
+			<integer>1510</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

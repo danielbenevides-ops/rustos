@@ -1,0 +1,53 @@
+[package]
+name = "rustos-registry"
+version = "0.1.0"
+edition = "2021"
+description = "Container registry server with OCI distribution spec support"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/rustos/containers"
+
+[dependencies]
+# Workspace dependencies
+rustos-containerd-images = { workspace = true }
+rustos-containerd-content = { workspace = true }
+rustos-containerd-metadata = { workspace = true }
+# OCI
+oci-distribution = { workspace = true }
+oci-spec = { workspace = true }
+# HTTP server
+axum = { workspace = true }
+tower = { workspace = true }
+tower-http = { version = "0.5", features = ["cors", "trace", "compression"] }
+hyper = { version = "1.0", features = ["full", "http2"] }
+# Auth
+jsonwebtoken = "9.2"
+oauth2 = { version = "5.0", features = ["reqwest", "pkce"] }
+bcrypt = "0.15"
+# Config
+config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Async
+tokio = { workspace = true }
+# Logging
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+# Utils
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+# Storage
+sled = { version = "0.34", features = ["compression"] }
+# Metrics
+prometheus = { workspace = true }
+# File system
+tempfile = { workspace = true }
+walkdir = { workspace = true }
+# Compression
+flate2 = { workspace = true }
+zstd = { workspace = true }
+# Digest
+sha2 = "0.10"
+digest = "0.10"
+hex = "0.4"

@@ -1,0 +1,31 @@
+#!/bin/sh
+# ZFS filesystem mount service
+
+exec 2>&1
+
+echo "Starting ZFS filesystem mount service..."
+
+# Wait for zfs-import to complete
+while [ ! -f /run/zfs/imported ]; do
+    sleep 1
+done
+
+# Wait for ZFS module
+while ! grep -q "^zfs " /proc/filesystems; do
+    echo "Waiting for ZFS module..."
+    sleep 2
+done
+
+# Mount all ZFS filesystems
+echo "Mounting ZFS filesystems..."
+zfs mount -a
+
+# Check for root=ZFS= in kernel cmdline
+if grep -q "root=ZFS=" /proc/cmdline; then
+    root=$(grep -o "root=ZFS=[^ ]*" /proc/cmdline | cut -d= -f3)
+    echo "Root dataset from cmdline: $root"
+    zfs mount "$root" 2>/dev/null || true
+fi
+
+echo "ZFS filesystem mount complete."
+exit 0

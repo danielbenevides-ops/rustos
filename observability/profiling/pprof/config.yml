@@ -1,0 +1,207 @@
+# pprof Configuration for Go/Rust/Python Continuous Profiling
+# Integrated with net/http/pprof for Go, py-spy for Python, pprof-rs for Rust
+
+server:
+  listen_address: "0.0.0.0:6060"
+  log_level: "info"
+  read_timeout: 30s
+  write_timeout: 30s
+
+# Go pprof endpoints (built into Go runtime)
+go:
+  enabled: true
+  endpoints:
+    - name: "api-gateway"
+      url: "http://api-gateway:6060/debug/pprof"
+      scrape_interval: 30s
+    - name: "auth-service"
+      url: "http://auth-service:6060/debug/pprof"
+      scrape_interval: 30s
+    - name: "worker-service"
+      url: "http://worker-service:6060/debug/pprof"
+      scrape_interval: 30s
+
+  profiles:
+    - "heap"
+    - "goroutine"
+    - "block"
+    - "mutex"
+    - "threadcreate"
+    - "cpu"
+    - "trace"
+
+# Rust pprof endpoints (via pprof-rs)
+rust:
+  enabled: true
+  endpoints:
+    - name: "rust-api"
+      url: "http://rust-api:6060/debug/pprof"
+      scrape_interval: 30s
+    - name: "rust-worker"
+      url: "http://rust-worker:6060/debug/pprof"
+      scrape_interval: 30s
+
+  profiles:
+    - "heap"
+    - "cpu"
+    - "alloc"
+    - "block"
+    - "mutex"
+
+# Python pprof (via py-spy or pyroscope)
+python:
+  enabled: true
+  endpoints:
+    - name: "python-api"
+      url: "http://python-api:4040/debug/pprof"
+      scrape_interval: 30s
+
+  profiles:
+    - "cpu"
+    - "heap"
+
+# Profile collection settings
+collection:
+  # How often to collect profiles
+  interval: 60s
+
+  # Duration for CPU profiles
+  cpu_duration: 30s
+
+  # Output directory
+  output_dir: "/var/lib/pprof/profiles"
+
+  # Retention
+  retention: "7d"
+  max_profiles_per_service: 100
+
+  # Format
+  format: "pb.gz"  # Protocol buffer gzipped
+
+# Profile types and their configurations
+profiles:
+  cpu:
+    enabled: true
+    interval: 60s
+    duration: 30s
+    description: "CPU profiling samples"
+
+  heap:
+    enabled: true
+    interval: 300s
+    description: "Memory allocation profiling"
+
+  goroutine:
+    enabled: true
+    interval: 60s
+    description: "Goroutine profiling (Go only)"
+
+  block:
+    enabled: true
+    interval: 300s
+    description: "Blocking profiling"
+
+  mutex:
+    enabled: true
+    interval: 300s
+    description: "Mutex contention profiling"
+
+  threadcreate:
+    enabled: true
+    interval: 600s
+    description: "Thread creation profiling (Go only)"
+
+  trace:
+    enabled: false
+    interval: 3600s
+    duration: 5s
+    description: "Execution trace (Go only)"
+
+  alloc:
+    enabled: true
+    interval: 300s
+    description: "Memory allocation profiling (Rust)"
+
+# Visualization
+visualization:
+  # Built-in pprof web UI
+  web_ui:
+    enabled: true
+    port: 6061
+
+  # Flamegraph generation
+  flamegraph:
+    enabled: true
+    tool: "go tool pprof -http=:6062"
+    min_width: 0.5
+
+  # Speedscope integration
+  speedscope:
+    enabled: true
+    port: 6063
+
+# Pyroscope integration for continuous profiling
+pyroscope:
+  enabled: false
+  server_address: "http://pyroscope:4040"
+  application_name: "rustos-pprof"
+  tags:
+    cluster: "rustos"
+    environment: "production"
+    host: "${HOSTNAME}"
+
+  # Profile upload settings
+  upload:
+    interval: 60s
+    format: "pprof"
+    profile_types:
+      - "cpu"
+      - "heap"
+      - "goroutine"
+      - "block"
+      - "mutex"
+
+# Export to Prometheus
+prometheus:
+  enabled: true
+  port: 9093
+  path: "/metrics"
+  # Custom metrics
+  metrics:
+    - name: "pprof_profiles_collected_total"
+      type: "counter"
+      help: "Total number of profiles collected"
+    - name: "pprof_collection_duration_seconds"
+      type: "histogram"
+      help: "Duration of profile collection"
+    - name: "pprof_profile_size_bytes"
+      type: "gauge"
+      help: "Size of collected profile"
+
+# Alerting on profile anomalies
+alerting:
+  enabled: true
+  rules:
+    - name: "high_goroutine_count"
+      profile: "goroutine"
+      condition: "count > 10000"
+      severity: "warning"
+      message: "High goroutine count detected"
+
+    - name: "heap_growth"
+      profile: "heap"
+      condition: "inode_alloc_space > 1000000000"
+      severity: "warning"
+      message: "Heap growth detected (>1GB)"
+
+    - name: "high_block_time"
+      profile: "block"
+      condition: "total_block_time > 10000000000"
+      severity: "warning"
+      message: "High blocking time detected"
+
+    - name: "mutex_contention"
+      profile: "mutex"
+      condition: "wait_time > 1000000000"
+      severity: "warning"
+      message: "High mutex contention detected"

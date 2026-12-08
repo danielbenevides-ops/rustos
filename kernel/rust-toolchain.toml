@@ -1,0 +1,90 @@
+# Rust Toolchain Configuration for Kernel Development
+# This file specifies the Rust toolchain version and components
+
+[toolchain]
+# Use nightly for kernel development (required for unstable features)
+channel = "nightly-2024-01-15"
+
+# Components needed for kernel development
+components = [
+    "rust-src",           # Standard library source (for build-std)
+    "rustc-dev",          # Compiler libraries (for procedural macros)
+    "llvm-tools-preview", # LLVM tools (for bindgen, sanitizers)
+    "rustfmt",            # Code formatting
+    "clippy",             # Linting
+]
+
+# Targets for cross-compilation
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "riscv64gc-unknown-linux-gnu",
+]
+
+# Override for specific directories
+[override]
+# Use this toolchain for all kernel module development
+paths = [
+    "templates/driver",
+    "templates/filesystem",
+    "templates/net",
+    "templates/char",
+    "bindgen",
+    "testing",
+]
+
+# Profile for kernel development
+[profile.kernel]
+inherits = "dev"
+opt-level = 1
+debug = true
+debug-assertions = true
+overflow-checks = true
+panic = "abort"
+codegen-units = 1
+rpath = false
+lto = false
+strip = false
+
+# RUSTFLAGS for kernel modules
+[rustflags]
+kernel = [
+    "--cfg=kernel_module",
+    "--cfg=target_os=\"linux\"",
+    "-C", "panic=abort",
+    "-C", "opt-level=1",
+    "-C", "debuginfo=2",
+    "-C", "target-feature=+crt-static",
+    "-Z", "panic_abort_tests",
+]
+
+# Architecture-specific flags
+[rustflags.x86_64]
+flags = [
+    "--cfg=target_arch=\"x86_64\"",
+    "-C", "target-cpu=x86-64",
+    "-C", "link-arg=-Tkernel.ld",
+]
+
+[rustflags.aarch64]
+flags = [
+    "--cfg=target_arch=\"aarch64\"",
+    "-C", "target-cpu=generic",
+    "-C", "link-arg=-Tkernel_aarch64.ld",
+]
+
+[rustflags.riscv64gc]
+flags = [
+    "--cfg=target_arch=\"riscv64\"",
+    "-C", "target-cpu=generic",
+    "-C", "link-arg=-Tkernel_riscv64.ld",
+]
+
+# Feature flags
+[features]
+# Enable alloc support (requires kernel CONFIG_RUST_ALLOC)
+alloc = ["kernel/alloc"]
+# Enable test support
+test = ["kernel/test"]
+# Enable all features for development
+full = ["alloc", "test"]

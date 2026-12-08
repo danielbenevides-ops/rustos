@@ -1,0 +1,35 @@
+[package]
+name = "rustos-pipewire"
+version = "0.1.0"
+edition = "2021"
+description = "Rust PipeWire bindings and session manager for RustOS"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/audio"
+
+[dependencies]
+# PipeWire Rust bindings
+pipewire = { version = "0.11", features = ["v0_3", "client", "metadata"] }
+spa = { version = "0.11", features = ["v0_2"] }
+
+# System dependencies
+libc = "0.2"
+bitflags = "2.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Configuration
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+
+# Async runtime
+tokio = { version = "1.0", features = ["full"] }
+
+[build-dependencies]
+pkg-config = "0.3"
+
+[features]
+default = ["client"]
+client = ["pipewire/client"]
+metadata = ["pipewire/metadata"]
+session-manager = ["wireplumber"]

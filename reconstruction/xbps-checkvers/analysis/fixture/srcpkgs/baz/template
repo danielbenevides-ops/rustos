@@ -1,0 +1,4 @@
+pkgname=baz
+reverts="3.0_1"
+version="2.5"
+revision=1

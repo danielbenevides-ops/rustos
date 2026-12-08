@@ -1,0 +1,32 @@
+#!/bin/sh
+# runit finish script for WireGuard interfaces
+# Runs when the service is stopped
+
+INTERFACE="${1:-wg0}"
+CONFIG_FILE="/etc/wireguard/${INTERFACE}.conf"
+
+# Run PreDown commands
+if [ -f "$CONFIG_FILE" ]; then
+  PRE_DOWN=$(grep -E '^PreDown\s*=' "$CONFIG_FILE" | cut -d'=' -f2- | sed 's/^[[:space:]]*//')
+  [ -n "$PRE_DOWN" ] && eval "$PRE_DOWN"
+fi
+
+# Handle DNS cleanup
+if [ -f "$CONFIG_FILE" ]; then
+  DNS=$(grep -E '^DNS\s*=' "$CONFIG_FILE" | cut -d'=' -f2 | tr -d ' ')
+  if [ -n "$DNS" ]; then
+    if command -v resolvconf >/dev/null 2>&1; then
+      resolvconf -d "$INTERFACE"
+    elif command -v systemd-resolve >/dev/null 2>&1; then
+      systemd-resolve --interface="$INTERFACE" --revert
+    fi
+  fi
+fi
+
+# Bring interface down
+ip link set "$INTERFACE" down 2>/dev/null || true
+
+# Delete interface
+ip link delete "$INTERFACE" type wireguard 2>/dev/null || true
+
+echo "WireGuard interface $INTERFACE stopped"

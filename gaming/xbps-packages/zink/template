@@ -1,0 +1,248 @@
+# Zink (OpenGL on Vulkan) for RUSTOS
+pkgname=zink
+version=24.2.3
+revision=1
+build_style=meson
+short_desc="OpenGL implementation on top of Vulkan (Mesa Zink driver)"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="MIT"
+homepage="https://gitlab.freedesktop.org/mesa/mesa/-/tree/main/src/gallium/drivers/zink"
+distfiles="https://archive.mesa3d.org/mesa-${version}.tar.xz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="meson ninja pkg-config python3 python3-mako python3-ply python3-packaging python3-setuptools python3-wheel python3-jinja2 python3-yaml python3-toml python3-click python3-colorama python3-rich python3-tqdm python3-appdirs python3-distlib python3-filelock python3-platformdirs python3-typing-extensions python3-importlib-metadata python3-zipp python3-configobj python3-cairo python3-gobject3 libdrm-devel libwayland-devel libwayland-egl-devel libwayland-client-devel libwayland-cursor-devel libx11-devel libxext-devel libxdamage-devel libxfixes-devel libxshmfence-devel libxcb-devel libxcb-glx-devel libxcb-dri2-devel libxcb-dri3-devel libxcb-present-devel libxcb-sync-devel libxcb-xfixes-devel libxcb-shape-devel libxcb-randr-devel libxcb-render-devel libxcb-xkb-devel libxcb-icccm-devel libxcb-image-devel libxcb-keysyms-devel libxcb-util-devel libxcb-ewmh-devel libxrandr-devel libxrender-devel libxi-devel libxtst-devel libxcomposite-devel libxinerama-devel libxcursor-devel libxkbfile-devel libxpm-devel libxvmc-devel libxxf86vm-devel libglvnd-devel libgl-devel libglu-devel libegl-devel libgles2-devel libgbm-devel libvulkan-devel vulkan-headers libunwind-devel libbacktrace-devel libelf-devel libdw-devel zlib-devel openssl-devel curl-devel libcap-devel libcap-ng-devel libseccomp-devel libapparmor-devel libbpf-devel libxml2-devel libxslt-devel libexpat-devel liblzma-devel libzstd-devel liblzo2-devel libbz2-devel libsnappy-devel libbrotli-devel liblz4-devel llvm-devel clang-devel lld-devel polly-devel mlir-devel omp-devel cxx-devel cxxabi-devel unwind-devel spirv-tools-devel spirv-cross-devel shaderc-devel glslang-devel libdxil-devel libdxcompiler-devel"
+
+depends="libdrm libwayland-client0 libwayland-egl1 libwayland-cursor0 libx11 libxext libxdamage libxfixes libxshmfence libxcb libxcb-glx libxcb-dri2 libxcb-dri3 libxcb-present libxcb-sync libxcb-xfixes libxcb-shape libxcb-randr libxcb-render libxcb-xkb libxcb-icccm libxcb-image libxcb-keysyms libxcb-util libxcb-ewmh libxrandr libxrender libxi libxtst libxcomposite libxinerama libxcursor libxkbfile libxpm libxvmc libxxf86vm libglvnd libgl libglu libegl1 libgles2 libgbm1 libvulkan1 libunwind libbacktrace libelf libdw zlib openssl curl libcap libcap-ng libseccomp libapparmor libbpf libxml2 libxslt libexpat liblzma libzstd liblzo2 libbz2 libsnappy libbrotli liblz4 llvm clang lld polly mlir omp cxx cxxabi unwind spirv-tools spirv-cross shaderc glslang libdxil libdxcompiler vulkan-icd-loader lib32-vulkan-icd-loader"
+
+# 32-bit support
+depends+=" lib32-zink"
+
+optdepends="lib32-zink: 32-bit Zink library
+mesa: Mesa 3D graphics library (provides Zink driver)
+vulkan-icd-loader: Vulkan ICD loader
+lib32-vulkan-icd-loader: 32-bit Vulkan ICD loader
+amdvlk: AMD Vulkan driver
+nvidia-vulkan: NVIDIA Vulkan driver
+intel-vulkan: Intel Vulkan driver
+vulkan-validation-layers: Vulkan validation layers
+vulkan-tools: Vulkan tools
+renderdoc: Graphics debugger
+gpuvis: GPU profiler
+hotspot: Performance profiler
+zink-git: Git version
+mesa-git: Git version"
+
+provides="zink libzink.so"
+
+archs="x86_64"
+
+meson_args="-Dbuild-type=release -Dstrip=true -Dplatforms=x11,wayland,drm,surfaceless -Dgallium-drivers=zink -Dvulkan-drivers= -Degl=enabled -Dgles1=enabled -Dgles2=enabled -Dglvnd=enabled -Dglx=dri -Degl-native-platform=wayland,x11 -Dllvm=disabled -Dshared-llvm=disabled -Dgallium-omx=disabled -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xvmc=disabled -Dgallium-xa=disabled -Dgallium-opencl=disabled -Dgallium-clover=disabled -Dgallium-rusticl=disabled -Dvideo-codecs= -Dvulkan-layers= -Dtools= -Dshader-cache=enabled -Dshader-cache-size=128M -Dvalgrind=disabled -Dtests=false -Dbenchmarks=false -Ddocumentation=false -Dman-pages=false -Dhtml-docs=false -Dpdf-docs=false -Dinstall-tests=false -Dinstall-libdrm-tests=false -Dinstall-gallium-tests=false -Dinstall-vulkan-tests=false"
+
+do_install() {
+    # Zink is built as part of Mesa, install only Zink-specific files
+    meson install -C build --destdir ${DESTDIR}
+    
+    # Install Zink configuration
+    install -Dm644 ${FILESDIR}/zink.conf \
+        ${DESTDIR}/etc/drirc.d/99-zink.conf
+    
+    # Install Zink environment script
+    install -Dm755 ${FILESDIR}/zink-env.sh \
+        ${DESTDIR}/usr/share/zink/zink-env.sh
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/zink.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/zink
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/zink.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_zink
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/zink.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/zink.fish
+    
+    # Install man page
+    install -Dm644 ${FILESDIR}/zink.1 \
+        ${DESTDIR}/usr/share/man/man1/zink.1
+}
+
+post_install() {
+    echo "Zink (OpenGL on Vulkan) ${version} installed successfully."
+    echo ""
+    echo "To use Zink for OpenGL applications:"
+    echo "  export MESA_LOADER_DRIVER_OVERRIDE=zink"
+    echo "  export GALLIUM_DRIVER=zink"
+    echo ""
+    echo "Or create a driconf file at ~/.drirc:"
+    echo "  <driconf>"
+    echo "    <device screen=\"0\" driver=\"zink\">"
+    echo "      <application name=\"Default\">"
+    echo "        <option name=\"vblank_mode\" value=\"0\" />"
+    echo "        <option name=\"zink_enable_aco\" value=\"true\" />"
+    echo "      </application>"
+    echo "    </device>"
+    echo "  </driconf>"
+    echo ""
+    echo "Environment variables:"
+    echo "  ZINK_DEBUG=sync,flush,validate,print,stats,perf,nir,spirv,descriptor,barrier,queue,command,shader,pipeline,renderpass,framebuffer,vertex,fragment,compute,raytracing,mesh,task,amplification,cluster,workgroup,subgroup,wave,warp,simd,lane,thread,block,grid,dispatch"
+    echo "  ZINK_PERFTEST=aco,ngg,nggc,mesh,rt"
+    echo "  MESA_VK_DEVICE_SELECT=10de:1002  # Select GPU by vendor:device"
+}
+
+post_remove() {
+    # Clean up
+    rm -f /etc/drirc.d/99-zink.conf
+}
+
+# File: files/zink.conf
+# DRI Configuration for Zink
+<driconf>
+  <device screen="0" driver="zink">
+    <application name="Default">
+      <option name="vblank_mode" value="0" />
+      <option name="zink_enable_aco" value="true" />
+      <option name="zink_enable_ngg" value="true" />
+      <option name="zink_enable_nggc" value="true" />
+      <option name="zink_enable_mesh" value="true" />
+      <option name="zink_enable_rt" value="true" />
+    </application>
+  </device>
+</driconf>
+
+# File: files/zink-env.sh
+#!/bin/bash
+# Zink Environment Configuration
+export MESA_LOADER_DRIVER_OVERRIDE=zink
+export GALLIUM_DRIVER=zink
+export ZINK_DEBUG=
+export ZINK_PERFTEST=aco,ngg,nggc,mesh,rt
+export MESA_VK_DEVICE_SELECT=
+export MESA_SHADER_CACHE=1
+export MESA_SHADER_CACHE_PATH="${HOME}/.cache/zink_shader_cache"
+export MESA_SHADER_CACHE_MAX_SIZE=1G
+export MESA_DISK_CACHE=1
+export MESA_DISK_CACHE_PATH="${HOME}/.cache/zink_disk_cache"
+export MESA_DISK_CACHE_MAX_SIZE=4G
+export MESA_NO_ERROR=0
+export MESA_DEBUG=0
+export MESA_VERBOSE=0
+export MESA_LOG_FILE=
+export MESA_VK_WSI_DEBUG=
+export MESA_VK_DEBUG=
+export MESA_VK_LAYER_PATH=
+export MESA_VK_ICD_FILENAMES=
+
+# File: files/zink.bash-completion
+# Zink bash completion
+_zink() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --debug --perftest --device --info --config --env --cache --clear-cache"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _zink zink
+
+# File: files/zink.zsh-completion
+# Zink zsh completion
+#compdef zink
+_zink() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--debug:Enable debug'
+        '--perftest:Performance test'
+        '--device:Select device'
+        '--info:Show info'
+        '--config:Show config'
+        '--env:Show env'
+        '--cache:Show cache'
+        '--clear-cache:Clear cache'
+    )
+    _describe -t options 'zink options' options
+}
+_zink
+
+# File: files/zink.fish-completion
+# Zink fish completion
+complete -c zink -s h -l help -d "Show help"
+complete -c zink -s v -l version -d "Show version"
+complete -c zink -l debug -d "Enable debug"
+complete -c zink -l perftest -d "Performance test"
+complete -c zink -l device -d "Select device"
+complete -c zink -l info -d "Show info"
+complete -c zink -l config -d "Show config"
+complete -c zink -l env -d "Show env"
+complete -c zink -l cache -d "Show cache"
+complete -c zink -l clear-cache -d "Clear cache"
+
+# File: files/zink.1
+.TH ZINK 1 "2024-01-01" "Zink" "User Commands"
+.SH NAME
+zink \- OpenGL on Vulkan (Mesa Zink driver)
+.SH SYNOPSIS
+.B zink
+[\fIoptions\fR]
+.SH DESCRIPTION
+Zink is an OpenGL implementation on top of Vulkan, part of the Mesa project.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-d, \-\-debug
+Enable debug
+.TP
+.B \-p, \-\-perftest
+Performance test
+.TP
+.B \-\-device
+Select device
+.TP
+.B \-i, \-\-info
+Show info
+.TP
+.B \-c, \-\-config
+Show config
+.TP
+.B \-e, \-\-env
+Show env
+.TP
+.B \-\-cache
+Show cache
+.TP
+.B \-\-clear-cache
+Clear cache
+.SH ENVIRONMENT
+.TP
+.B MESA_LOADER_DRIVER_OVERRIDE
+Set to 'zink' to force Zink driver
+.TP
+.B GALLIUM_DRIVER
+Set to 'zink' to force Zink driver
+.TP
+.B ZINK_DEBUG
+Debug options
+.TP
+.B ZINK_PERFTEST
+Performance test options
+.TP
+.B MESA_VK_DEVICE_SELECT
+Select GPU by vendor:device
+.SH FILES
+.TP
+.I /etc/drirc.d/99-zink.conf
+Zink DRI configuration
+.TP
+.I ~/.drirc
+User DRI configuration

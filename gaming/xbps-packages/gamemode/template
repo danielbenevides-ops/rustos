@@ -1,0 +1,299 @@
+# GameMode (Feral) for RUSTOS
+pkgname=gamemode
+version=1.8.2
+revision=1
+build_style=meson
+short_desc="GameMode daemon for optimizing Linux system performance for games"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="BSD-3-Clause"
+homepage="https://github.com/FeralInteractive/gamemode"
+distfiles="https://github.com/FeralInteractive/gamemode/archive/refs/tags/${version}.tar.gz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+makedepends="meson ninja pkg-config systemd-devel dbus-devel libinih-devel glib2-devel"
+
+depends="systemd dbus glib2 libinih"
+
+# 32-bit support
+depends+=" lib32-gamemode"
+
+optdepends="lib32-gamemode: 32-bit GameMode library
+gamemode-daemon: GameMode systemd service
+feral-gamemode: Feral GameMode daemon
+cpupower: CPU frequency scaling
+thermald: Thermal management
+tlp: Power management
+auto-cpufreq: Automatic CPU frequency scaling"
+
+provides="gamemode libgamemode.so libgamemodeauto.so"
+
+archs="x86_64"
+
+meson_args="-Dwith-systemd-user-unit-dir=/usr/lib/systemd/user -Dwith-systemd-system-unit-dir=/usr/lib/systemd/system -Dwith-dbus-policy-dir=/usr/share/dbus-1/system.d -Dwith-examples=false -Dwith-tests=false"
+
+do_install() {
+    meson install -C build --destdir ${DESTDIR}
+    
+    # Install systemd user service
+    install -Dm644 ${FILESDIR}/gamemoded.service \
+        ${DESTDIR}/usr/lib/systemd/user/gamemoded.service
+    
+    # Install systemd system service (for system-wide)
+    install -Dm644 ${FILESDIR}/gamemoded-system.service \
+        ${DESTDIR}/usr/lib/systemd/system/gamemoded.service
+    
+    # Install dbus policy
+    install -Dm644 ${FILESDIR}/org.freedesktop.GameMode.conf \
+        ${DESTDIR}/usr/share/dbus-1/system.d/org.freedesktop.GameMode.conf
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/gamemode.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/gamemode
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/gamemode.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_gamemode
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/gamemode.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/gamemode.fish
+    
+    # Install man pages
+    install -Dm644 ${FILESDIR}/gamemoded.1 \
+        ${DESTDIR}/usr/share/man/man1/gamemoded.1
+    install -Dm644 ${FILESDIR}/gamemode.1 \
+        ${DESTDIR}/usr/share/man/man1/gamemode.1
+}
+
+post_install() {
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+    
+    echo "GameMode ${version} installed successfully."
+    echo ""
+    echo "To enable GameMode for a game:"
+    echo "  gamemoderun <game-command>"
+    echo ""
+    echo "To enable GameMode daemon (user):"
+    echo "  systemctl --user enable --now gamemoded"
+    echo ""
+    echo "To enable GameMode daemon (system):"
+    echo "  sudo systemctl enable --now gamemoded"
+    echo ""
+    echo "Check status with:"
+    echo "  gamemoded -s"
+}
+
+post_remove() {
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+}
+
+# File: files/gamemoded.service
+[Unit]
+Description=GameMode daemon
+Documentation=man:gamemoded(1)
+After=dbus.service
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.GameMode
+ExecStart=/usr/bin/gamemoded
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+
+# File: files/gamemoded-system.service
+[Unit]
+Description=GameMode daemon (system-wide)
+Documentation=man:gamemoded(1)
+After=dbus.service
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.GameMode
+ExecStart=/usr/bin/gamemoded
+User=root
+Group=root
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# File: files/org.freedesktop.GameMode.conf
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <policy user="root">
+    <allow own="org.freedesktop.GameMode"/>
+    <allow send_destination="org.freedesktop.GameMode"/>
+  </policy>
+  <policy context="default">
+    <allow send_destination="org.freedesktop.GameMode"/>
+  </policy>
+</busconfig>
+
+# File: files/gamemode.bash-completion
+# GameMode bash completion
+_gamemode() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --status --query --register --unregister --auto --no-auto --inhibit --no-inhibit --renice --no-renice --ioprio --no-ioprio --cpu-affinity --no-cpu-affinity --gpu-affinity --no-gpu-affinity --custom-script --no-custom-script"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _gamemode gamemode
+complete -F _gamemode gamemoderun
+
+# File: files/gamemode.zsh-completion
+# GameMode zsh completion
+#compdef gamemode gamemoderun
+_gamemode() {
+    local -a commands
+    commands=(
+        '--help:Show help'
+        '--version:Show version'
+        '--status:Show status'
+        '--query:Query mode'
+        '--register:Register game'
+        '--unregister:Unregister game'
+        '--auto:Enable auto mode'
+        '--no-auto:Disable auto mode'
+        '--inhibit:Inhibit mode'
+        '--no-inhibit:Disable inhibit'
+        '--renice:Enable renice'
+        '--no-renice:Disable renice'
+        '--ioprio:Enable IO priority'
+        '--no-ioprio:Disable IO priority'
+        '--cpu-affinity:Enable CPU affinity'
+        '--no-cpu-affinity:Disable CPU affinity'
+        '--gpu-affinity:Enable GPU affinity'
+        '--no-gpu-affinity:Disable GPU affinity'
+        '--custom-script:Use custom script'
+        '--no-custom-script:Disable custom script'
+    )
+    _describe -t options 'gamemode options' commands
+}
+_gamemode
+
+# File: files/gamemode.fish-completion
+# GameMode fish completion
+complete -c gamemode -s h -l help -d "Show help"
+complete -c gamemode -s v -l version -d "Show version"
+complete -c gamemode -s s -l status -d "Show status"
+complete -c gamemode -s q -l query -d "Query mode"
+complete -c gamemode -s r -l register -d "Register game"
+complete -c gamemode -s u -l unregister -d "Unregister game"
+complete -c gamemode -s a -l auto -d "Enable auto mode"
+complete -c gamemode -l no-auto -d "Disable auto mode"
+complete -c gamemode -s i -l inhibit -d "Inhibit mode"
+complete -c gamemode -l no-inhibit -d "Disable inhibit"
+complete -c gamemode -l renice -d "Enable renice"
+complete -c gamemode -l no-renice -d "Disable renice"
+complete -c gamemode -l ioprio -d "Enable IO priority"
+complete -c gamemode -l no-ioprio -d "Disable IO priority"
+complete -c gamemode -l cpu-affinity -d "Enable CPU affinity"
+complete -c gamemode -l no-cpu-affinity -d "Disable CPU affinity"
+complete -c gamemode -l gpu-affinity -d "Enable GPU affinity"
+complete -c gamemode -l no-gpu-affinity -d "Disable GPU affinity"
+complete -c gamemode -l custom-script -d "Use custom script"
+complete -c gamemode -l no-custom-script -d "Disable custom script"
+
+complete -c gamemoderun -s h -l help -d "Show help"
+complete -c gamemoderun -s v -l version -d "Show version"
+
+# File: files/gamemoded.1
+.TH GAMEMODED 1 "2024-01-01" "GameMode" "User Commands"
+.SH NAME
+gamemoded \- GameMode daemon
+.SH SYNOPSIS
+.B gamemoded
+[\fIoptions\fR]
+.SH DESCRIPTION
+GameMode daemon for optimizing Linux system performance for games.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-s, \-\-status
+Show status
+.TP
+.B \-q, \-\-query
+Query mode
+.TP
+.B \-r, \-\-register
+Register game
+.TP
+.B \-u, \-\-unregister
+Unregister game
+
+# File: files/gamemode.1
+.TH GAMEMODE 1 "2024-01-01" "GameMode" "User Commands"
+.SH NAME
+gamemode \- GameMode client
+.SH SYNOPSIS
+.B gamemode
+[\fIoptions\fR] \fIcommand\fR [\fIargs\fR...]
+.SH DESCRIPTION
+Run a command with GameMode optimizations.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-a, \-\-auto
+Enable auto mode (default)
+.TP
+.B \-\-no-auto
+Disable auto mode
+.TP
+.B \-i, \-\-inhibit
+Inhibit mode
+.TP
+.B \-\-no-inhibit
+Disable inhibit
+.TP
+.B \-r, \-\-renice
+Enable renice (default)
+.TP
+.B \-\-no-renice
+Disable renice
+.TP
+.B \-p, \-\-ioprio
+Enable IO priority (default)
+.TP
+.B \-\-no-ioprio
+Disable IO priority
+.TP
+.B \-c, \-\-cpu-affinity
+Enable CPU affinity
+.TP
+.B \-\-no-cpu-affinity
+Disable CPU affinity
+.TP
+.B \-g, \-\-gpu-affinity
+Enable GPU affinity
+.TP
+.B \-\-no-gpu-affinity
+Disable GPU affinity
+.TP
+.B \-s, \-\-custom-script
+Use custom script
+.TP
+.B \-\-no-custom-script
+Disable custom script

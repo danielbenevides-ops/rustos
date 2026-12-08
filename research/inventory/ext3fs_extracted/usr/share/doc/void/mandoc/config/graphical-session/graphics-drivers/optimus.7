@@ -1,0 +1,149 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "optimus" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH NVIDIA Optimus
+.LP
+NVIDIA Optimus refers to a dual graphics configuration found on laptops
+consisting of an Intel integrated GPU and a discrete NVIDIA GPU.
+.PP
+There are different methods to take advantage of the NVIDIA GPU, which depend on
+the driver version supported by your hardware.
+.PP
+In order to determine the correct driver to install, it is not enough to look at
+the \(lqSupported Products\(rq list on NVIDIA\(cqs website, because they are not
+guaranteed to work in an Optimus configuration. So the only way is to try
+installing the latest \f(CRnvidia\fR, rebooting, and looking at the kernel log. If
+your device is not supported, you will see a message like this:
+.LP
+.EX
+NVRM: The NVIDIA GPU xxxx:xx:xx.x (PCI ID: xxxx:xxxx)
+NVRM: installed in this system is not supported by the xxx.xx
+NVRM: NVIDIA Linux driver release.  Please see 'Appendix
+NVRM: A - Supported NVIDIA GPU Products' in this release's
+NVRM: README, available on the Linux driver download page
+NVRM: at www.nvidia.com.
+.EE
+.PP
+which means you have to uninstall \f(CRnvidia\fR and install the legacy \f(CRnvidia390\fR.
+.PP
+A summary of the methods supported by Void, which are mutually exclusive:
+.PP
+.UR #prime-render-offload
+PRIME Render Offload
+.UE
+.IP "\(bu" 3
+available on \f(CRnvidia\fR and \f(CRnvidia470\fR
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+allows to switch to the NVIDIA GPU on a per-application basis
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+more flexible but power saving capabilities depend on the hardware (pre-Turing
+devices are not shut down completely)
+.LP
+Offloading Graphics Display with RandR 1.4
+.IP "\(bu" 3
+available on \f(CRnvidia\fR, \f(CRnvidia470\fR, and \f(CRnvidia390\fR
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+allows to choose which GPU to use at the start of the X session
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+less flexible, but allows the user to completely shut down the NVIDIA GPU when
+not in use, thus saving power
+.LP
+.UR #bumblebee
+Bumblebee
+.UE
+.IP "\(bu" 3
+available on \f(CRnvidia\fR, \f(CRnvidia470\fR, and \f(CRnvidia390\fR
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+allows to switch to the NVIDIA GPU on a per-application basis
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+unofficial method, offers poor performance
+.LP
+.UR #nouveau-prime
+Nouveau PRIME
+.UE
+.IP "\(bu" 3
+uses the open source driver \f(CRnouveau\fR
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+allows to switch to the NVIDIA GPU on a per-application basis
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRnouveau\fR is a reverse-engineered driver and offers poor performance
+.LP
+You can check the currently used GPU by searching for \f(CRrenderer string\fR in the
+output of the \f(CRglxinfo\fR command. It is necessary to install the \f(CRglxinfo\fR
+package for this. For the first two alternatives below, it is also possible to
+verify that a process is using the NVIDIA GPU by checking the output of
+\f(CRnvidia-smi\fR.
+.SS
+PRIME Render Offload
+.LP
+In this method, GPU switching is done by setting environment variables when
+executing the application to be rendered on the NVIDIA GPU. The wrapper script
+\f(CRprime-run\fR is available from the \f(CRnvidia\fR package, and can be used as shown
+below:
+.LP
+.EX
+$ prime-run <application>
+.EE
+.PP
+For more information, see NVIDIA\(cqs
+.UR https://download.nvidia.com/XFree86/Linux-x86_64/440.44/README/primerenderoffload.html
+README
+.UE
+.SS
+Bumblebee
+.LP
+Enable the \f(CRbumblebeed\fR service and add the user to the \f(CRbumblebee\fR group. This
+requires a re-login to take effect.
+.PP
+Run the application to be rendered on the NVIDIA GPU with \f(CRoptirun\fR:
+.LP
+.EX
+$ optirun <application>
+.EE
+.SS
+Nouveau PRIME
+.LP
+This method uses the open source \f(CRnouveau\fR driver. If the NVIDIA drivers are
+installed, it is necessary to \c
+.UR ./nvidia.md#reverting-from-nvidia-to-nouveau
+configure the system to use
+\f(CRnouveau\fR
+.UE \c
+\&.
+.PP
+Set \f(CRDRI_PRIME=1\fR to run an application on the NVIDIA GPU:
+.LP
+.EX
+$ DRI_PRIME=1 <application>
+.EE

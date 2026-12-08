@@ -1,0 +1,76 @@
+# py-spy Configuration for Continuous Profiling
+# Run as: py-spy record -o profile.svg --pid <PID> --subprocesses --rate 100
+
+server:
+  listen_address: "0.0.0.0:4040"
+  log_level: "info"
+
+profiling:
+  # Sampling rate in Hz
+  rate: 100
+
+  # Output format
+  format: "speedscope"
+
+  # Include subprocesses
+  subprocesses: true
+
+  # Include native frames
+  native: true
+
+  # Include idle time
+  idle: false
+
+  # Include threads
+  threads: true
+
+  # Duration for continuous profiling (0 = infinite)
+  duration: 0
+
+  # Output directory for profile files
+  output_dir: "/var/lib/py-spy/profiles"
+
+  # Retention period for profiles
+  retention: "24h"
+
+  # Maximum profile size before rotation
+  max_profile_size_mb: 100
+
+  # Flame graph settings
+  flamegraph:
+    min_width: 0.1
+    search: ""
+    reverse: false
+    count_name: "samples"
+
+# Target processes to profile
+targets:
+  - name: "api-server"
+    pid_file: "/var/run/api-server.pid"
+    command: ["python", "-m", "uvicorn", "main:app"]
+    match_regex: ".*python.*uvicorn.*"
+
+  - name: "worker"
+    pid_file: "/var/run/worker.pid"
+    command: ["python", "worker.py"]
+    match_regex: ".*python.*worker.*"
+
+  - name: "scheduler"
+    pid_file: "/var/run/scheduler.pid"
+    command: ["python", "scheduler.py"]
+    match_regex: ".*python.*scheduler.*"
+
+# Pyroscope integration (optional)
+pyroscope:
+  enabled: false
+  server_address: "http://pyroscope:4040"
+  application_name: "rustos-python"
+  tags:
+    cluster: "rustos"
+    environment: "production"
+
+# Export to Prometheus (for py-spy metrics)
+prometheus:
+  enabled: true
+  port: 9091
+  path: "/metrics"

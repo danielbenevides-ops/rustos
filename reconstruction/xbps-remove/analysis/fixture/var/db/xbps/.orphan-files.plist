@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>files</key><array>
+<dict><key>file</key><string>/usr/bin/orphan</string><key>sha256</key><string>79b52ccaa789df18e621ee76c417f1c6cff22edeb0160a82590b120be6455547</string></dict>
+</array><key>conf_files</key><array>
+</array><key>dirs</key><array>
+</array></dict></plist>

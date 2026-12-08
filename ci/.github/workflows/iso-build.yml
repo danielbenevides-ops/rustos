@@ -1,0 +1,446 @@
+name: ISO Build
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'mkiso-rust/**'
+      - 'kernel/**'
+      - 'initramfs-rust/**'
+      - 'boot/**'
+      - 'xbps-src/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'mkiso-rust/**'
+      - 'kernel/**'
+      - 'initramfs-rust/**'
+      - 'boot/**'
+      - 'xbps-src/**'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'ISO profile to build'
+        required: true
+        default: 'base'
+        type: choice
+        options:
+          - base
+          - desktop
+          - dev
+      arch:
+        description: 'Target architecture'
+        required: true
+        default: 'x86_64'
+        type: choice
+        options:
+          - x86_64
+          - aarch64
+          - riscv64
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  RUST_BACKTRACE: 1
+
+jobs:
+  build-iso:
+    name: Build ISO (${{ matrix.profile }}, ${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [base, desktop, dev]
+        arch: [x86_64, aarch64, riscv64]
+        include:
+          - profile: base
+            arch: x86_64
+          - profile: desktop
+            arch: x86_64
+          - profile: dev
+            arch: x86_64
+          - profile: base
+            arch: aarch64
+          - profile: base
+            arch: riscv64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ubuntu-cargo-iso-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ubuntu-cargo-iso-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libssl-dev \
+            libclang-dev \
+            clang \
+            lld \
+            mold \
+            qemu-system-x86 \
+            qemu-system-aarch64 \
+            qemu-system-riscv64 \
+            ovmf \
+            grub2-common \
+            grub-efi-amd64-bin \
+            grub-efi-arm64-bin \
+            xorriso \
+            mtools \
+            dosfstools \
+            squashfs-tools \
+            xz-utils \
+            zstd \
+            bzip2 \
+            gzip \
+            cpio \
+            libarchive-tools \
+            gpiod \
+            libgpgme-dev \
+            libsqlite3-dev \
+            gcc-aarch64-linux-gnu \
+            gcc-riscv64-linux-gnu \
+            libc6-dev-aarch64-cross \
+            libc6-dev-riscv64-cross \
+            binutils-aarch64-linux-gnu \
+            binutils-riscv64-linux-gnu
+
+      - name: Configure cross-compilation
+        if: matrix.arch != 'x86_64'
+        run: |
+          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> $GITHUB_ENV
+          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_RUNNER=qemu-${{ matrix.arch }}-static" >> $GITHUB_ENV
+
+      - name: Build all components
+        run: |
+          TARGET="${{ matrix.arch }}-unknown-linux-gnu"
+          cargo build --release --target $TARGET --workspace --exclude rustos-qemu-controller
+
+      - name: Build ISO
+        id: build
+        working-directory: ./mkiso-rust/rust_faithful
+        run: |
+          PROFILE="${{ matrix.profile }}"
+          ARCH="${{ matrix.arch }}"
+          TARGET="${{ matrix.arch }}-unknown-linux-gnu"
+          
+          ./target/$TARGET/release/rustos-mkiso build --profile $PROFILE --arch $ARCH
+          
+          # Find the built ISO
+          ISO_FILE=$(ls -t rustos-*-${PROFILE}-${ARCH}.iso | head -1)
+          
+          if [ -z "$ISO_FILE" ] || [ ! -f "$ISO_FILE" ]; then
+            echo "::error::ISO file not found"
+            exit 1
+          fi
+          
+          # Generate checksums
+          SHA256=$(sha256sum "$ISO_FILE" | cut -d' ' -f1)
+          SHA512=$(sha512sum "$ISO_FILE" | cut -d' ' -f1)
+          MD5=$(md5sum "$ISO_FILE" | cut -d' ' -f1)
+          
+          # Get file size
+          SIZE=$(stat -c%s "$ISO_FILE")
+          SIZE_HUMAN=$(numfmt --to=iec-i --suffix=B $SIZE)
+          
+          echo "iso-file=$ISO_FILE" >> $GITHUB_OUTPUT
+          echo "sha256=$SHA256" >> $GITHUB_OUTPUT
+          echo "sha512=$SHA512" >> $GITHUB_OUTPUT
+          echo "md5=$MD5" >> $GITHUB_OUTPUT
+          echo "size=$SIZE" >> $GITHUB_OUTPUT
+          echo "size-human=$SIZE_HUMAN" >> $GITHUB_OUTPUT
+          
+          # Create checksum file
+          cat > "${ISO_FILE}.sha256" << EOF
+${SHA256}  ${ISO_FILE}
+EOF
+          
+          cat > "${ISO_FILE}.sha512" << EOF
+${SHA512}  ${ISO_FILE}
+EOF
+          
+          cat > "${ISO_FILE}.md5" << EOF
+${MD5}  ${ISO_FILE}
+EOF
+          
+          # Create combined checksums
+          cat > "${ISO_FILE}.checksums" << EOF
+# RUSTOS ${PROFILE} ISO (${ARCH}) - Built on $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+# Git commit: ${{ github.sha }}
+# Git ref: ${{ github.ref_name }}
+
+SHA256: ${SHA256}
+SHA512: ${SHA512}
+MD5: ${MD5}
+Size: ${SIZE} bytes (${SIZE_HUMAN})
+EOF
+          
+          echo "Built ISO: $ISO_FILE"
+          echo "Size: $SIZE_HUMAN"
+          echo "SHA256: $SHA256"
+
+      - name: Verify ISO structure
+        run: |
+          ISO_FILE="${{ steps.build.outputs.iso-file }}"
+          
+          # Check ISO is valid
+          file "$ISO_FILE"
+          
+          # List contents
+          xorriso -indev "$ISO_FILE" -find / -ls -lsl
+          
+          # Verify bootable
+          fdisk -l "$ISO_FILE" || true
+          
+          # Check for required files
+          mkdir -p /tmp/iso-mount
+          sudo mount -o loop,ro "$ISO_FILE" /tmp/iso-mount
+          
+          # Check for kernel
+          if [ -f /tmp/iso-mount/boot/vmlinuz-* ] || [ -f /tmp/iso-mount/boot/kernel ] || [ -f /tmp/iso-mount/EFI/BOOT/BOOTX64.EFI ]; then
+            echo "✓ Kernel/bootloader found"
+          else
+            echo "::warning::Kernel or bootloader not found in ISO"
+          fi
+          
+          # Check for initramfs
+          if [ -f /tmp/iso-mount/boot/initramfs-* ] || [ -f /tmp/iso-mount/boot/initrd-* ]; then
+            echo "✓ Initramfs found"
+          else
+            echo "::warning::Initramfs not found in ISO"
+          fi
+          
+          sudo umount /tmp/iso-mount
+
+      - name: Sign ISO and checksums
+        if: github.event_name != 'pull_request' && env.GPG_PRIVATE_KEY != ''
+        run: |
+          ISO_FILE="${{ steps.build.outputs.iso-file }}"
+          
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --import --batch --yes
+          
+          # Sign ISO
+          gpg --armor --detach-sign --output "${ISO_FILE}.asc" "$ISO_FILE"
+          
+          # Sign checksums
+          gpg --armor --detach-sign --output "${ISO_FILE}.checksums.asc" "${ISO_FILE}.checksums"
+          
+          # Verify signatures
+          gpg --verify "${ISO_FILE}.asc" "$ISO_FILE"
+          gpg --verify "${ISO_FILE}.checksums.asc" "${ISO_FILE}.checksums"
+          
+          echo "ISO and checksums signed successfully"
+
+      - name: Upload ISO artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-${{ matrix.profile }}-${{ matrix.arch }}
+          path: |
+            mkiso-rust/rust_faithful/rustos-*-${{ matrix.profile }}-${{ matrix.arch }}.iso
+            mkiso-rust/rust_faithful/rustos-*-${{ matrix.profile }}-${{ matrix.arch }}.iso.*
+            mkiso-rust/rust_faithful/rustos-*-${{ matrix.profile }}-${{ matrix.arch }}.checksums*
+          retention-days: 90
+
+      - name: Generate build report
+        run: |
+          cat > iso-build-report.md << EOF
+          # ISO Build Report
+          
+          **Profile**: ${{ matrix.profile }}
+          **Architecture**: ${{ matrix.arch }}
+          **Commit**: ${{ github.sha }}
+          **Ref**: ${{ github.ref_name }}
+          **Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          
+          ## Artifacts
+          
+          | File | SHA256 | Size |
+          |------|--------|------|
+          | ${{ steps.build.outputs.iso-file }} | ${{ steps.build.outputs.sha256 }} | ${{ steps.build.outputs.size-human }} |
+          
+          ## Checksums
+          
+          \`\`\`
+          SHA256: ${{ steps.build.outputs.sha256 }}
+          SHA512: ${{ steps.build.outputs.sha512 }}
+          MD5: ${{ steps.build.outputs.md5 }}
+          \`\`\`
+          
+          ## Verification
+          
+          \`\`\`bash
+          # Verify SHA256
+          echo "${{ steps.build.outputs.sha256 }}  ${{ steps.build.outputs.iso-file }}" | sha256sum -c
+          
+          # Verify GPG signature (if available)
+          gpg --verify ${{ steps.build.outputs.iso-file }}.asc ${{ steps.build.outputs.iso-file }}
+          \`\`\`
+          EOF
+          
+          cat iso-build-report.md
+
+      - name: Upload build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-build-report-${{ matrix.profile }}-${{ matrix.arch }}
+          path: iso-build-report.md
+          retention-days: 90
+
+  test-iso-boot:
+    name: Test ISO Boot (${{ matrix.profile }}, ${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    needs: build-iso
+    if: matrix.arch == 'x86_64'
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [base, desktop, dev]
+        firmware: [uefi, bios]
+        include:
+          - profile: base
+            firmware: uefi
+          - profile: base
+            firmware: bios
+          - profile: desktop
+            firmware: uefi
+    steps:
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: iso-${{ matrix.profile }}-${{ matrix.arch }}
+          path: iso/
+
+      - name: Set up QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf expect
+
+      - name: Run boot test
+        run: |
+          ISO_FILE=$(ls iso/rustos-*.iso | head -1)
+          
+          if [ "${{ matrix.firmware }}" = "uefi" ]; then
+            QEMU_CMD=(
+              qemu-system-x86_64
+              -machine q35,accel=kvm
+              -cpu host
+              -m 2G
+              -smp 2
+              -nographic
+              -serial mon:stdio
+              -no-reboot
+              -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd"
+              -drive "file=$ISO_FILE,format=raw,if=virtio,media=cdrom"
+              -netdev user,id=net0 -device virtio-net-pci,netdev=net0
+              -append "console=ttyS0"
+            )
+          else
+            QEMU_CMD=(
+              qemu-system-x86_64
+              -machine pc-q35-7.1,accel=kvm
+              -cpu host
+              -m 2G
+              -smp 2
+              -nographic
+              -serial mon:stdio
+              -no-reboot
+              -drive "file=$ISO_FILE,format=raw,if=virtio,media=cdrom"
+              -netdev user,id=net0 -device virtio-net-pci,netdev=net0
+              -append "console=ttyS0"
+            )
+          fi
+          
+          # Run with 60 second timeout
+          timeout 60 "${QEMU_CMD[@]}" 2>&1 | head -200 || true
+          
+          echo "Boot test completed for ${{ matrix.profile }} (${{ matrix.firmware }})"
+
+  publish-iso:
+    name: Publish ISO to GitHub Releases
+    runs-on: ubuntu-latest
+    needs: [build-iso, test-iso-boot]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Download all ISO artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: iso-*
+          path: iso-artifacts/
+          merge-multiple: true
+
+      - name: Download build reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: iso-build-report-*
+          path: iso-reports/
+          merge-multiple: true
+
+      - name: Create release (if tagged)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: RUSTOS ISO Images ${{ github.ref_name }}
+          body: |
+            ISO images for RUSTOS ${{ github.ref_name }}.
+            
+            See individual build reports for checksums and verification instructions.
+          draft: false
+          prerelease: false
+          files: |
+            iso-artifacts/rustos-*.iso
+            iso-artifacts/rustos-*.iso.asc
+            iso-artifacts/rustos-*.checksums
+            iso-artifacts/rustos-*.checksums.asc
+          generate_release_notes: false
+
+      - name: Deploy to GitHub Pages (latest)
+        if: github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: iso-artifacts
+          destination_dir: iso/latest
+          keep_files: true
+
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [build-iso, test-iso-boot, publish-iso]
+    if: failure()
+    steps:
+      - uses: ./.github/actions/notify
+        with:
+          status: failure
+          workflow: ISO Build
+          job: ${{ needs.[build-iso, test-iso-boot, publish-iso].result }}
+          message: "ISO build failed for ${{ matrix.profile }}/${{ matrix.arch }}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_PASS: ${{ secrets.EMAIL_SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}

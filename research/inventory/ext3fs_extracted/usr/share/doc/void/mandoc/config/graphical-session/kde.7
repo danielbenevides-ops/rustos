@@ -1,0 +1,52 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "kde" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH KDE
+.SS
+Installation
+.LP
+Install the \f(CRkde-plasma\fR package, and optionally, the \f(CRkde-baseapps\fR package.
+.PP
+To use the \(lqNetworks\(rq widget, install \f(CRNetworkManager\fR and enable the \f(CRdbus\fR and
+\f(CRNetworkManager\fR services. To use the \(lqVolume\(rq widget, set up
+.UR ../media/pipewire.md
+PipeWire
+.UE
+or \c
+.UR ../media/pulseaudio.md
+PulseAudio
+.UE \c
+\&.
+.PP
+Installing the \f(CRkde-plasma\fR package also installs the \f(CRsddm\fR package, which
+provides the \f(CRsddm\fR service for the Simple Desktop Display Manager. This service
+depends on the \f(CRdbus\fR service being enabled; \c
+.UR ../services/index.md#testing-services
+test the
+service
+.UE
+before enabling it. If you are
+not intending to run SDDM via a remote X server, you will need to install either
+the \f(CRxorg-minimal\fR package or the \f(CRxorg\fR package. By default, SDDM will start an
+X-based Plasma session, but you can request a Wayland-based Plasma session
+instead.
+.PP
+If you wish to start an X-based session from the console, use
+.UR ./xorg.md#startx
+startx
+.UE
+to run \f(CRstartplasma-x11\fR. For a Wayland-based
+session, run \f(CRstartplasma-wayland\fR directly.
+.SS
+Dolphin
+.LP
+Dolphin is the default file manager of the KDE desktop environment. It can be
+installed on its own by installing the \f(CRdolphin\fR package, or it can be installed
+as part of the \f(CRkde-baseapps\fR meta-package.
+.SS
+Thumbnail Previews
+.LP
+To enable thumbnail file previews, install the \f(CRkdegraphics-thumbnailers\fR
+package. If you want video thumbnails, the \f(CRffmpegthumbs\fR package is also
+necessary. Enable previews in \(lqControl\(rq -> \(lqConfigure Dolphin\(rq -> \(lqGeneral\(rq ->
+\(lqPreviews\(rq by checking the corresponding boxes. File previews will be shown for
+the selected file types after clicking \(lqPreview\(rq in Dolphin\(cqs toolbar.

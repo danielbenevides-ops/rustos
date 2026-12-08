@@ -1,0 +1,167 @@
+# Alacritty - GPU accelerated terminal
+# Wayland-native with yamiwall theme
+
+env:
+  TERM: "xterm-256color"
+  WINIT_UNIX_BACKEND: "wayland"
+
+window:
+  dimensions:
+    columns: 120
+    lines: 35
+  padding:
+    x: 12
+    y: 10
+  decorations: "none"
+  opacity: 0.95
+  blur: true
+  startup_mode: "Windowed"
+  title: "Alacritty"
+  class:
+    instance: "Alacritty"
+    general: "Alacritty"
+
+scrolling:
+  history: 10000
+  multiplier: 3
+
+font:
+  normal:
+    family: "JetBrainsMono Nerd Font"
+    style: "Regular"
+  bold:
+    family: "JetBrainsMono Nerd Font"
+    style: "Bold"
+  italic:
+    family: "JetBrainsMono Nerd Font"
+    style: "Italic"
+  bold_italic:
+    family: "JetBrainsMono Nerd Font"
+    style: "Bold Italic"
+  size: 10.5
+  offset:
+    x: 0
+    y: 0
+  glyph_offset:
+    x: 0
+    y: 0
+  builtin_box_drawing: true
+
+draw_bold_text_with_bright_colors: true
+
+colors:
+  primary:
+    background: "0x1e1e2e"
+    foreground: "0xcdd6f4"
+    dim_foreground: "0x7f849c"
+    bright_foreground: "0xcdd6f4"
+  cursor:
+    text: "0x1e1e2e"
+    cursor: "0xf5e0dc"
+  vi_mode_cursor:
+    text: "0x1e1e2e"
+    cursor: "0xf9e2af"
+  search:
+    matches:
+      foreground: "0x1e1e2e"
+      background: "0xf9e2af"
+    focused_match:
+      foreground: "0x1e1e2e"
+      background: "0xa6e3a1"
+  footer_bar:
+    background: "0x181825"
+    foreground: "0xcdd6f4"
+  hints:
+    start:
+      foreground: "0x1e1e2e"
+      background: "0xf9e2af"
+    end:
+      foreground: "0x1e1e2e"
+      background: "0xa6e3a1"
+  line_indicator:
+    foreground: "0xf38ba8"
+    background: "0x1e1e2e"
+  selection:
+    text: "0xcdd6f4"
+    background: "0x313244"
+  normal:
+    black: "0x181825"
+    red: "0xf38ba8"
+    green: "0xa6e3a1"
+    yellow: "0xf9e2af"
+    blue: "0x89b4fa"
+    magenta: "0xf5c2e7"
+    cyan: "0x94e2d5"
+    white: "0xbac2de"
+  bright:
+    black: "0x313244"
+    red: "0xf38ba8"
+    green: "0xa6e3a1"
+    yellow: "0xf9e2af"
+    blue: "0x89b4fa"
+    magenta: "0xf5c2e7"
+    cyan: "0x94e2d5"
+    white: "0xa6adc8"
+  dim:
+    black: "0x181825"
+    red: "0xf38ba8"
+    green: "0xa6e3a1"
+    yellow: "0xf9e2af"
+    blue: "0x89b4fa"
+    magenta: "0xf5c2e7"
+    cyan: "0x94e2d5"
+    white: "0xbac2de"
+
+bell:
+  animation: "EaseOutExpo"
+  duration: 0
+  color: "0xf38ba8"
+
+background_opacity: 0.95
+
+selection:
+  semantic_escape_chars: ",│`|:\"' ()[]{}<>"
+  save_to_clipboard: true
+
+cursor:
+  style: "Block"
+  blinking: "On"
+  blink_interval: 750
+  unfocused_hollow: true
+  thickness: 0.15
+
+live_config_reload: true
+
+shell:
+  program: "/bin/bash"
+  args: ["--login"]
+
+mouse:
+  hide_when_typing: true
+  hints:
+    enabled:
+      - regex: "(ipfs:|ipns:|magnet:|mailto:|gemini:|gopher:|https:|http:|news:|file:|git:|ssh:|ftp:)\\S*"
+        command: "xdg-open"
+        post_processing: true
+        binding:
+          key: "U"
+          mods: "Control|Shift"
+    - regex: "\\b([0-9]{1,3}\\.){3}[0-9]{1,3}:[0-9]+\\b"
+      command: "ssh"
+      post_processing: true
+      binding:
+        key: "U"
+        mods: "Control|Shift"
+
+key_bindings:
+  - { key: "V", mods: "Control|Shift", action: "Paste" }
+  - { key: "C", mods: "Control|Shift", action: "Copy" }
+  - { key: "F", mods: "Control|Shift", action: "SearchForward" }
+  - { key: "N", mods: "Control|Shift", action: "SpawnNewInstance" }
+  - { key: "PageUp", mods: "Shift", action: "ScrollPageUp" }
+  - { key: "PageDown", mods: "Shift", action: "ScrollPageDown" }
+  - { key: "Home", mods: "Shift", action: "ScrollToTop" }
+  - { key: "End", mods: "Shift", action: "ScrollToBottom" }
+  - { key: "Return", mods: "Alt", action: "ToggleFullscreen" }
+  - { key: "Paste", mods: "", action: "Paste" }
+  - { key: "Copy", mods: "", action: "Copy" }

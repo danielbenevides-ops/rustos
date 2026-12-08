@@ -1,0 +1,56 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "power-management" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Power Management
+.SS
+acpid
+.LP
+The \f(CRacpid\fR service for \c
+.UR https://man.voidlinux.org/acpid.8
+acpid(8)
+.UE
+is
+installed and, if Void was installed from a live image using the local source,
+will be enabled by default. ACPI events are handled by \f(CR/etc/acpi/handler.sh\fR,
+which uses \c
+.UR https://man.voidlinux.org/zzz.8
+zzz(8)
+.UE
+for suspend-to-RAM events.
+.SS
+elogind
+.LP
+The \f(CRelogind\fR service is provided by the \f(CRelogind\fR package. By default,
+.UR https://man.voidlinux.org/elogind.8
+elogind(8)
+.UE
+listens for, and processes,
+ACPI events related to lid-switch activation and the \fIpower\fR, \fIsuspend\fR and
+\fIhibernate\fR keys. This will conflict with the \f(CRacpid\fR service if it is installed
+and enabled. Either disable \f(CRacpid\fR when enabling \f(CRelogind\fR, or configure
+\f(CRelogind\fR to \f(CRignore\fR ACPI events in
+.UR https://man.voidlinux.org/logind.conf.5
+logind.conf(5)
+.UE \c
+\&. There are several
+configuration options, all starting with the keyword \f(CRHandle\fR, that should be
+set to \f(CRignore\fR to avoid interfering with \f(CRacpid\fR.
+.PP
+To run \f(CRloginctl poweroff\fR and \f(CRloginctl reboot\fR without root privileges,
+\f(CRpolkit\fR must be installed.
+.SS
+Power Saving - tlp
+.LP
+Laptop battery life can be extended by using
+.UR https://man.voidlinux.org/tlp.8
+tlp(8)
+.UE \c
+\&. To use it, install the \f(CRtlp\fR package,
+and \c
+.UR ./services/index.md#enabling-services
+enable
+.UE
+the \f(CRtlp\fR service. Refer to
+.UR https://linrunner.de/tlp/
+the TLP documentation
+.UE
+for details.

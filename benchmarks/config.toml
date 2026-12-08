@@ -1,0 +1,43 @@
+# RUSTOS Benchmark Configuration
+
+[output]
+directory = "/h/rustos/benchmarks/results"
+json = true
+csv = true
+markdown = true
+charts = true
+
+[qemu]
+memory_mb = 4096
+cpus = 4
+kvm = true
+timeout_secs = 300
+firmware = ""
+
+[benchmarks]
+iterations = 5
+boot_time = true
+package_mgmt = true
+memory_usage = true
+disk_io = true
+all = false
+
+[[profiles]]
+name = "test-minimal"
+iso_path = "/h/rustos/build/iso/rustos-live-test-minimal.iso"
+description = "Minimal test profile"
+
+[[profiles]]
+name = "base"
+iso_path = "/h/rustos/build/iso/rustos-live-base.iso"
+description = "Base RUSTOS system with runit"
+
+[[profiles]]
+name = "desktop"
+iso_path = "/h/rustos/build/iso/rustos-live-desktop.iso"
+description = "RUSTOS with niri, waybar, foot"
+
+[[profiles]]
+name = "dev"
+iso_path = "/h/rustos/build/iso/rustos-live-dev.iso"
+description = "RUSTOS development profile with build tools"

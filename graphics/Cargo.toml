@@ -1,0 +1,51 @@
+[workspace]
+resolver = "2"
+members = [
+    "mesa",
+    "drm",
+    "wayland",
+    "vulkan",
+    "x11",
+    "hwaccel",
+]
+
+[workspace.dependencies]
+# Core graphics dependencies
+ash = { version = "0.37", features = [] }
+gpu-alloc = "0.6"
+gpu-allocator = "0.6"
+raw-window-handle = "0.6"
+winit = { version = "0.30", features = ["raw-window-handle-06"] }
+
+# Wayland
+wayland-client = { version = "0.31", features = ["client"] }
+wayland-server = { version = "0.31", features = ["server"] }
+wayland-protocols = "0.31"
+smithay = { version = "0.15", features = ["wayland_frontend", "xwayland", "renderer", "desktop"] }
+
+# DRM/KMS
+drm = "0.3"
+drm-fourcc = "0.3"
+libdrm = { version = "0.2", features = ["amdgpu", "nouveau", "intel"] }
+
+# Vulkan
+vulkan-loader = "0.8"
+shaderc = "0.7"
+spirv-cross = "0.5"
+
+# X11
+x11rb = { version = "0.12", features = ["xcb", "randr", "render", "xfixes", "damage", "composite", "xtest", "xinput", "xkb"] }
+
+# Video acceleration
+libva = "0.3"
+vdpau = "0.2"
+
+# Mesa Gallium (Rust drivers)
+gallium = { path = "mesa/gallium" }
+rusticl = { path = "mesa/rusticl" }
+
+[workspace.lints]
+rust = "2024"
+clippy.all = "warn"
+clippy.pedantic = "warn"
+clippy.nursery = "warn"

@@ -1,0 +1,20 @@
+[package]
+name = "rustos-podman-container"
+version = "0.1.0"
+edition = "2021"
+description = "Container management for rustos-podman"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+rustos-runc-runtime = { path = "../../../runc/crates/runtime" }
+rustos-runc-spec = { path = "../../../runc/crates/spec" }
+rustos-runc-rootless = { path = "../../../runc/crates/rootless" }
+rustos-containerd-images = { path = "../../../containerd/crates/images" }
+tokio = { version = "1.38", features = ["full"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+oci-spec = { version = "0.17", features = ["runtime"] }

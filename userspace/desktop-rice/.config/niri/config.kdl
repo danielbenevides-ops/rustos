@@ -1,0 +1,492 @@
+# niri Configuration - Glass/Blur Effects, Vim Keybindings, Animations
+# Deployable via mkiso overlay system
+
+# =============================================================================
+# OUTPUT CONFIGURATION
+# =============================================================================
+outputs {
+    # Auto-configure outputs
+    output "eDP-1" {
+        scale 1.0
+        transform "normal"
+        resolution "preferred"
+        position "auto"
+    }
+    output "HDMI-A-1" {
+        scale 1.0
+        transform "normal"
+        resolution "preferred"
+        position "right-of eDP-1"
+    }
+}
+
+# =============================================================================
+# KEYBOARD LAYOUT
+# =============================================================================
+keyboard-layout {
+    layout "us"
+    variant "intl"
+    options "caps:escape,compose:ralt"
+    repeat-rate 25
+    repeat-delay 300
+}
+
+# =============================================================================
+# INPUT CONFIGURATION
+# =============================================================================
+input {
+    # Touchpad configuration
+    touchpad {
+        tap-to-click true
+        tap-and-drag true
+        drag-lock false
+        natural-scroll true
+        accel-profile "adaptive"
+        accel-speed 0.1
+    }
+
+    # Mouse configuration
+    mouse {
+        accel-profile "flat"
+        accel-speed 0.0
+        natural-scroll false
+    }
+}
+
+# =============================================================================
+# WINDOW RULES
+# =============================================================================
+window-rule {
+    match app-id="foot" title="^scratchpad$"
+    float true
+    center true
+    width 800
+    height 600
+}
+
+window-rule {
+    match app-id="fuzzel"
+    float true
+    center true
+    keyboard-focus "exclusive"
+}
+
+window-rule {
+    match app-id="wofi"
+    float true
+    center true
+    keyboard-focus "exclusive"
+}
+
+window-rule {
+    match app-id="swaylock"
+    float true
+    fullscreen true
+    keyboard-focus "exclusive"
+}
+
+# =============================================================================
+# ANIMATIONS & VISUAL EFFECTS
+# =============================================================================
+animations {
+    enabled true
+    # Window open/close animation
+    open-window {
+        duration 200
+        easing "ease-out-cubic"
+    }
+    close-window {
+        duration 150
+        easing "ease-in-cubic"
+    }
+    # Workspace switch animation
+    switch-workspace {
+        duration 250
+        easing "ease-in-out-cubic"
+    }
+    # Window move/resize animation
+    move-resize {
+        duration 150
+        easing "ease-out-cubic"
+    }
+    # Overview animation
+    overview {
+        duration 300
+        easing "ease-out-cubic"
+    }
+}
+
+# Glass/Blur effects (requires compositor support)
+background {
+    # Solid fallback color
+    color "#1e1e2e"
+    # Blur settings for glassmorphism
+    blur {
+        enabled true
+        radius 12
+        passes 3
+        noise 0.015
+        brightness 1.0
+        contrast 1.0
+        saturation 1.0
+    }
+    # Glass effect
+    glass {
+        enabled true
+        opacity 0.85
+        tint "#1e1e2e"
+        border-width 1
+        border-color "#313244"
+        corner-radius 12
+    }
+}
+
+# Window decorations with glass effect
+window {
+    border-width 2
+    border-radius 10
+    # Active window border (Catppuccin Mocha)
+    active-border-color "#cba6f7"
+    # Inactive window border
+    inactive-border-color "#313244"
+    # Urgent window border
+    urgent-border-color "#f38ba8"
+    # Window padding
+    padding 4
+    # Titlebar
+    titlebar {
+        enabled false  # Using waybar for window titles
+        height 32
+        font "JetBrains Mono Nerd Font 10"
+        active-background "#1e1e2e"
+        active-foreground "#cdd6f4"
+        inactive-background "#181825"
+        inactive-foreground "#6c7086"
+    }
+}
+
+# =============================================================================
+# WORKSPACES
+# =============================================================================
+workspaces {
+    # Number of workspaces
+    count 10
+    # Workspace names (optional)
+    names ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"]
+    # Focus follows mouse
+    focus-follows-mouse true
+    # Wrap around when switching
+    wrap true
+    # Auto-create/remove workspaces
+    auto-create true
+    auto-remove true
+}
+
+# =============================================================================
+# LAYOUTS
+# =============================================================================
+layout {
+    # Default layout
+    default "columns"
+    # Column layout settings
+    columns {
+        min-width 400
+        max-width 1920
+        spacing 8
+        ratios [0.5, 0.5]
+    }
+    # Grid layout settings
+    grid {
+        min-width 300
+        min-height 200
+        spacing 8
+    }
+    # Stack layout settings
+    stack {
+        spacing 0
+    }
+}
+
+# =============================================================================
+# KEYBINDINGS - VIM STYLE
+# =============================================================================
+# Modifier keys
+$mod = "Mod4"  # Super/Windows key
+$mod_shift = "Mod4+Shift"
+$mod_ctrl = "Mod4+Control"
+$mod_alt = "Mod4+Mod1"
+
+# =============================================================================
+# WINDOW MANAGEMENT
+# =============================================================================
+# Close window
+bind "$mod+q" { close-window }
+
+# Kill window forcefully
+bind "$mod_shift+q" { close-window force=true }
+
+# Toggle fullscreen
+bind "$mod+f" { toggle-fullscreen }
+
+# Toggle floating
+bind "$mod+Shift+f" { toggle-floating }
+
+# Toggle maximized
+bind "$mod+m" { toggle-maximized }
+
+# Toggle tiled (for floating windows)
+bind "$mod+Shift+m" { toggle-tiled }
+
+# =============================================================================
+# FOCUS MANAGEMENT (VIM KEYS)
+# =============================================================================
+# Focus windows
+bind "$mod+h" { focus-left }
+bind "$mod+j" { focus-down }
+bind "$mod+k" { focus-up }
+bind "$mod+l" { focus-right }
+
+# Focus containers (vim-style)
+bind "$mod+Left" { focus-left }
+bind "$mod+Down" { focus-down }
+bind "$mod+Up" { focus-up }
+bind "$mod+Right" { focus-right }
+
+# Focus parent/child in layout tree
+bind "$mod+u" { focus-parent }
+bind "$mod+i" { focus-child }
+
+# Focus previous window
+bind "$mod+Tab" { focus-previous }
+
+# =============================================================================
+# MOVE WINDOWS (VIM KEYS)
+# =============================================================================
+# Move windows
+bind "$mod_shift+h" { move-left }
+bind "$mod_shift+j" { move-down }
+bind "$mod_shift+k" { move-up }
+bind "$mod_shift+l" { move-right }
+
+# Move to workspace
+bind "$mod_ctrl+1" { move-to-workspace 1 }
+bind "$mod_ctrl+2" { move-to-workspace 2 }
+bind "$mod_ctrl+3" { move-to-workspace 3 }
+bind "$mod_ctrl+4" { move-to-workspace 4 }
+bind "$mod_ctrl+5" { move-to-workspace 5 }
+bind "$mod_ctrl+6" { move-to-workspace 6 }
+bind "$mod_ctrl+7" { move-to-workspace 7 }
+bind "$mod_ctrl+8" { move-to-workspace 8 }
+bind "$mod_ctrl+9" { move-to-workspace 9 }
+bind "$mod_ctrl+0" { move-to-workspace 10 }
+
+# Move to next/prev workspace
+bind "$mod_shift+Right" { move-to-next-workspace }
+bind "$mod_shift+Left" { move-to-prev-workspace }
+
+# =============================================================================
+# RESIZE WINDOWS (VIM KEYS)
+# =============================================================================
+bind "$mod_ctrl+h" { resize-left 50 }
+bind "$mod_ctrl+j" { resize-down 50 }
+bind "$mod_ctrl+k" { resize-up 50 }
+bind "$mod_ctrl+l" { resize-right 50 }
+
+# Fine resize
+bind "$mod_ctrl+Shift+h" { resize-left 10 }
+bind "$mod_ctrl+Shift+j" { resize-down 10 }
+bind "$mod_ctrl+Shift+k" { resize-up 10 }
+bind "$mod_ctrl+Shift+l" { resize-right 10 }
+
+# =============================================================================
+# WORKSPACE NAVIGATION
+# =============================================================================
+# Switch to workspace
+bind "$mod+1" { switch-to-workspace 1 }
+bind "$mod+2" { switch-to-workspace 2 }
+bind "$mod+3" { switch-to-workspace 3 }
+bind "$mod+4" { switch-to-workspace 4 }
+bind "$mod+5" { switch-to-workspace 5 }
+bind "$mod+5" { switch-to-workspace 5 }
+bind "$mod+6" { switch-to-workspace 6 }
+bind "$mod+7" { switch-to-workspace 7 }
+bind "$mod+8" { switch-to-workspace 8 }
+bind "$mod+9" { switch-to-workspace 9 }
+bind "$mod+0" { switch-to-workspace 10 }
+
+# Next/Previous workspace
+bind "$mod+Right" { switch-to-next-workspace }
+bind "$mod+Left" { switch-to-prev-workspace }
+
+# Send to workspace and follow
+bind "$mod_alt+1" { move-to-workspace 1; switch-to-workspace 1 }
+bind "$mod_alt+2" { move-to-workspace 2; switch-to-workspace 2 }
+bind "$mod_alt+3" { move-to-workspace 3; switch-to-workspace 3 }
+bind "$mod_alt+4" { move-to-workspace 4; switch-to-workspace 4 }
+bind "$mod_alt+5" { move-to-workspace 5; switch-to-workspace 5 }
+bind "$mod_alt+6" { move-to-workspace 6; switch-to-workspace 6 }
+bind "$mod_alt+7" { move-to-workspace 7; switch-to-workspace 7 }
+bind "$mod_alt+8" { move-to-workspace 8; switch-to-workspace 8 }
+bind "$mod_alt+9" { move-to-workspace 9; switch-to-workspace 9 }
+bind "$mod_alt+0" { move-to-workspace 10; switch-to-workspace 10 }
+
+# =============================================================================
+# LAYOUT CONTROL
+# =============================================================================
+# Toggle layout
+bind "$mod+space" { toggle-layout }
+bind "$mod_shift+space" { cycle-layout }
+
+# Split direction
+bind "$mod+Return" { open-terminal }
+bind "$mod_shift+Return" { open-terminal float=true }
+
+# Split horizontal/vertical
+bind "$mod+v" { split-vertical }
+bind "$mod+b" { split-horizontal }
+
+# Balance windows
+bind "$mod+=" { balance-windows }
+bind "$mod_shift+=" { balance-windows all=true }
+
+# =============================================================================
+# SCRATCHPAD
+# =============================================================================
+# Toggle scratchpad
+bind "$mod+grave" { toggle-scratchpad }
+bind "$mod_shift+grave" { move-to-scratchpad }
+
+# =============================================================================
+# OVERVIEW
+# =============================================================================
+bind "$mod+o" { toggle-overview }
+bind "$mod_shift+o" { toggle-overview workspaces=true }
+
+# =============================================================================
+# APPLICATION LAUNCHERS
+# =============================================================================
+# Terminal
+bind "$mod+Return" { spawn "foot" }
+bind "$mod_shift+Return" { spawn "foot -e tmux new-session -A -s main" }
+
+# Application launcher (fuzzel)
+bind "$mod+d" { spawn "fuzzel --run" }
+bind "$mod_shift+d" { spawn "wofi --show drun" }
+
+# Run command
+bind "$mod+r" { spawn "fuzzel --run" }
+
+# File manager
+bind "$mod+e" { spawn "thunar" }
+bind "$mod_shift+e" { spawn "foot -e yazi" }
+
+# Browser
+bind "$mod+w" { spawn "firefox" }
+bind "$mod_shift+w" { spawn "foot -e w3m" }
+
+# Editor
+bind "$mod+Shift+e" { spawn "code" }
+bind "$mod_ctrl+e" { spawn "foot -e nvim" }
+
+# =============================================================================
+# SYSTEM CONTROLS
+# =============================================================================
+# Volume
+bind "XF86AudioRaiseVolume" { spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" }
+bind "XF86AudioLowerVolume" { spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" }
+bind "XF86AudioMute" { spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" }
+
+# Brightness
+bind "XF86MonBrightnessUp" { spawn "brightnessctl set 10%+" }
+bind "XF86MonBrightnessDown" { spawn "brightnessctl set 10%-" }
+
+# Media keys
+bind "XF86AudioPlay" { spawn "playerctl play-pause" }
+bind "XF86AudioPause" { spawn "playerctl pause" }
+bind "XF86AudioNext" { spawn "playerctl next" }
+bind "XF86AudioPrev" { spawn "playerctl previous" }
+
+# Screenshot
+bind "Print" { spawn "grim -g \"$(slurp)\" - | wl-copy" }
+bind "$mod+Print" { spawn "grim - | wl-copy" }
+bind "$mod_shift+Print" { spawn "grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%s).png" }
+
+# Screen recording
+bind "$mod+Shift+r" { spawn "wf-recorder -g \"$(slurp)\" -f ~/Videos/Recording_$(date +%s).mp4" }
+bind "$mod_ctrl+Shift+r" { spawn "pkill wf-recorder" }
+
+# Power menu
+bind "$mod+Delete" { spawn "wlogout" }
+bind "$mod_shift+Delete" { spawn "systemctl poweroff" }
+
+# Lock screen
+bind "$mod+Escape" { spawn "swaylock" }
+bind "$mod_shift+Escape" { spawn "systemctl suspend" }
+
+# Reload config
+bind "$mod_shift+r" { reload-config }
+
+# =============================================================================
+# EXEC MODES
+# =============================================================================
+# Resize mode
+mode "resize" {
+    bind "h" { resize-left 50 }
+    bind "j" { resize-down 50 }
+    bind "k" { resize-up 50 }
+    bind "l" { resize-right 50 }
+    bind "Left" { resize-left 50 }
+    bind "Down" { resize-down 50 }
+    bind "Up" { resize-up 50 }
+    bind "Right" { resize-right 50 }
+    bind "Escape" { pop-mode }
+    bind "Return" { pop-mode }
+    bind "$mod+r" { pop-mode }
+}
+bind "$mod+r" { push-mode "resize" }
+
+# =============================================================================
+# IDLE & POWER MANAGEMENT
+# =============================================================================
+idle {
+    # Screen timeout (minutes)
+    timeout 10
+    # Lock on idle
+    lock true
+    # DPMS
+    dpms true
+    # Dim before timeout
+    dim-timeout 30
+    dim-brightness 0.3
+}
+
+# =============================================================================
+# CURSOR
+# =============================================================================
+cursor {
+    theme "Bibata-Modern-Ice"
+    size 24
+}
+
+# =============================================================================
+# XWAYLAND
+# =============================================================================
+xwayland {
+    enabled true
+    # Scale for XWayland apps
+    scale 1.0
+    # Force scale for specific apps
+    force-scale false
+}
+
+# =============================================================================
+# DEBUG
+# =============================================================================
+debug {
+    # Log level
+    log-level "info"
+    # Damage tracking
+    damage-debug false
+    # Render timing
+    render-timing false
+}

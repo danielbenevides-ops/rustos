@@ -1,0 +1,36 @@
+[package]
+name = "rustos-graphics-x11"
+version = "0.1.0"
+edition = "2024"
+description = "X11 and XWayland support"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "xcb",
+    "xlib",
+    "xwayland",
+    "randr",
+    "render",
+    "damage",
+    "composite",
+]
+
+[dependencies]
+x11rb = { workspace = true }
+wayland-server-rs = { path = "../wayland/server", optional = true }
+wayland-client-rs = { path = "../wayland/client", optional = true }
+
+[features]
+default = ["xcb", "xwayland", "randr", "render", "damage", "composite"]
+xcb = ["x11rb"]
+xlib = []
+xwayland = ["wayland-server-rs", "wayland-client-rs"]
+randr = ["x11rb/randr"]
+render = ["x11rb/render"]
+damage = ["x11rb/damage"]
+composite = ["x11rb/composite"]
+xtest = ["x11rb/xtest"]
+xinput = ["x11rb/xinput"]
+xkb = ["x11rb/xkb"]

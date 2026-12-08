@@ -1,0 +1,48 @@
+# Kerberos - Heimdal Kerberos V5
+pkgname=heimdal
+version=7.7.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--disable-rpath
+	--with-openssl
+	--with-libedit
+	--with-ldap=openldap
+	--with-sqlite3
+	--with-berkeley-db
+	--with-hx509
+	--with-windres=no
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+	bison
+	flex
+	texinfo
+"
+makedepends="
+	openssl-devel
+	libedit-devel
+	openldap-devel
+	sqlite-devel
+	db-devel
+"
+depends="
+	openssl
+	libedit
+	openldap
+	sqlite
+	db
+"
+short_desc="Heimdal Kerberos V5 implementation"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://www.h5l.org/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/heimdal-kdc.run ${DESTDIR}/etc/sv/heimdal-kdc/run
+	install -Dm755 ${FILESDIR}/heimdal-kadmind.run ${DESTDIR}/etc/sv/heimdal-kadmind/run
+}

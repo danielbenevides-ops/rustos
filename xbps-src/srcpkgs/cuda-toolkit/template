@@ -1,0 +1,24 @@
+pkgname=cuda-toolkit
+version=12.4.1
+revision=1
+build_style=meta
+short_desc="NVIDIA CUDA Toolkit 12.4"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:NVIDIA"
+homepage="https://developer.nvidia.com/cuda-toolkit"
+
+# CUDA Toolkit is typically installed via NVIDIA's runfile or distro packages
+# This is a meta package that depends on the actual CUDA installation
+depends=""
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

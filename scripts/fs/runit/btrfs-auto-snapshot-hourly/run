@@ -1,0 +1,11 @@
+#!/bin/sh
+# btrfs hourly auto-snapshot
+
+exec 2>&1
+
+echo "Running btrfs hourly snapshot..."
+
+/usr/bin/btrfs-auto-snapshot --label=hourly --keep=24 --recursive /
+
+echo "btrfs hourly snapshot complete."
+exit 0

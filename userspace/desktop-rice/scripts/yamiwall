@@ -1,0 +1,305 @@
+#!/bin/bash
+# Yamiwall Port - Wayland + PipeWire Audio Visualizer
+# A wallpaper-style audio visualizer for Wayland compositors
+# Inspired by yamiwall but using PipeWire instead of PulseAudio
+
+set -euo pipefail
+
+# =============================================================================
+# CONFIGURATION
+# =============================================================================
+BARS=60
+BAR_WIDTH=4
+BAR_SPACING=2
+FRAMERATE=60
+SENSITIVITY=1.5
+SMOOTHING=0.3
+GRAVITY=0.15
+BAR_COLORS=(
+    "#a6e3a1" "#a6e3a1" "#a6e3a1" "#a6e3a1" "#a6e3a1"
+    "#94e2d5" "#94e2d5" "#94e2d5" "#94e2d5"
+    "#89dceb" "#89dceb" "#89dceb"
+    "#74c7ec" "#74c7ec"
+    "#89b4fa" "#89b4fa" "#89b4fa"
+    "#b4befe" "#b4befe"
+    "#cba6f7" "#cba6f7" "#cba6f7"
+    "#f5c2e7" "#f5c2e7"
+    "#fab387" "#fab387"
+    "#f9e2af" "#f9e2af"
+    "#f38ba8" "#f38ba8"
+)
+
+# Monitor configuration
+MONITOR="${1:-@DEFAULT_MONITOR@}"
+OUTPUT_FORMAT="${2:-raw}"  # raw, json, cava
+
+# =============================================================================
+# HELPER FUNCTIONS
+# =============================================================================
+cleanup() {
+    pkill -P $$ 2>/dev/null || true
+    rm -f /tmp/yamiwall_*.fifo 2>/dev/null || true
+    exit 0
+}
+trap cleanup INT TERM EXIT
+
+# Find PipeWire monitor source
+find_monitor() {
+    if [[ "$MONITOR" != "@DEFAULT_MONITOR@" ]]; then
+        echo "$MONITOR"
+        return
+    fi
+
+    # Try to find monitor source
+    local monitor
+    monitor=$(pw-dump 2>/dev/null | jq -r '
+        .[] | select(.type == "PipeWire:Interface:Node" and
+            .info.props."media.class" == "Audio/Source" and
+            (.info.props."node.name" | contains("monitor") or contains("Monitor"))) |
+        .info.props."node.name"' | head -1)
+
+    if [[ -n "$monitor" && "$monitor" != "null" ]]; then
+        echo "$monitor"
+    else
+        echo "@DEFAULT_MONITOR@"
+    fi
+}
+
+# =============================================================================
+# CAVA OUTPUT MODE
+# =============================================================================
+run_cava() {
+    local monitor
+    monitor=$(find_monitor)
+
+    # Create cava config
+    local cava_config="/tmp/yamiwall_cava.conf"
+    cat > "$cava_config" <<EOF
+[general]
+bars = $BARS
+framerate = $FRAMERATE
+autosens = 1
+overshoot = 20
+lower_cut_off_freq = 50
+higher_cut_off_freq = 10000
+sensitivity = $SENSITIVITY
+gravity = $GRAVITY
+ignore = 0
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 7
+bar_delimiter = " "
+frame_delimiter = "\n"
+
+[input]
+method = pulse
+source = $monitor
+EOF
+
+    # Run cava
+    cava -p "$cava_config" 2>/dev/null
+}
+
+# =============================================================================
+# CUSTOM PIPEWIRE FFT MODE
+# =============================================================================
+run_pipewire_fft() {
+    local monitor
+    monitor=$(find_monitor)
+
+    # Create FIFO for audio data
+    local fifo="/tmp/yamiwall_audio.fifo"
+    rm -f "$fifo"
+    mkfifo "$fifo"
+
+    # Start pw-record in background
+    pw-record --target="$monitor" --format=F32LE --rate=44100 --channels=1 "$fifo" 2>/dev/null &
+    local pw_pid=$!
+
+    # Process audio data
+    local buffer_size=2048
+    local fft_size=1024
+    local bars=()
+    local smoothed=()
+
+    # Initialize arrays
+    for ((i=0; i<BARS; i++)); do
+        bars[i]=0
+        smoothed[i]=0
+    done
+
+    # Read audio data and compute FFT
+    while true; do
+        # Read raw audio data
+        local data
+        if ! read -N $((buffer_size * 4)) data < "$fifo" 2>/dev/null; then
+            sleep 0.01
+            continue
+        fi
+
+        # Simple frequency analysis using FFT-like bins
+        # This is a simplified version - real implementation would use FFTW or similar
+        local samples=()
+        local sample_count=0
+
+        # Parse F32LE samples
+        while ((sample_count < buffer_size)); do
+            if (( ${#data} < 4 )); then
+                break
+            fi
+            local sample_bytes="${data:0:4}"
+            data="${data:4}"
+            # Convert bytes to float (simplified)
+            local sample=$(echo "$sample_bytes" | od -An -tf4 2>/dev/null | head -1)
+            samples[sample_count]=$(echo "$sample" | awk '{print $1}')
+            ((sample_count++))
+        done
+
+        if (( sample_count < fft_size )); then
+            continue
+        fi
+
+        # Simple bin-based frequency analysis
+        local bin_size=$((fft_size / BARS))
+        local max_val=0
+
+        for ((i=0; i<BARS; i++)); do
+            local start=$((i * bin_size))
+            local end=$((start + bin_size))
+            local sum=0
+
+            for ((j=start; j<end && j<sample_count; j++)); do
+                local val=${samples[j]:-0}
+                # Absolute value and square
+                val=${val#-}
+                sum=$(echo "$sum + $val * $val" | bc -l 2>/dev/null || echo "$sum")
+            done
+
+            local rms=0
+            if (( bin_size > 0 )); then
+                rms=$(echo "sqrt($sum / $bin_size)" | bc -l 2>/dev/null || echo "0")
+            fi
+
+            # Normalize and apply sensitivity
+            local normalized=$(echo "$rms * $SENSITIVITY * 8" | bc -l 2>/dev/null || echo "0")
+            local int_val=$(echo "$normalized" | awk '{print int($1)}')
+
+            # Clamp
+            if (( int_val > 7 )); then int_val=7; fi
+            if (( int_val < 0 )); then int_val=0; fi
+
+            bars[i]=$int_val
+
+            # Smoothing
+            local prev=${smoothed[i]:-0}
+            local diff=$((int_val - prev))
+            if (( diff > 0 )); then
+                smoothed[i]=$((prev + diff * 100 / 100))  # Instant rise
+            else
+                smoothed[i]=$((prev + diff * 70 / 100))   # Gradual fall
+            fi
+            if (( smoothed[i] < 0 )); then smoothed[i]=0; fi
+            if (( smoothed[i] > 7 )); then smoothed[i]=7; fi
+        done
+
+        # Output based on format
+        case "$OUTPUT_FORMAT" in
+            raw)
+                # Output as space-separated values
+                printf "%s\n" "${smoothed[*]}"
+                ;;
+            json)
+                # Output as JSON
+                local json="["
+                for ((i=0; i<BARS; i++)); do
+                    json+="${smoothed[i]}"
+                    if (( i < BARS - 1 )); then json+=","; fi
+                done
+                json+="]"
+                printf '{"bars":%s}\n' "$json"
+                ;;
+            cava)
+                # Output as cava-compatible ASCII
+                local line=""
+                for ((i=0; i<BARS; i++)); do
+                    line+="${smoothed[i]} "
+                done
+                printf "%s\n" "$line"
+                ;;
+        esac
+    done
+
+    kill $pw_pid 2>/dev/null || true
+}
+
+# =============================================================================
+# SIMPLE VISUALIZER (fallback)
+# =============================================================================
+run_simple() {
+    local monitor
+    monitor=$(find_monitor)
+
+    # Use pw-record with simple level detection
+    pw-record --target="$monitor" --format=S16LE --rate=44100 --channels=1 - 2>/dev/null | \
+    while true; do
+        # Read 1024 samples
+        local raw_data
+        if ! read -N 2048 raw_data; then
+            sleep 0.016
+            continue
+        fi
+
+        # Calculate RMS using od and awk
+        local rms=$(echo "$raw_data" | od -An -tu2 -w2 | awk '
+            {sum += $1 * $1; count++}
+            END {if (count > 0) print int(sqrt(sum/count) / 32768 * 8); else print 0}
+        ')
+
+        rms=${rms:-0}
+        if (( rms > 7 )); then rms=7; fi
+        if (( rms < 0 )); then rms=0; fi
+
+        # Generate bar output
+        local output=""
+        for ((i=0; i<BARS; i++)); do
+            local bar_level=$(( (rms + RANDOM % 2) > 7 ? 7 : (rms + RANDOM % 2) ))
+            output+="$bar_level "
+        done
+
+        case "$OUTPUT_FORMAT" in
+            raw)
+                printf "%s\n" "$output"
+                ;;
+            json)
+                printf '{"bars":[%s]}\n' "$(echo "$output" | sed 's/ /,/g')"
+                ;;
+            cava)
+                printf "%s\n" "$output"
+                ;;
+        esac
+    done
+}
+
+# =============================================================================
+# MAIN
+# =============================================================================
+main() {
+    # Check dependencies
+    if command -v cava &> /dev/null && [[ "$OUTPUT_FORMAT" == "cava" || "$OUTPUT_FORMAT" == "raw" ]]; then
+        log_info "Using cava for audio visualization"
+        run_cava
+    elif command -v pw-record &> /dev/null && command -v bc &> /dev/null; then
+        log_info "Using PipeWire FFT visualization"
+        run_pipewire_fft
+    else
+        log_info "Using simple visualization fallback"
+        run_simple
+    fi
+}
+
+log_info() { echo -e "\033[0;34m[INFO]\033[0m $*" >&2; }
+
+main "$@"

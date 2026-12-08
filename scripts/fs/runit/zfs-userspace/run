@@ -1,0 +1,10 @@
+#!/bin/sh
+# ZFS userspace services - this is a meta-service that manages sub-services
+
+exec 2>&1
+
+# This service doesn't run directly; it manages sub-services
+# Sub-services: zfs-import, zfs-mount, zfs-share, zfs-zed
+echo "ZFS userspace service manager"
+echo "Use individual services: zfs-import, zfs-mount, zfs-share, zfs-zed"
+exit 0

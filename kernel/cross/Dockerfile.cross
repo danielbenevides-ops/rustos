@@ -1,0 +1,106 @@
+# Dockerfile for Rust Kernel Module Cross-Compilation
+# Supports x86_64, aarch64, and riscv64 targets
+
+FROM rust:1.78-slim AS base
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    clang \
+    llvm \
+    libclang-dev \
+    python3 \
+    python3-pip \
+    git \
+    curl \
+    wget \
+    ca-certificates \
+    pkg-config \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install cross-compilation toolchains
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc-aarch64-linux-gnu \
+    libc6-dev-arm64-cross \
+    linux-libc-dev-arm64-cross \
+    gcc-riscv64-linux-gnu \
+    libc6-dev-riscv64-cross \
+    linux-libc-dev-riscv64-cross \
+    qemu-system-arm \
+    qemu-system-riscv64 \
+    qemu-user-static \
+    binfmt-support \
+    && rm -rf /var/lib/apt/lists/*
+
+# Add Rust targets
+RUN rustup target add \
+    x86_64-unknown-linux-gnu \
+    aarch64-unknown-linux-gnu \
+    riscv64gc-unknown-linux-gnu
+
+# Install bindgen
+RUN cargo install bindgen-cli --locked
+
+# Install cargo tools
+RUN cargo install cargo-hack cargo-llvm-cov cargo-tarpaulin --locked
+
+# Create working directory
+WORKDIR /workspace
+
+# Copy project files
+COPY . .
+
+# Build script
+COPY cross/cross_build.sh /usr/local/bin/cross-build
+RUN chmod +x /usr/local/bin/cross-build
+
+# Default command
+CMD ["cross-build", "all"]
+
+# ============================================================================
+# Alternative: Multi-stage build for smaller images
+# ============================================================================
+
+# Stage 1: Builder with all tools
+FROM base AS builder
+
+# Build all targets
+RUN cross-build all
+
+# Stage 2: Minimal runtime for testing
+FROM debian:bookworm-slim AS test-env
+
+# Install QEMU and test dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    qemu-system-x86 \
+    qemu-system-arm \
+    qemu-system-riscv64 \
+    gdb \
+    kmod \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy built modules
+COPY --from=builder /workspace/dist /modules
+
+WORKDIR /modules
+
+# ============================================================================
+# Stage 3: CI-specific image
+# ============================================================================
+
+FROM base AS ci
+
+# Install additional CI tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    shellcheck \
+    jq \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Rust components for CI
+RUN rustup component add clippy rustfmt
+
+# Pre-build kernel headers cache (optional)
+# This would be populated in CI
+
+ENTRYPOINT ["/bin/bash"]

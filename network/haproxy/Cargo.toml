@@ -1,0 +1,40 @@
+[package]
+name = "rustos-haproxy"
+version = "0.1.0"
+edition = "2021"
+description = "Pure Rust HAProxy-compatible load balancer"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/network"
+
+[dependencies]
+nix = { version = "0.28", features = ["net"] }
+libc = "0.2"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+log = "0.4"
+tracing = "0.1"
+tokio = { version = "1.0", features = ["full", "net", "rt-multi-thread", "signal", "time", "process", "fs"] }
+async-trait = "0.1"
+parking_lot = "0.12"
+ipnet = "2.8"
+uuid = { version = "1.0", features = ["v4", "serde"] }
+clap = { version = "4.0", features = ["derive"] }
+dirs = "5.0"
+notify = "6.0"
+zbus = { version = "3.0", features = ["tokio", "xml"] }
+zvariant = { version = "3.0" }
+rustls = { version = "0.21", features = ["tls12", "tls13"] }
+webpki = { version = "0.22", features = ["alloc"] }
+webpki-roots = "0.22"
+rcgen = { version = "0.11", features = ["pem"] }
+ring = "0.17"
+http = "0.2"
+httparse = "1.8"
+socket2 = "0.5"
+rustos-nftables = { path = "../nftables" }
+
+[dev-dependencies]
+tempfile = "3.0"
+tokio = { version = "1.0", features = ["full"] }

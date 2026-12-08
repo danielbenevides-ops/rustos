@@ -1,0 +1,14 @@
+# runit-timer configuration for rsync-backup
+# Runs every 6 hours
+
+SERVICE=rsync-backup
+SCHEDULE="0 */6 * * *"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=rsync-backup.log
+
+RUN_ON_START=false

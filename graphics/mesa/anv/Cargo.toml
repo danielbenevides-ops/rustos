@@ -1,0 +1,40 @@
+[package]
+name = "mesa-anv"
+version = "0.1.0"
+edition = "2024"
+description = "ANV - Rust Vulkan driver for Intel GPUs (Gen9+, Xe, Xe2)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+mesa-gallium = { path = "../gallium", features = ["anv"] }
+mesa-util = { path = "../util" }
+mesa-pipe = { path = "../pipe" }
+
+ash = { workspace = true }
+gpu-alloc = { workspace = true }
+gpu-allocator = { workspace = true }
+drm = { workspace = true }
+drm-fourcc = { workspace = true }
+libdrm = { workspace = true, features = ["intel"] }
+
+intel-gpu = { version = "0.2", features = ["drm", "xe"] }
+nir = { version = "0.2", features = ["serde", "intel"] }
+brw = { path = "../brw" }
+spirv = "0.3"
+spirv-cross = { workspace = true }
+level-zero = { version = "0.2", optional = true }
+
+serde = { version = "1.0", features = ["derive"] }
+tracing = "0.1"
+
+[features]
+default = ["gen9", "gen12", "xe", "xe2", "rt", "video"]
+gen9 = []
+gen11 = []
+gen12 = []
+xe = []
+xe2 = []
+rt = []
+video = []
+level-zero-interop = ["level-zero"]

@@ -1,0 +1,11 @@
+#!/bin/sh
+# btrfs weekly auto-snapshot
+
+exec 2>&1
+
+echo "Running btrfs weekly snapshot..."
+
+/usr/bin/btrfs-auto-snapshot --label=weekly --keep=8 --recursive /
+
+echo "btrfs weekly snapshot complete."
+exit 0

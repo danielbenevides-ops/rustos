@@ -1,0 +1,264 @@
+# Void Linux Installer Configuration Example
+# This file demonstrates all available configuration options
+
+[metadata]
+version = "1.0"
+created = "2024-01-15T10:30:00Z"
+modified = "2024-01-15T10:30:00Z"
+id = "550e8400-e29b-41d4-a716-446655440000"
+hostname = "voidlinux"
+installer_version = "0.1.0"
+
+[keyboard]
+layout = "us"
+variant = ""
+options = ""
+model = ""
+
+[network]
+method = "dhcp"  # dhcp, static, wireless, none
+hostname = "voidlinux"
+dns_servers = ["1.1.1.1", "8.8.8.8"]
+dns_search = ["local", "home.arpa"]
+
+[[network.interfaces]]
+name = "eth0"
+method = "dhcp"
+address = ""
+netmask = ""
+gateway = ""
+dns_servers = []
+
+# Static IP example:
+# [[network.interfaces]]
+# name = "eth0"
+# method = "static"
+# address = "192.168.1.100"
+# netmask = "255.255.255.0"
+# gateway = "192.168.1.1"
+# dns_servers = ["1.1.1.1", "8.8.8.8"]
+
+# Wireless example:
+# [[network.interfaces]]
+# name = "wlan0"
+# method = "wireless"
+# address = ""
+# netmask = ""
+# gateway = ""
+# dns_servers = []
+# wireless = { ssid = "MyNetwork", security = "wpa2", password = "secret", hidden = false }
+
+[disk]
+device = "/dev/sda"
+partition_scheme = "auto"  # gpt, mbr, auto
+wipe = false
+wipe_method = "quick"  # quick, zero, random, dod, gutmann
+
+[[disk.partitions]]
+name = "boot"
+role = "efi_system"  # bios_boot, efi_system, root, home, var, var_log, swap, boot, data, custom
+size = { fixed = 536870912 }  # 512 MB
+filesystem = "fat32"
+mountpoint = "/boot/efi"
+flags = ["esp", "boot"]
+encryption = false
+lvm = false
+raid = null
+
+[[disk.partitions]]
+name = "root"
+role = "root"
+size = { remaining = true }
+filesystem = "ext4"
+mountpoint = "/"
+flags = []
+encryption = false
+lvm = false
+raid = null
+
+# Encrypted root example:
+# [[disk.partitions]]
+# name = "root"
+# role = "root"
+# size = { remaining = true }
+# filesystem = "ext4"
+# mountpoint = "/"
+# flags = []
+# encryption = true
+# lvm = false
+# raid = null
+
+# LVM example:
+# [[disk.partitions]]
+# name = "lvm"
+# role = "root"
+# size = { remaining = true }
+# filesystem = "ext4"
+# mountpoint = "/"
+# flags = []
+# encryption = false
+# lvm = true
+# raid = null
+
+# RAID example:
+# [[disk.partitions]]
+# name = "raid1"
+# role = "root"
+# size = { remaining = true }
+# filesystem = "ext4"
+# mountpoint = "/"
+# flags = []
+# encryption = false
+# lvm = false
+# raid = { level = "raid1", devices = ["/dev/sda2", "/dev/sdb2"], chunk_size = 512, metadata_version = "1.2" }
+
+[filesystem]
+root_fs = "ext4"  # ext4, btrfs, xfs, f2fs, zfs
+home_fs = ""
+boot_fs = "fat32"
+var_log_fs = ""
+options = {}
+
+# Btrfs subvolumes configuration
+[filesystem.btrfs_subvolumes]
+create_default = true
+subvolumes = []
+snapshot_config = { enabled = true, timeline = true, hourly = 24, daily = 7, weekly = 4, monthly = 6 }
+
+# ZFS configuration (experimental)
+# [filesystem.zfs_config]
+# pool_name = "zroot"
+# compression = "zstd"
+# dedup = false
+# atime = false
+# recordsize = 128
+# [[filesystem.zfs_config.dataset_config]]
+# name = "root"
+# mountpoint = "/"
+# options = {}
+# [[filesystem.zfs_config.dataset_config]]
+# name = "home"
+# mountpoint = "/home"
+# options = {}
+
+[encryption]
+# type = "luks2"
+# algorithm = "aes"
+# key_size = 256
+# hash = "sha256"
+# iterations = 100000
+# key_file = ""
+# passphrase = ""  # Will be prompted interactively
+# luks2 = true
+# argon2 = { variant = "argon2id", memory_kib = 1048576, iterations = 4, parallelism = 4 }
+
+[bootloader]
+type = "grub2"  # grub2, systemd_boot, refind, limine
+target = "auto"  # bios, uefi, auto
+device = "/dev/sda"
+efi_directory = "/boot/efi"
+boot_directory = "/boot"
+kernel_params = ["quiet", "loglevel=3"]
+timeout = 5
+default_entry = ""
+theme = ""
+resolution = ""
+
+[users]
+[users.root]
+password = ""  # Empty = lock root account
+lock = true
+ssh_keys = []
+
+[[users.users]]
+name = "user"
+full_name = "Void User"
+password = ""  # Will be prompted
+shell = "/bin/bash"
+groups = ["wheel", "audio", "video", "storage", "optical", "network", "lp", "scanner", "power", "input", "kvm", "render"]
+sudo = true
+ssh_keys = []
+home_dir = ""
+create_home = true
+uid = 0
+gid = 0
+
+[users.groups]
+# [[users.groups]]
+# name = "docker"
+# gid = 999
+# members = ["user"]
+# system = false
+
+[system]
+hostname = "voidlinux"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+hardware_clock = "utc"  # utc, local
+ntp = true
+ntp_servers = ["pool.ntp.org"]
+
+[[system.services]]
+name = "dhcpcd"
+enabled = true
+start = true
+
+[[system.services]]
+name = "chronyd"
+enabled = true
+start = true
+
+[[system.services]]
+name = "sshd"
+enabled = true
+start = true
+
+# [[system.services]]
+# name = "docker"
+# enabled = true
+# start = true
+
+system.kernel_params = []
+system.modules = []
+system.initramfs_modules = []
+
+[packages]
+profile = "base"  # minimal, base, desktop, server, development, custom
+packages = []
+exclude = []
+
+[[packages.repositories]]
+name = "void-repo"
+url = "https://repo-default.voidlinux.org/current"
+enabled = true
+signed = true
+priority = 0
+
+# [[packages.repositories]]
+# name = "void-repo-nonfree"
+# url = "https://repo-default.voidlinux.org/current/nonfree"
+# enabled = true
+# signed = true
+# priority = 0
+
+packages.xbps_options = []
+
+[advanced]
+dry_run = false
+verbose = false
+log_file = "/var/log/void-installer.log"
+syslog = false
+rollback_on_failure = true
+checkpoint_interval = 1
+parallel_downloads = 4
+compression = "zstd"  # none, gzip, xz, zstd
+verify_signatures = true
+custom_scripts = []
+
+# [[advanced.custom_scripts]]
+# name = "post-install-setup"
+# stage = "post_install"
+# path = "/scripts/setup.sh"
+# args = []
+# run_in_chroot = true

@@ -1,0 +1,22 @@
+[package]
+name = "rustos-containerd-cri"
+version = "0.1.0"
+edition = "2021"
+description = "CRI (Container Runtime Interface) implementation for rustos-containerd"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+tonic = { version = "0.10", features = ["tls", "transport"] }
+prost = { version = "0.12", features = ["std", "serde", "bytes"] }
+prost-types = "0.12"
+tokio = { version = "1.38", features = ["full", "signal"] }
+tracing = { version = "0.1", features = ["std"] }
+anyhow = "1.0"
+thiserror = "1.0"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+rustos-containerd-images = { path = "../images" }
+rustos-containerd-snapshots = { path = "../snapshots" }
+rustos-containerd-cni = { path = "../cni" }
+rustos-runc-runtime = { path = "../../../runc/crates/runtime" }
+rustos-runc-spec = { path = "../../../runc/crates/spec" }
+oci-spec = { version = "0.17", features = ["runtime", "image"] }

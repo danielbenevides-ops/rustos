@@ -1,0 +1,57 @@
+name: "Script Improvement"
+about: "Suggest improvements to an existing tutorial script"
+labels: ["script-review"]
+body:
+  - type: input
+    id: tutorial_id
+    attributes:
+      label: "Tutorial ID"
+      description: "Which tutorial? (e.g., 01-installation, 02-packages)"
+      placeholder: "01-installation"
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: "Improvement Suggestion"
+      description: "What should be changed and why? Be specific about section/step."
+      placeholder: |
+        In chapter "boot-media", step "Flash with dd":
+        - The dd command should include 'conv=fsync' for data integrity
+        - Add warning about not running on mounted partitions
+        - Suggest using 'pv' for progress monitoring
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "Priority"
+      description: "How critical is this change?"
+      options:
+        - low: "Nice to have, cosmetic"
+        - medium: "Improves clarity or accuracy"
+        - high: "Fixes error or missing critical step"
+        - critical: "Security issue or dangerous command"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: "Verification"
+      options:
+        - label: "I have tested the suggested change"
+          required: false
+        - label: "I can provide exact replacement text"
+          required: false
+        - label: "This affects narration script too"
+          required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Additional Context"
+      description: "Links to documentation, issues, or discussion"
+      placeholder: "https://github.com/rustos/rustos/issues/123"

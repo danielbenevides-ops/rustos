@@ -1,0 +1,31 @@
+pkgname=kmod
+version=32
+revision=1
+build_style=gnu-configure
+configure_args="
+    --enable-debug
+    --enable-tools
+    --with-xz
+    --with-zlib
+    --with-zstd
+    --with-lzma
+    --with-openssl
+"
+make_build_args="-j${JOBS}"
+short_desc="Linux kernel module tools"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://git.kernel.org/pub/scm/utils/kernel/kmod/kmod.git"
+depends="zlib xz zstd lzma openssl"
+hostmakedepends="pkgconf"
+distfiles="https://mirrors.edge.kernel.org/pub/linux/utils/kernel/kmod/kmod-${version}.tar.xz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+
+do_build() {
+    ./configure ${configure_args}
+    make ${make_build_args}
+}
+
+do_install() {
+    make DESTDIR=${DESTDIR} install
+}

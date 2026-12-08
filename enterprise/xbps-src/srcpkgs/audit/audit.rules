@@ -1,0 +1,85 @@
+# Audit rules for enterprise compliance
+# Delete all existing rules
+-D
+
+# Buffer size
+-b 8192
+
+# Failure mode
+-f 1
+
+# Audit the audit daemon itself
+-w /etc/audit/ -p wa -k audit_config
+-w /etc/libaudit.conf -p wa -k audit_config
+-w /etc/audisp/ -p wa -k audisp_config
+
+# Monitor authentication
+-w /var/log/lastlog -p wa -k logins
+-w /var/run/faillock/ -p wa -k logins
+-w /var/log/faillog -p wa -k logins
+
+# Monitor user/group changes
+-w /etc/passwd -p wa -k user_modify
+-w /etc/group -p wa -k user_modify
+-w /etc/shadow -p wa -k user_modify
+-w /etc/gshadow -p wa -k user_modify
+-w /etc/security/opasswd -p wa -k user_modify
+
+# Monitor sudoers
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+
+# Monitor SSH
+-w /etc/ssh/ -p wa -k ssh_config
+
+# Monitor network config
+-w /etc/hosts -p wa -k network_config
+-w /etc/network/ -p wa -k network_config
+-w /etc/sysconfig/network/ -p wa -k network_config
+
+# Monitor systemd
+-w /etc/systemd/ -p wa -k systemd_config
+-w /usr/lib/systemd/ -p wa -k systemd_config
+
+# Monitor kernel modules
+-w /sbin/insmod -p x -k modules
+-w /sbin/rmmod -p x -k modules
+-w /sbin/modprobe -p x -k modules
+-a always,exit -F arch=b64 -S init_module -S delete_module -k modules
+
+# Monitor filesystem mounts
+-a always,exit -F arch=b64 -S mount -S umount2 -k mounts
+
+# Monitor time changes
+-a always,exit -F arch=b64 -S adjtimex -S settimeofday -S clock_settime -k time_change
+-a always,exit -F arch=b32 -S adjtimex -S settimeofday -S clock_settime -k time_change
+-w /etc/localtime -p wa -k time_change
+
+# Monitor privilege escalation
+-a always,exit -F arch=b64 -S execve -C uid!=euid -k priv_esc
+-a always,exit -F arch=b32 -S execve -C uid!=euid -k priv_esc
+
+# Monitor access to sensitive files
+-a always,exit -F arch=b64 -S open -S openat -F exit=-EACCES -k access_denied
+-a always,exit -F arch=b32 -S open -S openat -F exit=-EACCES -k access_denied
+-a always,exit -F arch=b64 -S open -S openat -F exit=-EPERM -k access_denied
+-a always,exit -F arch=b32 -S open -S openat -F exit=-EPERM -k access_denied
+
+# Monitor successful file opens (for compliance)
+-a always,exit -F arch=b64 -S open -S openat -F exit>=0 -F auid>=1000 -F auid!=4294967295 -k file_access
+-a always,exit -F arch=b32 -S open -S openat -F exit>=0 -F auid>=1000 -F auid!=4294967295 -k file_access
+
+# Monitor permission changes
+-a always,exit -F arch=b64 -S chmod -S fchmod -S fchmodat -k perm_mod
+-a always,exit -F arch=b32 -S chmod -S fchmod -S fchmodat -k perm_mod
+
+# Monitor ownership changes
+-a always,exit -F arch=b64 -S chown -S fchown -S fchownat -S lchown -k perm_mod
+-a always,exit -F arch=b32 -S chown -S fchown -S fchownat -S lchown -k perm_mod
+
+# Monitor extended attribute changes
+-a always,exit -F arch=b64 -S setxattr -S lsetxattr -S fsetxattr -S removexattr -S lremovexattr -S fremovexattr -k xattr_mod
+-a always,exit -F arch=b32 -S setxattr -S lsetxattr -S fsetxattr -S removexattr -S lremovexattr -S fremovexattr -k xattr_mod
+
+# Make the configuration immutable (requires reboot to change)
+-e 2

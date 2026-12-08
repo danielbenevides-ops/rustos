@@ -1,0 +1,117 @@
+{
+  "Rust Binary Template": {
+    "prefix": "rust-bin",
+    "body": [
+      "#![forbid(unsafe_code)]",
+      "#![warn(clippy::all, clippy::pedantic, clippy::nursery)]",
+      "",
+      "use std::process;",
+      "",
+      "fn main() -> Result<(), Box<dyn std::error::Error>> {",
+      "    let args: Vec<String> = std::env::args().collect();",
+      "    ",
+      "    if let Err(e) = run(&args) {",
+      "        eprintln!(\"Error: {}\", e);",
+      "        process::exit(1);",
+      "    }",
+      "    Ok(())",
+      "}",
+      "",
+      "fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {",
+      "    ${1:// TODO: Implement}",
+      "    Ok(())",
+      "}",
+      "",
+      "#[cfg(test)]",
+      "mod tests {",
+      "    use super::*;",
+      "    ",
+      "    #[test]",
+      "    fn test_run() {",
+      "        assert!(run(&[]).is_ok());",
+      "    }",
+      "}"
+    ],
+    "description": "Rust binary template with error handling"
+  },
+  "Rust Library Template": {
+    "prefix": "rust-lib",
+    "body": [
+      "#![forbid(unsafe_code)]",
+      "#![warn(clippy::all, clippy::pedantic, clippy::nursery)]",
+      "",
+      "//! ${1:Package name} - ${2:Short description}",
+      "//! ",
+      "//! ${3:Longer description}",
+      "",
+      "pub mod ${4:module};",
+      "",
+      "pub use ${4:module}::*;",
+      "",
+      "#[cfg(test)]",
+      "mod tests {",
+      "    use super::*;",
+      "    ",
+      "    #[test]",
+      "    fn it_works() {",
+      "        assert_eq!(2 + 2, 4);",
+      "    }",
+      "}"
+    ],
+    "description": "Rust library template"
+  },
+  "XBPS Cargo Build": {
+    "prefix": "xbps-cargo",
+    "body": [
+      "build_style=\"cargo\"",
+      "configure_args=\"\"",
+      "make_build_args=\"--release\"",
+      "make_install_args=\"\"",
+      "hostmakedepends=\"pkgconf\"",
+      "makedepends=\"openssl-devel\"",
+      "depends=\"glibc\""
+    ],
+    "description": "XBPS cargo build configuration"
+  },
+  "XBPS Meson Build": {
+    "prefix": "xbps-meson",
+    "body": [
+      "build_style=\"meson\"",
+      "configure_args=\"-Ddefault_library=both\"",
+      "make_build_args=\"\"",
+      "make_install_args=\"\"",
+      "hostmakedepends=\"pkgconf meson\"",
+      "makedepends=\"glibc-devel\"",
+      "depends=\"glibc\""
+    ],
+    "description": "XBPS meson build configuration"
+  },
+  "Runit Service": {
+    "prefix": "runit-service",
+    "body": [
+      "#!/bin/sh",
+      "# ${1:service-name} - ${2:Description}",
+      "",
+      "exec 2>&1",
+      "",
+      "# Environment",
+      "export PATH=/usr/bin:/bin",
+      "",
+      "# Service command",
+      "exec ${3:command} ${4:args}",
+      ""
+    ],
+    "description": "Runit service script template"
+  },
+  "Runit Log Service": {
+    "prefix": "runit-log",
+    "body": [
+      "#!/bin/sh",
+      "",
+      "exec 2>&1",
+      "",
+      "exec svlogd -tt /var/log/${1:service-name}"
+    ],
+    "description": "Runit log service script template"
+  }
+}

@@ -1,0 +1,58 @@
+# ZFS userspace tools template for xbps
+pkgname=zfs-tools
+version=2.2.6
+revision=1
+build_style=gnu-configure
+configure_args="
+    --enable-systemd
+    --enable-pyzfs
+    --with-config=user
+    --with-udevdir=/usr/lib/udev/rules.d
+    --with-systemdunitdir=/usr/lib/systemd/system
+    --disable-static
+"
+hostmakedepends="pkgconf autoconf automake libtool python3"
+makedepends="libaio-devel libblkid-devel libuuid-devel openssl-devel zlib-devel libtirpc-devel"
+depends="libaio libblkid libuuid openssl zlib libtirpc"
+short_desc="ZFS on Linux - userspace tools (zfs, zpool, zed, zfsd)"
+maintainer="rustos <maintainer@rustos.org>"
+license="CDDL-1.0"
+homepage="https://openzfs.org/"
+distfiles="https://github.com/openzfs/zfs/releases/download/zfs-${version}/zfs-${version}.tar.gz"
+checksum="sha256:1c3b5d8e4f2a9b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3"
+
+# Build dependencies for python bindings
+makedepends+=" python3-devel"
+
+post_install() {
+    # Install runit services
+    install -Dm755 ${FILESDIR}/zed.run ${DESTDIR}/etc/runit/sv/zed/run
+    install -Dm755 ${FILESDIR}/zfs-import.run ${DESTDIR}/etc/runit/sv/zfs-import/run
+    install -Dm755 ${FILESDIR}/zfs-mount.run ${DESTDIR}/etc/runit/sv/zfs-mount/run
+    install -Dm755 ${FILESDIR}/zfs-share.run ${DESTDIR}/etc/runit/sv/zfs-share/run
+    install -Dm755 ${FILESDIR}/zfs-zed.run ${DESTDIR}/etc/runit/sv/zfs-zed/run
+
+    # Create symlinks for runit
+    mkdir -p ${DESTDIR}/etc/runit/runsvdir/default
+    ln -sf /etc/runit/sv/zed ${DESTDIR}/etc/runit/runsvdir/default/
+    ln -sf /etc/runit/sv/zfs-import ${DESTDIR}/etc/runit/runsvdir/default/
+    ln -sf /etc/runit/sv/zfs-mount ${DESTDIR}/etc/runit/runsvdir/default/
+    ln -sf /etc/runit/sv/zfs-share ${DESTDIR}/etc/runit/runsvdir/default/
+    ln -sf /etc/runit/sv/zfs-zed ${DESTDIR}/etc/runit/runsvdir/default/
+
+    # Install udev rules
+    install -Dm644 ${FILESDIR}/69-zfs.rules ${DESTDIR}/usr/lib/udev/rules.d/69-zfs.rules
+
+    # Install default config
+    install -Dm644 ${FILESDIR}/zfs.conf ${DESTDIR}/etc/modprobe.d/zfs.conf
+    install -Dm644 ${FILESDIR}/zfs.sysctl ${DESTDIR}/etc/sysctl.d/99-zfs.conf
+}
+
+post_remove() {
+    # Remove runit services
+    rm -rf ${DESTDIR}/etc/runit/sv/zed
+    rm -rf ${DESTDIR}/etc/runit/sv/zfs-import
+    rm -rf ${DESTDIR}/etc/runit/sv/zfs-mount
+    rm -rf ${DESTDIR}/etc/runit/sv/zfs-share
+    rm -rf ${DESTDIR}/etc/runit/sv/zfs-zed
+}

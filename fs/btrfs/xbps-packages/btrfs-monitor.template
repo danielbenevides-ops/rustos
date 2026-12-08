@@ -1,0 +1,25 @@
+# Btrfs Monitoring Package
+pkgname=btrfs-monitor
+version=6.10
+revision=1
+build_style=makefile
+make_install_args="PREFIX=/usr DESTDIR=${DESTDIR}"
+hostmakedepends="bash"
+depends="btrfs-tools"
+optdepends="prometheus-node-exporter: for Prometheus metrics"
+short_desc="Btrfs filesystem health and performance monitoring"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://btrfs.readthedocs.io/"
+
+post_install() {
+    install -Dm755 ${FILESDIR}/btrfs-monitor.sh ${DESTDIR}/usr/bin/btrfs-monitor.sh
+    install -Dm644 ${FILESDIR}/monitor.conf ${DESTDIR}/etc/btrfs/monitor.conf
+    install -Dm755 ${FILESDIR}/btrfs-monitor.run ${DESTDIR}/etc/runit/sv/btrfs-monitor/run
+    ln -sf /etc/runit/sv/btrfs-monitor ${DESTDIR}/etc/runit/runsvdir/default/
+}
+
+post_remove() {
+    rm -f ${DESTDIR}/usr/bin/btrfs-monitor.sh
+    rm -rf ${DESTDIR}/etc/runit/sv/btrfs-monitor
+}

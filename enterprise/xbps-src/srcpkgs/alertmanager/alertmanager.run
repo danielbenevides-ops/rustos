@@ -1,0 +1,5 @@
+#!/bin/sh
+exec /usr/bin/alertmanager \
+	--config.file=/etc/alertmanager/alertmanager.yml \
+	--storage.path=/var/lib/alertmanager \
+	--web.external-url=http://localhost:9093

@@ -1,0 +1,203 @@
+# rustOS XBPS Package Build CI
+# GitHub Actions workflow for building XBPS packages with xbps-src
+
+name: XBPS Package Build
+
+on:
+  push:
+    branches: [main, master, develop]
+    paths:
+      - 'xbps/**/*.template'
+      - 'xbps-src/**'
+      - '.github/workflows/xbps-package.yml'
+  pull_request:
+    branches: [main, master, develop]
+    paths:
+      - 'xbps/**/*.template'
+      - 'xbps-src/**'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package name to build (empty = all)'
+        required: false
+        type: string
+      target:
+        description: 'Build target'
+        required: false
+        type: choice
+        options: [local, container, remote]
+        default: 'container'
+
+env:
+  XBPS_DISTDIR: ${{ github.workspace }}
+  XBPS_HOSTDIR: ${{ github.workspace }}/hostdir
+  XBPS_REPOSITORY: ${{ github.workspace }}/hostdir/binpkgs
+
+jobs:
+  # Lint templates
+  lint:
+    name: Lint Templates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install xbps-src dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xbps xbps-src bash coreutils findutils grep sed gawk
+      - name: Lint all templates
+        run: |
+          for template in xbps/*.template; do
+            echo "Linting $template..."
+            ./xbps-src lint "$template" || exit 1
+          done
+      - name: Check for common issues
+        run: |
+          # Check for required fields
+          for template in xbps/*.template; do
+            echo "Checking $template..."
+            grep -q '^pkgname=' "$template" || { echo "Missing pkgname in $template"; exit 1; }
+            grep -q '^version=' "$template" || { echo "Missing version in $template"; exit 1; }
+            grep -q '^revision=' "$template" || { echo "Missing revision in $template"; exit 1; }
+            grep -q '^archs=' "$template" || { echo "Missing archs in $template"; exit 1; }
+            grep -q '^build_style=' "$template" || { echo "Missing build_style in $template"; exit 1; }
+            grep -q '^short_desc=' "$template" || { echo "Missing short_desc in $template"; exit 1; }
+            grep -q '^maintainer=' "$template" || { echo "Missing maintainer in $template"; exit 1; }
+            grep -q '^license=' "$template" || { echo "Missing license in $template"; exit 1; }
+          done
+
+  # Build packages in container
+  build-container:
+    name: Build in Container
+    runs-on: ubuntu-latest
+    needs: lint
+    if: github.event.inputs.target != 'local'
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+        include:
+          - arch: x86_64
+            image: voidlinux/voidlinux:latest
+          - arch: aarch64
+            image: voidlinux/voidlinux:latest-aarch64
+    container:
+      image: ${{ matrix.image }}
+      options: --privileged --pid=host
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup xbps-src
+        run: |
+          xbps-install -Sy xbps-src
+          ./xbps-src binary-bootstrap
+      - name: Build packages
+        run: |
+          if [ -n "${{ github.event.inputs.package }}" ]; then
+            ./xbps-src pkg "${{ github.event.inputs.package }}"
+          else
+            ./xbps-src pkg -a
+          fi
+      - name: Run package tests
+        run: |
+          for pkg in hostdir/binpkgs/*.xbps; do
+            echo "Testing $pkg..."
+            xbps-install --repository=hostdir/binpkgs -n "$(basename "$pkg" .xbps)" || true
+          done
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-packages-${{ matrix.arch }}
+          path: hostdir/binpkgs/
+          retention-days: 30
+
+  # Build packages locally (for x86_64 only)
+  build-local:
+    name: Build Local (x86_64)
+    runs-on: ubuntu-latest
+    needs: lint
+    if: github.event.inputs.target == 'local' || github.event.inputs.target == ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xbps xbps-src qemu-user-static binfmt-support
+      - name: Setup xbps-src
+        run: |
+          ./xbps-src binary-bootstrap
+      - name: Build packages
+        run: |
+          if [ -n "${{ github.event.inputs.package }}" ]; then
+            ./xbps-src pkg "${{ github.event.inputs.package }}"
+          else
+            ./xbps-src pkg -a
+          fi
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-packages-x86_64
+          path: hostdir/binpkgs/
+          retention-days: 30
+
+  # Create repository index
+  repo-index:
+    name: Create Repository Index
+    runs-on: ubuntu-latest
+    needs: [build-container, build-local]
+    if: always() && (needs.build-container.result == 'success' || needs.build-local.result == 'success')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all packages
+        uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - name: Merge packages
+        run: |
+          mkdir -p repo
+          find packages -name "*.xbps" -exec cp {} repo/ \;
+      - name: Create repository index
+        run: |
+          xbps-rindex -a repo/*.xbps
+          xbps-rindex -s repo/*.xbps
+      - name: Sign repository (if key available)
+        if: env.GPG_PRIVATE_KEY != ''
+        run: |
+          echo "$GPG_PRIVATE_KEY" | gpg --import
+          xbps-rindex --sign --signedby "rustOS Repository <team@rustos.org>" repo/*.xbps
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      - name: Upload repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-repository
+          path: repo/
+          retention-days: 30
+
+  # Deploy to package server
+  deploy:
+    name: Deploy to Package Server
+    runs-on: ubuntu-latest
+    needs: repo-index
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && env.PACKAGE_SERVER_URL != ''
+    steps:
+      - name: Download repository
+        uses: actions/download-artifact@v4
+        with:
+          name: xbps-repository
+          path: repo
+      - name: Deploy to server
+        run: |
+          rsync -avz --delete repo/ "${{ env.PACKAGE_SERVER_URL }}/"
+        env:
+          PACKAGE_SERVER_URL: ${{ secrets.PACKAGE_SERVER_URL }}
+          RSYNC_PASSWORD: ${{ secrets.RSYNC_PASSWORD }}
+
+  # Notify on failure
+  notify-failure:
+    name: Notify Failure
+    runs-on: ubuntu-latest
+    needs: [lint, build-container, build-local, repo-index, deploy]
+    if: failure()
+    steps:
+      - name: Send notification
+        run: |
+          echo "Build failed! Check GitHub Actions for details."
+          # Add Slack/Discord/email notification here

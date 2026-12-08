@@ -1,0 +1,10 @@
+pkgname=base-system
+version=1.0
+revision=1
+build_style=meta
+short_desc="Void Linux base system meta-package"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:meta"
+homepage="https://voidlinux.org"
+
+depends="base-files busybox runit runit-void xbps dhcpcd udevd linux linux-firmware grub efibootmgr"

@@ -1,0 +1,22 @@
+[Flatpak Ref]
+Title=Mesa 3D Graphics Library
+Name=org.freedesktop.Platform.GL.default
+Branch=24.08
+IsRuntime=true
+Collection=flathub
+Url=https://flathub.org/repo/appstream/org.freedesktop.Platform.GL.default.flatpakref
+Homepage=https://www.mesa3d.org/
+Comment=Open-source OpenGL/Vulkan implementation with drivers for AMD, Intel, NVIDIA, and more
+Icon=https://www.mesa3d.org/images/mesa3d.png
+Categories=System;Runtime;
+Keywords=mesa;opengl;vulkan;graphics;driver;amd;intel;nvidia;radeon;radv;anv;nouveau;zink;llvmpipe;
+License=MIT AND GPL-3.0-or-later AND LGPL-3.0-or-later AND BSD-3-Clause AND SGI-B-2.0
+LicenseUrl=https://www.mesa3d.org/license.html
+Size=1GB
+DownloadSize=400MB
+InstalledSize=2GB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08

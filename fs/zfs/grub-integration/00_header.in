@@ -1,0 +1,19 @@
+#!/bin/sh
+# GRUB 00_header addition for ZFS support
+# This is prepended to grub.cfg
+
+# Load ZFS modules early
+if [ -n "${zfs_pool}" ] && [ -n "${zfs_root}" ]; then
+    insmod zfs
+    insmod zfsinfo
+    insmod zfscrypt
+fi
+
+# Set default ZFS pool/root if not set
+if [ -z "${zfs_pool}" ]; then
+    zfs_pool="rpool"
+fi
+
+if [ -z "${zfs_root}" ]; then
+    zfs_root="rpool/ROOT/default"
+fi

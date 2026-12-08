@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  repo-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rustos-repo-server
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./packages:/var/lib/repo-server/packages
+      - ./repodata:/var/lib/repo-server/repodata
+      - ./gpg:/var/lib/repo-server/gpg
+      - ./logs:/var/log/repo-server
+      - ./config.toml:/etc/repo-server/config.toml:ro
+    environment:
+      - RUST_LOG=info
+      - REPO_SERVER_CONFIG=/etc/repo-server/config.toml
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+  # Optional: Redis for caching
+  redis:
+    image: redis:7-alpine
+    container_name: rustos-repo-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    profiles:
+      - with-redis
+
+  # Optional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: rustos-repo-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - repo-server
+    restart: unless-stopped
+    profiles:
+      - with-nginx
+
+volumes:
+  redis-data:

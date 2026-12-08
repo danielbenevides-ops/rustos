@@ -1,0 +1,27 @@
+#!/bin/sh
+# initramfs regeneration service for ZFS/btrfs
+
+exec 2>&1
+
+echo "Regenerating initramfs with ZFS/btrfs support..."
+
+# Wait for kernel and modules
+while [ ! -d /usr/src/linux ]; do
+    echo "Waiting for kernel..."
+    sleep 5
+done
+
+# Regenerate with dracut
+if command -v dracut >/dev/null 2>&1; then
+    echo "Running dracut..."
+    dracut --force --regenerate-all
+fi
+
+# Regenerate with mkinitcpio
+if command -v mkinitcpio >/dev/null 2>&1; then
+    echo "Running mkinitcpio..."
+    mkinitcpio -P
+fi
+
+echo "initramfs regeneration complete."
+exit 0

@@ -1,0 +1,50 @@
+# Node Exporter Configuration
+# Run with: node_exporter --collector.systemd --collector.processes --collector.iptables --collector.netclass --collector.netdev --collector.filesystem --collector.diskstats --collector.textfile --collector.textfile.directory=/var/lib/node_exporter/textfile_collector
+
+collectors:
+  enabled:
+    - cpu
+    - meminfo
+    - loadavg
+    - diskstats
+    - filesystem
+    - netdev
+    - netstat
+    - sockstat
+    - time
+    - uname
+    - vmstat
+    - textfile
+    - systemd
+    - processes
+    - iptables
+    - netclass
+    - hwmon
+    - thermal_zone
+    - gpu
+  disabled:
+    - bcache
+    - bonding
+    - conntrack
+    - edac
+    - infiniband
+    - ipvs
+    - mdadm
+    - nfs
+    - nfsd
+    - qdisc
+    - rpfilter
+    - softnet
+    - xfs
+    - zfs
+
+# Textfile collector directory for custom metrics
+textfile_directory: "/var/lib/node_exporter/textfile_collector"
+
+# Web listen address
+web_listen_address: ":9100"
+web_telemetry_path: "/metrics"
+
+# Log level
+log_level: "info"
+log_format: "logger:stdout"

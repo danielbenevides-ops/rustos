@@ -1,0 +1,268 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "index" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Services and Daemons - runit
+.LP
+Void uses the \c
+.UR https://man.voidlinux.org/runit.8
+runit(8)
+.UE
+supervision suite to
+run system services and daemons.
+.PP
+Some advantages of using runit include:
+.IP "\(bu" 3
+a small code base, making it easier to audit for bugs and security issues.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+each service is given a clean process state, regardless of how the service was
+started or restarted: it will be started with the same environment, resource
+limits, open file descriptors, and controlling terminals.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+a reliable logging facility for services, where the log service stays up as
+long as the relevant service is running and possibly writing to the log.
+.LP
+If you don\(cqt need a program to be running constantly, but would like it to run
+at regular intervals, you might like to consider using a \c
+.UR ../cron.md
+cron
+daemon
+.UE \c
+\&.
+.SS
+Section Contents
+.IP "\(bu" 3
+.UR ./user-services.md
+Per-User Services
+.UE
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+.UR ./logging.md
+Logging
+.UE
+.SS
+Service Directories
+.LP
+Each service managed by runit has an associated \fIservice directory\fR.
+.PP
+A service directory requires only one file: an executable named \f(CRrun\fR, which is
+expected to exec a process in the foreground.
+.PP
+Optionally, a service directory may contain:
+.IP "\(bu" 3
+an executable named \f(CRcheck\fR, which will be run to check whether the service is
+up and available; it\(cqs considered available if \f(CRcheck\fR exits with 0.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+an executable named \f(CRfinish\fR, which will be run on shutdown/process stop.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+a \f(CRconf\fR file; this can contain environment variables to be sourced and
+referenced in \f(CRrun\fR.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+a directory named \f(CRlog\fR; a pipe will be opened from the output of the \f(CRrun\fR
+process in the service directory to the input of the \f(CRrun\fR process in the
+\f(CRlog\fR directory.
+.LP
+When a new service is created, a \f(CRsupervise\fR folder will be automatically
+created on the first run.
+.SS
+Configuring Services
+.LP
+Most services can take configuration options set by a \f(CRconf\fR file in the service
+directory. This allows service customization without modifying the service
+directory provided by the relevant package.
+.PP
+Check the service file for how to pass configuration parameters. A few services
+have a field like \f(CROPTS=\(dq--value ...\(dq\fR in their \f(CRconf\fR file.
+.PP
+To make more complex customizations, you should \c
+.UR #editing-services
+edit the
+service
+.UE \c
+\&.
+.SS
+Editing Services
+.LP
+To edit a service, first copy its service directory to a different directory
+name. Otherwise, \c
+.UR https://man.voidlinux.org/xbps-install.1
+xbps-install(1)
+.UE
+can
+overwrite the service directory. Then, edit the new service file as needed.
+Finally, the old service should be stopped and disabled, and the new one should
+be started.
+.SS
+Managing Services
+.SS
+Runsvdirs
+.LP
+A \fBrunsvdir\fR is a directory in \f(CR/etc/runit/runsvdir\fR containing enabled
+services in the form of symlinks to service directories. On a running system,
+the current runsvdir is accessible via the \f(CR/var/service\fR symlink.
+.PP
+The \f(CRrunit-void\fR package comes with two runsvdirs, \f(CRsingle\fR and \f(CRdefault\fR:
+.IP "\(bu" 3
+\f(CRsingle\fR just runs \c
+.UR https://man.voidlinux.org/sulogin.8
+sulogin(8)
+.UE
+and the
+necessary steps to rescue your system.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRdefault\fR is the default runsvdir on a running system, unless \c
+.UR #booting-a-different-runsvdir
+specified
+otherwise by the kernel command line
+.UE \c
+\&.
+.LP
+Additional runsvdirs can be created in \f(CR/etc/runit/runsvdir/\fR.
+.PP
+See \c
+.UR https://man.voidlinux.org/runsvdir.8
+runsvdir(8)
+.UE
+and
+.UR https://man.voidlinux.org/runsvchdir.8
+runsvchdir(8)
+.UE
+for further information.
+.SS
+Booting A Different runsvdir
+.LP
+To boot a runsvdir other than \f(CRdefault\fR, the name of the desired runsvdir can be
+added to the \c
+.UR ../kernel.md#cmdline
+kernel command-line
+.UE \c
+\&. As an example, adding
+\f(CRsingle\fR to the kernel command line will boot the \f(CRsingle\fR runsvdir.
+.SS
+Basic Usage
+.LP
+To start, stop, restart or get the status of a service:
+.LP
+.EX
+# sv up <services>
+# sv down <services>
+# sv restart <services>
+# sv status <services>
+.EE
+.PP
+The \f(CR<services>\fR placeholder can be:
+.IP "\(bu" 3
+Service names (service directory names) inside the \f(CR/var/service/\fR directory.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+The full paths to the services.
+.LP
+For example, the following commands show the status of a specific service and of
+all enabled services:
+.LP
+.EX
+# sv status dhcpcd
+# sv status /var/service/*
+.EE
+.PP
+See \c
+.UR https://man.voidlinux.org/sv.8
+sv(8)
+.UE
+for further information.
+.SS
+Enabling Services
+.LP
+Void Linux provides service directories for most daemons in \f(CR/etc/sv/\fR.
+.PP
+To enable a service on a booted system, create a symlink to the service
+directory in \f(CR/var/service/\fR:
+.LP
+.EX
+# ln -s /etc/sv/<service> /var/service/
+.EE
+.PP
+If the system is not currently running, the service can be linked directly into
+the \f(CRdefault\fR \c
+.UR #runsvdirs
+runsvdir
+.UE \c
+:
+.LP
+.EX
+# ln -s /etc/sv/<service> /etc/runit/runsvdir/default/
+.EE
+.PP
+This will automatically start the service. Once a service is linked it will
+always start on boot and restart if it stops, unless administratively downed.
+.PP
+To prevent a service from starting at boot while allowing runit to manage it,
+create a file named \f(CRdown\fR in its service directory:
+.LP
+.EX
+# touch /etc/sv/<service>/down
+.EE
+.PP
+The \f(CRdown\fR file mechanism also makes it possible to disable services that are
+enabled by default, such as the \c
+.UR https://man.voidlinux.org/agetty.8
+agetty(8)
+.UE
+services for ttys 1 to 6. This way, package updates which affect these services
+(in this case, the \f(CRrunit-void\fR package) won\(cqt re-enable them.
+.SS
+Disabling Services
+.LP
+To disable a service, remove the symlink from the running runsvdir:
+.LP
+.EX
+# rm /var/service/<service>
+.EE
+.PP
+Or, for example, from the \f(CRdefault\fR runsvdir, if either the specific runsvdir,
+or the system, is not currently running:
+.LP
+.EX
+# rm /etc/runit/runsvdir/default/<service>
+.EE
+.SS
+Testing Services
+.LP
+To check if a service is working correctly when started by the service
+supervisor, run it once before fully enabling it:
+.LP
+.EX
+# touch /etc/sv/<service>/down
+# ln -s /etc/sv/<service> /var/service/
+# sv once <service>
+.EE
+.PP
+If everything works, remove the \f(CRdown\fR file to enable the service.

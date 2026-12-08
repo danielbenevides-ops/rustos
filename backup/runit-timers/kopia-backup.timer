@@ -1,0 +1,14 @@
+# runit-timer configuration for kopia-backup
+# Runs daily at 3:00 AM
+
+SERVICE=kopia-backup
+SCHEDULE="0 3 * * *"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=kopia-backup.log
+
+RUN_ON_START=false

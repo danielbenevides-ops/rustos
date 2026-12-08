@@ -1,0 +1,19 @@
+#!/bin/sh
+# btrfs device scan service
+
+exec 2>&1
+
+echo "Starting btrfs device scan..."
+
+# Wait for btrfs module
+while ! grep -q "^btrfs " /proc/filesystems; do
+    echo "Waiting for btrfs module..."
+    sleep 2
+done
+
+# Scan for btrfs devices
+echo "Scanning for btrfs devices..."
+btrfs device scan
+
+echo "btrfs device scan complete."
+exit 0

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Promtail runit service
+
+exec 2>&1
+
+# Environment
+export PROMTAIL_CONFIG_FILE=/etc/promtail/config.yml
+export PROMTAIL_POSITIONS_FILE=/tmp/positions.yaml
+
+# Check config
+if [ ! -f "$PROMTAIL_CONFIG_FILE" ]; then
+    echo "ERROR: Promtail config not found at $PROMTAIL_CONFIG_FILE"
+    exit 1
+fi
+
+# Run Promtail
+exec promtail \
+    -config.file="$PROMTAIL_CONFIG_FILE" \
+    -positions.file="$PROMTAIL_POSITIONS_FILE" \
+    -client.external-labels=host=$(hostname)

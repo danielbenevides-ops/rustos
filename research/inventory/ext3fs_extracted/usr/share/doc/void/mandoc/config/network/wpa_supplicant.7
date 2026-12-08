@@ -1,0 +1,130 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "wpa_supplicant" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH wpa_supplicant
+.LP
+The \f(CRwpa_supplicant\fR package is installed by default on the base system. It
+includes utilities to configure wireless interfaces and handle wireless security
+protocols. To use wpa_supplicant, you will need to enable \c
+.UR #the-wpa_supplicant-service
+the wpa_supplicant
+service
+.UE \c
+\&.
+.PP
+.UR https://man.voidlinux.org/wpa_supplicant.8
+wpa_supplicant(8)
+.UE
+is a daemon that
+manages wireless interfaces based on
+.UR https://man.voidlinux.org/wpa_supplicant.conf.5
+wpa_supplicant.conf(5)
+.UE
+configuration files. An extensive overview of configuration options, including
+examples, can be found in
+\f(CR/usr/share/examples/wpa_supplicant/wpa_supplicant.conf\fR.
+.PP
+.UR https://man.voidlinux.org/wpa_passphrase.8
+wpa_passphrase(8)
+.UE
+helps create
+pre-shared keys for use in configuration files.
+.UR https://man.voidlinux.org/wpa_cli.8
+wpa_cli(8)
+.UE
+provides a CLI for managing
+the \f(CRwpa_supplicant\fR daemon.
+.SS
+WPA-PSK
+.LP
+To use WPA-PSK, generate a pre-shared key with
+.UR https://man.voidlinux.org/wpa_passphrase.8
+wpa_passphrase(8)
+.UE
+and append the
+output to the relevant \f(CRwpa_supplicant.conf\fR file:
+.LP
+.EX
+# wpa_passphrase <MYSSID> <passphrase> >> /etc/wpa_supplicant/wpa_supplicant.conf
+.EE
+.SS
+WPA-EAP
+.LP
+WPA-EAP is often used for institutional logins, notably eduroam. This does not
+use PSK, but a password hash can be generated like this:
+.LP
+.EX
+$ echo -n <passphrase> | iconv -t utf16le | openssl md4
+.EE
+.SS
+WEP
+.LP
+For WEP configuration, add the following lines to your device\(cqs
+\f(CRwpa-supplicant.conf\fR:
+.LP
+.EX
+network={
+    ssid=\(dqMYSSID\(dq
+    key_mgmt=NONE
+    wep_key0=\(dqYOUR AP WEP KEY\(dq
+    wep_tx_keyidx=0
+    auth_alg=SHARED
+}
+.EE
+.SS
+The wpa_supplicant service
+.LP
+The \f(CRwpa_supplicant\fR service checks the following options in
+\f(CR/etc/sv/wpa_supplicant/conf\fR:
+.IP "\(bu" 3
+\f(CROPTS\fR: Options to be passed to the service. Overrides any other options.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRCONF_FILE\fR: Path to file to be used for configuration. Defaults to
+\f(CR/etc/wpa_supplicant/wpa_supplicant.conf\fR.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRWPA_INTERFACE\fR: Interface to be matched. May contain a wildcard; defaults to
+all interfaces.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRDRIVER\fR: Driver to use. See \f(CRwpa_supplicant -h\fR for available drivers.
+.LP
+If no \f(CRconf\fR file is found, the service searches for the following files in
+\f(CR/etc/wpa_supplicant\fR:
+.IP "\(bu" 3
+\f(CRwpa_supplicant-<interface>.conf\fR: If found, these files are bound to the
+named interface.
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+\f(CRwpa_supplicant.conf\fR: If found, this file is loaded and binds to all other
+interfaces found.
+.LP
+Once you are satisfied with your configuration,
+.UR ../services/index.md#enabling-services
+enable
+.UE
+the \f(CRwpa_supplicant\fR service.
+.SS
+Using wpa_cli
+.LP
+When using \f(CRwpa_cli\fR to manage \f(CRwpa_supplicant\fR from the command line, be sure
+to specify which network interface to use via the \f(CR-i\fR option, e.g.:
+.LP
+.EX
+# wpa_cli -i wlp2s0
+.EE
+.PP
+Not doing so can result in various \f(CRwpa_cli\fR commands (for example, \f(CRscan\fR and
+\f(CRscan_results\fR) not producing the expected output.

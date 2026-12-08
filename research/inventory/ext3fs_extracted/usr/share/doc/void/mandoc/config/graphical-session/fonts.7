@@ -1,0 +1,41 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "fonts" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Fonts
+.LP
+A number of fonts and font collections are \c
+.UR ../../xbps/index.md#finding-files-and-packages
+available from
+XBPS
+.UE \c
+\&. \f(CRdejavu-fonts-ttf\fR or
+\f(CRxorg-fonts\fR are a good baseline if you\(cqre unsure of what to pick.
+\f(CRnoto-fonts-ttf\fR contains fonts for many languages and scripts. \f(CRnoto-fonts-cjk\fR
+extends this with fonts for Chinese, Japanese, and Korean, and
+\f(CRnoto-fonts-emoji\fR provides emojis. \f(CRnerd-fonts\fR provides a number of fonts with
+special characters like custom icons included.
+.PP
+Fonts not available from XBPS can be manually installed to either
+\f(CR/usr/share/fonts\fR (system-wide) or \f(CR\(ti/.local/share/fonts\fR (per-user).
+.PP
+To customize font display in your graphical session, you can use configurations
+provided in \f(CR/usr/share/fontconfig/conf.avail/\fR. To do so, create a symlink to
+the relevant \f(CR.conf\fR file in \f(CR/etc/fonts/conf.d/\fR, then use
+.UR https://man.voidlinux.org/xbps-reconfigure.1
+xbps-reconfigure(1)
+.UE
+to
+reconfigure the \f(CRfontconfig\fR package.
+.PP
+For example, to disable use of bitmap fonts:
+.LP
+.EX
+# ln -s /usr/share/fontconfig/conf.avail/70-no-bitmaps.conf /etc/fonts/conf.d/
+# xbps-reconfigure -f fontconfig
+.EE
+.PP
+Use \c
+.UR https://man.voidlinux.org/fc-conflist.1
+fc-conflist(1)
+.UE
+to list which
+configurations are in effect.

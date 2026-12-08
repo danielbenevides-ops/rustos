@@ -1,0 +1,33 @@
+# Smart cards - PC/SC Lite
+pkgname=pcsc-lite
+version=2.2.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--enable-libusb
+	--enable-ipcdir=/run/pcscd
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+"
+makedepends="
+	libusb-devel
+	libudev-devel
+"
+depends="
+	libusb
+	libudev
+"
+short_desc="PC/SC Lite smart card daemon"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="BSD-3-Clause"
+homepage="https://pcsclite.apdu.fr/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/pcscd.run ${DESTDIR}/etc/sv/pcscd/run
+	install -Dm644 ${FILESDIR}/reader.conf ${DESTDIR}/etc/reader.conf.d/reader.conf
+}

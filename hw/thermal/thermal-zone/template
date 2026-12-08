@@ -1,0 +1,124 @@
+pkgname=thermal-zone
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="Thermal zone configuration and monitoring"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/doc/Documentation/thermal/sysfs-api.txt"
+depends="linux"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/thermal
+
+    # udev rules for thermal zones
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-thermal.rules << 'EOF'
+# Thermal zone udev rules
+SUBSYSTEM=="thermal", KERNEL=="thermal_zone*", TAG+="systemd", GROUP="thermal", MODE="0664"
+SUBSYSTEM=="thermal", KERNEL=="cooling_device*", TAG+="systemd", GROUP="thermal", MODE="0664"
+EOF
+
+    # Thermal configuration
+    cat > $DESTDIR/etc/thermal/thermal-conf.xml << 'EOF'
+<?xml version="1.0"?>
+<thermal-configuration>
+    <platform>
+        <name>generic</name>
+        <thermal-zones>
+            <zone id="0" name="cpu-thermal">
+                <type>cpu</type>
+                <polling-delay>1000</polling-delay>
+                <temperature-trip-points>
+                    <trip-point id="0" type="passive" temperature="80000"/>
+                    <trip-point id="1" type="active" temperature="70000"/>
+                    <trip-point id="2" type="hot" temperature="95000"/>
+                    <trip-point id="3" type="critical" temperature="105000"/>
+                </temperature-trip-points>
+                <cooling-devices>
+                    <device id="0" name="processor" weight="100"/>
+                    <device id="1" name="fan" weight="50"/>
+                </cooling-devices>
+            </zone>
+            <zone id="1" name="gpu-thermal">
+                <type>gpu</type>
+                <polling-delay>2000</polling-delay>
+                <temperature-trip-points>
+                    <trip-point id="0" type="passive" temperature="85000"/>
+                    <trip-point id="1" type="active" temperature="75000"/>
+                    <trip-point id="2" type="hot" temperature="95000"/>
+                    <trip-point id="3" type="critical" temperature="105000"/>
+                </temperature-trip-points>
+                <cooling-devices>
+                    <device id="0" name="fan" weight="100"/>
+                </cooling-devices>
+            </zone>
+            <zone id="2" name="battery-thermal">
+                <type>battery</type>
+                <polling-delay>5000</polling-delay>
+                <temperature-trip-points>
+                    <trip-point id="0" type="passive" temperature="45000"/>
+                    <trip-point id="1" type="active" temperature="40000"/>
+                    <trip-point id="2" type="hot" temperature="55000"/>
+                    <trip-point id="3" type="critical" temperature="60000"/>
+                </temperature-trip-points>
+                <cooling-devices>
+                    <device id="0" name="fan" weight="50"/>
+                </cooling-devices>
+            </zone>
+        </thermal-zones>
+    </platform>
+</thermal-configuration>
+EOF
+
+    # systemd service for thermal monitoring
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/thermal-zone-monitor.service << 'EOF'
+[Unit]
+Description=Thermal Zone Monitor
+Documentation=man:thermal-zone(5)
+After=systemd-udev-settle.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/thermal-zone-monitor
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/thermal-zone-monitor
+    cat > $DESTDIR/etc/runit/sv/thermal-zone-monitor/run << 'EOF'
+#!/bin/sh
+exec thermal-zone-monitor
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/thermal-zone-monitor/run
+
+    # Thermal zone monitor script
+    install -d -m 755 $DESTDIR/usr/bin
+    cat > $DESTDIR/usr/bin/thermal-zone-monitor << 'EOF'
+#!/bin/sh
+# Thermal zone monitoring script
+# Logs thermal zone temperatures and trip points
+
+log() {
+    logger -t thermal-zone "$@"
+}
+
+while true; do
+    for zone in /sys/class/thermal/thermal_zone*; do
+        if [ -f "$zone/temp" ]; then
+            name=$(cat "$zone/type" 2>/dev/null || echo "unknown")
+            temp=$(cat "$zone/temp" 2>/dev/null || echo "0")
+            temp_c=$((temp / 1000))
+            log "Zone $name: ${temp_c}°C"
+        fi
+    done
+    sleep 30
+done
+EOF
+    chmod 755 $DESTDIR/usr/bin/thermal-zone-monitor
+}

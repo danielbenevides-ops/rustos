@@ -1,0 +1,43 @@
+[package]
+name = "rustos-graphics-mesa"
+version = "0.1.0"
+edition = "2024"
+description = "Mesa 3D graphics library with Rust Gallium drivers"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[workspace]
+members = [
+    "gallium",
+    "rusticl",
+    "radv",
+    "nvk",
+    "anv",
+    "loader",
+    "util",
+    "pipe",
+]
+
+[dependencies]
+ash = { workspace = true }
+gpu-alloc = { workspace = true }
+gpu-allocator = { workspace = true }
+drm = { workspace = true }
+drm-fourcc = { workspace = true }
+libdrm = { workspace = true }
+
+mesa-util = { path = "util" }
+mesa-pipe = { path = "pipe" }
+mesa-gallium = { path = "gallium" }
+
+[features]
+default = ["radv", "nvk", "anv", "rusticl", "vaapi", "vdpau"]
+radv = ["mesa-gallium/radv"]
+nvk = ["mesa-gallium/nvk"]
+anv = ["mesa-gallium/anv"]
+rusticl = ["rusticl"]
+vaapi = ["mesa-gallium/vaapi"]
+vdpau = ["mesa-gallium/vdpau"]
+opengl = ["mesa-gallium/opengl"]
+vulkan = ["radv", "nvk", "anv"]
+video = ["vaapi", "vdpau"]

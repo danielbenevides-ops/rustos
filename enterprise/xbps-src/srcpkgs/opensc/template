@@ -1,0 +1,38 @@
+# Smart cards - OpenSC
+pkgname=opensc
+version=0.24.0
+revision=1
+build_style=gnu-configure
+configure_args="
+	--enable-shared
+	--disable-static
+	--enable-pcsc
+	--enable-openssl
+	--enable-zlib
+	--enable-readline
+	--disable-manpages
+	--with-systemdsystemunitdir=no
+	--with-systemdtmpfilesdir=no
+"
+hostmakedepends="
+	pkgconf
+	autoconf
+	automake
+	libtool
+"
+makedepends="
+	pcsc-lite-devel
+	openssl-devel
+	zlib-devel
+	readline-devel
+"
+depends="
+	pcsc-lite
+	openssl
+	zlib
+	readline
+"
+short_desc="OpenSC smart card tools and libraries"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://github.com/OpenSC/OpenSC"

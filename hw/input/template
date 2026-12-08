@@ -1,0 +1,14 @@
+pkgname=rustos-input
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="Input stack meta-package (libinput, xorg-xinput, udev rules)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org"
+depends="libinput xorg-xinput xf86-input-libinput udev-rules-input"
+
+do_install() {
+    # Meta-package - no files to install
+    :
+}

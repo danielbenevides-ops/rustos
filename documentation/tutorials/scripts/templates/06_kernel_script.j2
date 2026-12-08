@@ -1,0 +1,260 @@
+{# Kernel Development Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "06-kernel",
+  title: "RustOS Kernel Development",
+  category: "kernel",
+  estimated_duration: "40:00",
+  difficulty: "expert",
+  tags: ["kernel", "drivers", "memory-management", "scheduling", "rust", "unsafe", "module", "dma"],
+  playlist: "RustOS Kernel Internals"
+} %}
+
+{% set chapters = [
+  {
+    id: "kernel-architecture",
+    title: "RustOS Kernel Architecture",
+    duration: "5:00",
+    type: "concept",
+    description: "Hybrid kernel design, Rust integration, and subsystem overview",
+    steps: [
+      {
+        action: "Explain hybrid kernel design",
+        command: "",
+        explanation: "Microkernel-like modularity with monolithic performance",
+        visual_cue: "Architecture diagram: core, drivers, subsystems, syscall layer",
+        narration: "RustOS uses a hybrid kernel architecture. The core is minimal - scheduling, memory management, IPC. Drivers run as modules with defined interfaces. This gives microkernel modularity with monolithic performance. Critical paths stay in the core.",
+        duration: "2:00"
+      },
+      {
+        action: "Rust in the kernel",
+        command: "",
+        explanation: "Core in Rust, C FFI for hardware, unsafe boundaries documented",
+        visual_cue: "Show kernel source tree with Rust/C separation",
+        narration: "The kernel core is written in Rust. Hardware interaction uses C FFI through carefully audited unsafe boundaries. Each unsafe block has a safety comment. The 'rustos-kernel' crate provides safe abstractions for memory, scheduling, and device management.",
+        duration: "1:30"
+      },
+      {
+        action: "Subsystem overview",
+        command: "ls src/kernel/",
+        explanation: "memory, scheduling, fs, net, drivers, mm, ipc, security",
+        visual_cue: "Terminal showing kernel source directories",
+        narration: "Key subsystems: memory (virtual/physical allocators, slab), scheduling (CFS-like with Rust async), filesystem (VFS + native Rust FS), network (smoltcp-based stack), drivers (trait-based model), IPC (channels + shared memory).",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "dev-environment",
+    title: "Kernel Development Environment",
+    duration: "6:00",
+    type: "demo",
+    description: "Toolchain, QEMU, debugging, and hot-reload workflow",
+    steps: [
+      {
+        action: "Install kernel toolchain",
+        command: "rustup toolchain install nightly --component rust-src llvm-tools-preview && cargo install rustos-kernel-tools",
+        explanation: "Nightly Rust, source, LLVM tools, and custom kernel tools",
+        visual_cue: "Terminal installing toolchain and tools",
+        narration: "Kernel development requires nightly Rust for unstable features. Install rust-src for cross-compilation, llvm-tools for profiling, and rustos-kernel-tools for build, test, and debug automation.",
+        duration: "1:00"
+      },
+      {
+        action: "Configure QEMU for kernel testing",
+        command: "rustos-kernel-tools qemu-setup --arch x86_64 --memory 4G --cores 4",
+        explanation: "Automated QEMU configuration with networking and shared folders",
+        visual_cue: "Terminal running qemu-setup and showing generated scripts",
+        narration: "rustos-kernel-tools sets up QEMU with: KVM acceleration, virtio networking, 9p shared folder for kernel modules, serial console for logging, and GDB stub on port 1234. Generates run-qemu.sh script.",
+        duration: "1:30"
+      },
+      {
+        action: "Build and test kernel",
+        command: "rustos-kernel-tools build --release && rustos-kernel-tools test",
+        explanation: "Build kernel image, run unit tests, integration tests in QEMU",
+        visual_cue: "Terminal showing build output and test results",
+        narration: "Build compiles the kernel and modules. Test runs: unit tests (host), integration tests (QEMU), and hardware tests (if hardware available). Use --test-threads=1 for kernel tests to avoid QEMU conflicts.",
+        duration: "2:00",
+        code_example: "$ rustos-kernel-tools build --release\n[+] Compiling rustos-kernel v0.1.0\n[+] Linking kernel.elf\n[+] Building modules: ahci, virtio, e1000, nvme\n[+] Kernel: target/x86_64/release/kernel.elf (12 MB)\n\n$ rustos-kernel-tools test\n[+] Running unit tests... 247 passed\n[+] Starting QEMU for integration tests...\n[+] test memory::allocator ... ok\n[+] test scheduling::context_switch ... ok\n[+] test drivers::virtio_blk ... ok\n[+] 42 integration tests passed"
+      },
+      {
+        action: "GDB debugging workflow",
+        command: "rustos-kernel-tools debug",
+        explanation: "Launch QEMU with GDB, connect rust-gdb, set breakpoints",
+        visual_cue: "Terminal split: QEMU on left, rust-gdb on right",
+        narration: "debug starts QEMU paused at boot, launches rust-gdb connected to port 1234. Load kernel symbols, set breakpoints in Rust code, continue. Supports: breakpoints, watchpoints, stack traces, variable inspection.",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "writing-drivers",
+    title: "Writing Device Drivers",
+    duration: "10:00",
+    type: "demo",
+    description: "Driver model, PCI, interrupts, DMA, and userspace interface",
+    steps: [
+      {
+        action: "Driver trait and registration",
+        command: "",
+        explanation: "Implement Driver trait, register with driver manager",
+        visual_cue: "Show driver skeleton with trait impl",
+        narration: "All drivers implement the Driver trait: probe(), remove(), suspend(), resume(). Register with driver_manager::register(). The kernel matches devices via PCI ID, ACPI, or device tree. Probe receives device resources.",
+        duration: "2:00",
+        code_example: "// src/drivers/mydevice.rs\nuse rustos_kernel::driver::{Driver, Device, ProbeResult};\nuse rustos_kernel::pci::PciDevice;\n\npub struct MyDevice {\n    pci: PciDevice,\n    mmio: MmioRegion,\n    irq: IrqHandle,\n}\n\nimpl Driver for MyDevice {\n    fn probe(device: &mut Device) -> ProbeResult<Self> {\n        let pci = device.as_pci()?;\n        let mmio = pci.map_bar(0, MemoryType::Device)?;\n        let irq = pci.enable_msi()?;\n        Ok(Self { pci, mmio, irq })\n    }\n    \n    fn remove(&mut self) {\n        self.irq.disable();\n        self.mmio.unmap();\n    }\n}\n\nrustos_kernel::driver::register!(MyDevice, pci_vendor=0x1234, pci_device=0x5678);"
+      },
+      {
+        action: "PCI device access",
+        command: "",
+        explanation: "BAR mapping, MSI/MSI-X interrupts, config space",
+        visual_cue: "Show PCI driver with BAR mapping and MSI setup",
+        narration: "PCI devices expose Base Address Registers (BARs). Map with device.map_bar(). Use MSI/MSI-X for interrupts - more efficient than legacy INTx. Access config space for device-specific registers. Enable bus mastering for DMA.",
+        duration: "2:00",
+        code_example: "let bar0 = pci.map_bar(0, MemoryType::Device)?; // MMIO\nlet bar2 = pci.map_bar(2, MemoryType::Device)?; // Doorbell\n\n// Enable MSI\nlet msi = pci.enable_msi()?;\nmsi.set_handler(|| {\n    // Handle interrupt\n    device.handle_irq();\n});\n\n// Enable bus mastering for DMA\npci.set_command(Command::MEMORY | Command::BUS_MASTER | Command::MSI);"
+      },
+      {
+        action: "Safe DMA with rustos-dma",
+        command: "",
+        explanation: "DMA buffer allocation, mapping, and synchronization",
+        visual_cue: "Show DMA buffer allocation and device submission",
+        narration: "rustos-dma provides safe DMA: coherent buffers (CPU+device visible), streaming buffers (device-only with explicit sync). Allocate with DmaBuffer::new_coherent(). Map to device address space. Use fence for synchronization.",
+        duration: "2:00",
+        code_example: "use rustos_dma::{DmaBuffer, DmaDirection};\n\n// Coherent buffer for descriptors\nlet mut desc_buffer = DmaBuffer::new_coherent(4096)?;\nlet desc_ptr = desc_buffer.as_mut_ptr() as *mut Descriptor;\n\n// Fill descriptors\nfor i in 0..16 {\n    desc_ptr[i] = Descriptor::new(buffer_i.physical_addr(), size);\n}\n\n// Submit to device\nmmio.write_doorbell(desc_buffer.physical_addr());\n\n// Wait for completion (interrupt sets fence)\nfence.wait().await;\n\n// Sync for CPU access (streaming buffers)\nbuffer.sync_for_cpu(DmaDirection::DeviceToHost);"
+      },
+      {
+        action: "Userspace interface (ioctl / char dev)",
+        command: "",
+        explanation: "Character device, ioctl commands, memory mapping",
+        visual_cue: "Show char device registration and ioctl handler",
+        narration: "Expose driver to userspace via character device. Register with cdev::register(). Implement ioctl for commands. Support mmap for zero-copy buffer sharing. Use rustos-uapi for stable userspace API definitions.",
+        duration: "2:00",
+        code_example: "use rustos_kernel::cdev::{Cdev, FileOperations};\n\nstruct MyDeviceFile {\n    device: Arc<MyDevice>,\n}\n\nimpl FileOperations for MyDeviceFile {\n    fn ioctl(&self, cmd: u32, arg: usize) -> Result<i32> {\n        match cmd {\n            IOCTL_GET_STATUS => { /* ... */ }\n            IOCTL_SUBMIT_JOB => { /* ... */ }\n            _ => Err(Errno::EINVAL),\n        }\n    }\n    \n    fn mmap(&self, vm: &mut VmArea) -> Result<()> {\n        // Map DMA buffer to userspace\n        vm.map_dma_buffer(&self.device.dma_buffer)\n    }\n}\n\ncdev::register(\"mydevice\", MyDeviceFile { device: device.clone() })?;"
+      }
+    ]
+  },
+  {
+    id: "memory-management",
+    title: "Memory Management Deep Dive",
+    duration: "6:00",
+    type: "concept",
+    description: "Physical allocator, virtual memory, slab, and custom allocators",
+    steps: [
+      {
+        action: "Physical page allocator",
+        command: "",
+        explanation: "Buddy allocator with per-NUMA zones, page flags",
+        visual_cue: "Diagram: zones -> free lists -> page struct",
+        narration: "Physical memory managed by buddy allocator per NUMA zone. Zones: DMA, DMA32, Normal, HighMem. Pages have flags: reserved, buddy, slab, compound. Allocate with alloc_pages(order, gfp_flags). Free with __free_pages().",
+        duration: "1:30"
+      },
+      {
+        action: "Virtual memory and page tables",
+        command: "",
+        explanation: "4-level page tables, kernel/userspace split, PTE flags",
+        visual_cue: "Diagram: PGD -> PUD -> PMD -> PTE -> physical page",
+        narration: "x86_64 uses 4-level page tables. Kernel space: higher half (ffff8000...). Userspace: lower half. PTE flags: Present, RW, User, PWT, PCD, Accessed, Dirty, PAT, Global, NX. Kernel maps physical memory linearly at PAGE_OFFSET.",
+        duration: "1:30"
+      },
+      {
+        action: "Slab allocator (rustos-slab)",
+        command: "",
+        explanation: "Per-CPU caches, object reuse, redzoning, poisoning",
+        visual_cue: "Show slab cache creation and allocation",
+        narration: "rustos-slab provides kmalloc/kfree. Per-CPU caches for lockless allocation. Redzoning detects buffer overflows. Poisoning catches use-after-free. Create caches for frequent objects: kmem_cache_create(\"my_struct\", size, align, flags, ctor).",
+        duration: "1:30"
+      },
+      {
+        action: "Custom allocators for subsystems",
+        command: "",
+        explanation: "Arena, bump, pool allocators for specific use cases",
+        visual_cue: "Show custom allocator implementation",
+        narration: "Subsystems can use specialized allocators: bump allocator for temporary allocations (frame processing), pool allocator for fixed-size objects (network packets), arena for scoped allocations (request handling). All integrate with global OOM handling.",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "scheduling-async",
+    title: "Scheduling & Async in Kernel",
+    duration: "5:00",
+    type: "concept",
+    description: "CFS-like scheduler, async executors, and preemption",
+    steps: [
+      {
+        action: "Task structure and scheduling",
+        command: "",
+        explanation: "Task struct, runqueue, CFS vruntime, preemption model",
+        visual_cue: "Diagram: task -> runqueue -> CPU -> scheduler tick",
+        narration: "Tasks have: state, priority, vruntime, CPU affinity. CFS scheduler picks task with minimum vruntime. Preemption: voluntary (yield) and forced (timer tick). Kernel preemption: CONFIG_PREEMPT_VOLUNTARY or PREEMPT_RT for real-time.",
+        duration: "1:30"
+      },
+      {
+        action: "Async/await in kernel",
+        command: "",
+        explanation: "rustos-executor: waker, future polling, interrupt integration",
+        visual_cue: "Show kernel future and waker implementation",
+        narration: "Kernel uses async for interrupt-driven I/O. rustos-executor provides: Waker tied to IRQ, Future for device operations, polling on interrupt. No heap allocation for kernel futures - use stack-pinned futures. Critical: no blocking in async context!",
+        duration: "2:00"
+      },
+      {
+        action: "Workqueues and threaded interrupts",
+        command: "",
+        explanation: "Deferred work: workqueues, tasklets, threaded IRQs",
+        visual_cue: "Show workqueue submission and threaded IRQ setup",
+        narration: "For non-urgent work: workqueues (kernel threads), tasklets (softirq context), threaded interrupts (IRQ handler -> thread). Use workqueues for: firmware loading, block I/O completion, net RX processing. Threaded IRQs for drivers needing sleeping.",
+        duration: "1:30"
+      }
+    ]
+  },
+  {
+    id: "testing-validation",
+    title: "Testing, Validation & Upstreaming",
+    duration: "8:00",
+    type: "demo",
+    description: "KUnit, hardware testing, fuzzing, and contributing upstream",
+    steps: [
+      {
+        action: "KUnit kernel unit tests",
+        command: "rustos-kernel-tools kunit",
+        explanation: "In-kernel unit testing framework",
+        visual_cue: "Terminal running KUnit tests with results",
+        narration: "KUnit runs in-kernel. Write tests as kernel modules. Use KUNIT_EXPECT_EQ, KUNIT_ASSERT_NOT_ERR_OR_NULL. Run with rustos-kernel-tools kunit. Tests execute in QEMU, results via serial console. Integrate with CI.",
+        duration: "2:00"
+      },
+      {
+        action: "Hardware testing matrix",
+        command: "rustos-kernel-tools hwtest --matrix ci/hardware-matrix.yaml",
+        explanation: "Test on real hardware: laptops, servers, SBCs",
+        visual_cue: "Show hardware matrix YAML and test execution",
+        narration: "Define hardware matrix: device, architecture, firmware version, test suite. rustos-kernel-tools provisions devices (via lab API or manual), runs test suites, collects results. Critical for driver validation.",
+        duration: "2:00"
+      },
+      {
+        action: "Fuzzing with syzkaller",
+        command: "rustos-kernel-tools syzkaller-setup && syzkaller -config config.json",
+        explanation: "Syscall fuzzing for kernel vulnerability discovery",
+        visual_cue: "Show syzkaller config and crash reproduction",
+        narration: "syzkaller generates syscall sequences to find bugs. RustOS provides syscall descriptions. Run in QEMU swarm. Crashes reproduced with C reproducer. Fix, add regression test, verify.",
+        duration: "2:00"
+      },
+      {
+        action: "Contributing upstream",
+        command: "",
+        explanation: "RustOS kernel contribution process: RFC, PR, review, merge",
+        visual_cue: "Show GitHub PR template and review checklist",
+        narration: "Upstream process: 1) RFC for new subsystems/major changes. 2) PR with tests and documentation. 3) Review: safety audit for unsafe, performance benchmark, compatibility. 4) CI passes: build, test, KUnit, hwtest. 5) Maintainer merge. Follow RustOS kernel coding style.",
+        duration: "2:00"
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record actual kernel build and QEMU boot
+- Show GDB debugging session with breakpoints
+- Demonstrate driver probe/remove with PCI device
+- Show DMA buffer allocation and device submission
+- Record KUnit test run in QEMU
+- Show syzkaller finding a bug (staged)
+- Include kernel coding style guide reference
+" %}

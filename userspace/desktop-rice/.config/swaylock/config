@@ -1,0 +1,344 @@
+# Swaylock-effects Configuration - Glassmorphism Lock Screen
+# Catppuccin Mocha theme with blur, clock, and animations
+
+# =============================================================================
+# IMAGE & BACKGROUND
+# =============================================================================
+# Background image (supports ~ expansion)
+# image=~/Pictures/Wallpapers/lockscreen.png
+
+# Background color (fallback)
+color=#1e1e2e
+
+# Image fill mode: fill, fit, stretch, center, tile
+fill=fill
+
+# =============================================================================
+# BLUR & EFFECTS
+# =============================================================================
+# Blur radius (0 = disabled)
+blur=16
+
+# Blur passes (higher = smoother but slower)
+blur-passes=3
+
+# Blur noise
+blur-noise=0.015
+
+# Brightness adjustment (-1.0 to 1.0)
+brightness=0.0
+
+# Contrast adjustment (0.0 to 2.0)
+contrast=1.0
+
+# Saturation adjustment (0.0 to 2.0)
+saturation=1.0
+
+# Vignette (0.0 to 1.0)
+vignette=0.15
+
+# =============================================================================
+# CLOCK
+# =============================================================================
+# Show clock
+clock=true
+
+# Clock format (strftime)
+# %H:%M = 24h, %I:%M %p = 12h
+clock-format=%H:%M
+
+# Clock font
+clock-font=JetBrains Mono Nerd Font
+
+# Clock size
+clock-size=80
+
+# Clock position: center, top-left, top-right, bottom-left, bottom-right
+clock-position=center
+
+# Clock color (RRGGBBAA)
+clock-color=#cdd6f4ff
+
+# Date format
+date-format=%A, %B %d, %Y
+
+# Date font
+date-font=JetBrains Mono Nerd Font
+
+# Date size
+date-size=18
+
+# Date position: below clock
+date-position=center
+
+# Date color
+date-color=#bac2deff
+
+# =============================================================================
+# INDICATOR (Password input indicator)
+# =============================================================================
+# Show indicator
+indicator=true
+
+# Indicator type: circle, line, ring
+indicator-type=ring
+
+# Indicator position: center, bottom
+indicator-position=center
+
+# Indicator size (radius for circle/ring, height for line)
+indicator-radius=80
+
+# Indicator thickness
+indicator-thickness=8
+
+# Indicator spacing (for multiple indicators)
+indicator-spacing=16
+
+# Indicator idle color
+indicator-idle-color=#313244ff
+
+# Indicator input color (when typing)
+indicator-input-color=#cba6f7ff
+
+# Indicator success color (correct password)
+indicator-success-color=#a6e3a1ff
+
+# Indicator error color (wrong password)
+indicator-error-color=#f38ba8ff
+
+# Indicator caps lock color
+indicator-caps-lock-color=#f9e2afff
+
+# Indicator font
+indicator-font=JetBrains Mono Nerd Font
+
+# Indicator text size
+indicator-text-size=14
+
+# Indicator text color
+indicator-text-color=#cdd6f4ff
+
+# =============================================================================
+# INPUT FIELD
+# =============================================================================
+# Show input field (text entry)
+show-failed-attempts=true
+
+# Failed attempts text
+failed-attempts-text=Failed: %d
+
+# Failed attempts color
+failed-attempts-color=#f38ba8ff
+
+# Failed attempts font
+failed-attempts-font=JetBrains Mono Nerd Font
+
+# Failed attempts size
+failed-attempts-size=14
+
+# Failed attempts position
+failed-attempts-position=below-indicator
+
+# =============================================================================
+# KEYBOARD LAYOUT INDICATOR
+# =============================================================================
+# Show keyboard layout
+show-keyboard-layout=true
+
+# Keyboard layout text
+keyboard-layout-text=%s
+
+# Keyboard layout font
+keyboard-layout-font=JetBrains Mono Nerd Font
+
+# Keyboard layout size
+keyboard-layout-size=14
+
+# Keyboard layout color
+keyboard-layout-color=#a6adc8ff
+
+# Keyboard layout position
+keyboard-layout-position=bottom-right
+
+# =============================================================================
+# GRACE PERIOD
+# =============================================================================
+# Grace period (seconds) - time before lock activates after lid close/sleep
+grace=5
+
+# Fade in duration (ms)
+fade-in=200
+
+# =============================================================================
+# DPMS (Display Power Management)
+# =============================================================================
+# Turn off screen after timeout (seconds)
+dpms-timeout=60
+
+# DPMS on/off
+dpms=true
+
+# =============================================================================
+# MOUSE
+# =============================================================================
+# Hide mouse cursor
+hide-mouse-cursor=true
+
+# =============================================================================
+# KEYBINDINGS
+# =============================================================================
+# Key to show/hide password (default: Mod+Shift+p)
+# key-show-password=Mod4+Shift+p
+
+# Key to switch keyboard layout (default: Mod+Shift+k)
+# key-switch-layout=Mod4+Shift+k
+
+# =============================================================================
+# THEME OVERRIDES (Catppuccin Mocha)
+# =============================================================================
+
+# Ring indicator colors (for ring type)
+ring-ver-color=#cba6f7ff      # Verifying
+ring-wrong-color=#f38ba8ff    # Wrong password
+ring-clear-color=#313244ff    # Clear input
+ring-caps-lock-color=#f9e2afff # Caps lock
+
+# Line indicator colors (for line type)
+line-ver-color=#cba6f7ff
+line-wrong-color=#f38ba8ff
+line-clear-color=#313244ff
+line-caps-lock-color=#f9e2afff
+
+# Inside circle colors (for circle type)
+inside-ver-color=#1e1e2eff
+inside-wrong-color=#1e1e2eff
+inside-clear-color=#1e1e2eff
+inside-caps-lock-color=#1e1e2eff
+
+# Separator color
+separator-color=#00000000
+
+# Text colors
+text-color=#cdd6f4ff
+text-ver-color=#cdd6f4ff
+text-wrong-color=#f38ba8ff
+text-clear-color=#cdd6f4ff
+text-caps-lock-color=#f9e2afff
+
+# =============================================================================
+# ADVANCED EFFECTS (swaylock-effects specific)
+# =============================================================================
+
+# Tile background image
+# tile=false
+
+# Ignore empty password
+ignore-empty-password=true
+
+# Show failed attempts
+show-failed-attempts=true
+
+# No fork (for debugging)
+# no-fork=false
+
+# Debug logging
+# debug=false
+
+# =============================================================================
+# CUSTOM SCRIPTS (run on events)
+# =============================================================================
+# Command to run on lock
+# lock-command=
+
+# Command to run on unlock
+# unlock-command=
+
+# Command to run on failed attempt
+# failed-command=
+
+# =============================================================================
+# SCREENSHOT PROTECTION
+# =============================================================================
+# Disable screenshots while locked
+disable-screenshots=true
+
+# =============================================================================
+# COMPOSITOR INTEGRATION
+# =============================================================================
+# Use compositor blur (if supported)
+# compositor-blur=true
+
+# =============================================================================
+# EXAMPLE: Alternative themes (uncomment to use)
+# =============================================================================
+
+# Catppuccin Latte (Light)
+# color=#eff1f5
+# clock-color=#4c4f69ff
+# date-color=#5c5f77ff
+# indicator-idle-color=#ccd0daff
+# indicator-input-color=#8839efff
+# indicator-success-color=#40a02bff
+# indicator-error-color=#d20f39ff
+# ring-ver-color=#8839efff
+# ring-wrong-color=#d20f39ff
+# ring-clear-color=#ccd0daff
+# text-color=#4c4f69ff
+# text-wrong-color=#d20f39ff
+
+# Catppuccin Frappe
+# color=#303446
+# clock-color=#c6d0f5ff
+# date-color=#babbf1ff
+# indicator-idle-color=#414559ff
+# indicator-input-color=#f4b8e4ff
+# indicator-success-color=#a6d189ff
+# indicator-error-color=#e78284ff
+# ring-ver-color=#f4b8e4ff
+# ring-wrong-color=#e78284ff
+# ring-clear-color=#414559ff
+# text-color=#c6d0f5ff
+# text-wrong-color=#e78284ff
+
+# Catppuccin Macchiato
+# color=#24273a
+# clock-color=#cad3f5ff
+# date-color=#b8c0e0ff
+# indicator-idle-color=#363a4fff
+# indicator-input-color=#f5bde6ff
+# indicator-success-color=#a6da95ff
+# indicator-error-color=#ed8796ff
+# ring-ver-color=#f5bde6ff
+# ring-wrong-color=#ed8796ff
+# ring-clear-color=#363a4fff
+# text-color=#cad3f5ff
+# text-wrong-color=#ed8796ff
+
+# Dracula
+# color=#282a36
+# clock-color=#f8f8f2ff
+# date-color=#6272a4ff
+# indicator-idle-color=#44475aff
+# indicator-input-color=#bd93f9ff
+# indicator-success-color=#50fa7bff
+# indicator-error-color=#ff5555ff
+# ring-ver-color=#bd93f9ff
+# ring-wrong-color=#ff5555ff
+# ring-clear-color=#44475aff
+# text-color=#f8f8f2ff
+# text-wrong-color=#ff5555ff
+
+# Nord
+# color=#2e3440
+# clock-color=#d8dee9ff
+# date-color=#4c566aff
+# indicator-idle-color=#3b4252ff
+# indicator-input-color=#81a1c1ff
+# indicator-success-color=#a3be8cff
+# indicator-error-color=#bf616aff
+# ring-ver-color=#81a1c1ff
+# ring-wrong-color=#bf616aff
+# ring-clear-color=#3b4252ff
+# text-color=#d8dee9ff
+# text-wrong-color=#bf616aff

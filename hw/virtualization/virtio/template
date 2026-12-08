@@ -1,0 +1,77 @@
+pkgname=virtio-modules
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="VirtIO kernel modules for virtualization"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://www.kernel.org/doc/html/latest/virtio/"
+depends="linux"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/modules-load.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+
+    # Modules to load
+    cat > $DESTDIR/usr/lib/modules-load.d/virtio.conf << 'EOF'
+# VirtIO kernel modules
+virtio_pci
+virtio_balloon
+virtio_blk
+virtio_scsi
+virtio_net
+virtio_console
+virtio_input
+virtio_gpu
+virtio_rng
+virtio_vsock
+vhost
+vhost_net
+vhost_vsock
+vhost_scsi
+EOF
+
+    # modprobe configuration
+    cat > $DESTDIR/etc/modprobe.d/virtio.conf << 'EOF'
+# VirtIO module options
+options virtio_pci legacy=0
+options virtio_blk request_queues=4
+options virtio_net max_tx_queues=4 max_rx_queues=4
+options vhost_net experimental_zcopytx=1 experimental_zerocopytx=1
+EOF
+
+    # udev rules
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-virtio.rules << 'EOF'
+# VirtIO device udev rules
+SUBSYSTEM=="virtio", GROUP="kvm", MODE="0660"
+KERNEL=="vhost-*", GROUP="kvm", MODE="0660"
+KERNEL=="vhost-vsock", GROUP="kvm", MODE="0660"
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/virtio-modules.service << 'EOF'
+[Unit]
+Description=Load VirtIO kernel modules
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=virtlogd.socket libvirtd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe -a virtio_pci virtio_balloon virtio_blk virtio_scsi virtio_net virtio_console virtio_input virtio_gpu virtio_rng virtio_vsock vhost vhost_net vhost_vsock vhost_scsi
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/virtio-modules
+    cat > $DESTDIR/etc/runit/sv/virtio-modules/run << 'EOF'
+#!/bin/sh
+modprobe -a virtio_pci virtio_balloon virtio_blk virtio_scsi virtio_net virtio_console virtio_input virtio_gpu virtio_rng virtio_vsock vhost vhost_net vhost_vsock vhost_scsi
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/virtio-modules/run
+}

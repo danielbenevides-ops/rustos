@@ -1,0 +1,34 @@
+# Cargo configuration for RustOS examples
+# This config uses the cross-compilation toolchain
+
+[target.x86_64-unknown-linux-musl]
+linker = "x86_64-linux-musl-gcc"
+ar = "x86_64-linux-musl-ar"
+runner = "qemu-x86_64"
+
+[target.aarch64-unknown-linux-musl]
+linker = "aarch64-linux-musl-gcc"
+ar = "aarch64-linux-musl-ar"
+runner = "qemu-aarch64"
+
+[target.riscv64gc-unknown-linux-musl]
+linker = "riscv64-linux-musl-gcc"
+ar = "riscv64-linux-musl-ar"
+runner = "qemu-riscv64"
+
+[target.powerpc64le-unknown-linux-musl]
+linker = "powerpc64le-linux-musl-gcc"
+ar = "powerpc64le-linux-musl-ar"
+runner = "qemu-ppc64le"
+
+[target.s390x-unknown-linux-musl]
+linker = "s390x-linux-musl-gcc"
+ar = "s390x-linux-musl-ar"
+runner = "qemu-s390x"
+
+[build]
+target-dir = "target"
+
+[env]
+# These can be overridden by setup-env.sh
+# CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = "x86_64-linux-musl-gcc"

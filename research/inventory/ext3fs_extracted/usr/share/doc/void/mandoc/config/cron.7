@@ -1,0 +1,49 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "cron" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Cron
+.LP
+.UR https://en.wikipedia.org/wiki/Cron
+cron
+.UE
+is a daemon for running programs at
+regular intervals. The programs and intervals are specified in a \f(CRcrontab\fR file,
+which can be edited with \c
+.UR https://man.voidlinux.org/crontab.1
+crontab(1)
+.UE \c
+\&.
+Running \f(CRcrontab -e\fR as the superuser will edit the system crontab; otherwise,
+it will edit the crontab for the current user.
+.PP
+By default, a cron daemon is not installed. However, multiple cron
+implementations are available, including
+.UR https://github.com/cronie-crond/cronie/
+cronie
+.UE \c
+,
+.UR http://www.jimpryor.net/linux/dcron.html
+dcron
+.UE \c
+,
+.UR http://fcron.free.fr/
+fcron
+.UE
+and more.
+.PP
+Once you have chosen and installed an implementation,
+.UR ./services/index.md#enabling-services
+enable
+.UE
+the corresponding service. There
+is also a generic \f(CRcrond\fR service which is maintained by the alternatives
+system, but there is no real benefit in using it and just makes your setup
+harder to follow.
+.PP
+As an alternative to the standard cron implementations, you can use
+.UR https://man.voidlinux.org/snooze.1
+snooze(1)
+.UE
+together with the
+\f(CRsnooze-hourly\fR, \f(CRsnooze-daily\fR, \f(CRsnooze-weekly\fR and \f(CRsnooze-monthly\fR services,
+which are provided by the \f(CRsnooze\fR package for this purpose. Each of these
+services execute scripts in the respective \f(CR/etc/cron.*\fR directories.

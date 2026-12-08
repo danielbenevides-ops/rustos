@@ -1,0 +1,759 @@
+# RustOS Recovery ISO - mkiso Profile
+# Comprehensive system recovery Live ISO configuration
+
+[global]
+name = "rustos-recovery"
+version = "1.0.0"
+arch = "x86_64"
+output_dir = "../iso"
+work_dir = "/tmp/mkiso-rustos-recovery"
+clean_work_dir = true
+
+[bootstrap]
+# Use Void Linux as base (minimal, musl or glibc)
+repository = "https://repo-default.voidlinux.org/current"
+repository_musl = "https://repo-default.voidlinux.org/current/musl"
+packages = [
+    # Base system
+    "base-system",
+    "base-files",
+    "busybox",
+    "glibc",
+    "linux-firmware",
+
+    # Boot & kernel
+    "linux",
+    "linux-headers",
+    "grub",
+    "grub-x86_64-efi",
+    "grub-i386-pc",
+    "efibootmgr",
+    "systemd-boot",
+    "shim",
+
+    # Filesystem tools
+    "e2fsprogs",
+    "btrfs-progs",
+    "xfsprogs",
+    "f2fs-tools",
+    "dosfstools",
+    "exfatprogs",
+    "ntfs-3g",
+    "zfs",
+
+    # Partition & disk tools
+    "testdisk",
+    "photorec",
+    "fdisk",
+    "parted",
+    "gdisk",
+    "lsblk",
+    "blkid",
+    "smartmontools",
+    "hdparm",
+    "nvme-cli",
+
+    # Filesystem repair
+    "e2fsprogs",
+    "btrfs-progs",
+    "xfsprogs",
+    "f2fs-tools",
+    "zfs",
+
+    # Network
+    "iproute2",
+    "iputils",
+    "dhcpcd",
+    "wpa_supplicant",
+    "networkmanager",
+    "openssh",
+    "curl",
+    "wget",
+    "nmap",
+    "tcpdump",
+    "socat",
+
+    # System utilities
+    "vim",
+    "nano",
+    "less",
+    "tree",
+    "htop",
+    "iotop",
+    "lsof",
+    "strace",
+    "ltrace",
+    "gdb",
+    "perf",
+    "sysstat",
+    "dstat",
+
+    # Archive & compression
+    "tar",
+    "gzip",
+    "bzip2",
+    "xz",
+    "zstd",
+    "lz4",
+    "p7zip",
+    "unzip",
+    "rsync",
+
+    # Recovery specific
+    "chroot",
+    "pwgen",
+    "cracklib",
+    "shadow",
+    "util-linux",
+    "cryptsetup",
+    "lvm2",
+    "mdadm",
+    "dmraid",
+
+    # Package management (for target system repair)
+    "xbps",
+    "xbps-devel",
+
+    # Config management
+    "etckeeper",
+    "git",
+    "timeshift",
+
+    # Automation
+    "ansible",
+    "python3",
+    "python3-paramiko",
+    "python3-jinja2",
+    "python3-yaml",
+
+    # Network boot
+    "dnsmasq",
+    "tftp-hpa",
+    "syslinux",
+    "ipxe",
+    "nginx-light",
+
+    # Hardware detection
+    "lshw",
+    "dmidecode",
+    "pciutils",
+    "usbutils",
+    "hwdata",
+
+    # Locale & fonts
+    "glibc-locales",
+    "terminus-font",
+    "kbd",
+
+    # Documentation
+    "man-pages",
+    "info",
+]
+
+[bootstrap.musl]
+packages = [
+    "base-system-musl",
+    "musl",
+    "linux-musl",
+    # ... same packages but musl variants where available
+]
+
+[chroot]
+# Commands to run inside chroot during build
+setup = """
+# Set hostname
+echo "rustos-recovery" > /etc/hostname
+
+# Configure hosts
+cat > /etc/hosts <<'EOF'
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   rustos-recovery.localdomain rustos-recovery
+EOF
+
+# Set root password (empty for live system)
+echo "root:" | chpasswd -e
+
+# Create live user
+useradd -m -G wheel,storage,network,video,audio -s /bin/bash live
+echo "live:" | chpasswd -e
+
+# Configure sudo
+echo "%wheel ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/wheel
+
+# Enable services
+ln -sf /etc/sv/dhcpcd /etc/runit/runsvdir/default/
+ln -sf /etc/sv/sshd /etc/runit/runsvdir/default/
+ln -sf /etc/sv/NetworkManager /etc/runit/runsvdir/default/
+
+# Configure getty autologin for tty1
+mkdir -p /etc/sv/getty-tty1/conf
+echo 'GETTY_ARGS="--autologin live --noclear"' > /etc/sv/getty-tty1/conf/getty
+
+# Set up recovery menu auto-start
+mkdir -p /etc/profile.d
+cat > /etc/profile.d/recovery-menu.sh <<'SCRIPT'
+if [[ -z "$DISPLAY" ]] && [[ $(tty) == /dev/tty1 ]] && [[ -z "$RECOVERY_MENU_STARTED" ]]; then
+    export RECOVERY_MENU_STARTED=1
+    exec /usr/local/bin/recovery-menu
+fi
+SCRIPT
+
+# Install recovery tools from profile scripts
+mkdir -p /usr/local/bin
+cp /build/scripts/* /usr/local/bin/
+chmod +x /usr/local/bin/*
+
+# Set up etckeeper
+cd /etc && etckeeper init && etckeeper commit "Initial commit"
+
+# Configure timeshift
+mkdir -p /etc/timeshift
+cat > /etc/timeshift/default.json <<'EOF'
+{
+    "backup_device_uuid": "",
+    "backup_device": "",
+    "snapshot_type": "RSYNC",
+    "compress": true,
+    "exclude": [
+        "/tmp/*",
+        "/var/tmp/*",
+        "/var/cache/*",
+        "/home/*/.cache/*",
+        "/run/*",
+        "/proc/*",
+        "/sys/*",
+        "/dev/*",
+        "/mnt/*",
+        "/media/*",
+        "/lost+found/*"
+    ],
+    "include_btrfs_home": false,
+    "stop_cron_emails": true,
+    "boot_snapshots": true,
+    "daily_snapshots": false,
+    "weekly_snapshots": false,
+    "monthly_snapshots": false,
+    "yearly_snapshots": false
+}
+EOF
+
+# Create recovery directories
+mkdir -p /mnt/target /mnt/backup /mnt/recovery /srv/netboot/{tftp,http}
+
+# Generate locale
+echo "en_US.UTF-8 UTF-8" > /etc/default/libc-locales
+xbps-reconfigure -f glibc-locales
+
+# Set timezone to UTC
+ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+
+# Configure SSH for recovery access
+sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config
+
+# Create motd
+cat > /etc/motd <<'EOF'
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    RustOS Recovery Live ISO                                 ║
+║                     Comprehensive System Recovery Toolkit                   ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                            ║
+║  Available tools:                                                          ║
+║  • boot-repair          - GRUB, systemd-boot, UEFI repair                  ║
+║  • partition-recovery   - testdisk/photorec                                ║
+║  • fs-repair            - ext4/btrfs/zfs/xfs/f2fs repair                   ║
+║  • password-reset       - Chroot password reset                            ║
+║  • pkgdb-recovery       - xbps package database recovery                   ║
+║  • config-backup        - etckeeper + timeshift                            ║
+║  • disaster-recovery    - Bare metal restore                               ║
+║  • netboot-setup        - PXE/iPXE/netboot.xyz                             ║
+║  • auto-recovery        - Ansible + shell automation                       ║
+║  • recovery-menu        - Interactive menu (auto-starts on tty1)           ║
+║                                                                            ║
+║  Quick start: Type 'recovery-menu' or just press Enter on tty1             ║
+║                                                                            ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+EOF
+
+# Create issue
+cat > /etc/issue <<'EOF'
+RustOS Recovery Live ISO \v (\l)
+
+Available tools: boot-repair, partition-recovery, fs-repair, password-reset,
+pkgdb-recovery, config-backup, disaster-recovery, netboot-setup, auto-recovery
+
+Type 'recovery-menu' for interactive menu.
+EOF
+
+# Clean up
+xbps-remove -O
+rm -rf /var/cache/xbps/*
+rm -rf /tmp/*
+"""
+
+[iso]
+label = "RustOS-Recovery"
+publisher = "RustOS Project"
+application = "RustOS Recovery Live ISO"
+volume_id = "RustOS-Recovery"
+isohybrid = true
+uefi_boot = true
+bios_boot = true
+secure_boot = false
+
+# GRUB configuration
+grub_config = """
+set timeout=10
+set default=0
+set gfxmode=auto
+set gfxpayload=keep
+insmod all_video
+insmod font
+insmod gfxterm
+insmod png
+
+if loadfont /boot/grub/fonts/unicode.pf2; then
+    set gfxmode=1024x768
+    insmod gfxterm
+    terminal_output gfxterm
+fi
+
+menuentry "RustOS Recovery Live" --class rustos --class gnu-linux --class gnu --class os {
+    linux /live/vmlinuz root=live:CDLABEL=RustOS-Recovery rd.live.image quiet loglevel=3 splash
+    initrd /live/initramfs.img
+}
+
+menuentry "RustOS Recovery Live (Toram)" --class rustos --class gnu-linux --class gnu --class os {
+    linux /live/vmlinuz root=live:CDLABEL=RustOS-Recovery rd.live.image toram quiet loglevel=3 splash
+    initrd /live/initramfs.img
+}
+
+menuentry "RustOS Recovery Live (Debug)" --class rustos --class gnu-linux --class gnu --class os {
+    linux /live/vmlinuz root=live:CDLABEL=RustOS-Recovery rd.live.image debug loglevel=7
+    initrd /live/initramfs.img
+}
+
+menuentry "Memory Test (Memtest86+)" {
+    linux16 /live/memtest86+/memtest.bin
+}
+
+submenu "Advanced Options" {
+    menuentry "RustOS Recovery (Rescue Shell)" {
+        linux /live/vmlinuz root=live:CDLABEL=RustOS-Recovery rd.live.image rd.break=pre-mount quiet
+        initrd /live/initramfs.img
+    }
+
+    menuentry "RustOS Recovery (Emergency Shell)" {
+        linux /live/vmlinuz root=live:CDLABEL=RustOS-Recovery rd.live.image rd.break=initqueue quiet
+        initrd /live/initramfs.img
+    }
+
+    menuentry "Boot from Local Disk" {
+        exit
+    }
+}
+"""
+
+# Syslinux/Isolinux for BIOS fallback
+syslinux_config = """
+DEFAULT menu.c32
+PROMPT 0
+TIMEOUT 300
+ONTIMEOUT rustos-live
+
+MENU TITLE RustOS Recovery Live ISO
+MENU BACKGROUND splash.png
+
+LABEL rustos-live
+    MENU LABEL RustOS Recovery Live
+    KERNEL /live/vmlinuz
+    INITRD /live/initramfs.img
+    APPEND root=live:CDLABEL=RustOS-Recovery rd.live.image quiet loglevel=3
+
+LABEL rustos-toram
+    MENU LABEL RustOS Recovery Live (Toram)
+    KERNEL /live/vmlinuz
+    INITRD /live/initramfs.img
+    APPEND root=live:CDLABEL=RustOS-Recovery rd.live.image toram quiet loglevel=3
+
+LABEL rustos-debug
+    MENU LABEL RustOS Recovery Live (Debug)
+    KERNEL /live/vmlinuz
+    INITRD /live/initramfs.img
+    APPEND root=live:CDLABEL=RustOS-Recovery rd.live.image debug loglevel=7
+
+LABEL memtest
+    MENU LABEL Memory Test (Memtest86+)
+    KERNEL /live/memtest86+/memtest.bin
+
+MENU SEPARATOR
+
+LABEL local
+    MENU LABEL Boot from Local Disk
+    LOCALBOOT 0
+"""
+
+[live]
+# Live system configuration
+username = "live"
+hostname = "rustos-recovery"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+
+# Persistence (optional)
+persistence = false
+persistence_size = "4G"
+
+[initramfs]
+# Initramfs configuration
+compression = "zstd"
+compression_level = 19
+modules = [
+    "loop",
+    "squashfs",
+    "overlay",
+    "cdrom",
+    "sd_mod",
+    "sr_mod",
+    "usb_storage",
+    "ehci_hcd",
+    "ohci_hcd",
+    "uhci_hcd",
+    "xhci_hcd",
+    "nvme",
+    "ata_piix",
+    "ata_generic",
+    "libata",
+    "scsi_mod",
+    "sd_mod",
+    "sr_mod",
+    "sg",
+    "crc32c",
+    "crc32c_intel",
+    "aesni_intel",
+    "xhci_pci",
+]
+filesystems = [
+    "ext4",
+    "btrfs",
+    "xfs",
+    "f2fs",
+    "vfat",
+    "ntfs",
+    "exfat",
+    "zfs",
+]
+kernel_cmdline = "rd.live.image root=live:CDLABEL=RustOS-Recovery quiet loglevel=3"
+
+[hooks]
+# Custom build hooks
+pre_build = """
+# Copy recovery scripts to build directory
+mkdir -p /build/scripts
+cp -r ../scripts/* /build/scripts/
+"""
+
+post_build = """
+# Verify ISO
+echo "ISO created successfully"
+ls -lh ../iso/*.iso
+
+# Generate checksums
+cd ../iso
+sha256sum *.iso > SHA256SUMS
+sha512sum *.iso > SHA512SUMS
+gpg --detach-sign --armor *.iso 2>/dev/null || true
+"""
+
+[pxe]
+# PXE/Netboot configuration
+enabled = true
+tftp_root = "/srv/netboot/tftp"
+http_root = "/srv/netboot/http"
+
+pxe_menu = """
+DEFAULT menu.c32
+PROMPT 0
+TIMEOUT 300
+ONTIMEOUT local
+
+MENU TITLE RustOS Network Boot Menu
+
+LABEL local
+    MENU LABEL Boot from local disk
+    MENU DEFAULT
+    LOCALBOOT 0
+
+LABEL rustos-recovery
+    MENU LABEL RustOS Recovery Live ISO
+    KERNEL rustos-recovery/vmlinuz
+    INITRD rustos-recovery/initramfs.img
+    APPEND root=live:http://%%SERVER_IP%%:8000/rustos-recovery.iso rd.live.image quiet
+
+LABEL rustos-recovery-toram
+    MENU LABEL RustOS Recovery Live (Toram)
+    KERNEL rustos-recovery/vmlinuz
+    INITRD rustos-recovery/initramfs.img
+    APPEND root=live:http://%%SERVER_IP%%:8000/rustos-recovery.iso rd.live.image toram quiet
+
+LABEL memtest
+    MENU LABEL Memtest86+
+    KERNEL memtest86+/memtest.bin
+
+LABEL hdt
+    MENU LABEL Hardware Detection Tool (HDT)
+    KERNEL hdt.c32
+
+MENU SEPARATOR
+
+LABEL netboot-xyz
+    MENU LABEL netboot.xyz (Network Installer)
+    KERNEL netboot.xyz.kpxe
+
+MENU SEPARATOR
+
+LABEL shell
+    MENU LABEL iPXE Shell
+    KERNEL ipxe/shell.kpxe
+"""
+
+ipxe_embed_script = """
+#!ipxe
+
+set base-url http://%%SERVER_IP%%:8000
+set iso rustos-recovery.iso
+
+:start
+menu RustOS iPXE Boot Menu
+item --gap -- ------------------------- Operating Systems -------------------------
+item rustos        RustOS Recovery Live
+item rustos-toram  RustOS Recovery Live (Toram)
+item --gap -- ------------------------- Tools -------------------------
+item memtest       Memtest86+
+item hdt           Hardware Detection Tool
+item shell         iPXE Shell
+item --gap -- ------------------------- Advanced -------------------------
+item netbootxyz    netboot.xyz
+item local         Boot from local disk
+choose --default local --timeout 30000 target && goto \${target}
+
+:rustos
+kernel \${base-url}/rustos-recovery/vmlinuz root=live:\${base-url}/\${iso} rd.live.image quiet loglevel=3 || goto failed
+initrd \${base-url}/rustos-recovery/initramfs.img || goto failed
+boot || goto failed
+
+:rustos-toram
+kernel \${base-url}/rustos-recovery/vmlinuz root=live:\${base-url}/\${iso} rd.live.image toram quiet loglevel=3 || goto failed
+initrd \${base-url}/rustos-recovery/initramfs.img || goto failed
+boot || goto failed
+
+:memtest
+kernel \${base-url}/memtest86+/memtest.bin || goto failed
+boot || goto failed
+
+:hdt
+kernel \${base-url}/hdt.c32 || goto failed
+boot || goto failed
+
+:shell
+shell || goto failed
+
+:netbootxyz
+chain \${base-url}/netboot.xyz.kpxe || goto failed
+
+:local
+exit || goto failed
+
+:failed
+echo Boot failed, dropping to shell
+shell
+"""
+
+[ansible]
+# Ansible integration
+playbooks_dir = "/etc/recovery/ansible"
+scripts_dir = "/etc/recovery/scripts"
+inventory = """
+all:
+  hosts:
+    localhost:
+      ansible_connection: local
+      ansible_user: root
+  children:
+    recovery_targets:
+      hosts:
+        target1:
+          ansible_host: 192.168.1.100
+          ansible_user: root
+          target_disk: /dev/sda
+          target_root_partition: /dev/sda2
+          target_efi_partition: /dev/sda1
+"""
+
+example_playbook = """
+---
+- name: Full System Recovery
+  hosts: recovery_targets
+  become: yes
+  vars:
+    recovery_target: "/mnt/target"
+    backup_dir: "/mnt/backup"
+    new_root_password: "{{ vault_recovery_root_password | default('changeme') }}"
+
+  tasks:
+    - name: Check target system connectivity
+      ping:
+
+    - name: Mount target root partition
+      mount:
+        path: "{{ recovery_target }}"
+        src: "{{ target_root_partition }}"
+        fstype: auto
+        state: mounted
+
+    - name: Mount EFI partition
+      mount:
+        path: "{{ recovery_target }}/boot/efi"
+        src: "{{ target_efi_partition }}"
+        fstype: vfat
+        state: mounted
+      when: target_efi_partition is defined
+
+    - name: Bind mount system directories
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        src: "/{{ item }}"
+        fstype: none
+        opts: bind
+        state: mounted
+      loop:
+        - proc
+        - sys
+        - dev
+        - dev/pts
+        - run
+
+    - name: Repair bootloader (GRUB)
+      command: boot-repair --disk {{ target_disk }} --mode auto
+      register: boot_repair
+      changed_when: boot_repair.rc == 0
+
+    - name: Check and repair root filesystem
+      command: fs-repair --type auto {{ target_root_partition }}
+      register: fs_repair
+      changed_when: fs_repair.rc == 0
+
+    - name: Reset root password
+      command: password-reset --device {{ target_root_partition }} --user root --password "{{ new_root_password }}"
+      register: pwd_reset
+      changed_when: pwd_reset.rc == 0
+
+    - name: Verify package database
+      command: pkgdb-recovery check
+      delegate_to: localhost
+      become: no
+
+    - name: Create recovery report
+      copy:
+        dest: "{{ backup_dir }}/recovery-report-{{ ansible_date_time.iso8601 }}.txt"
+        content: |
+          Recovery completed at {{ ansible_date_time.iso8601 }}
+          Host: {{ inventory_hostname }}
+          Target disk: {{ target_disk }}
+          Boot repair: {{ boot_repair.stdout }}
+          Filesystem repair: {{ fs_repair.stdout }}
+          Password reset: {{ pwd_reset.stdout }}
+
+    - name: Unmount target system
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        state: unmounted
+      loop:
+        - run
+        - dev/pts
+        - dev
+        - sys
+        - proc
+        - boot/efi
+      ignore_errors: yes
+
+    - name: Unmount root partition
+      mount:
+        path: "{{ recovery_target }}"
+        state: unmounted
+      ignore_errors: yes
+"""
+
+[tools]
+# Additional tools to include
+extra_packages = [
+    # Forensics
+    "sleuthkit",
+    "autopsy",
+    "volatility3",
+    "bulk-extractor",
+    "foremost",
+    "scalpel",
+
+    # Encryption
+    "veracrypt",
+    "cryptsetup",
+    "luks-tools",
+
+    # Monitoring
+    "smartmontools",
+    "nvme-cli",
+    "iostat",
+    "vmstat",
+
+    # Benchmarking
+    "fio",
+    "bonnie++",
+    "iozone",
+
+    # Network analysis
+    "wireshark-cli",
+    "tshark",
+    "ettercap",
+    "bettercap",
+
+    # Hardware
+    "stress-ng",
+    "memtest86+",
+    "cpuburn",
+
+    # Editors
+    "neovim",
+    "emacs-nox",
+    "micro",
+
+    # Shells
+    "zsh",
+    "fish",
+    "bash-completion",
+
+    # Version control
+    "git",
+    "git-lfs",
+]
+
+[cleanup]
+# Cleanup after build
+remove = [
+    "/var/cache/xbps/*",
+    "/tmp/*",
+    "/var/tmp/*",
+    "/root/.cache/*",
+    "/home/live/.cache/*",
+    "/usr/share/doc/*",
+    "/usr/share/man/*",
+    "/usr/share/info/*",
+    "/usr/share/locale/*",
+    "/usr/include/*",
+    "/lib/modules/*/build",
+    "/lib/modules/*/source",
+]

@@ -1,0 +1,120 @@
+# Container Registry Server Configuration (Distribution/Registry)
+version: 0.1
+
+log:
+  level: info
+  formatter: json
+  fields:
+    service: registry
+    environment: production
+
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+    maxthreads: 100
+  delete:
+    enabled: true
+  maintenance:
+    uploadpurging:
+      enabled: true
+      age: 168h
+      interval: 24h
+      dryrun: false
+
+http:
+  addr: :5000
+  prefix: /
+  host: https://registry.rustos.local
+  headers:
+    X-Content-Type-Options: [nosniff]
+    Access-Control-Allow-Origin: [*]
+    Access-Control-Allow-Methods: [HEAD, GET, OPTIONS, DELETE]
+    Access-Control-Allow-Headers: [Authorization, Accept, Cache-Control]
+    Access-Control-Max-Age: [1728000]
+    Access-Control-Allow-Credentials: [true]
+  tls:
+    certificate: /etc/registry/certs/registry.crt
+    key: /etc/registry/certs/registry.key
+  debug:
+    addr: :5001
+    prometheus:
+      enabled: true
+      path: /metrics
+
+notifications:
+  endpoints:
+    - name: webhook
+      url: http://webhook.rustos.local/registry-events
+      headers:
+        Authorization: [Bearer {{WEBHOOK_TOKEN}}]
+      timeout: 500ms
+      threshold: 5
+      backoff: 1s
+      disabled: false
+
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
+  file:
+    - file: /var/lib/registry/health
+      interval: 10s
+
+redis:
+  addr: redis:6379
+  password: ""
+  db: 0
+  dialtimeout: 10ms
+  readtimeout: 10ms
+  writetimeout: 10ms
+  pool:
+    maxidle: 16
+    maxactive: 64
+    idletimeout: 300s
+
+proxy:
+  remoteurl: https://registry-1.docker.io
+  username: ""
+  password: ""
+
+compatibility:
+  schema1:
+    signingkeyfile: /etc/registry/keys/schema1.key
+
+validation:
+  manifests:
+    urls:
+      allow:
+        - ^https?://
+      deny:
+        - ^file://
+    tags:
+      max: 100
+      max_length: 128
+    size:
+      max: 4294967296
+
+middleware:
+  registry:
+    - name: prometheus
+      options:
+        registry_path: /metrics
+  repository:
+    - name: prometheus
+      options:
+        registry_path: /metrics
+  storage:
+    - name: prometheus
+      options:
+        registry_path: /metrics
+
+auth:
+  token:
+    realm: https://auth.rustos.local/token
+    service: registry.rustos.local
+    issuer: registry.rustos.local
+    rootcertbundle: /etc/registry/certs/ca.crt
+  htpasswd:
+    realm: Registry Realm
+    path: /etc/registry/htpasswd

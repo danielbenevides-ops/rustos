@@ -1,0 +1,26 @@
+[package]
+name = "xwayland-rs"
+version = "0.1.0"
+edition = "2024"
+description = "XWayland integration"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+x11rb = { workspace = true, features = ["xcb", "composite", "damage", "randr", "render", "xfixes"] }
+wayland-server-rs = { path = "../../../wayland/server" }
+wayland-client-rs = { path = "../../../wayland/client" }
+wayland-protocols-rs = { path = "../../../wayland/protocols" }
+drm-fourcc = { workspace = true }
+gbm = { version = "0.2", features = ["drm"] }
+tokio = { version = "1.40", features = ["macros", "sync", "time"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["composite", "damage", "randr", "render", "glamor"]
+composite = []
+damage = []
+randr = []
+render = []
+glamor = []

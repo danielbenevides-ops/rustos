@@ -1,0 +1,46 @@
+# Active Directory/LDAP - realmd for realm management
+pkgname=realmd
+version=0.17.1
+revision=1
+build_style=meson
+configure_args="
+	-Dman=enabled
+	-Ddistro=rustos
+"
+hostmakedepends="
+	meson
+	pkgconf
+	gettext-tiny
+	xsltproc
+	docbook-xsl-nonsvg
+"
+makedepends="
+	polkit-devel
+	packagekit-devel
+	libxslt-devel
+	libxml2-devel
+	glib-devel
+	dbus-devel
+	krb5-devel
+	openldap-devel
+	samba-devel
+	adcli-devel
+	oddjob-devel
+"
+depends="
+	polkit
+	packagekit
+	libxslt
+	libxml2
+	glib2
+	dbus
+	krb5
+	openldap
+	samba
+	adcli
+	oddjob
+"
+short_desc="Kerberos realm management"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://realmd.freedesktop.org"

@@ -1,0 +1,19 @@
+#!/bin/sh
+# btrfs filesystem mount service (handled by initramfs/fstab)
+
+exec 2>&1
+
+echo "btrfs mount service - filesystems mounted via fstab/initramfs"
+echo "This service ensures btrfs module is loaded."
+
+# Wait for btrfs module
+while ! grep -q "^btrfs " /proc/filesystems; do
+    echo "Waiting for btrfs module..."
+    sleep 2
+done
+
+# Trigger device scan
+btrfs device scan 2>/dev/null || true
+
+echo "btrfs module ready."
+exit 0

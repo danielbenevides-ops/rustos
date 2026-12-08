@@ -1,0 +1,258 @@
+# Font Configuration for rustOS
+# Noto, DejaVu, Liberation fonts with full Unicode coverage
+
+[fontconfig]
+# Enable fontconfig
+enabled = true
+# Fontconfig configuration directory
+config_dir = "/etc/fonts"
+# User font directory
+user_font_dir = "~/.local/share/fonts"
+# System font directories
+system_font_dirs = [
+    "/usr/share/fonts",
+    "/usr/local/share/fonts",
+    "/run/current-system/sw/share/fonts"
+]
+
+[font_families]
+# Primary font families with fallbacks
+sans_serif = [
+    "Noto Sans",
+    "DejaVu Sans",
+    "Liberation Sans",
+    "Noto Sans CJK SC",
+    "Noto Sans CJK TC",
+    "Noto Sans Arabic",
+    "Noto Sans Hebrew",
+    "Noto Sans Devanagari",
+    "Noto Sans Thai",
+    "Noto Color Emoji"
+]
+
+serif = [
+    "Noto Serif",
+    "DejaVu Serif",
+    "Liberation Serif",
+    "Noto Serif CJK SC",
+    "Noto Serif CJK TC",
+    "Noto Serif Arabic",
+    "Noto Serif Hebrew",
+    "Noto Serif Devanagari"
+]
+
+monospace = [
+    "Noto Sans Mono",
+    "DejaVu Sans Mono",
+    "Liberation Mono",
+    "Noto Sans Mono CJK SC",
+    "Noto Sans Mono CJK TC",
+    "Noto Sans Mono Arabic",
+    "Noto Sans Mono Hebrew"
+]
+
+emoji = [
+    "Noto Color Emoji",
+    "Twemoji Mozilla",
+    "Apple Color Emoji",
+    "Segoe UI Emoji"
+]
+
+math = [
+    "Noto Sans Math",
+    "STIX Two Math",
+    "Latin Modern Math"
+]
+
+[font_packages]
+# Package names for different distributions
+void = [
+    "noto-fonts",
+    "noto-fonts-cjk",
+    "noto-fonts-emoji",
+    "noto-fonts-extra",
+    "dejavu-fonts-ttf",
+    "liberation-fonts-ttf",
+    "fontconfig",
+    "freetype",
+    "harfbuzz"
+]
+
+arch = [
+    "noto-fonts",
+    "noto-fonts-cjk",
+    "noto-fonts-emoji",
+    "noto-fonts-extra",
+    "ttf-dejavu",
+    "ttf-liberation",
+    "fontconfig",
+    "freetype2",
+    "harfbuzz"
+]
+
+debian = [
+    "fonts-noto",
+    "fonts-noto-cjk",
+    "fonts-noto-color-emoji",
+    "fonts-noto-extra",
+    "fonts-dejavu",
+    "fonts-liberation2",
+    "fontconfig",
+    "libfreetype6",
+    "libharfbuzz0b"
+]
+
+fedora = [
+    "google-noto-fonts",
+    "google-noto-cjk-fonts",
+    "google-noto-emoji-fonts",
+    "google-noto-fonts-common",
+    "dejavu-fonts-all",
+    "liberation-fonts",
+    "fontconfig",
+    "freetype",
+    "harfbuzz"
+]
+
+[font_rendering]
+# Freetype rendering options
+hinting = "slight"  # none, slight, medium, full
+autohint = true
+lcd_filter = "lcddefault"  # lcdnone, lcddefault, lcdlight, lcdlegacy
+antialias = true
+rgba = "rgb"  # rgb, bgr, vrgb, vbgr, none
+
+# Subpixel rendering
+subpixel = "rgb"
+
+# Fontconfig options
+enable_bitmap = false
+enable_autohint = true
+enable_hinting = true
+enable_subpixel = true
+
+[font_substitutions]
+# Font substitution rules
+"Helvetica" = "Noto Sans"
+"Arial" = "Noto Sans"
+"Times New Roman" = "Noto Serif"
+"Courier New" = "Noto Sans Mono"
+"MS Gothic" = "Noto Sans CJK SC"
+"MS Mincho" = "Noto Serif CJK SC"
+"SimSun" = "Noto Serif CJK SC"
+"SimHei" = "Noto Sans CJK SC"
+"Microsoft YaHei" = "Noto Sans CJK SC"
+"PingFang SC" = "Noto Sans CJK SC"
+"Hiragino Sans GB" = "Noto Sans CJK SC"
+"Nanum Gothic" = "Noto Sans CJK KR"
+"Apple SD Gothic Neo" = "Noto Sans CJK KR"
+"Malgun Gothic" = "Noto Sans CJK KR"
+
+[language_fonts]
+# Per-language font preferences
+ar = {
+    sans = ["Noto Sans Arabic", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif Arabic", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono Arabic", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "rtl"
+}
+
+he = {
+    sans = ["Noto Sans Hebrew", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif Hebrew", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono Hebrew", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "rtl"
+}
+
+zh_CN = {
+    sans = ["Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif CJK SC", "Noto Serif SC", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono CJK SC", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+zh_TW = {
+    sans = ["Noto Sans CJK TC", "Noto Sans TC", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif CJK TC", "Noto Serif TC", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono CJK TC", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+ja = {
+    sans = ["Noto Sans CJK JP", "Noto Sans JP", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif CJK JP", "Noto Serif JP", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono CJK JP", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+ko = {
+    sans = ["Noto Sans CJK KR", "Noto Sans KR", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif CJK KR", "Noto Serif KR", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono CJK KR", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+hi = {
+    sans = ["Noto Sans Devanagari", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif Devanagari", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono Devanagari", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+th = {
+    sans = ["Noto Sans Thai", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif Thai", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono Thai", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+el = {
+    sans = ["Noto Sans Greek", "Noto Sans", "DejaVu Sans"]
+    serif = ["Noto Serif Greek", "Noto Serif", "DejaVu Serif"]
+    mono = ["Noto Sans Mono Greek", "Noto Sans Mono", "DejaVu Sans Mono"]
+    direction = "ltr"
+}
+
+ru = {
+    sans = ["Noto Sans", "DejaVu Sans", "Liberation Sans"]
+    serif = ["Noto Serif", "DejaVu Serif", "Liberation Serif"]
+    mono = ["Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono"]
+    direction = "ltr"
+}
+
+default = {
+    sans = ["Noto Sans", "DejaVu Sans", "Liberation Sans"]
+    serif = ["Noto Serif", "DejaVu Serif", "Liberation Serif"]
+    mono = ["Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono"]
+    direction = "ltr"
+}
+
+[font_sizes]
+# Default font sizes (in points)
+ui = 10
+document = 11
+monospace = 9
+heading = 14
+small = 8
+
+[font_dpi]
+# DPI settings
+default = 96
+hidpi = 192
+scale_factor = 1.0
+
+[font_cache]
+# Font cache settings
+cache_dir = "/var/cache/fontconfig"
+max_cache_size = "100M"
+cleanup_interval = "7d"
+
+[font_validation]
+# Validate fonts on install
+validate_on_install = true
+# Check for broken fonts
+check_broken = true
+# Verify font licenses
+verify_licenses = true
+# Accepted licenses
+accepted_licenses = ["OFL", "Apache-2.0", "MIT", "GPL-2.0-with-font-exception", "LGPL-2.1"]

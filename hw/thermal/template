@@ -1,0 +1,14 @@
+pkgname=rustos-thermal
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="Thermal management meta-package (thermal zones, fan control)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org"
+depends="thermal-zone fan-control thermald"
+
+do_install() {
+    # Meta-package - no files to install
+    :
+}

@@ -1,0 +1,17 @@
+[package]
+name = "vulkan-loader-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Vulkan loader (vulkan-rs)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+ash = { workspace = true }
+vulkan-loader = { workspace = true }
+libloading = "0.8"
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = []

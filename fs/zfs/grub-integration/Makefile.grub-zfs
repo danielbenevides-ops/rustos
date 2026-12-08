@@ -1,0 +1,42 @@
+# Makefile for building GRUB ZFS module
+# This builds the grub-zfs module for GRUB 2.06+
+
+GRUB_VERSION := 2.06
+ZFS_VERSION := 2.2.6
+
+# Paths
+GRUB_SRC := /usr/src/grub-$(GRUB_VERSION)
+ZFS_SRC := /usr/src/zfs-$(ZFS_VERSION)
+BUILD_DIR := $(CURDIR)/build
+
+# Module names
+MODULES := zfs zfsinfo zfscrypt
+
+all: $(addprefix $(BUILD_DIR)/, $(MODULES).mod)
+
+$(BUILD_DIR)/%.mod: $(BUILD_DIR)/%.c
+	$(CC) -I$(GRUB_SRC)/include -I$(ZFS_SRC)/include \
+	    -I$(ZFS_SRC)/module/ikconfig \
+	    -I$(ZFS_SRC)/module/zfs \
+	    -I$(ZFS_SRC)/module/spl \
+	    -shared -fPIC -o $@ $<
+
+$(BUILD_DIR)/zfs.c: $(ZFS_SRC)/module/zfs/grub-zfs.c
+	cp $< $@
+
+$(BUILD_DIR)/zfsinfo.c: $(ZFS_SRC)/module/zfs/grub-zfsinfo.c
+	cp $< $@
+
+$(BUILD_DIR)/zfscrypt.c: $(ZFS_SRC)/module/zfs/grub-zfscrypt.c
+	cp $< $@
+
+install: all
+	install -d $(DESTDIR)/usr/lib/grub/$(shell uname -m)-efi/
+	install -m 644 $(BUILD_DIR)/*.mod $(DESTDIR)/usr/lib/grub/$(shell uname -m)-efi/
+	install -d $(DESTDIR)/usr/lib/grub/i386-pc/
+	install -m 644 $(BUILD_DIR)/*.mod $(DESTDIR)/usr/lib/grub/i386-pc/
+
+clean:
+	rm -rf $(BUILD_DIR)
+
+.PHONY: all install clean

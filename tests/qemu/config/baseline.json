@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-01-01T00:00:00Z",
+  "benchmarks": {
+    "x86_64_bios_boot_time": 45.0,
+    "x86_64_uefi_boot_time": 50.0,
+    "aarch64_uefi_boot_time": 60.0,
+    "x86_64_bios_memory_usage": 25.0,
+    "x86_64_uefi_memory_usage": 28.0,
+    "aarch64_uefi_memory_usage": 30.0,
+    "x86_64_bios_disk_usage": 15.0,
+    "x86_64_uefi_disk_usage": 15.0,
+    "aarch64_uefi_disk_usage": 15.0,
+    "x86_64_bios_cpu_usage": 10000.0,
+    "x86_64_uefi_cpu_usage": 9500.0,
+    "aarch64_uefi_cpu_usage": 8000.0,
+    "x86_64_bios_network_throughput": 100.0,
+    "x86_64_uefi_network_throughput": 100.0,
+    "aarch64_uefi_network_throughput": 100.0
+  }
+}

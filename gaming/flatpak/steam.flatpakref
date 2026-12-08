@@ -1,0 +1,24 @@
+[Flatpak Ref]
+Title=Steam
+Name=com.valvesoftware.Steam
+Branch=stable
+IsRuntime=false
+Collection=flathub
+Url=https://flathub.org/repo/appstream/com.valvesoftware.Steam.flatpakref
+Homepage=https://store.steampowered.com/
+Comment=Valve's Steam client with native Linux and Proton support
+Icon=https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/steam/steam_icon.png
+Categories=Game;Application;
+Keywords=game;gaming;steam;valve;proton;windows;compatibility;
+License=Proprietary
+LicenseUrl=https://store.steampowered.com/subscriber_agreement/
+Size=2.5GB
+DownloadSize=1.2GB
+InstalledSize=3.5GB
+RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo
+Runtime=org.freedesktop.Platform
+RuntimeVersion=24.08
+Sdk=org.freedesktop.Sdk
+SdkVersion=24.08
+Command=steam
+DesktopFileNamePrefix=com.valvesoftware.Steam

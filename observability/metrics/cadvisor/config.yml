@@ -1,0 +1,47 @@
+# cAdvisor Configuration
+# Run with: cadvisor --docker_only=false --containerd=unix:///run/containerd/containerd.sock --port=8080
+
+storage_driver: "influxdb"
+storage_driver_db: "cadvisor"
+storage_driver_host: "influxdb:8086"
+storage_driver_user: "cadvisor"
+storage_driver_password: "${CADVISOR_INFLUX_PASSWORD}"
+
+# Container runtime
+containerd:
+  endpoint: "unix:///run/containerd/containerd.sock"
+  timeout: "10s"
+
+docker:
+  endpoint: "unix:///var/run/docker.sock"
+  timeout: "10s"
+
+# Metrics
+port: 8080
+housekeeping_interval: "10s"
+event_storage_event_limit: 1000
+event_storage_age_limit: "30m"
+
+# Prometheus metrics
+prometheus_endpoint: "/metrics"
+
+# Log level
+log_level: "info"
+log_format: "json"
+
+# Disable metrics for specific containers
+disable_metrics: []
+# disable_metrics:
+#   - "percpu"
+#   - "cpu_topology"
+
+# Docker container labels to include as metrics
+docker_labels_as_tags:
+  - "com.docker.compose.service"
+  - "com.docker.compose.project"
+  - "io.kubernetes.pod.name"
+  - "io.kubernetes.pod.namespace"
+  - "io.kubernetes.container.name"
+
+# Container name regex to include
+container_name_regex: ".*"

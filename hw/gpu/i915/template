@@ -1,0 +1,60 @@
+pkgname=i915-firmware
+version=20240315
+revision=1
+build_style=meta
+short_desc="Intel GPU firmware and i915 kernel module support"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:linux-firmware"
+homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+depends="linux linux-firmware mesa-dri mesa-vulkan-intel xf86-video-intel intel-gpu-tools"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/firmware/i915
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+
+    # udev rules for Intel GPU
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-i915.rules << 'EOF'
+# Intel GPU udev rules
+SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="video", MODE="0666"
+SUBSYSTEM=="drm", KERNEL=="card*", GROUP="video", MODE="0666"
+EOF
+
+    # modprobe configuration for i915
+    cat > $DESTDIR/etc/modprobe.d/i915.conf << 'EOF'
+# Intel i915 kernel module options
+options i915 enable_guc=3
+options i915 enable_fbc=1
+options i915 enable_dc=1
+options i915 enable_psr=1
+options i915 fastboot=1
+options i915 semaphores=1
+options i915 nuclear_pageflip=1
+EOF
+
+    # systemd service
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/i915-init.service << 'EOF'
+[Unit]
+Description=Intel GPU (i915) Initialization
+After=systemd-udev-settle.service
+Before=graphical.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe i915
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/i915
+    cat > $DESTDIR/etc/runit/sv/i915/run << 'EOF'
+#!/bin/sh
+exec modprobe i915
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/i915/run
+}

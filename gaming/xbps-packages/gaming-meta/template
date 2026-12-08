@@ -1,0 +1,90 @@
+# Gaming Meta Package for RUSTOS
+pkgname=gaming-meta
+version=1.0.0
+revision=1
+build_style=meta
+short_desc="Meta package for complete gaming support on RUSTOS"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="GPL-3.0-only"
+homepage="https://rustos.local/gaming"
+
+# Core gaming components
+depends="steam lutris wine proton-ge-custom gamemode mangohud steam-input dxvk vkd3d-proton mesa zink xdg-desktop-portal-gtk xdg-desktop-portal-kde cpupower"
+
+# Flatpak fallbacks (optional, used when xbps packages unavailable)
+# flatpak_depends="com.valvesoftware.Steam net.lutris.Lutris org.winehq.Wine com.feralinteractive.GameMode org.freedesktop.Platform.VulkanLayer.MangoHud com.valvesoftware.Steam.UdevRules org.freedesktop.Platform.VulkanLayer.dxvk org.freedesktop.Platform.VulkanLayer.VKD3D-Proton org.freedesktop.Platform.GL.default org.freedesktop.Platform.GL32.default org.freedesktop.portal.Desktop"
+
+# Optdepends for additional features
+optdepends="anti-cheat-eac: Easy Anti-Cheat userspace support
+anti-cheat-battleye: BattlEye userspace support
+gamescope: Steam Deck style session
+protonup-qt: Proton version manager
+heroic-games-launcher: Epic/GOG games launcher
+bottles: Wine prefix manager
+wine-gecko: Wine Gecko for .NET apps
+wine-mono: Wine Mono for .NET apps
+vkd3d: Direct3D 12 to Vulkan translation
+dxvk-nvapi: NVAPI support for DXVK
+lib32-vulkan-icd-loader: 32-bit Vulkan loader
+lib32-mesa: 32-bit Mesa
+lib32-gamemode: 32-bit GameMode
+lib32-mangohud: 32-bit MangoHud
+goverlay: MangoHud GUI configurator
+corectrl: AMD GPU control
+radeontop: AMD GPU monitoring
+nvtop: NVIDIA GPU monitoring
+intel-gpu-tools: Intel GPU monitoring
+feral-gamemode: Feral GameMode daemon
+cpupower: CPU frequency scaling
+thermald: Thermal management
+tlp: Laptop power management
+auto-cpufreq: Automatic CPU frequency scaling"
+
+# Conflicts with conflicting packages
+conflicts="steam-runtime steam-native-runtime"
+
+# Provides virtual packages
+provides="gaming-environment"
+
+# Architecture
+archs="x86_64"
+
+# Build options
+options="!check !strip"
+
+do_install() {
+    # Meta package - no files to install
+    :
+}
+
+# Post-install message
+post_install() {
+    echo "========================================="
+    echo "RUSTOS Gaming Environment Installed"
+    echo "========================================="
+    echo ""
+    echo "Core components:"
+    echo "  - Steam (native + Proton)"
+    echo "  - Lutris / Wine / Proton-GE"
+    echo "  - GameMode (Feral)"
+    echo "  - MangoHud (overlay)"
+    echo "  - Steam Input (controller support)"
+    echo "  - Vulkan (DXVK, VKD3D-Proton)"
+    echo "  - OpenGL (Mesa, Zink)"
+    echo "  - Anti-cheat (EAC, BattlEye - userspace)"
+    echo "  - Game portals (xdg-desktop-portal)"
+    echo "  - Performance tools (gamemode, cpupower)"
+    echo ""
+    echo "To enable GameMode for a game:"
+    echo "  gamemoderun <game-command>"
+    echo ""
+    echo "To enable MangoHud overlay:"
+    echo "  mangohud <game-command>"
+    echo "  Or set MANGOHUD=1 in Steam launch options"
+    echo ""
+    echo "For Flatpak fallback, install flatpak and run:"
+    echo "  flatpak install flathub com.valvesoftware.Steam net.lutris.Lutris"
+    echo ""
+    echo "Configure controllers via Steam Input in Steam settings"
+    echo "========================================="
+}

@@ -1,0 +1,169 @@
+# RustOS Cross-Compilation Cargo Configuration
+# 
+# Usage:
+# 1. Copy this file to your project's .cargo/config.toml
+# 2. Or set CARGO_CONFIG environment variable to this file
+# 3. Or place in ~/.cargo/config.toml for global configuration
+#
+# For each target, ensure the corresponding toolchain is built:
+#   ./scripts/build-toolchain.sh <target> all
+
+[target.x86_64-unknown-linux-musl]
+linker = "x86_64-linux-musl-gcc"
+ar = "x86_64-linux-musl-ar"
+runner = "qemu-x86_64"
+
+[target.aarch64-unknown-linux-musl]
+linker = "aarch64-linux-musl-gcc"
+ar = "aarch64-linux-musl-ar"
+runner = "qemu-aarch64"
+
+[target.riscv64gc-unknown-linux-musl]
+linker = "riscv64-linux-musl-gcc"
+ar = "riscv64-linux-musl-ar"
+runner = "qemu-riscv64"
+
+[target.powerpc64le-unknown-linux-musl]
+linker = "powerpc64le-linux-musl-gcc"
+ar = "powerpc64le-linux-musl-ar"
+runner = "qemu-ppc64le"
+
+[target.s390x-unknown-linux-musl]
+linker = "s390x-linux-musl-gcc"
+ar = "s390x-linux-musl-ar"
+runner = "qemu-s390x"
+
+# Global build settings
+[build]
+# Number of parallel jobs (defaults to number of CPUs)
+jobs = 4
+
+# Enable rustc incremental compilation
+incremental = true
+
+# Cache directory for build artifacts
+target-dir = "target"
+
+# Rustc wrapper for distributed compilation (sccache, icecc, etc.)
+# rustc-wrapper = "sccache"
+
+[net]
+# Use Git CLI for fetching git dependencies
+git-fetch-with-cli = true
+
+# Offline mode (use cached dependencies)
+# offline = false
+
+[registry]
+# Use sparse index for faster crate index updates
+crates-io = "sparse+https://index.crates.io/"
+
+# Alternative registries
+# my-registry = { index = "https://github.com/my-org/my-registry" }
+
+[source.crates-io]
+# Replace crates.io with a mirror (for faster downloads in certain regions)
+# replace-with = "my-mirror"
+
+[source.my-mirror]
+# registry = "https://mirrors.tuna.tsinghua.edu.cn/git/crates.io-index.git"
+
+[profile.dev]
+# Debug profile settings
+opt-level = 0
+debug = true
+rpath = false
+lto = false
+debug-assertions = true
+codegen-units = 256
+panic = "unwind"
+overflow-checks = true
+
+[profile.release]
+# Release profile settings
+opt-level = 3
+debug = false
+rpath = false
+lto = "thin"
+debug-assertions = false
+codegen-units = 16
+panic = "abort"
+overflow-checks = false
+
+[profile.release-lto]
+# Maximum optimization with LTO
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+
+[profile.test]
+# Test profile settings
+inherits = "dev"
+debug = true
+
+[profile.bench]
+# Benchmark profile settings
+inherits = "release"
+debug = false
+
+# Target-specific profile overrides
+[target.x86_64-unknown-linux-musl.profile.release]
+lto = "thin"
+codegen-units = 1
+
+[target.aarch64-unknown-linux-musl.profile.release]
+lto = "thin"
+codegen-units = 1
+
+[target.riscv64gc-unknown-linux-musl.profile.release]
+lto = "thin"
+codegen-units = 1
+
+[target.powerpc64le-unknown-linux-musl.profile.release]
+lto = "thin"
+codegen-units = 1
+
+[target.s390x-unknown-linux-musl.profile.release]
+lto = "thin"
+codegen-units = 1
+
+# Cross-compilation environment variables
+[env]
+# Set default target if not specified
+# CARGO_BUILD_TARGET = "x86_64-unknown-linux-musl"
+
+# Force static linking for musl targets
+# RUSTFLAGS = "-C target-feature=+crt-static"
+
+# Common RUSTFLAGS for cross-compilation
+# RUSTFLAGS = "-C linker=clang -C link-arg=--sysroot=/path/to/sysroot"
+
+# Example: Cross-compile with specific CPU features
+# RUSTFLAGS_x86_64_UNKNOWN_LINUX_MUSL = "-C target-cpu=x86-64-v3"
+# RUSTFLAGS_AARCH64_UNKNOWN_LINUX_MUSL = "-C target-cpu=neoverse-n1"
+# RUSTFLAGS_RISCV64GC_UNKNOWN_LINUX_MUSL = "-C target-cpu=generic-rv64"
+# RUSTFLAGS_POWERPC64LE_UNKNOWN_LINUX_MUSL = "-C target-cpu=power9"
+# RUSTFLAGS_S390X_UNKNOWN_LINUX_MUSL = "-C target-cpu=z13"
+
+# Cargo build scripts
+[build]
+# Target-specific build script settings
+# target = "x86_64-unknown-linux-musl"
+
+# Aliases for common commands
+[alias]
+# Cross-compile for all targets
+cross-build = "build --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl --target riscv64gc-unknown-linux-musl --target powerpc64le-unknown-linux-musl --target s390x-unknown-linux-musl"
+
+# Test on all targets (requires QEMU)
+cross-test = "test --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl --target riscv64gc-unknown-linux-musl --target powerpc64le-unknown-linux-musl --target s390x-unknown-linux-musl"
+
+# Check all targets
+cross-check = "check --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl --target riscv64gc-unknown-linux-musl --target powerpc64le-unknown-linux-musl --target s390x-unknown-linux-musl"
+
+# Build with specific target
+x86 = "build --target x86_64-unknown-linux-musl"
+arm = "build --target aarch64-unknown-linux-musl"
+riscv = "build --target riscv64gc-unknown-linux-musl"
+ppc = "build --target powerpc64le-unknown-linux-musl"
+s390 = "build --target s390x-unknown-linux-musl"

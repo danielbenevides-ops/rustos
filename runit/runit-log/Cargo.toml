@@ -1,0 +1,20 @@
+[package]
+name = "runit-log"
+version = "0.1.0"
+edition = "2021"
+description = "Log rotation and svlogd integration for runit"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+runit-core = { path = "../runit-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+notify = { workspace = true }
+flume = "0.11"
+flate2 = "1.0"
+walkdir = { workspace = true }

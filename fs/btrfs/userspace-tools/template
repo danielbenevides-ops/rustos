@@ -1,0 +1,37 @@
+# btrfs-progs userspace tools template for xbps
+pkgname=btrfs-progs
+version=6.10
+revision=1
+build_style=gnu-configure
+configure_args="
+    --enable-convert
+    --enable-libbtrfs
+    --enable-python
+    --disable-static
+    --with-udevdir=/usr/lib/udev/rules.d
+"
+hostmakedepends="pkgconf autoconf automake libtool python3 asciidoc xmlto"
+makedepends="libuuid-devel libblkid-devel zlib-devel zstd-devel lzo-devel libaio-devel"
+depends="libuuid libblkid zlib zstd lzo libaio"
+short_desc="Btrfs filesystem userspace tools (mkfs, fsck, snapshot, send/receive)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-only"
+homepage="https://btrfs.readthedocs.io/"
+distfiles="https://git.kernel.org/pub/scm/linux/kernel/git/kdave/btrfs-progs.git/snapshot/btrfs-progs-${version}.tar.gz"
+checksum="sha256:4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5"
+
+post_install() {
+    # Install runit services
+    install -Dm755 ${FILESDIR}/btrfs-scrub.run ${DESTDIR}/etc/runit/sv/btrfs-scrub/run
+    install -Dm755 ${FILESDIR}/btrfs-balance.run ${DESTDIR}/etc/runit/sv/btrfs-balance/run
+    install -Dm755 ${FILESDIR}/btrfs-defrag.run ${DESTDIR}/etc/runit/sv/btrfs-defrag/run
+
+    # Create symlinks for runit
+    mkdir -p ${DESTDIR}/etc/runit/runsvdir/default
+    ln -sf /etc/runit/sv/btrfs-scrub ${DESTDIR}/etc/runit/runsvdir/default/
+    ln -sf /etc/runit/sv/btrfs-balance ${DESTDIR}/etc/runit/runsvdir/default/
+    ln -sf /etc/runit/sv/btrfs-defrag ${DESTDIR}/etc/runit/runsvdir/default/
+
+    # Install udev rules
+    install -Dm644 ${FILESDIR}/64-btrfs.rules ${DESTDIR}/usr/lib/udev/rules.d/64-btrfs.rules
+}

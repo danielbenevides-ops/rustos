@@ -1,0 +1,45 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "php" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH PHP
+.LP
+There are two ways to install PHP packages with XBPS:
+.IP "1." 3
+Using the versioned packages (recommended).
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "2." 3
+Using the meta-packages.
+.SS
+Versioned PHP Packages
+.LP
+It is generally recommended to use versioned PHP packages (e.g. \f(CRphp8.1\fR,
+\f(CRphp8.1-apcu\fR, etc.) for most use cases as this ensures a consistent environment
+on updates with minimal or no intervention required.
+.SS
+PHP Meta-packages
+.LP
+In Void, the \f(CRphp\fR package is a meta-package that points to the latest upstream
+PHP version. This convention is followed by all packages prefixed with \f(CRphp-\fR,
+such as \f(CRphp-fpm\fR, as well as \f(CRxdebug\fR and \f(CRcomposer\fR. See \c
+.UR https://github.com/void-linux/void-packages/blob/master/srcpkgs/php/template
+the \f(CRphp\fR
+template
+.UE
+for a complete list. It is recommended to only use these meta-packages for
+development purposes.
+.PP
+When using a PHP meta-package, be warned that updating may require manual
+intervention if a new major PHP version has been added to the repository. As a
+part of the version change, the configuration location will change to reflect
+the new version. For example, upgrading from 8.0 to 8.1 would result in the
+configuration path changing from \f(CR/etc/php8.0\fR to \f(CR/etc/php8.1\fR. Any
+customizations that have been made need to be manually applied to the new
+configuration directory.
+.PP
+\f(CRphp-fpm\fR updates require special care since they include a runit service. In
+this case, ensure that the new runit service is started and that applications
+using the previous version of \f(CRphp-fpm\fR can access the new \f(CRphp-fpm\fR instance.
+In particular, make sure any applications accessing the FPM instance have the
+correct TCP/unix socket address.

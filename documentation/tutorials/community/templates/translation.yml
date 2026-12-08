@@ -1,0 +1,82 @@
+name: "Translation Contribution"
+about: "Contribute translations for subtitles or narration scripts"
+labels: ["translation"]
+body:
+  - type: input
+    id: tutorial_id
+    attributes:
+      label: "Tutorial ID"
+      description: "Which tutorial? (e.g., 01-installation)"
+      placeholder: "01-installation"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: "Target Language"
+      description: "Which language are you translating to?"
+      options:
+        - pt-BR: "Portuguese (Brazil)"
+        - es: "Spanish"
+        - zh-CN: "Chinese (Simplified)"
+        - ja: "Japanese"
+        - de: "German"
+        - fr: "French"
+        - other: "Other (specify in description)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: "Translation Type"
+      description: "What are you translating?"
+      options:
+        - subtitles: "Subtitles only (VTT/SRT)"
+        - narration_script: "Narration script for TTS/human recording"
+        - both: "Both subtitles and narration"
+        - description: "Video description and metadata"
+    validations:
+      required: true
+
+  - type: textarea
+    id: content
+    attributes:
+      label: "Translated Content"
+      description: "Paste your translation here or provide a link to the file"
+      placeholder: |
+        ## Option 1: Paste translation directly
+        
+        1
+        00:00:00.000 --> 00:00:05.000
+        Bem-vindo ao tutorial de instalação do RustOS!
+        
+        ## Option 2: Link to file
+        Google Drive: https://drive.google.com/...
+        GitHub Gist: https://gist.github.com/...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: quality
+    attributes:
+      label: "Quality Checklist"
+      options:
+        - label: "Technical terms preserved (RustOS, cargo, crates.io, etc.)"
+          required: true
+        - label: "Natural, fluent translation (not machine-translated)"
+          required: true
+        - label: "Matches timing of original (for subtitles)"
+          required: false
+        - label: "Follows language-specific style guide"
+          required: true
+        - label: "Reviewed by native speaker"
+          required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Translator Notes"
+      description: "Any decisions, uncertainties, or context for reviewers"
+      placeholder: "Translated 'kernel' as 'núcleo' per PT-BR tech convention..."

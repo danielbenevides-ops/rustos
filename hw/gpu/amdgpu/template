@@ -1,0 +1,63 @@
+pkgname=amdgpu-firmware
+version=20240315
+revision=1
+build_style=meta
+short_desc="AMD GPU firmware and kernel module support"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:linux-firmware"
+homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+depends="linux linux-firmware mesa-dri mesa-vulkan-radeon"
+
+do_install() {
+    install -d -m 755 $DESTDIR/usr/lib/firmware/amdgpu
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/etc/modprobe.d
+
+    # AMD GPU firmware files are provided by linux-firmware package
+    # This package ensures proper module loading and udev rules
+
+    # udev rules for AMD GPU
+    cat > $DESTDIR/usr/lib/udev/rules.d/70-amdgpu.rules << 'EOF'
+# AMD GPU udev rules
+SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="video", MODE="0666"
+SUBSYSTEM=="drm", KERNEL=="card*", GROUP="video", MODE="0666"
+KERNEL=="kfd", GROUP="video", MODE="0666"
+EOF
+
+    # modprobe configuration for amdgpu
+    cat > $DESTDIR/etc/modprobe.d/amdgpu.conf << 'EOF'
+# AMD GPU kernel module options
+options amdgpu si_support=1
+options amdgpu cik_support=1
+options amdgpu dpm=1
+options amdgpu aspm=1
+options amdgpu runpm=1
+options amdgpu audio=1
+EOF
+
+    # systemd service for GPU initialization
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/amdgpu-init.service << 'EOF'
+[Unit]
+Description=AMD GPU Initialization
+After=systemd-udev-settle.service
+Before=graphical.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe amdgpu
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/amdgpu
+    cat > $DESTDIR/etc/runit/sv/amdgpu/run << 'EOF'
+#!/bin/sh
+exec modprobe amdgpu
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/amdgpu/run
+}

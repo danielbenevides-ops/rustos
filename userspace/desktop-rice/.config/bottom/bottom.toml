@@ -1,0 +1,397 @@
+# Bottom Configuration - Catppuccin Mocha Theme
+# Cross-platform graphical process/system monitor
+
+# =============================================================================
+# COLORS - Catppuccin Mocha
+# =============================================================================
+[colors]
+# Table colors
+table_header = ["#cba6f7", "#1e1e2e", "bold"]
+table_row = ["#cdd6f4", "#1e1e2e"]
+table_selected = ["#1e1e2e", "#cba6f7", "bold"]
+
+# Graph colors
+cpu_graph = ["#cba6f7"]
+mem_graph = ["#a6e3a1"]
+swap_graph = ["#f9e2af"]
+net_rx_graph = ["#89b4fa"]
+net_tx_graph = ["#74c7ec"]
+disk_read_graph = ["#89b4fa"]
+disk_write_graph = ["#cba6f7"]
+temp_graph = ["#f38ba8"]
+battery_graph = ["#a6e3a1"]
+
+# Widget colors
+cpu_color = ["#cba6f7"]
+mem_color = ["#a6e3a1"]
+swap_color = ["#f9e2af"]
+net_color = ["#89b4fa"]
+disk_color = ["#f9e2af"]
+temp_color = ["#f38ba8"]
+battery_color = ["#a6e3a1"]
+process_color = ["#cdd6f4"]
+
+# Text colors
+text = "#cdd6f4"
+text_muted = "#6c7086"
+text_header = "#cba6f7"
+text_warning = "#f9e2af"
+text_error = "#f38ba8"
+text_success = "#a6e3a1"
+text_info = "#89dceb"
+
+# Border colors
+border = "#313244"
+border_focused = "#cba6f7"
+
+# Background
+bg = "#1e1e2e"
+bg_widget = "#181825"
+bg_selected = "#313244"
+
+# =============================================================================
+# FLAGS
+# =============================================================================
+[flags]
+# Update rate in milliseconds
+rate = 1000
+
+# Default time value for time-based widgets
+default_time_value = 60
+
+# Enable/disable specific widgets
+cpu_enabled = true
+mem_enabled = true
+swap_enabled = true
+net_enabled = true
+disk_enabled = true
+temp_enabled = true
+battery_enabled = true
+process_enabled = true
+
+# CPU settings
+cpu_per_cpu = true
+cpu_avg = true
+cpu_temp = true
+cpu_power = false
+
+# Memory settings
+mem_show_swap = true
+mem_show_cache = true
+mem_show_buffers = true
+
+# Network settings
+net_auto_scale = true
+net_show_totals = true
+net_show_graph = true
+net_interface = ""  # empty = all
+
+# Disk settings
+disk_show_physical = true
+disk_show_logical = true
+disk_show_temp = true
+disk_show_model = true
+disk_show_fs = true
+disk_show_mount = true
+disk_filter = ""
+
+# Temperature settings
+temp_sensor = ""  # empty = all
+temp_unit = "celsius"  # celsius, fahrenheit, kelvin
+
+# Battery settings
+battery_show_time = true
+battery_show_percentage = true
+battery_show_power = true
+
+# Process settings
+process_sort = "cpu"  # cpu, mem, pid, user, name, cpu_lazy, mem_lazy
+process_reverse = true
+process_tree = false
+process_per_cpu = false
+process_show_cmd = true
+process_show_user = true
+process_show_pid = true
+process_show_threads = true
+process_show_mem = true
+process_show_cpu = true
+process_show_time = true
+process_show_io = false
+process_filter = ""
+process_case_sensitive = false
+process_whole_word = false
+
+# Table settings
+table_gap = 1
+table_scroll_step = 5
+
+# Graph settings
+graph_symbol = "braille"  # braille, block, dot
+graph_history = 250
+
+# =============================================================================
+# KEYBINDINGS
+# =============================================================================
+[keys]
+# Quit
+quit = ["q", "Ctrl+c", "Esc"]
+
+# Pause
+pause = ["p", "Space"]
+
+# Help
+help = ["h", "?"]
+
+# Toggle widgets
+toggle_cpu = ["1"]
+toggle_mem = ["2"]
+toggle_net = ["3"]
+toggle_disk = ["4"]
+toggle_temp = ["5"]
+toggle_battery = ["6"]
+toggle_process = ["7"]
+
+# Toggle details
+toggle_cpu_details = ["c"]
+toggle_mem_details = ["m"]
+toggle_net_details = ["n"]
+toggle_disk_details = ["d"]
+toggle_temp_details = ["t"]
+toggle_battery_details = ["b"]
+toggle_process_details = ["e"]
+
+# Process actions
+proc_kill = ["k"]
+proc_kill9 = ["K"]
+proc_nice_plus = ["+", "="]
+proc_nice_minus = ["-", "_"]
+proc_filter = ["/"]
+proc_filter_clear = ["Esc"]
+proc_search = ["s"]
+proc_search_next = ["n"]
+proc_search_prev = ["N"]
+proc_tree = ["t"]
+proc_per_cpu = ["o"]
+
+# Sorting
+sort_cpu = ["C"]
+sort_mem = ["M"]
+sort_pid = ["P"]
+sort_user = ["U"]
+sort_name = ["N"]
+sort_cpu_lazy = ["c"]
+sort_mem_lazy = ["m"]
+
+# Scrolling
+scroll_up = ["Up", "k"]
+scroll_down = ["Down", "j"]
+scroll_page_up = ["PageUp"]
+scroll_page_down = ["PageDown"]
+scroll_home = ["Home", "g"]
+scroll_end = ["End", "G"]
+
+# Time
+time_up = ["]"]
+time_down = ["["]
+
+# Graph scaling
+graph_scale_up = ["+", "="]
+graph_scale_down = ["-", "_"]
+graph_auto_scale = ["a"]
+
+# Theme
+theme_next = ["F1"]
+theme_prev = ["Shift+F1"]
+
+# Config
+config = ["F2"]
+reload = ["F5"]
+
+# Mouse
+mouse_enabled = true
+mouse_scroll = true
+mouse_select = true
+mouse_double_click = "details"
+mouse_right_click = "menu"
+
+# =============================================================================
+# LAYOUT
+# =============================================================================
+[layout]
+# Layout mode: horizontal, vertical, grid
+mode = "grid"
+
+# Grid layout: rows x cols
+grid_rows = 2
+grid_cols = 2
+
+# Widget positions (row, col, row_span, col_span)
+# 0-indexed
+widgets = [
+    { name = "cpu", row = 0, col = 0, row_span = 1, col_span = 1 },
+    { name = "mem", row = 0, col = 1, row_span = 1, col_span = 1 },
+    { name = "net", row = 1, col = 0, row_span = 1, col_span = 1 },
+    { name = "disk", row = 1, col = 1, row_span = 1, col_span = 1 },
+    { name = "temp", row = 0, col = 2, row_span = 1, col_span = 1 },
+    { name = "battery", row = 1, col = 2, row_span = 1, col_span = 1 },
+    { name = "process", row = 0, col = 3, row_span = 2, col_span = 1 }
+]
+
+# Custom layouts for different screen sizes
+[layout.small]
+mode = "vertical"
+widgets = ["cpu", "mem", "net", "disk", "temp", "battery", "process"]
+
+[layout.medium]
+mode = "grid"
+grid_rows = 2
+grid_cols = 3
+
+[layout.large]
+mode = "grid"
+grid_rows = 2
+grid_cols = 4
+
+# =============================================================================
+# TEMPERATURE
+# =============================================================================
+[temperature]
+# Temperature thresholds for color changes
+warning = 70
+critical = 85
+
+# Sensor labels
+sensor_labels = {
+    "coretemp" = "CPU"
+    "k10temp" = "CPU"
+    "nvme" = "NVMe"
+    "nvidia" = "GPU"
+    "amdgpu" = "GPU"
+}
+
+# =============================================================================
+# BATTERY
+# =============================================================================
+[battery]
+# Battery thresholds
+warning = 20
+critical = 10
+
+# Battery paths (Linux)
+battery_path = "/sys/class/power_supply"
+
+# =============================================================================
+# NETWORK
+# =============================================================================
+[network]
+# Interface aliases
+interface_aliases = {
+    "wlp3s0" = "Wi-Fi"
+    "enp2s0" = "Ethernet"
+    "docker0" = "Docker"
+    "veth*" = "Container"
+    "br-*" = "Bridge"
+}
+
+# =============================================================================
+# DISK
+# =============================================================================
+[disk]
+# Mount point aliases
+mount_aliases = {
+    "/" = "Root"
+    "/home" = "Home"
+    "/boot" = "Boot"
+    "/var" = "Var"
+    "/tmp" = "Tmp"
+}
+
+# Filesystem type colors
+fs_colors = {
+    "ext4" = "#a6e3a1"
+    "ext3" = "#a6e3a1"
+    "btrfs" = "#89b4fa"
+    "xfs" = "#cba6f7"
+    "ntfs" = "#f9e2af"
+    "fat32" = "#fab387"
+    "exfat" = "#fab387"
+    "vfat" = "#fab387"
+    "tmpfs" = "#6c7086"
+    "overlay" = "#f5c2e7"
+}
+
+# =============================================================================
+# PROCESS
+# =============================================================================
+[process]
+# Column widths (percentage or absolute)
+col_widths = {
+    "pid" = 8
+    "user" = 12
+    "cpu" = 8
+    "mem" = 8
+    "threads" = 8
+    "time" = 10
+    "io" = 10
+    "cmd" = 40
+}
+
+# Highlight processes
+highlights = [
+    { pattern = "systemd", color = ["#cba6f7"] },
+    { pattern = "kworker", color = ["#f9e2af"] },
+    { pattern = "docker", color = ["#89b4fa"] },
+    { pattern = "containerd", color = ["#89b4fa"] },
+    { pattern = "firefox", color = ["#fab387"] },
+    { pattern = "chrome", color = ["#fab387"] },
+    { pattern = "code", color = ["#cba6f7"] },
+    { pattern = "nvim", color = ["#a6e3a1"] },
+    { pattern = "vim", color = ["#a6e3a1"] },
+    { pattern = "btop", color = ["#f5c2e7"] },
+    { pattern = "bottom", color = ["#f5c2e7"] }
+]
+
+# =============================================================================
+# LOGGING
+# =============================================================================
+[logging]
+level = "info"
+file = "${XDG_CACHE_HOME:-$HOME/.cache}/bottom/bottom.log"
+max_size = 10
+rotation = 5
+
+# =============================================================================
+# ADVANCED
+# =============================================================================
+[advanced]
+# Enable experimental features
+experimental = false
+
+# GPU monitoring
+gpu_enabled = true
+gpu_vendor = "auto"  # auto, nvidia, amd, intel
+
+# Container monitoring
+container_enabled = true
+container_runtime = "auto"  # auto, docker, podman
+
+# Sensor polling
+sensor_poll_rate = 5000
+
+# Network stats
+net_stat_rate = 1000
+
+# Disk stats
+disk_stat_rate = 2000
+
+# Process stats
+process_stat_rate = 1000
+
+# Custom commands
+custom_commands = {
+    "htop" = "htop"
+    "nvtop" = "nvtop"
+    "iotop" = "sudo iotop"
+    "powertop" = "sudo powertop"
+    "nethogs" = "sudo nethogs"
+}

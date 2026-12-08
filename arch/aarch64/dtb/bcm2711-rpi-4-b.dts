@@ -1,0 +1,417 @@
+/*
+ * RUSTOS aarch64 Raspberry Pi 4 Model B Device Tree
+ * Based on bcm2711-rpi-4-b.dts from Linux kernel
+ */
+
+/dts-v1/;
+
+/ {
+    compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+    #address-cells = <2>;
+    #size-cells = <2>;
+    interrupt-parent = <&gic>;
+    model = "Raspberry Pi 4 Model B Rev 1.4";
+
+    chosen {
+        bootargs = "console=ttyAMA0,115200 console=tty1 root=/dev/mmcblk0p2 rootfstype=ext4 rootwait";
+        stdout-path = "serial0:115200n8";
+    };
+
+    memory {
+        device_type = "memory";
+        reg = <0x0 0x0 0x0 0x80000000>,
+              <0x0 0x100000000 0x0 0x80000000>;
+    };
+
+    gic: interrupt-controller@fec00000 {
+        compatible = "arm,gic-v3";
+        #interrupt-cells = <3>;
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        reg = <0x0 0xfec00000 0x0 0x10000>,
+              <0x0 0xfec10000 0x0 0x10000>,
+              <0x0 0xfec20000 0x0 0x20000>,
+              <0x0 0xfec40000 0x0 0x20000>;
+        interrupt-controller;
+        linux,phandle = <1>;
+        phandle = <1>;
+    };
+
+    timer {
+        compatible = "arm,armv8-timer";
+        interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+                     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+                     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+                     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        cpu0: cpu@0 {
+            device_type = "cpu";
+            compatible = "arm,cortex-a72";
+            reg = <0x0>;
+            enable-method = "psci";
+            clocks = <&clk_cpu>;
+            clock-names = "cpu";
+        };
+
+        cpu1: cpu@1 {
+            device_type = "cpu";
+            compatible = "arm,cortex-a72";
+            reg = <0x1>;
+            enable-method = "psci";
+            clocks = <&clk_cpu>;
+            clock-names = "cpu";
+        };
+
+        cpu2: cpu@2 {
+            device_type = "cpu";
+            compatible = "arm,cortex-a72";
+            reg = <0x2>;
+            enable-method = "psci";
+            clocks = <&clk_cpu>;
+            clock-names = "cpu";
+        };
+
+        cpu3: cpu@3 {
+            device_type = "cpu";
+            compatible = "arm,cortex-a72";
+            reg = <0x3>;
+            enable-method = "psci";
+            clocks = <&clk_cpu>;
+            clock-names = "cpu";
+        };
+    };
+
+    psci {
+        compatible = "arm,psci-0.2", "arm,psci";
+        method = "hvc";
+    };
+
+    firmware {
+        compatible = "raspberrypi,bcm2711-firmware";
+        mboxes = <&mbox>;
+    };
+
+    clk_cpu: cpu-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <1500000000>;
+    };
+
+    uart0: serial@fe201000 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0xfe201000 0x0 0x1000>;
+        interrupts = <GIC_SPI 137 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_uart>, <&clk_uart>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "okay";
+    };
+
+    uart1: serial@fe201400 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0xfe201400 0x0 0x1000>;
+        interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_uart>, <&clk_uart>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "okay";
+    };
+
+    uart2: serial@fe201800 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0xfe201800 0x0 0x1000>;
+        interrupts = <GIC_SPI 139 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_uart>, <&clk_uart>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "disabled";
+    };
+
+    uart3: serial@fe201c00 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0xfe201c00 0x0 0x1000>;
+        interrupts = <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_uart>, <&clk_uart>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "disabled";
+    };
+
+    uart4: serial@fe200000 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0xfe200000 0x0 0x1000>;
+        interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_uart>, <&clk_uart>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "disabled";
+    };
+
+    uart5: serial@fe200400 {
+        compatible = "arm,pl011", "arm,primecell";
+        reg = <0x0 0xfe200400 0x0 0x1000>;
+        interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_uart>, <&clk_uart>;
+        clock-names = "uartclk", "apb_pclk";
+        status = "disabled";
+    };
+
+    clk_uart: uart-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <48000000>;
+    };
+
+    mbox: mailbox@fe00b880 {
+        compatible = "brcm,bcm2835-mbox";
+        reg = <0x0 0xfe00b880 0x0 0x40>;
+        interrupts = <GIC_SPI 104 IRQ_TYPE_LEVEL_HIGH>;
+        #mbox-cells = <0>;
+        status = "okay";
+    };
+
+    gpio: gpio@fe200000 {
+        compatible = "brcm,bcm2711-gpio", "brcm,bcm2835-gpio";
+        reg = <0x0 0xfe200000 0x0 0x10000>;
+        interrupts = <GIC_SPI 128 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 129 IRQ_TYPE_LEVEL_HIGH>;
+        gpio-controller;
+        #gpio-cells = <2>;
+        interrupt-controller;
+        #interrupt-cells = <2>;
+        gpio-ranges = <&pinctrl 0 0 54>;
+        status = "okay";
+    };
+
+    pinctrl: pinctrl@fe200000 {
+        compatible = "brcm,bcm2711-pinctrl";
+        reg = <0x0 0xfe200000 0x0 0x10000>;
+        status = "okay";
+    };
+
+    usb: usb@fe980000 {
+        compatible = "brcm,bcm2711-xhci";
+        reg = <0x0 0xfe980000 0x0 0x10000>;
+        interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    pcie: pcie@f8000000 {
+        compatible = "brcm,bcm2711-pcie";
+        reg = <0x0 0xf8000000 0x0 0x100000>,
+              <0x0 0xf8100000 0x0 0x100000>;
+        reg-names = "cfg", "atu";
+        #address-cells = <3>;
+        #size-cells = <2>;
+        #interrupt-cells = <1>;
+        ranges = <0x82000000 0 0xf8000000 0 0xf8000000 0 0x1000000>;
+        dma-ranges = <0x42000000 0 0x0 0 0x0 0 0x80000000>;
+        bus-range = <0 255>;
+        interrupts = <GIC_SPI 120 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 121 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 122 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>;
+        interrupt-map-mask = <0 0 0 7>;
+        interrupt-map = <0 0 0 1 &gic 0 120 IRQ_TYPE_LEVEL_HIGH>,
+                        <0 0 0 2 &gic 0 121 IRQ_TYPE_LEVEL_HIGH>,
+                        <0 0 0 3 &gic 0 122 IRQ_TYPE_LEVEL_HIGH>,
+                        <0 0 0 4 &gic 0 123 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    emmc2: mmc@fe340000 {
+        compatible = "brcm,bcm2835-sdhost";
+        reg = <0x0 0xfe340000 0x0 0x100>;
+        interrupts = <GIC_SPI 144 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_emmc>, <&clk_emmc>;
+        clock-names = "core", "apb";
+        bus-width = <4>;
+        cap-sd-highspeed;
+        cap-mmc-highspeed;
+        cap-sdio-irq;
+        cap-mmc-hw-reset;
+        status = "okay";
+    };
+
+    sdhost: mmc@fe300000 {
+        compatible = "brcm,bcm2835-sdhost";
+        reg = <0x0 0xfe300000 0x0 0x100>;
+        interrupts = <GIC_SPI 145 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_sdhost>, <&clk_sdhost>;
+        clock-names = "core", "apb";
+        bus-width = <4>;
+        cap-sd-highspeed;
+        cap-mmc-highspeed;
+        status = "okay";
+    };
+
+    clk_emmc: emmc-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <100000000>;
+    };
+
+    clk_sdhost: sdhost-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <100000000>;
+    };
+
+    ethernet: ethernet@fe300000 {
+        compatible = "brcm,bcm2711-genet-v5";
+        reg = <0x0 0xfe300000 0x0 0x10000>;
+        interrupts = <GIC_SPI 146 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 147 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 148 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_enet>, <&clk_enet>, <&clk_enet>;
+        clock-names = "core", "axi", "ref";
+        status = "okay";
+
+        mdio {
+            compatible = "brcm,bcm2711-genet-mdio";
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+        };
+    };
+
+    clk_enet: enet-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <50000000>;
+    };
+
+    hdmi0: hdmi@fe600000 {
+        compatible = "brcm,bcm2711-hdmi";
+        reg = <0x0 0xfe600000 0x0 0x10000>;
+        interrupts = <GIC_SPI 149 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_hdmi>, <&clk_hdmi>;
+        clock-names = "pixel", "hdmi";
+        status = "okay";
+
+        ports {
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            port@0 {
+                reg = <0>;
+                hdmi0_in: endpoint {
+                    remote-endpoint = <&hdmi0_out>;
+                };
+            };
+
+            port@1 {
+                reg = <1>;
+                hdmi0_out: endpoint {
+                    remote-endpoint = <&hdmi0_in>;
+                };
+            };
+        };
+    };
+
+    hdmi1: hdmi@fe610000 {
+        compatible = "brcm,bcm2711-hdmi";
+        reg = <0x0 0xfe610000 0x0 0x10000>;
+        interrupts = <GIC_SPI 150 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_hdmi>, <&clk_hdmi>;
+        clock-names = "pixel", "hdmi";
+        status = "okay";
+
+        ports {
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            port@0 {
+                reg = <0>;
+                hdmi1_in: endpoint {
+                    remote-endpoint = <&hdmi1_out>;
+                };
+            };
+
+            port@1 {
+                reg = <1>;
+                hdmi1_out: endpoint {
+                    remote-endpoint = <&hdmi1_in>;
+                };
+            };
+        };
+    };
+
+    clk_hdmi: hdmi-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <594000000>;
+    };
+
+    rtc: rtc@fe00d000 {
+        compatible = "brcm,bcm2835-rtc";
+        reg = <0x0 0xfe00d000 0x0 0x28>;
+        interrupts = <GIC_SPI 105 IRQ_TYPE_LEVEL_HIGH>;
+        status = "okay";
+    };
+
+    pmu {
+        compatible = "arm,armv8-pmuv3";
+        interrupts = <GIC_SPI 124 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 126 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 127 IRQ_TYPE_LEVEL_HIGH>;
+    };
+
+    i2c0: i2c@fe201000 {
+        compatible = "brcm,bcm2835-i2c";
+        reg = <0x0 0xfe201000 0x0 0x1000>;
+        interrupts = <GIC_SPI 137 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_i2c>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+        status = "okay";
+    };
+
+    i2c1: i2c@fe201400 {
+        compatible = "brcm,bcm2835-i2c";
+        reg = <0x0 0xfe201400 0x0 0x1000>;
+        interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_i2c>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+        status = "okay";
+    };
+
+    clk_i2c: i2c-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <100000000>;
+    };
+
+    spi0: spi@fe204000 {
+        compatible = "brcm,bcm2835-spi";
+        reg = <0x0 0xfe204000 0x0 0x1000>;
+        interrupts = <GIC_SPI 139 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&clk_spi>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+        status = "okay";
+    };
+
+    clk_spi: spi-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <250000000>;
+    };
+
+    pwm: pwm@fe20c000 {
+        compatible = "brcm,bcm2835-pwm";
+        reg = <0x0 0xfe20c000 0x0 0x1000>;
+        clocks = <&clk_pwm>;
+        #pwm-cells = <2>;
+        status = "okay";
+    };
+
+    clk_pwm: pwm-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <100000000>;
+    };
+};

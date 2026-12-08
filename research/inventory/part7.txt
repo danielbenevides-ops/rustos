@@ -1,0 +1,98 @@
+
+
+---
+
+## 10. Source Code Download Commands
+
+### Clone All Core Repositories
+# Core repositories
+git clone https://github.com/void-linux/void-packages.git
+git clone https://github.com/void-linux/void-mklive.git
+git clone https://github.com/void-linux/void-docs.git
+git clone https://github.com/void-linux/xbps.git
+git clone https://github.com/void-linux/runit.git
+git clone https://github.com/void-linux/void-runit.git
+
+# Upstream sources
+git clone https://github.com/dracut-ng/dracut-ng.git
+git clone https://github.com/eudev-project/eudev.git
+git clone https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.11.tar.xz  # wget/curl
+
+### Build Environment Setup (from void-packages/README.md)
+cd void-packages
+./xbps-src binary-bootstrap  # Download bootstrap binaries
+./xbps-src pkg <package_name>  # Build a package
+
+### Download 20250202 ISO and ROOTFS
+# ISO images
+wget https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-base.iso
+wget https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-xfce.iso
+
+# ROOTFS tarballs (better for package analysis)
+wget https://repo-default.voidlinux.org/live/current/void-x86_64-ROOTFS-20250202.tar.xz
+wget https://repo-default.voidlinux.org/live/current/sha256sum.txt
+wget https://repo-default.voidlinux.org/live/current/sha256sum.sig
+
+# Verify
+minisign -V -p void-release-20250202.pub -x sha256sum.sig -m sha256sum.txt
+
+---
+
+## 11. Key Files to Examine for 20250202 Recreation
+
+### void-packages Templates (srcpkgs/)
+srcpkgs/
+base-system/template          # Base system meta-package
+linux6.12/template            # Kernel 6.12.11 template
+linux6.12/files/x86_64-dotconfig  # Kernel config
+runit/template                # runit package
+runit-void/ (symlink)         # Void runit scripts
+xbps/template                 # XBPS package
+dracut/template               # dracut package
+eudev/template                # eudev package
+void-release-keys/            # Minisign keys for 20250202
+base-files/template           # Base filesystem
+
+### void-mklive Key Files
+mklive.sh          # Main live image generator
+mkiso.sh           # ISO wrapper
+dracut/vmklive/    # Live initramfs module
+dracut/autoinstaller/  # Auto-installer module
+grub/              # GRUB configs
+isolinux/          # ISOLINUX configs
+keys/              # Signing keys
+
+---
+
+## 12. Summary: Repository Mapping for 20250202 ISO Components
+
+| ISO Component | Source Repository | Location | Version/Tag |
+|---------------|-------------------|----------|-------------|
+| **Kernel** | kernel.org + void-packages | linux-6.12.11.tar.xz + patch-6.12.11.xz | 6.12.11_1 |
+| **Kernel Config** | void-packages | srcpkgs/linux6.12/files/x86_64-dotconfig | Part of template |
+| **Init (runit)** | void-linux/runit + void-linux/void-runit | Patched runit + Void scripts | 2.1.2 + void-runit |
+| **Package Manager** | void-linux/xbps | XBPS 0.59.x | Pre-0.60 |
+| **Source Builder** | void-packages | xbps-src script | Rolling |
+| **Initrd Generator** | dracut-ng/dracut-ng + void-packages | dracut 112 + void-mklive modules | 112_1 |
+| **Device Manager** | eudev-project/eudev + void-packages | eudev 3.2.14 | 3.2.14 |
+| **Live Image Builder** | void-linux/void-mklive | mklive.sh, mkiso.sh | commit 380f0fd |
+| **Base System** | void-packages | base-system 0.114_2 | 0.114_2 |
+| **Documentation** | void-linux/void-docs | Release 2025.01.25 | 2025.01.25 |
+| **Signing Keys** | void-packages | void-release-keys | 20250202 |
+
+---
+
+## 13. References
+
+- **Void Linux Website:** https://voidlinux.org/
+- **Void Handbook:** https://docs.voidlinux.org/
+- **Package Search:** https://voidlinux.org/packages/
+- **News Archive:** https://voidlinux.org/news/archive.html
+- **DistroWatch Void Page:** https://distrowatch.com/table.php?distribution=void
+- **GitHub Organization:** https://github.com/void-linux
+- **Source Mirrors:** https://sources.voidlinux.org/
+- **Binary Mirrors:** https://repo-default.voidlinux.org/
+
+---
+
+*Document generated from web research on 2025-12-06. Versions and commits reflect state as of research date.*

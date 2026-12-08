@@ -1,0 +1,130 @@
+---
+# Full System Recovery Playbook
+# Part of RustOS Recovery Toolkit
+# Run with: auto-recovery run full-recovery.yml
+
+- name: Full System Recovery
+  hosts: recovery_targets
+  become: yes
+  vars:
+    recovery_target: "/mnt/target"
+    backup_dir: "/mnt/backup"
+    # Vault variables (create with: auto-recovery vault-create secrets.yml)
+    # new_root_password: "{{ vault_recovery_root_password }}"
+    # ssh_public_key: "{{ vault_recovery_ssh_key }}"
+
+  pre_tasks:
+    - name: Check target connectivity
+      ping:
+
+    - name: Gather target facts
+      setup:
+
+  tasks:
+    # === MOUNT TARGET SYSTEM ===
+    - name: Mount target root partition
+      mount:
+        path: "{{ recovery_target }}"
+        src: "{{ target_root_partition }}"
+        fstype: auto
+        state: mounted
+      when: target_root_partition is defined
+
+    - name: Mount target EFI partition
+      mount:
+        path: "{{ recovery_target }}/boot/efi"
+        src: "{{ target_efi_partition }}"
+        fstype: vfat
+        state: mounted
+      when: target_efi_partition is defined
+
+    - name: Bind mount system directories
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        src: "/{{ item }}"
+        fstype: none
+        opts: bind
+        state: mounted
+      loop:
+        - proc
+        - sys
+        - dev
+        - dev/pts
+        - run
+      when: target_root_partition is defined
+
+    # === RECOVERY TASKS ===
+    - name: Repair bootloader (GRUB)
+      command: boot-repair --disk {{ target_disk }} --mode auto
+      register: boot_repair
+      changed_when: boot_repair.rc == 0
+      when: target_disk is defined
+      tags: [bootloader]
+
+    - name: Check and repair root filesystem
+      command: fs-repair --type auto {{ target_root_partition }}
+      register: fs_repair
+      changed_when: fs_repair.rc == 0
+      when: target_root_partition is defined
+      tags: [filesystem]
+
+    - name: Reset root password
+      command: password-reset --device {{ target_root_partition }} --user root --password "{{ vault_recovery_root_password }}"
+      register: pwd_reset
+      changed_when: pwd_reset.rc == 0
+      when: target_root_partition is defined and vault_recovery_root_password is defined
+      tags: [password]
+
+    - name: Verify package database
+      command: pkgdb-recovery check
+      delegate_to: localhost
+      become: no
+      tags: [packages]
+
+    - name: Backup /etc configuration
+      command: config-backup backup {{ backup_dir }}/config-{{ ansible_date_time.iso8601 }}
+      delegate_to: localhost
+      become: no
+      tags: [config]
+
+    # === REPORTING ===
+    - name: Create recovery report
+      copy:
+        dest: "{{ backup_dir }}/recovery-report-{{ ansible_date_time.iso8601 }}.txt"
+        content: |
+          Recovery completed at {{ ansible_date_time.iso8601 }}
+          Host: {{ inventory_hostname }}
+          Playbook: Full System Recovery
+          Target disk: {{ target_disk | default('not specified') }}
+          Boot repair: {{ boot_repair.stdout | default('skipped') }}
+          Filesystem repair: {{ fs_repair.stdout | default('skipped') }}
+          Password reset: {{ pwd_reset.stdout | default('skipped') }}
+      delegate_to: localhost
+      become: no
+
+    # === CLEANUP ===
+    - name: Unmount target system
+      mount:
+        path: "{{ recovery_target }}/{{ item }}"
+        state: unmounted
+      loop:
+        - run
+        - dev/pts
+        - dev
+        - sys
+        - proc
+        - boot/efi
+      ignore_errors: yes
+      when: target_root_partition is defined
+
+    - name: Unmount root partition
+      mount:
+        path: "{{ recovery_target }}"
+        state: unmounted
+      ignore_errors: yes
+      when: target_root_partition is defined
+
+  post_tasks:
+    - name: Display completion message
+      debug:
+        msg: "Recovery playbook completed successfully"

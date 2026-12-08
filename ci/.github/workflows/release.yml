@@ -1,0 +1,495 @@
+name: Release Automation
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v1.0.0)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Dry run (no actual release)'
+        required: false
+        default: 'false'
+        type: boolean
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  RUST_BACKTRACE: 1
+
+jobs:
+  validate-version:
+    name: Validate Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+      tag: ${{ steps.validate.outputs.tag }}
+      is-prerelease: ${{ steps.validate.outputs.is-prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine version
+        id: validate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${{ github.ref_name }}"
+          fi
+          
+          # Validate semver format
+          if [[ ! $VERSION =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$ ]]; then
+            echo "::error::Invalid version format: $VERSION (expected semver like v1.0.0)"
+            exit 1
+          fi
+          
+          # Normalize version
+          VERSION="${VERSION#v}"
+          TAG="v$VERSION"
+          
+          # Check if prerelease
+          IS_PRERELEASE="false"
+          if [[ $VERSION =~ - ]]; then
+            IS_PRERELEASE="true"
+          fi
+          
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "is-prerelease=$IS_PRERELEASE" >> $GITHUB_OUTPUT
+          
+          echo "Version: $VERSION"
+          echo "Tag: $TAG"
+          echo "Prerelease: $IS_PRERELEASE"
+
+      - name: Check if tag already exists
+        run: |
+          TAG="${{ steps.validate.outputs.tag }}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists"
+            exit 1
+          fi
+
+  build-release:
+    name: Build Release Artifacts (${{ matrix.os }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    needs: validate-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+            target: x86_64-unknown-linux-gnu
+            rust_target: x86_64-unknown-linux-gnu
+            artifact_name: rustos-${{ needs.validate-version.outputs.version }}-x86_64-linux
+          - os: ubuntu-latest
+            arch: aarch64
+            target: aarch64-unknown-linux-gnu
+            rust_target: aarch64-unknown-linux-gnu
+            artifact_name: rustos-${{ needs.validate-version.outputs.version }}-aarch64-linux
+          - os: ubuntu-latest
+            arch: riscv64
+            target: riscv64gc-unknown-linux-gnu
+            rust_target: riscv64gc-unknown-linux-gnu
+            artifact_name: rustos-${{ needs.validate-version.outputs.version }}-riscv64-linux
+          - os: windows-latest
+            arch: x86_64
+            target: x86_64-pc-windows-msvc
+            rust_target: x86_64-pc-windows-msvc
+            artifact_name: rustos-${{ needs.validate-version.outputs.version }}-x86_64-windows
+          - os: macos-latest
+            arch: x86_64
+            target: x86_64-apple-darwin
+            rust_target: x86_64-apple-darwin
+            artifact_name: rustos-${{ needs.validate-version.outputs.version }}-x86_64-macos
+          - os: macos-latest
+            arch: aarch64
+            target: aarch64-apple-darwin
+            rust_target: aarch64-apple-darwin
+            artifact_name: rustos-${{ needs.validate-version.outputs.version }}-aarch64-macos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-release-
+
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libssl-dev \
+            libclang-dev \
+            clang \
+            lld \
+            mold \
+            qemu-system-x86 \
+            qemu-system-aarch64 \
+            qemu-system-riscv64 \
+            ovmf \
+            grub2-common \
+            grub-efi-amd64-bin \
+            grub-efi-arm64-bin \
+            xorriso \
+            mtools \
+            dosfstools \
+            squashfs-tools \
+            xz-utils \
+            zstd \
+            bzip2 \
+            gzip \
+            cpio \
+            libarchive-tools \
+            gpiod \
+            libgpgme-dev \
+            libsqlite3-dev \
+            gcc-aarch64-linux-gnu \
+            gcc-riscv64-linux-gnu \
+            libc6-dev-aarch64-cross \
+            libc6-dev-riscv64-cross
+
+      - name: Install system dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install \
+            qemu \
+            grub \
+            xorriso \
+            mtools \
+            dosfstools \
+            squashfs \
+            xz \
+            zstd \
+            bzip2 \
+            gzip \
+            cpio \
+            libarchive \
+            gpgme \
+            sqlite3
+
+      - name: Configure cross-compilation (Linux)
+        if: runner.os == 'Linux' && matrix.arch != 'x86_64'
+        run: |
+          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> $GITHUB_ENV
+          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_RUNNER=qemu-${{ matrix.arch }}-static" >> $GITHUB_ENV
+
+      - name: Build all components
+        run: cargo build --release --workspace --target ${{ matrix.rust_target }} --exclude rustos-qemu-controller
+
+      - name: Build ISOs (Linux only)
+        if: runner.os == 'Linux'
+        working-directory: ./mkiso-rust/rust_faithful
+        run: |
+          for profile in base desktop dev; do
+            ./target/${{ matrix.rust_target }}/release/rustos-mkiso build --profile $profile --arch ${{ matrix.arch }}
+          done
+
+      - name: Package artifacts
+        run: |
+          VERSION="${{ needs.validate-version.outputs.version }}"
+          ARTIFACT_NAME="${{ matrix.artifact_name }}"
+          
+          mkdir -p dist/$ARTIFACT_NAME
+          
+          # Copy binaries
+          cp kernel/target/${{ matrix.rust_target }}/release/*.so dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          cp kernel/target/${{ matrix.rust_target }}/release/*.a dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          cp initramfs-rust/target/${{ matrix.rust_target }}/release/initramfs-gen* dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          cp xbps-src/build/target/${{ matrix.rust_target }}/release/xbps-src-build* dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          cp mkiso-rust/rust_faithful/target/${{ matrix.rust_target }}/release/rustos-mkiso* dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          cp repo/server/target/${{ matrix.rust_target }}/release/rustos-repo-server* dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          cp benchmarks/target/${{ matrix.rust_target }}/release/rustos-benchmarks* dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          
+          # Copy ISOs (Linux only)
+          cp mkiso-rust/rust_faithful/rustos-*-${{ matrix.arch }}.iso dist/$ARTIFACT_NAME/ 2>/dev/null || true
+          
+          # Create archive
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a -tzip ../$ARTIFACT_NAME.zip $ARTIFACT_NAME/*
+            echo "archive=$ARTIFACT_NAME.zip" >> $GITHUB_OUTPUT
+          else
+            tar czf ../$ARTIFACT_NAME.tar.gz $ARTIFACT_NAME/
+            echo "archive=$ARTIFACT_NAME.tar.gz" >> $GITHUB_OUTPUT
+          fi
+          
+          # Generate checksums
+          cd ..
+          sha256sum $ARTIFACT_NAME.* > $ARTIFACT_NAME.sha256sum.txt
+          cat $ARTIFACT_NAME.sha256sum.txt
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.artifact_name }}
+          path: dist/*.tar.gz
+          retention-days: 90
+
+  generate-changelog:
+    name: Generate Changelog
+    runs-on: ubuntu-latest
+    needs: validate-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install git-cliff
+        run: cargo install git-cliff --locked
+
+      - name: Generate changelog
+        id: changelog
+        run: |
+          VERSION="${{ needs.validate-version.outputs.version }}"
+          TAG="${{ needs.validate-version.outputs.tag }}"
+          
+          # Generate changelog for this version
+          git-cliff --tag $TAG --output CHANGELOG_$VERSION.md
+          
+          # Also generate full changelog
+          git-cliff --output CHANGELOG.md
+          
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          cat CHANGELOG_$VERSION.md >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Upload changelog
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog-${{ needs.validate-version.outputs.version }}
+          path: CHANGELOG_*.md
+          retention-days: 90
+
+  sign-artifacts:
+    name: Sign Artifacts
+    runs-on: ubuntu-latest
+    needs: [build-release, generate-changelog]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry-run == 'false'
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-artifacts/
+          merge-multiple: true
+
+      - name: Import GPG key
+        run: |
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --import --batch --yes
+          echo "${{ secrets.GPG_PUBLIC_KEY }}" | gpg --import --batch --yes
+
+      - name: Sign artifacts
+        run: |
+          cd release-artifacts
+          for file in *.tar.gz *.zip; do
+            if [ -f "$file" ]; then
+              gpg --armor --detach-sign --output "$file.asc" "$file"
+              echo "Signed: $file"
+            fi
+          done
+          
+          # Sign checksums
+          for file in *.sha256sum.txt; do
+            if [ -f "$file" ]; then
+              gpg --armor --detach-sign --output "$file.asc" "$file"
+              echo "Signed checksums: $file"
+            fi
+          done
+
+      - name: Verify signatures
+        run: |
+          cd release-artifacts
+          for file in *.tar.gz *.zip; do
+            if [ -f "$file" ] && [ -f "$file.asc" ]; then
+              gpg --verify "$file.asc" "$file"
+              echo "Verified: $file"
+            fi
+          done
+
+      - name: Upload signed artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-${{ needs.validate-version.outputs.version }}
+          path: release-artifacts/*
+          retention-days: 90
+
+  create-github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [validate-version, build-release, generate-changelog, sign-artifacts]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry-run == 'false'
+    permissions:
+      contents: write
+    steps:
+      - name: Download signed artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: signed-release-*
+          path: signed-artifacts/
+          merge-multiple: true
+
+      - name: Download changelog
+        uses: actions/download-artifact@v4
+        with:
+          pattern: changelog-*
+          path: changelog/
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.validate-version.outputs.tag }}
+          name: RUSTOS ${{ needs.validate-version.outputs.tag }}
+          body_path: changelog/CHANGELOG_${{ needs.validate-version.outputs.version }}.md
+          draft: false
+          prerelease: ${{ needs.validate-version.outputs.is-prerelease }}
+          files: |
+            signed-artifacts/*
+          generate_release_notes: false
+
+  publish-container-images:
+    name: Publish Container Images
+    runs-on: ubuntu-latest
+    needs: [validate-version, build-release]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry-run == 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push repo server image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./repo/server
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/rustos-repo-server:${{ needs.validate-version.outputs.version }}
+            ghcr.io/${{ github.repository }}/rustos-repo-server:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push xbps-src image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./xbps-src
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/xbps-src:${{ needs.validate-version.outputs.version }}
+            ghcr.io/${{ github.repository }}/xbps-src:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push mkiso-rust image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./mkiso-rust/rust_faithful
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/mkiso-rust:${{ needs.validate-version.outputs.version }}
+            ghcr.io/${{ github.repository }}/mkiso-rust:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  notify-release:
+    name: Notify Release
+    runs-on: ubuntu-latest
+    needs: [create-github-release, publish-container-images]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry-run == 'false'
+    steps:
+      - name: Send notification
+        run: |
+          VERSION="${{ needs.validate-version.outputs.version }}"
+          TAG="${{ needs.validate-version.outputs.tag }}"
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          
+          cat << EOF
+          ## 🚀 RUSTOS $TAG Released!
+          
+          **Release URL**: $RELEASE_URL
+          
+          ### Artifacts
+          - Linux x86_64, aarch64, riscv64
+          - Windows x86_64
+          - macOS x86_64, aarch64
+          - Container images on GHCR
+          
+          ### Installation
+          See the release page for download links and checksums.
+          
+          ### Changelog
+          $(cat changelog/CHANGELOG_${VERSION}.md 2>/dev/null | head -50)
+          EOF
+
+      - name: Post to Discord (if configured)
+        if: env.DISCORD_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H "Content-Type: application/json" \
+            -d "{\"content\": \"🚀 **RUSTOS ${{ needs.validate-version.outputs.tag }}** released! <https://github.com/${{ github.repository }}/releases/tag/${{ needs.validate-version.outputs.tag }}>\n\nSee changelog for details.\"}" \
+            "$DISCORD_WEBHOOK_URL" || true
+
+      - name: Post to Slack (if configured)
+        if: env.SLACK_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H "Content-Type: application/json" \
+            -d "{\"attachments\": [{\"color\": \"#36a64f\", \"title\": \"RUSTOS Release\", \"text\": \"Version ${{ needs.validate-version.outputs.tag }} released!\", \"fields\": [{\"title\": \"Release URL\", \"value\": \"<https://github.com/${{ github.repository }}/releases/tag/${{ needs.validate-version.outputs.tag }}>\", \"short\": false}]}]}" \
+            "$SLACK_WEBHOOK_URL" || true
+
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [validate-version, build-release, generate-changelog, sign-artifacts, create-github-release, publish-container-images, notify-release]
+    if: failure()
+    steps:
+      - uses: ./.github/actions/notify
+        with:
+          status: failure
+          workflow: Release Automation
+          job: ${{ needs.[validate-version, build-release, generate-changelog, sign-artifacts, create-github-release, publish-container-images, notify-release].result }}
+          message: "Release failed for ${{ needs.validate-version.outputs.tag }}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_PASS: ${{ secrets.EMAIL_SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}

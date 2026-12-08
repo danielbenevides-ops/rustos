@@ -1,0 +1,314 @@
+#!/bin/sh
+# wg-split-tunnel - Configure split tunneling for WireGuard
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-split-tunnel COMMAND [OPTIONS]
+
+Commands:
+  add INTERFACE NETWORK [NETWORK...]   Add networks to split tunnel
+  remove INTERFACE NETWORK [NETWORK...] Remove networks from split tunnel
+  list INTERFACE                       List split tunnel networks
+  set INTERFACE NETWORK [NETWORK...]   Set split tunnel networks (replace all)
+  enable INTERFACE                     Enable split tunneling (default route off)
+  disable INTERFACE                    Disable split tunneling (default route on)
+  show INTERFACE                       Show current routing
+
+Options:
+  --gateway GW_IP       Gateway IP for routes (default: auto-detect)
+  --interface IFACE     Physical interface for routes (default: auto-detect)
+  --table TABLE         Routing table (default: main)
+  --help                Show this help
+
+Examples:
+  wg-split-tunnel add wg0 10.0.0.0/24 192.168.1.0/24
+  wg-split-tunnel set wg0 10.0.0.0/8
+  wg-split-tunnel enable wg0
+  wg-split-tunnel disable wg0
+  wg-split-tunnel list wg0
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+auto_gateway() {
+  ip route show default | awk '{print $3}' | head -1
+}
+
+auto_interface() {
+  ip route show default | awk '{print $5}' | head -1
+}
+
+cmd_add() {
+  local interface="$1"
+  shift
+  local networks="$*"
+
+  [ -n "$interface" ] && [ -n "$networks" ] || die "Usage: add INTERFACE NETWORK [NETWORK...]"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  local current_allowed=$(grep -E '^AllowedIPs\s*=' "$config_file" | cut -d'=' -f2- | tr -d ' ')
+  local new_allowed=""
+
+  for net in $networks; do
+    # Validate CIDR
+    echo "$net" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$' || \
+    echo "$net" | grep -qE '^[0-9a-fA-F:]+/[0-9]+$' || die "Invalid network: $net"
+
+    # Check if already present
+    echo "$current_allowed" | tr ',' '\n' | grep -qx "$net" && continue
+
+    if [ -z "$new_allowed" ]; then
+      new_allowed="$net"
+    else
+      new_allowed="$new_allowed, $net"
+    fi
+  done
+
+  if [ -z "$new_allowed" ]; then
+    echo "All networks already configured"
+    return
+  fi
+
+  local updated_allowed
+  if [ -z "$current_allowed" ]; then
+    updated_allowed="$new_allowed"
+  else
+    updated_allowed="$current_allowed, $new_allowed"
+  fi
+
+  # Update config
+  sed -i "s/^AllowedIPs\s*=.*/AllowedIPs = $updated_allowed/" "$config_file"
+
+  # Apply to running interface if up
+  if ip link show "$interface" >/dev/null 2>&1; then
+    wg set "$interface" peer "$(wg show "$interface" peers | head -1)" allowed-ips "$updated_allowed" 2>/dev/null || true
+  fi
+
+  echo "Added networks: $new_allowed"
+}
+
+cmd_remove() {
+  local interface="$1"
+  shift
+  local networks="$*"
+
+  [ -n "$interface" ] && [ -n "$networks" ] || die "Usage: remove INTERFACE NETWORK [NETWORK...]"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  local current_allowed=$(grep -E '^AllowedIPs\s*=' "$config_file" | cut -d'=' -f2- | tr -d ' ')
+  local remaining=""
+
+  for net in $(echo "$current_allowed" | tr ',' '\n' | sed 's/^ *//'); do
+    local keep=true
+    for remove_net in $networks; do
+      [ "$net" = "$remove_net" ] && keep=false
+    done
+    [ "$keep" = true ] && {
+      if [ -z "$remaining" ]; then
+        remaining="$net"
+      else
+        remaining="$remaining, $net"
+      fi
+    }
+  done
+
+  # Update config
+  if [ -n "$remaining" ]; then
+    sed -i "s/^AllowedIPs\s*=.*/AllowedIPs = $remaining/" "$config_file"
+  else
+    sed -i "/^AllowedIPs\s*=/d" "$config_file"
+  fi
+
+  # Apply to running interface if up
+  if ip link show "$interface" >/dev/null 2>&1; then
+    local peer=$(wg show "$interface" peers | head -1)
+    [ -n "$peer" ] && wg set "$interface" peer "$peer" allowed-ips "$remaining" 2>/dev/null || true
+  fi
+
+  echo "Removed networks: $networks"
+}
+
+cmd_list() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: list INTERFACE"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  local allowed_ips=$(grep -E '^AllowedIPs\s*=' "$config_file" | cut -d'=' -f2- | tr -d ' ')
+
+  if [ -z "$allowed_ips" ]; then
+    echo "No split tunnel networks configured (full tunnel)"
+  else
+    echo "Split tunnel networks for $interface:"
+    echo "$allowed_ips" | tr ',' '\n' | sed 's/^ *//' | sed 's/^/  /'
+  fi
+}
+
+cmd_set() {
+  local interface="$1"
+  shift
+  local networks="$*"
+
+  [ -n "$interface" ] && [ -n "$networks" ] || die "Usage: set INTERFACE NETWORK [NETWORK...]"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  local formatted=""
+  for net in $networks; do
+    echo "$net" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$' || \
+    echo "$net" | grep -qE '^[0-9a-fA-F:]+/[0-9]+$' || die "Invalid network: $net"
+
+    if [ -z "$formatted" ]; then
+      formatted="$net"
+    else
+      formatted="$formatted, $net"
+    fi
+  done
+
+  sed -i "s/^AllowedIPs\s*=.*/AllowedIPs = $formatted/" "$config_file"
+
+  # Apply to running interface if up
+  if ip link show "$interface" >/dev/null 2>&1; then
+    local peer=$(wg show "$interface" peers | head -1)
+    [ -n "$peer" ] && wg set "$interface" peer "$peer" allowed-ips "$formatted" 2>/dev/null || true
+  fi
+
+  echo "Set split tunnel networks: $formatted"
+}
+
+cmd_enable() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: enable INTERFACE"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  # Remove default route from AllowedIPs (0.0.0.0/0 and ::/0)
+  local current_allowed=$(grep -E '^AllowedIPs\s*=' "$config_file" | cut -d'=' -f2- | tr -d ' ')
+  local remaining=""
+
+  for net in $(echo "$current_allowed" | tr ',' '\n' | sed 's/^ *//'); do
+    case "$net" in
+      0.0.0.0/0|::/0) continue ;;
+      *)
+        if [ -z "$remaining" ]; then
+          remaining="$net"
+        else
+          remaining="$remaining, $net"
+        fi
+        ;;
+    esac
+  done
+
+  if [ -n "$remaining" ]; then
+    sed -i "s/^AllowedIPs\s*=.*/AllowedIPs = $remaining/" "$config_file"
+  else
+    sed -i "/^AllowedIPs\s*=/d" "$config_file"
+  fi
+
+  # Apply to running interface if up
+  if ip link show "$interface" >/dev/null 2>&1; then
+    local peer=$(wg show "$interface" peers | head -1)
+    [ -n "$peer" ] && wg set "$interface" peer "$peer" allowed-ips "$remaining" 2>/dev/null || true
+  fi
+
+  echo "Split tunneling enabled (default route removed)"
+}
+
+cmd_disable() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: disable INTERFACE"
+
+  local config_file="/etc/wireguard/$interface.conf"
+  [ -f "$config_file" ] || die "Config not found: $config_file"
+
+  # Add default routes to AllowedIPs
+  local current_allowed=$(grep -E '^AllowedIPs\s*=' "$config_file" | cut -d'=' -f2- | tr -d ' ')
+
+  # Check if already has default routes
+  echo "$current_allowed" | grep -q "0.0.0.0/0" && has_v4=true || has_v4=false
+  echo "$current_allowed" | grep -q "::/0" && has_v6=true || has_v6=false
+
+  local updated="$current_allowed"
+  [ "$has_v4" = false ] && updated="${updated:+$updated, }0.0.0.0/0"
+  [ "$has_v6" = false ] && updated="${updated:+$updated, }::/0"
+
+  sed -i "s/^AllowedIPs\s*=.*/AllowedIPs = $updated/" "$config_file"
+
+  # Apply to running interface if up
+  if ip link show "$interface" >/dev/null 2>&1; then
+    local peer=$(wg show "$interface" peers | head -1)
+    [ -n "$peer" ] && wg set "$interface" peer "$peer" allowed-ips "$updated" 2>/dev/null || true
+  fi
+
+  echo "Split tunneling disabled (default route added)"
+}
+
+cmd_show() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: show INTERFACE"
+
+  echo "=== Split Tunnel Status for $interface ==="
+  echo ""
+
+  # Config file
+  local config_file="/etc/wireguard/$interface.conf"
+  if [ -f "$config_file" ]; then
+    local allowed_ips=$(grep -E '^AllowedIPs\s*=' "$config_file" | cut -d'=' -f2- | tr -d ' ')
+    echo "Configured AllowedIPs:"
+    if [ -z "$allowed_ips" ]; then
+      echo "  (none - full tunnel)"
+    else
+      echo "$allowed_ips" | tr ',' '\n' | sed 's/^ *//' | sed 's/^/  /'
+    fi
+    echo ""
+  fi
+
+  # Running interface
+  if ip link show "$interface" >/dev/null 2>&1; then
+    echo "Running peers:"
+    wg show "$interface" peers 2>/dev/null | while read peer; do
+      echo "  Peer: $peer"
+      wg show "$interface" peer "$peer" allowed-ips 2>/dev/null | sed 's/^/    /'
+    done
+    echo ""
+
+    echo "Routing table:"
+    ip route show table main | grep "$interface" | sed 's/^/  /'
+    echo ""
+  else
+    echo "Interface is down"
+  fi
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    add) cmd_add "$1" "$@" ;;
+    remove) cmd_remove "$1" "$@" ;;
+    list) cmd_list "$1" ;;
+    set) cmd_set "$1" "$@" ;;
+    enable) cmd_enable "$1" ;;
+    disable) cmd_disable "$1" ;;
+    show) cmd_show "$1" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

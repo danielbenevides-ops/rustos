@@ -1,0 +1,67 @@
+[package]
+name = "mkiso"
+version = "0.1.0"
+edition = "2021"
+description = "Faithful Rust reconstruction of mkiso.sh - Void Linux ISO image builder"
+license = "BSD-2-Clause"
+repository = "https://github.com/rustos/rustos"
+
+[dependencies]
+# FFI bindings to libxbps live in the local `src/xbps.rs` module.
+libc = "0.2"
+# Archive handling
+tar = "0.4"
+flate2 = "1.0"
+bzip2 = "0.4"
+xz2 = "0.1"
+zstd = "0.12"
+# Crypto - using ring for pure Rust crypto
+ring = "0.17"
+# GPG signing
+sequoia-openpgp = "1.0"
+# CLI parsing
+clap = { version = "4", features = ["derive", "cargo"] }
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+# Logging
+env_logger = "0.10"
+log = "0.4"
+# File operations
+walkdir = "2"
+tempfile = "3"
+# Serialization (for property lists / TOML config)
+plist = { version = "1.3", features = ["serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+# SHA256/SHA512
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+# Regex for version comparison
+regex = "1"
+# Path handling
+pathdiff = "0.2"
+# Cross-platform file locking
+fs2 = "0.4"
+# Atomic file operations
+atomicwrites = "0.4"
+# Parallel execution
+rayon = "1.10"
+# Progress reporting
+indicatif = "0.17"
+# For dracut-like initramfs generation
+cpio = "0.1"
+# Time handling
+chrono = { version = "0.4", features = ["serde"] }
+# For UUID generation
+uuid = { version = "1.8", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+predicates = "3"
+
+[[bin]]
+name = "mkiso"
+path = "src/main.rs"

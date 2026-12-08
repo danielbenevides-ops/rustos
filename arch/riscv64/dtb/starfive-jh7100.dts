@@ -1,0 +1,309 @@
+/*
+ * RUSTOS riscv64 StarFive JH7100 Device Tree
+ * Based on starfive-jh7100.dts from Linux kernel
+ */
+
+/dts-v1/;
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    compatible = "starfive,jh7100", "starfive,jh7100";
+    model = "StarFive VisionFive V2 (JH7100)";
+    interrupt-parent = <&plic>;
+
+    chosen {
+        bootargs = "console=ttyS0,115200 earlycon=sbi root=/dev/mmcblk0p2 rootfstype=ext4 rootwait";
+        stdout-path = "/soc/serial@10000000";
+    };
+
+    memory {
+        device_type = "memory";
+        reg = <0x0 0x80000000 0x0 0x80000000>,
+              <0x0 0x100000000 0x0 0x80000000>;
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        timebase-frequency = <10000000>;
+
+        cpu0: cpu@0 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x0>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+            clock-frequency = <1500000000>;
+        };
+
+        cpu1: cpu@1 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x1>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+            clock-frequency = <1500000000>;
+        };
+
+        cpu2: cpu@2 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x2>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+            clock-frequency = <1500000000>;
+        };
+
+        cpu3: cpu@3 {
+            device_type = "cpu";
+            compatible = "riscv";
+            reg = <0x3>;
+            status = "okay";
+            isa = "rv64imafdc";
+            mmu-type = "sv48";
+            tlb-sets = <1>;
+            tlb-size = <64>;
+            tlb-partitions = <1>;
+            clock-frequency = <1500000000>;
+        };
+    };
+
+    plic: interrupt-controller@c000000 {
+        compatible = "riscv,plic0";
+        reg = <0x0 0xc000000 0x0 0x4000000>;
+        interrupt-controller;
+        #interrupt-cells = <1>;
+        riscv,ndev = <127>;
+        riscv,max-priority = <7>;
+        phandle = <1>;
+    };
+
+    clint: interrupt-controller@2000000 {
+        compatible = "riscv,clint0";
+        reg = <0x0 0x2000000 0x0 0x10000>;
+        interrupts-extended = <&plic 3>, <&plic 7>;
+        interrupt-controller;
+        #interrupt-cells = <1>;
+    };
+
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        compatible = "simple-bus";
+        ranges;
+
+        serial@10000000 {
+            compatible = "starfive,jh7100-uart", "ns16550a";
+            reg = <0x0 0x10000000 0x0 0x100>;
+            reg-shift = <2>;
+            reg-io-width = <1>;
+            interrupts-extended = <&plic 10>;
+            clock-frequency = <18432000>;
+            status = "okay";
+        };
+
+        serial@10000100 {
+            compatible = "starfive,jh7100-uart", "ns16550a";
+            reg = <0x0 0x10000100 0x0 0x100>;
+            reg-shift = <2>;
+            reg-io-width = <1>;
+            interrupts-extended = <&plic 11>;
+            clock-frequency = <18432000>;
+            status = "okay";
+        };
+
+        gpio@10006000 {
+            compatible = "starfive,jh7100-gpio";
+            reg = <0x0 0x10006000 0x0 0x1000>;
+            interrupts-extended = <&plic 12>;
+            #gpio-cells = <2>;
+            gpio-controller;
+            interrupt-controller;
+            #interrupt-cells = <2>;
+            status = "okay";
+        };
+
+        i2c@10007000 {
+            compatible = "starfive,jh7100-i2c";
+            reg = <0x0 0x10007000 0x0 0x1000>;
+            interrupts-extended = <&plic 13>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            clock-frequency = <100000>;
+            status = "okay";
+        };
+
+        spi@10008000 {
+            compatible = "starfive,jh7100-spi";
+            reg = <0x0 0x10008000 0x0 0x1000>;
+            interrupts-extended = <&plic 14>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+
+            flash@0 {
+                compatible = "jedec,spi-nor";
+                reg = <0>;
+                #address-cells = <1>;
+                #size-cells = <1>;
+                spi-max-frequency = <50000000>;
+                partition@0 {
+                    label = "uboot";
+                    reg = <0x0 0x200000>;
+                    read-only;
+                };
+                partition@200000 {
+                    label = "uboot_env";
+                    reg = <0x200000 0x100000>;
+                };
+                partition@300000 {
+                    label = "kernel";
+                    reg = <0x300000 0x2000000>;
+                };
+                partition@2300000 {
+                    label = "rootfs";
+                    reg = <0x2300000 0x5d00000>;
+                };
+            };
+        };
+
+        sdhost@10011000 {
+            compatible = "starfive,jh7100-sdhci";
+            reg = <0x0 0x10011000 0x0 0x1000>;
+            interrupts-extended = <&plic 15>;
+            bus-width = <4>;
+            cap-sd-highspeed;
+            cap-mmc-highspeed;
+            cap-sdio-irq;
+            cap-mmc-hw-reset;
+            status = "okay";
+        };
+
+        mmc@10012000 {
+            compatible = "starfive,jh7100-sdhci";
+            reg = <0x0 0x10012000 0x0 0x1000>;
+            interrupts-extended = <&plic 16>;
+            bus-width = <4>;
+            cap-sd-highspeed;
+            cap-mmc-highspeed;
+            status = "okay";
+        };
+
+        ethernet@10013000 {
+            compatible = "starfive,jh7100-gmac";
+            reg = <0x0 0x10013000 0x0 0x1000>;
+            interrupts-extended = <&plic 17>, <&plic 18>, <&plic 19>;
+            status = "okay";
+
+            mdio {
+                compatible = "starfive,jh7100-mdio";
+                #address-cells = <1>;
+                #size-cells = <0>;
+                status = "okay";
+            };
+        };
+
+        pcie@10014000 {
+            compatible = "starfive,jh7100-pcie";
+            reg = <0x0 0x10014000 0x0 0x10000>,
+                  <0x0 0x10020000 0x0 0x10000>;
+            reg-names = "cfg", "atu";
+            #address-cells = <3>;
+            #size-cells = <2>;
+            #interrupt-cells = <1>;
+            ranges = <0x82000000 0 0x30000000 0 0x30000000 0 0x1000000>;
+            dma-ranges = <0x42000000 0 0x80000000 0 0x80000000 0 0x80000000>;
+            bus-range = <0 255>;
+            interrupts-extended = <&plic 20>, <&plic 21>, <&plic 22>, <&plic 23>;
+            interrupt-map-mask = <0 0 0 7>;
+            interrupt-map = <0 0 0 1 &plic 20 1>,
+                            <0 0 0 2 &plic 21 1>,
+                            <0 0 0 3 &plic 22 1>,
+                            <0 0 0 4 &plic 23 1>;
+            status = "okay";
+        };
+
+        pcie@10015000 {
+            compatible = "starfive,jh7100-pcie";
+            reg = <0x0 0x10015000 0x0 0x10000>,
+                  <0x0 0x10021000 0x0 0x10000>;
+            reg-names = "cfg", "atu";
+            #address-cells = <3>;
+            #size-cells = <2>;
+            #interrupt-cells = <1>;
+            ranges = <0x82000000 0 0x31000000 0 0x31000000 0 0x1000000>;
+            dma-ranges = <0x42000000 0 0x80000000 0 0x80000000 0 0x80000000>;
+            bus-range = <0 255>;
+            interrupts-extended = <&plic 24>, <&plic 25>, <&plic 26>, <&plic 27>;
+            interrupt-map-mask = <0 0 0 7>;
+            interrupt-map = <0 0 0 1 &plic 24 1>,
+                            <0 0 0 2 &plic 25 1>,
+                            <0 0 0 3 &plic 26 1>,
+                            <0 0 0 4 &plic 27 1>;
+            status = "okay";
+        };
+
+        hdmi@10016000 {
+            compatible = "starfive,jh7100-hdmi";
+            reg = <0x0 0x10016000 0x0 0x10000>;
+            interrupts-extended = <&plic 28>;
+            clocks = <&clk_hdmi>, <&clk_hdmi>;
+            clock-names = "pixel", "hdmi";
+            status = "okay";
+        };
+
+        display@10017000 {
+            compatible = "starfive,jh7100-display";
+            reg = <0x0 0x10017000 0x0 0x10000>;
+            interrupts-extended = <&plic 29>;
+            clocks = <&clk_display>;
+            clock-names = "display";
+            status = "okay";
+        };
+
+        video@10018000 {
+            compatible = "starfive,jh7100-video";
+            reg = <0x0 0x10018000 0x0 0x10000>;
+            interrupts-extended = <&plic 30>;
+            clocks = <&clk_video>;
+            clock-names = "video";
+            status = "okay";
+        };
+    };
+
+    clk_hdmi: hdmi-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <594000000>;
+    };
+
+    clk_display: display-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <200000000>;
+    };
+
+    clk_video: video-clock {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <200000000>;
+    };
+
+    pmu {
+        compatible = "riscv,pmu";
+        interrupts-extended = <&plic 31>, <&plic 32>, <&plic 33>, <&plic 34>;
+    };
+};

@@ -1,0 +1,183 @@
+# ZFS monitoring service
+pkgname=zfs-monitoring
+version=1.0
+revision=1
+archs="x86_64"
+build_style="meta"
+short_desc="ZFS pool monitoring and alerting (zpool status, scrub, capacity)"
+maintainer="rustos <maintainer@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/"
+
+depends="zfs-userspace cronie"
+build_depends=""
+
+post_install() {
+    # Create monitoring directories
+    mkdir -p /etc/zfs/monitoring
+    mkdir -p /var/log/zfs
+
+    # Install cron jobs for monitoring
+    cat > /etc/cron.hourly/zfs-monitor << 'EOF'
+#!/bin/bash
+# Hourly ZFS pool health check
+
+LOG_FILE="/var/log/zfs/monitor.log"
+DATE=$(date '+%Y-%m-%d %H:%M:%S')
+
+# Check pool status
+for pool in $(zpool list -H -o name); do
+    status=$(zpool status "$pool" 2>/dev/null | grep -E '^state:' | awk '{print $2}')
+    errors=$(zpool status "$pool" 2>/dev/null | grep -E '(CKSUM|READ|WRITE)' | awk '{sum+=$2} END {print sum+0}')
+
+    if [ "$status" != "ONLINE" ]; then
+        echo "[$DATE] ALERT: Pool $pool state is $status" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.err
+    fi
+
+    if [ "$errors" -gt 0 ]; then
+        echo "[$DATE] ALERT: Pool $pool has $errors errors" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.err
+    fi
+
+    # Check capacity
+    capacity=$(zpool list -H -o capacity "$pool" | sed 's/%//')
+    if [ "$capacity" -gt 90 ]; then
+        echo "[$DATE] WARNING: Pool $pool is at ${capacity}% capacity" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.warning
+    elif [ "$capacity" -gt 80 ]; then
+        echo "[$DATE] INFO: Pool $pool is at ${capacity}% capacity" >> "$LOG_FILE"
+    fi
+done
+
+# Check scrub status
+for pool in $(zpool list -H -o name); do
+    scrub_status=$(zpool status "$pool" 2>/dev/null | grep -E '^ *scan:' | head -1)
+    if echo "$scrub_status" | grep -q "in progress"; then
+        echo "[$DATE] INFO: Scrub in progress on $pool: $scrub_status" >> "$LOG_FILE"
+    elif echo "$scrub_status" | grep -q "repaired"; then
+        echo "[$DATE] ALERT: Scrub repaired errors on $pool: $scrub_status" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.err
+    elif echo "$scrub_status" | grep -q "error"; then
+        echo "[$DATE] ALERT: Scrub found errors on $pool: $scrub_status" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.err
+    fi
+done
+EOF
+    chmod +x /etc/cron.hourly/zfs-monitor
+
+    # Daily scrub check
+    cat > /etc/cron.daily/zfs-scrub-check << 'EOF'
+#!/bin/bash
+# Daily ZFS scrub status check
+
+LOG_FILE="/var/log/zfs/scrub.log"
+DATE=$(date '+%Y-%m-%d %H:%M:%S')
+
+for pool in $(zpool list -H -o name); do
+    # Get last scrub info
+    last_scrub=$(zpool status "$pool" 2>/dev/null | grep -E '^ *scan:' | head -1)
+    echo "[$DATE] Pool $pool scrub status: $last_scrub" >> "$LOG_FILE"
+
+    # Check if scrub is needed (older than 30 days)
+    # This is a simplified check
+    scrub_date=$(echo "$last_scrub" | grep -oE '[A-Z][a-z]{2} [0-9]{1,2} [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}')
+    if [ -n "$scrub_date" ]; then
+        scrub_epoch=$(date -d "$scrub_date" +%s 2>/dev/null || date -j -f "%b %d %H:%M:%S %Y" "$scrub_date" +%s 2>/dev/null || echo 0)
+        now_epoch=$(date +%s)
+        days_diff=$(( (now_epoch - scrub_epoch) / 86400 ))
+        if [ "$days_diff" -gt 30 ]; then
+            echo "[$DATE] WARNING: Pool $pool last scrub was $days_diff days ago" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.warning
+        fi
+    fi
+done
+EOF
+    chmod +x /etc/cron.daily/zfs-scrub-check
+
+    # Install runit service for continuous monitoring
+    [ -d /etc/runit/sv ] && {
+        mkdir -p /etc/runit/sv/zfs-monitor
+
+        cat > /etc/runit/sv/zfs-monitor/run << 'EOF'
+#!/bin/sh
+# Continuous ZFS monitoring daemon
+
+LOG_FILE="/var/log/zfs/monitor-daemon.log"
+INTERVAL=300  # 5 minutes
+
+exec 2>&1
+echo "Starting ZFS monitor daemon"
+
+while true; do
+    DATE=$(date '+%Y-%m-%d %H:%M:%S')
+
+    for pool in $(zpool list -H -o name 2>/dev/null); do
+        # Check pool state
+        state=$(zpool status "$pool" 2>/dev/null | grep -E '^state:' | awk '{print $2}')
+        if [ "$state" != "ONLINE" ]; then
+            echo "[$DATE] ALERT: Pool $pool state is $state" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.err
+        fi
+
+        # Check errors
+        cksum=$(zpool status "$pool" 2>/dev/null | grep -E 'CKSUM' | awk '{sum+=$2} END {print sum+0}')
+        read_err=$(zpool status "$pool" 2>/dev/null | grep -E 'READ' | awk '{sum+=$2} END {print sum+0}')
+        write_err=$(zpool status "$pool" 2>/dev/null | grep -E 'WRITE' | awk '{sum+=$2} END {print sum+0}')
+
+        if [ "${cksum:-0}" -gt 0 ] || [ "${read_err:-0}" -gt 0 ] || [ "${write_err:-0}" -gt 0 ]; then
+            echo "[$DATE] ALERT: Pool $pool errors - CKSUM:$cksum READ:$read_err WRITE:$write_err" | tee -a "$LOG_FILE" | logger -t zfs-monitor -p daemon.err
+        fi
+    done
+
+    sleep $INTERVAL
+done
+EOF
+        chmod +x /etc/runit/sv/zfs-monitor/run
+    }
+
+    # Install systemd service
+    cat > /usr/lib/systemd/system/zfs-monitor.service << 'EOF'
+[Unit]
+Description=ZFS Pool Monitor
+After=zfs-import.target
+Wants=zfs-import.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zfs-monitor-daemon
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    cat > /usr/lib/systemd/system/zfs-monitor.timer << 'EOF'
+[Unit]
+Description=Run ZFS monitor hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl enable zfs-monitor.timer 2>/dev/null || true
+}
+
+pre_remove() {
+    systemctl disable zfs-monitor.timer 2>/dev/null || true
+    rm -f /etc/cron.hourly/zfs-monitor
+    rm -f /etc/cron.daily/zfs-scrub-check
+    rm -f /usr/lib/systemd/system/zfs-monitor.service
+    rm -f /usr/lib/systemd/system/zfs-monitor.timer
+    systemctl daemon-reload 2>/dev/null || true
+}
+
+files="
+    /etc/cron.hourly/zfs-monitor
+    /etc/cron.daily/zfs-scrub-check
+    /usr/lib/systemd/system/zfs-monitor.service
+    /usr/lib/systemd/system/zfs-monitor.timer
+    /etc/runit/sv/zfs-monitor/
+    /var/log/zfs/
+"

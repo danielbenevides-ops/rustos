@@ -1,0 +1,37 @@
+#!/bin/sh
+# ZFS pool import service
+
+exec 2>&1
+
+echo "Starting ZFS pool import service..."
+
+# Wait for ZFS module
+while ! grep -q "^zfs " /proc/filesystems; do
+    echo "Waiting for ZFS module..."
+    sleep 2
+done
+
+# Import pools from cachefile if exists
+if [ -f /etc/zfs/zpool.cache ]; then
+    echo "Importing pools from cachefile..."
+    zpool import -c /etc/zfs/zpool.cache -aN
+else
+    echo "No cachefile found, scanning for pools..."
+    zpool import -aN
+fi
+
+# Update cachefile
+zpool set cachefile=/etc/zfs/zpool.cache -a 2>/dev/null || true
+
+# Activate swap on ZFS volumes
+for swap in $(zfs list -H -o name -t volume 2>/dev/null | grep -E 'swap$'); do
+    dev="/dev/zvol/$swap"
+    if [ -b "$dev" ]; then
+        echo "Activating swap: $dev"
+        swapon "$dev"
+    fi
+done
+
+echo "ZFS pool import complete."
+# This is a oneshot service
+exit 0

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run script for repo-server runit service
+
+exec 2>&1
+
+# Set up environment
+export HOME=/var/lib/repo-server
+export RUST_LOG=info
+export REPO_SERVER_CONFIG=/etc/repo-server/config.toml
+
+# Create necessary directories
+mkdir -p /var/lib/repo-server/packages
+mkdir -p /var/lib/repo-server/repodata
+mkdir -p /var/lib/repo-server/gpg
+mkdir -p /var/log/repo-server
+
+# Set permissions
+chown -R repo-server:repo-server /var/lib/repo-server
+chown -R repo-server:repo-server /var/log/repo-server
+
+# Execute the server as repo-server user
+exec chpst -u repo-server:repo-server /usr/local/bin/repo-server

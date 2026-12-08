@@ -1,0 +1,21 @@
+[package]
+name = "user-manager"
+version = "0.1.0"
+edition = "2021"
+description = "User/group management (adduser, deluser, passwd, sudo)"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+users = { workspace = true }
+uid = { workspace = true }
+nix = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+chrono = { workspace = true }
+shadow-rs = "0.23"

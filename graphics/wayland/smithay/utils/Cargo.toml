@@ -1,0 +1,19 @@
+[package]
+name = "smithay-utils"
+version = "0.1.0"
+edition = "2024"
+description = "Smithay utilities"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+wayland-server-rs = { path = "../../../server" }
+wayland-client-rs = { path = "../../../client" }
+wayland-protocols-rs = { path = "../../../protocols" }
+drm-fourcc = { workspace = true }
+glam = "0.26"
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = []

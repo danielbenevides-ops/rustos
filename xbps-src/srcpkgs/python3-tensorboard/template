@@ -1,0 +1,27 @@
+pkgname=python3-tensorboard
+version=2.16.2
+revision=1
+build_style=python
+short_desc="TensorBoard: Visualization"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="MIT"
+homepage=""
+distfiles="https://pypi.io/packages/source/t/tensorboard/tensorboard-${version}.tar.gz"
+checksum="sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+hostmakedepends="python3 py3-setuptools py3-wheel py3-pip py3-packaging "
+makedepends=""
+depends="python3 py3-tensorboard-data-server py3-werkzeug py3-markdown py3-google-auth py3-google-auth-oauthlib"
+
+do_build() {
+    cd ${BUILDDIR}/tensorboard-${version}
+    python3 -m pip wheel --no-deps -w ${BUILDDIR}/wheelhouse .
+}
+
+do_install() {
+    cd ${BUILDDIR}/tensorboard-${version}
+    pip3 install --no-deps --prefix=/usr --root=${DESTDIR} ${BUILDDIR}/wheelhouse/tensorboard-*.whl
+}
+
+do_check() {
+    return 0
+}

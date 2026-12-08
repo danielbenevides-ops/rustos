@@ -1,0 +1,25 @@
+[Unit]
+Description=WireGuard userspace daemon for %i
+Documentation=man:wireguard-go(8)
+After=network.target
+PartOf=wireguard-go.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/wireguard-go -f %i
+Restart=on-failure
+RestartSec=5
+LimitNPROC=1
+LimitNOFILE=65536
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

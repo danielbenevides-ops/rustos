@@ -1,0 +1,112 @@
+groups:
+  - name: enterprise-alerts
+    rules:
+      # Host down alert
+      - alert: HostDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Host {{ $labels.instance }} is down"
+          description: "{{ $labels.instance }} has been down for more than 1 minute."
+
+      # High CPU usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage on {{ $labels.instance }} is above 80% for 5 minutes."
+
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage on {{ $labels.instance }} is above 85% for 5 minutes."
+
+      # Disk space critical
+      - alert: DiskSpaceCritical
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk space critical on {{ $labels.instance }}"
+          description: "Root filesystem on {{ $labels.instance }} has less than 10% free space."
+
+      # Disk space warning
+      - alert: DiskSpaceWarning
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk space warning on {{ $labels.instance }}"
+          description: "Root filesystem on {{ $labels.instance }} has less than 20% free space."
+
+      # Auditd alerts
+      - alert: AuditdDown
+        expr: up{job="auditd"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Auditd exporter down on {{ $labels.instance }}"
+          description: "Auditd exporter has been down for more than 1 minute."
+
+      # Kerberos alerts
+      - alert: KerberosDown
+        expr: up{job="kerberos"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kerberos exporter down on {{ $labels.instance }}"
+          description: "Kerberos exporter has been down for more than 1 minute."
+
+      # Smart card alerts
+      - alert: SmartCardReaderDown
+        expr: up{job="smartcard"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Smart card reader exporter down on {{ $labels.instance }}"
+          description: "PC/SC smart card reader exporter has been down for more than 1 minute."
+
+      # SSH alerts
+      - alert: SSHFailedLogins
+        expr: increase(sshd_failed_logins_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High SSH failed login rate on {{ $labels.instance }}"
+          description: "More than 10 failed SSH logins in 5 minutes on {{ $labels.instance }}."
+
+      # Loki alerts
+      - alert: LokiDown
+        expr: up{job="loki"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Loki is down on {{ $labels.instance }}"
+          description: "Loki log aggregation has been down for more than 1 minute."
+
+      # Prometheus alerts
+      - alert: PrometheusConfigReloadFailed
+        expr: prometheus_config_last_reload_successful == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus config reload failed"
+          description: "Prometheus failed to reload configuration on {{ $labels.instance }}."

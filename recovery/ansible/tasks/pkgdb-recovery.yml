@@ -1,0 +1,28 @@
+- name: Check package database integrity
+  command: pkgdb-recovery check
+  delegate_to: localhost
+  become: no
+  register: pkgdb_check
+  changed_when: false
+
+- name: Repair package database if needed
+  command: pkgdb-recovery repair
+  delegate_to: localhost
+  become: no
+  register: pkgdb_repair
+  changed_when: pkgdb_repair.rc == 0
+  when: pkgdb_check.rc != 0
+
+- name: Verify installed packages
+  command: pkgdb-recovery verify
+  delegate_to: localhost
+  become: no
+  register: pkgdb_verify
+  changed_when: false
+
+- name: Display package database results
+  debug:
+    msg:
+      - "Check: {{ pkgdb_check.stdout }}"
+      - "Repair: {{ pkgdb_repair.stdout | default('not needed') }}"
+      - "Verify: {{ pkgdb_verify.stdout }}"

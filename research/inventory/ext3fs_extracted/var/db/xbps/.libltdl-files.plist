@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>dirs</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr</string>
+		</dict>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib</string>
+		</dict>
+	</array>
+	<key>files</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libltdl.so.7.3.2</string>
+			<key>mtime</key>
+			<integer>1720346877</integer>
+			<key>sha256</key>
+			<string>34844b79c445d0060932cc9651d2b767b6cd545e02f137cffa8dac9e00714bef</string>
+			<key>size</key>
+			<integer>43080</integer>
+		</dict>
+	</array>
+	<key>links</key>
+	<array>
+		<dict>
+			<key>file</key>
+			<string>/usr/lib/libltdl.so.7</string>
+			<key>mtime</key>
+			<integer>1720346877</integer>
+			<key>target</key>
+			<string>/usr/lib/libltdl.so.7.3.2</string>
+		</dict>
+	</array>
+</dict>
+</plist>

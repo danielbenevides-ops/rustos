@@ -1,0 +1,35 @@
+[package]
+name = "kselftest"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Kernel selftest integration for Rust modules"
+repository = "https://github.com/Rust-for-Linux/rust"
+categories = ["testing", "kernel"]
+keywords = ["kernel", "linux", "rust", "test", "kselftest", "selftest"]
+
+[lib]
+name = "kselftest"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+rust_kernel_common = { path = "../../src/common" }
+kernel = { workspace = true, features = ["alloc"] }
+kernel-module = { workspace = true }
+kernel-sync = { workspace = true }
+kernel-alloc = { workspace = true }
+
+[features]
+default = ["alloc"]
+alloc = ["kernel/alloc", "kernel-module/alloc", "kernel-sync/alloc", "kernel-alloc/alloc"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = "z"
+
+[profile.dev]
+panic = "abort"
+debug = true

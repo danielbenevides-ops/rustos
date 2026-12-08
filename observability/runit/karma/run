@@ -1,0 +1,17 @@
+#!/bin/sh
+# Karma runit service
+
+exec 2>&1
+
+# Environment
+export KARMA_CONFIG_FILE=/etc/karma/config.yml
+
+# Check config
+if [ ! -f "$KARMA_CONFIG_FILE" ]; then
+    echo "ERROR: Karma config not found at $KARMA_CONFIG_FILE"
+    exit 1
+fi
+
+# Run Karma
+exec karma \
+    --config.file="$KARMA_CONFIG_FILE"

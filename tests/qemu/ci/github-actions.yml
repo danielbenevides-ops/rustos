@@ -1,0 +1,329 @@
+# GitHub Actions Workflow for QEMU Test Automation
+# Place this file at .github/workflows/qemu-tests.yml in your repository
+
+name: QEMU Test Automation
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'tests/qemu/**'
+      - '.github/workflows/qemu-tests.yml'
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: 'Target architecture'
+        required: true
+        default: 'x86_64'
+        type: choice
+        options:
+          - x86_64
+          - aarch64
+      firmware:
+        description: 'Firmware type'
+        required: true
+        default: 'bios'
+        type: choice
+        options:
+          - bios
+          - uefi
+      tests:
+        description: 'Tests to run (comma-separated)'
+        required: false
+        default: 'all'
+        type: string
+      parallel:
+        description: 'Run parallel VMs'
+        required: false
+        default: 'false'
+        type: boolean
+
+env:
+  QEMU_VERSION: "8.2.0"
+  RUSTOS_IMAGE_URL: "https://github.com/yourorg/rustos/releases/download/latest/rustos-root.qcow2"
+
+jobs:
+  # Setup job - prepare test environment
+  setup:
+    name: Setup Test Environment
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      qemu-path: ${{ steps.install-qemu.outputs.qemu-path }}
+      image-path: ${{ steps.download-image.outputs.image-path }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install QEMU
+        id: install-qemu
+        run: |
+          # Install QEMU via Chocolatey
+          choco install qemu -y --version ${{ env.QEMU_VERSION }}
+          echo "qemu-path=C:\Program Files\qemu\qemu-system-x86_64.exe" >> $GITHUB_OUTPUT
+
+      - name: Download RustOS disk image
+        id: download-image
+        run: |
+          $imageDir = "C:\rustos\images"
+          New-Item -ItemType Directory -Force -Path $imageDir
+          $imagePath = "$imageDir\rustos-root.qcow2"
+          
+          if (-not (Test-Path $imagePath)) {
+            Write-Host "Downloading RustOS image..."
+            Invoke-WebRequest -Uri "${{ env.RUSTOS_IMAGE_URL }}" -OutFile $imagePath
+          }
+          echo "image-path=$imagePath" >> $GITHUB_OUTPUT
+
+      - name: Cache QEMU and images
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\Program Files\qemu
+            C:\rustos\images
+          key: qemu-${{ env.QEMU_VERSION }}-${{ hashFiles('tests/qemu/config/qemu-config.yaml') }}
+          restore-keys: |
+            qemu-${{ env.QEMU_VERSION }}-
+
+  # Main test job - matrix across architectures and firmware
+  test:
+    name: QEMU Tests (${{ matrix.arch }}/${{ matrix.firmware }})
+    needs: setup
+    runs-on: windows-latest
+    timeout-minutes: ${{ env.TEST_TIMEOUT || 60 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            firmware: bios
+          - arch: x86_64
+            firmware: uefi
+          - arch: aarch64
+            firmware: uefi
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r tests/qemu/requirements.txt
+          pip install paramiko pyyaml
+
+      - name: Restore QEMU and images
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\Program Files\qemu
+            C:\rustos\images
+          key: qemu-${{ env.QEMU_VERSION }}-${{ hashFiles('tests/qemu/config/qemu-config.yaml') }}
+          restore-keys: |
+            qemu-${{ env.QEMU_VERSION }}-
+
+      - name: Configure test environment
+        run: |
+          # Update config with CI paths
+          $configPath = "tests/qemu/config/qemu-config.yaml"
+          $config = Get-Content $configPath -Raw
+          $config = $config -replace 'C:\\\\Program Files\\\\qemu', 'C:\Program Files\qemu'
+          $config = $config -replace 'H:\\\\rustos', 'C:\rustos'
+          Set-Content $configPath -Value $config
+
+      - name: Run QEMU Tests
+        id: run-tests
+        run: |
+          cd tests/qemu
+          $testArgs = @(
+            "--config", "config/qemu-config.yaml",
+            "--arch", "${{ matrix.arch }}",
+            "--firmware", "${{ matrix.firmware }}",
+            "--report", "artifacts/report_${{ matrix.arch }}_${{ matrix.firmware }}.json"
+          )
+          
+          if ("${{ github.event.inputs.tests }}" -ne "all") {
+            $testArgs += "--tests"
+            $testArgs += "${{ github.event.inputs.tests }}".Split(",")
+          }
+          
+          if ("${{ github.event.inputs.parallel }}" -eq "true") {
+            $testArgs += "--parallel"
+          }
+          
+          python runner/test_runner.py @testArgs
+        shell: pwsh
+        continue-on-error: true
+
+      - name: Upload test artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-test-${{ matrix.arch }}-${{ matrix.firmware }}
+          path: |
+            tests/qemu/artifacts/
+          retention-days: 30
+
+      - name: Upload test report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-report-${{ matrix.arch }}-${{ matrix.firmware }}
+          path: tests/qemu/artifacts/report_${{ matrix.arch }}_${{ matrix.firmware }}.json
+          retention-days: 30
+
+      - name: Check test results
+        if: always()
+        run: |
+          $reportPath = "tests/qemu/artifacts/report_${{ matrix.arch }}_${{ matrix.firmware }}.json"
+          if (Test-Path $reportPath) {
+            $report = Get-Content $reportPath | ConvertFrom-Json
+            $failed = $report.summary.failed_tests
+            Write-Host "Tests: $($report.summary.total_tests), Passed: $($report.summary.passed_tests), Failed: $failed"
+            if ($failed -gt 0) {
+              Write-Error "Test failures detected"
+              exit 1
+            }
+          } else {
+            Write-Error "Report not found"
+            exit 1
+          }
+        shell: pwsh
+
+  # Regression detection job
+  regression:
+    name: Regression Detection
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all test reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qemu-report-*
+          path: reports
+
+      - name: Analyze regressions
+        run: |
+          python tests/qemu/scripts/regression/regression_analyzer.py \
+            --reports-dir reports \
+            --baseline tests/qemu/config/baseline.json \
+            --output tests/qemu/artifacts/regression_report.json
+
+      - name: Upload regression report
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-report
+          path: tests/qemu/artifacts/regression_report.json
+          retention-days: 30
+
+      - name: Comment on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = 'tests/qemu/artifacts/regression_report.json';
+            if (fs.existsSync(reportPath)) {
+              const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+              if (report.alerts && report.alerts.length > 0) {
+                const body = `## ⚠️ Performance Regression Detected\n\n` +
+                  report.alerts.map(a => 
+                    `- **${a.vm}** - ${a.metric}: ${a.change_pct.toFixed(1)}% increase (threshold: ${a.threshold}%)`
+                  ).join('\n');
+                github.rest.issues.createComment({
+                  issue_number: context.issue.number,
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  body: body
+                });
+              }
+            }
+
+  # Benchmark aggregation job
+  benchmark:
+    name: Benchmark Aggregation
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all test artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qemu-test-*
+          path: artifacts
+
+      - name: Aggregate benchmarks
+        run: |
+          python tests/qemu/scripts/benchmark/aggregate_benchmarks.py \
+            --artifacts-dir artifacts \
+            --output tests/qemu/artifacts/benchmark_summary.json \
+            --baseline tests/qemu/config/baseline.json
+
+      - name: Update baseline
+        run: |
+          python tests/qemu/runner/test_runner.py \
+            --config tests/qemu/config/qemu-config.yaml \
+            --update-baseline
+
+      - name: Commit baseline update
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: update performance baseline [skip ci]"
+          file_pattern: tests/qemu/config/baseline.json
+
+  # Summary job
+  summary:
+    name: Test Summary
+    needs: [test, regression, benchmark]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+
+      - name: Generate summary report
+        run: |
+          python tests/qemu/scripts/summary/generate_summary.py \
+            --artifacts-dir all-artifacts \
+            --output tests/qemu/artifacts/summary_report.md
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-summary
+          path: tests/qemu/artifacts/summary_report.md
+          retention-days: 30
+
+      - name: Post summary to PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summaryPath = 'tests/qemu/artifacts/summary_report.md';
+            if (fs.existsSync(summaryPath)) {
+              const summary = fs.readFileSync(summaryPath, 'utf8');
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: summary
+              });
+            }

@@ -1,0 +1,16 @@
+#!/bin/bash
+# runit service: kopia-backup
+
+exec 2>&1
+
+while ! mountpoint -q /mnt/backup; do
+    echo "Waiting for /mnt/backup to be mounted..."
+    sleep 5
+done
+
+source /etc/backup/backup.conf
+
+mkdir -p /var/log/backup
+mkdir -p /var/cache/kopia
+
+exec /usr/local/bin/kopia-backup.sh

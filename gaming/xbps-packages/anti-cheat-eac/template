@@ -1,0 +1,760 @@
+# Easy Anti-Cheat (EAC) Userspace Support for RUSTOS
+pkgname=anti-cheat-eac
+version=1.0.0
+revision=1
+build_style=gnu-makefile
+short_desc="Easy Anti-Cheat userspace support for Wine/Proton"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="custom:EAC"
+homepage="https://www.easy.ac/"
+distfiles=""
+checksum=""
+
+depends="wine proton-ge-custom steam lutris gamemode mangohud dxvk vkd3d-proton lib32-wine lib32-gamemode lib32-mangohud lib32-dxvk lib32-vkd3d-proton"
+
+optdepends="anti-cheat-eac-dkms: EAC kernel module (DKMS)
+anti-cheat-eac-firmware: EAC firmware
+eac-runtime: EAC runtime environment
+eac-launcher: EAC launcher script
+wine-eac: Wine EAC patches
+proton-eac: Proton EAC support
+lutris-eac: Lutris EAC integration
+steam-eac: Steam EAC support
+game-devices-udev: Game controller udev rules"
+
+provides="anti-cheat-eac eac-userspace"
+
+archs="x86_64"
+
+options="!check !strip !debug"
+
+do_install() {
+    # Install EAC userspace libraries
+    install -dm755 ${DESTDIR}/usr/lib/eac/
+    install -dm755 ${DESTDIR}/usr/lib32/eac/
+    
+    # Install EAC Wine/Proton integration scripts
+    install -Dm755 ${FILESDIR}/eac-wrapper.sh \
+        ${DESTDIR}/usr/bin/eac-wrapper
+    install -Dm755 ${FILESDIR}/eac-launcher.sh \
+        ${DESTDIR}/usr/bin/eac-launcher
+    install -Dm755 ${FILESDIR}/eac-runtime.sh \
+        ${DESTDIR}/usr/bin/eac-runtime
+    
+    # Install EAC Wine prefix setup
+    install -Dm755 ${FILESDIR}/setup_eac_wineprefix.sh \
+        ${DESTDIR}/usr/bin/setup_eac_wineprefix
+    
+    # Install EAC configuration
+    install -Dm644 ${FILESDIR}/eac.conf \
+        ${DESTDIR}/etc/eac.conf
+    install -Dm644 ${FILESDIR}/eac.env \
+        ${DESTDIR}/usr/share/eac/eac.env
+    
+    # Install udev rules for EAC devices
+    install -Dm644 ${FILESDIR}/70-eac.rules \
+        ${DESTDIR}/usr/lib/udev/rules.d/70-eac.rules
+    
+    # Install systemd service for EAC daemon
+    install -Dm644 ${FILESDIR}/eac-daemon.service \
+        ${DESTDIR}/usr/lib/systemd/system/eac-daemon.service
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/anti-cheat-eac.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/anti-cheat-eac
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/anti-cheat-eac.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_anti-cheat-eac
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/anti-cheat-eac.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/anti-cheat-eac.fish
+    
+    # Install man page
+    install -Dm644 ${FILESDIR}/anti-cheat-eac.1 \
+        ${DESTDIR}/usr/share/man/man1/anti-cheat-eac.1
+}
+
+post_install() {
+    udevadm control --reload-rules 2>/dev/null || true
+    udevadm trigger --subsystem-match=usb 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+    
+    echo "Easy Anti-Cheat (EAC) userspace support installed."
+    echo ""
+    echo "NOTE: EAC kernel module is required for full functionality."
+    echo "Install 'anti-cheat-eac-dkms' for kernel module support."
+    echo ""
+    echo "To use EAC with Wine/Proton:"
+    echo "  eac-wrapper <game-executable>"
+    echo "  eac-launcher <game-executable>"
+    echo ""
+    echo "To setup Wine prefix for EAC:"
+    echo "  setup_eac_wineprefix ~/.wine-eac"
+    echo ""
+    echo "Environment variables:"
+    echo "  export EAC_RUNTIME=1"
+    echo "  export EAC_LAUNCHER=1"
+    echo "  export WINEPREFIX=~/.wine-eac"
+    echo ""
+    echo "For Steam games with EAC:"
+    echo "  Add to launch options: eac-wrapper %command%"
+    echo ""
+    echo "For Lutris games with EAC:"
+    echo "  Set 'eac-wrapper' as Wine executable in game config"
+}
+
+post_remove() {
+    udevadm control --reload-rules 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+}
+
+# File: files/eac-wrapper.sh
+#!/bin/bash
+# EAC Wrapper for Wine/Proton
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: eac-wrapper [OPTIONS] <game-executable> [ARGS...]
+Run a game with Easy Anti-Cheat support.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -w, --wine PREFIX   Wine prefix (default: \$WINEPREFIX or ~/.wine-eac)
+  -p, --proton PATH   Proton path (default: auto-detect)
+  -d, --debug         Enable debug output
+  --no-eac            Disable EAC (for testing)
+  --no-dxvk           Disable DXVK
+  --no-vkd3d          Disable VKD3D-Proton
+  --no-gamemode       Disable GameMode
+  --no-mangohud       Disable MangoHud
+
+Environment:
+  EAC_RUNTIME=1       Enable EAC runtime
+  EAC_LAUNCHER=1      Enable EAC launcher
+  WINEPREFIX          Wine prefix path
+  STEAM_COMPAT_DATA_PATH  Steam compat data path
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine-eac}"
+    local proton_path=""
+    local debug=false
+    local no_eac=false
+    local no_dxvk=false
+    local no_vkd3d=false
+    local no_gamemode=false
+    local no_mangohud=false
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "eac-wrapper 1.0.0"; exit 0 ;;
+            -w|--wine) wineprefix="$2"; shift ;;
+            -p|--proton) proton_path="$2"; shift ;;
+            -d|--debug) debug=true ;;
+            --no-eac) no_eac=true ;;
+            --no-dxvk) no_dxvk=true ;;
+            --no-vkd3d) no_vkd3d=true ;;
+            --no-gamemode) no_gamemode=true ;;
+            --no-mangohud) no_mangohud=true ;;
+            *) break ;;
+        esac
+        shift
+    done
+    
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+    
+    local game_exe="$1"
+    shift
+    
+    export WINEPREFIX="$wineprefix"
+    export EAC_RUNTIME=1
+    export EAC_LAUNCHER=1
+    
+    if [[ -n "$proton_path" ]]; then
+        export STEAM_COMPAT_CLIENT_INSTALL_PATH="$proton_path"
+    fi
+    
+    if [[ "$no_dxvk" == false ]]; then
+        export DXVK_ASYNC=1
+    fi
+    
+    if [[ "$no_vkd3d" == false ]]; then
+        export VKD3D_CONFIG=dxr11,multi_queue
+    fi
+    
+    if [[ "$no_gamemode" == false ]]; then
+        export GAME_MODE=1
+    fi
+    
+    if [[ "$no_mangohud" == false ]]; then
+        export MANGOHUD=1
+        export MANGOHUD_CONFIG=font_size=24,position=top-right,gpu_stats,vram,ram,fps,cpu_stats
+    fi
+    
+    if [[ "$debug" == true ]]; then
+        export DXVK_LOG_LEVEL=info
+        export VKD3D_DEBUG=info
+        export WINEDEBUG=+all
+    fi
+    
+    if [[ "$no_eac" == true ]]; then
+        export EAC_RUNTIME=0
+        export EAC_LAUNCHER=0
+    fi
+    
+    exec wine "$game_exe" "$@"
+}
+
+main "$@"
+
+# File: files/eac-launcher.sh
+#!/bin/bash
+# EAC Launcher for Steam/Lutris
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: eac-launcher [OPTIONS] <game-executable> [ARGS...]
+Launch a game with Easy Anti-Cheat (for Steam/Lutris integration).
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -w, --wine PREFIX   Wine prefix (default: \$WINEPREFIX or ~/.wine-eac)
+  -p, --proton PATH   Proton path (default: auto-detect)
+  -s, --steam-appid   Steam AppID
+  -l, --lutris        Lutris mode
+  --no-eac            Disable EAC
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine-eac}"
+    local proton_path=""
+    local steam_appid=""
+    local lutris_mode=false
+    local no_eac=false
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "eac-launcher 1.0.0"; exit 0 ;;
+            -w|--wine) wineprefix="$2"; shift ;;
+            -p|--proton) proton_path="$2"; shift ;;
+            -s|--steam-appid) steam_appid="$2"; shift ;;
+            -l|--lutris) lutris_mode=true ;;
+            --no-eac) no_eac=true ;;
+            *) break ;;
+        esac
+        shift
+    done
+    
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+    
+    local game_exe="$1"
+    shift
+    
+    export WINEPREFIX="$wineprefix"
+    export EAC_RUNTIME=1
+    export EAC_LAUNCHER=1
+    
+    if [[ -n "$steam_appid" ]]; then
+        export SteamAppId="$steam_appid"
+        export SteamGameId="$steam_appid"
+    fi
+    
+    if [[ "$lutris_mode" == true ]]; then
+        export LUTRIS_RUNTIME=1
+    fi
+    
+    export DXVK_ASYNC=1
+    export VKD3D_CONFIG=dxr11,multi_queue
+    export GAME_MODE=1
+    export MANGOHUD=1
+    export MANGOHUD_CONFIG=font_size=24,position=top-right,gpu_stats,vram,ram,fps,cpu_stats
+    
+    if [[ "$no_eac" == true ]]; then
+        export EAC_RUNTIME=0
+        export EAC_LAUNCHER=0
+    fi
+    
+    if [[ -n "$proton_path" ]]; then
+        exec "$proton_path/proton" run "$game_exe" "$@"
+    else
+        exec wine "$game_exe" "$@"
+    fi
+}
+
+main "$@"
+
+# File: files/eac-runtime.sh
+#!/bin/bash
+# EAC Runtime Environment
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: eac-runtime [OPTIONS] <command> [ARGS...]
+Run a command in EAC runtime environment.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -w, --wine PREFIX   Wine prefix (default: \$WINEPREFIX or ~/.wine-eac)
+  --no-eac            Disable EAC
+EOF
+}
+
+main() {
+    local wineprefix="${WINEPREFIX:-${HOME}/.wine-eac}"
+    local no_eac=false
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "eac-runtime 1.0.0"; exit 0 ;;
+            -w|--wine) wineprefix="$2"; shift ;;
+            --no-eac) no_eac=true ;;
+            *) break ;;
+        esac
+        shift
+    done
+    
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+    
+    export WINEPREFIX="$wineprefix"
+    export EAC_RUNTIME=1
+    export EAC_LAUNCHER=1
+    export DXVK_ASYNC=1
+    export VKD3D_CONFIG=dxr11,multi_queue
+    export GAME_MODE=1
+    export MANGOHUD=1
+    
+    if [[ "$no_eac" == true ]]; then
+        export EAC_RUNTIME=0
+        export EAC_LAUNCHER=0
+    fi
+    
+    exec "$@"
+}
+
+main "$@"
+
+# File: files/setup_eac_wineprefix.sh
+#!/bin/bash
+# Setup Wine prefix for EAC
+set -euo pipefail
+
+usage() {
+    cat << EOF
+Usage: setup_eac_wineprefix [OPTIONS] <WINEPREFIX>
+Create and configure a Wine prefix for Easy Anti-Cheat.
+
+Options:
+  -h, --help          Show this help
+  -v, --version       Show version
+  -f, --force         Force recreate
+  -32, --32-bit       Create 32-bit prefix
+  -64, --64-bit       Create 64-bit prefix (default)
+  --no-dxvk           Don't install DXVK
+  --no-vkd3d          Don't install VKD3D-Proton
+  --no-gamemode       Don't install GameMode
+  --no-mangohud       Don't install MangoHud
+  --no-eac            Don't install EAC components
+
+Arguments:
+  WINEPREFIX          Wine prefix path
+EOF
+}
+
+main() {
+    local wineprefix=""
+    local force=false
+    local arch="win64"
+    local install_dxvk=true
+    local install_vkd3d=true
+    local install_gamemode=true
+    local install_mangohud=true
+    local install_eac=true
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -h|--help) usage; exit 0 ;;
+            -v|--version) echo "setup_eac_wineprefix 1.0.0"; exit 0 ;;
+            -f|--force) force=true ;;
+            --32|--32-bit) arch="win32" ;;
+            --64|--64-bit) arch="win64" ;;
+            --no-dxvk) install_dxvk=false ;;
+            --no-vkd3d) install_vkd3d=false ;;
+            --no-gamemode) install_gamemode=false ;;
+            --no-mangohud) install_mangohud=false ;;
+            --no-eac) install_eac=false ;;
+            *) wineprefix="$1" ;;
+        esac
+        shift
+    done
+    
+    if [[ -z "$wineprefix" ]]; then
+        usage
+        exit 1
+    fi
+    
+    echo "Setting up EAC Wine prefix: $wineprefix (arch: $arch)"
+    
+    if [[ "$force" == true && -d "$wineprefix" ]]; then
+        rm -rf "$wineprefix"
+    fi
+    
+    export WINEPREFIX="$wineprefix"
+    export WINEARCH="$arch"
+    
+    # Initialize prefix
+    wineboot -u
+    
+    # Install DXVK
+    if [[ "$install_dxvk" == true ]]; then
+        setup_dxvk --${arch} "$wineprefix"
+    fi
+    
+    # Install VKD3D-Proton
+    if [[ "$install_vkd3d" == true ]]; then
+        setup_vkd3d_proton --${arch} "$wineprefix"
+    fi
+    
+    # Install GameMode
+    if [[ "$install_gamemode" == true ]]; then
+        # GameMode is system-wide, just ensure it's available
+        echo "GameMode: system-wide installation required"
+    fi
+    
+    # Install MangoHud
+    if [[ "$install_mangohud" == true ]]; then
+        # MangoHud is system-wide, just ensure it's available
+        echo "MangoHud: system-wide installation required"
+    fi
+    
+    # Install EAC components
+    if [[ "$install_eac" == true ]]; then
+        # Copy EAC libraries to prefix
+        mkdir -p "$wineprefix/drive_c/windows/system32"
+        mkdir -p "$wineprefix/drive_c/windows/syswow64"
+        cp -r /usr/lib/eac/* "$wineprefix/drive_c/windows/system32/" 2>/dev/null || true
+        cp -r /usr/lib32/eac/* "$wineprefix/drive_c/windows/syswow64/" 2>/dev/null || true
+    fi
+    
+    # Configure Wine for EAC
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "EasyAntiCheat" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    wine reg add "HKEY_CURRENT_USER\Software\Wine\DllOverrides" /v "EasyAntiCheat_x64" /t REG_SZ /d "native,builtin" /f 2>/dev/null || true
+    
+    echo "EAC Wine prefix setup complete: $wineprefix"
+}
+
+main "$@"
+
+# File: files/eac.conf
+# Easy Anti-Cheat Configuration
+# Place at /etc/eac.conf or ~/.config/eac/eac.conf
+
+[eac]
+# Enable EAC runtime (default: true)
+enabled = true
+
+# EAC library path (default: auto-detect)
+# library_path = /usr/lib/eac
+
+# EAC 32-bit library path (default: auto-detect)
+# library_path_32 = /usr/lib32/eac
+
+# Wine prefix (default: ~/.wine-eac)
+# wine_prefix = ~/.wine-eac
+
+# Proton path (default: auto-detect)
+# proton_path = /usr/share/steam/compatibilitytools.d/GE-Proton9-21
+
+# Debug logging (default: false)
+debug = false
+
+# Log file (default: stderr)
+# log_file = /tmp/eac.log
+
+# DXVK integration (default: true)
+dxvk = true
+
+# VKD3D-Proton integration (default: true)
+vkd3d_proton = true
+
+# GameMode integration (default: true)
+gamemode = true
+
+# MangoHud integration (default: true)
+mangohud = true
+
+# Steam integration (default: true)
+steam = true
+
+# Lutris integration (default: true)
+lutris = true
+
+# File: files/eac.env
+#!/bin/bash
+# EAC Environment Variables
+export EAC_RUNTIME=1
+export EAC_LAUNCHER=1
+export EAC_DEBUG=0
+export EAC_LOG_FILE=
+export EAC_LIBRARY_PATH=/usr/lib/eac
+export EAC_LIBRARY_PATH_32=/usr/lib32/eac
+
+# File: files/70-eac.rules
+# Easy Anti-Cheat udev rules
+# EAC USB devices
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="028e", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="028f", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02d1", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02dd", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02e0", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02e3", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02ea", MODE="0666", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="02fd", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# Generic HID devices for EAC
+KERNEL=="hidraw*", MODE="0666", GROUP="input", TAG+="uaccess"
+KERNEL=="uhid*", MODE="0666", GROUP="input", TAG+="uaccess"
+
+# File: files/eac-daemon.service
+[Unit]
+Description=Easy Anti-Cheat Daemon
+Documentation=man:anti-cheat-eac(1)
+After=network.target dbus.service
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/eac-daemon
+Restart=on-failure
+RestartSec=5
+User=root
+Group=root
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SYS_RAWIO CAP_NET_ADMIN CAP_NET_RAW
+AmbientCapabilities=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SYS_RAWIO CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/eac /var/log/eac /run/eac
+
+[Install]
+WantedBy=multi-user.target
+
+# File: files/anti-cheat-eac.bash-completion
+# Anti-Cheat EAC bash completion
+_anti_cheat_eac() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --wine --proton --debug --no-eac --no-dxvk --no-vkd3d --no-gamemode --no-mangohud --steam-appid --lutris --force --32-bit --64-bit --no-dxvk --no-vkd3d --no-gamemode --no-mangohud --no-eac"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _anti_cheat_eac eac-wrapper
+complete -F _anti_cheat_eac eac-launcher
+complete -F _anti_cheat_eac eac-runtime
+complete -F _anti_cheat_eac setup_eac_wineprefix
+
+# File: files/anti-cheat-eac.zsh-completion
+# Anti-Cheat EAC zsh completion
+#compdef eac-wrapper eac-launcher eac-runtime setup_eac_wineprefix
+_anti_cheat_eac() {
+    local -a options
+    options=(
+        '--help:Show help'
+        '--version:Show version'
+        '--wine:Wine prefix'
+        '--proton:Proton path'
+        '--debug:Enable debug'
+        '--no-eac:Disable EAC'
+        '--no-dxvk:Disable DXVK'
+        '--no-vkd3d:Disable VKD3D'
+        '--no-gamemode:Disable GameMode'
+        '--no-mangohud:Disable MangoHud'
+        '--steam-appid:Steam AppID'
+        '--lutris:Lutris mode'
+        '--force:Force recreate'
+        '--32-bit:32-bit prefix'
+        '--64-bit:64-bit prefix'
+    )
+    _describe -t options 'anti-cheat-eac options' options
+}
+_anti_cheat_eac
+
+# File: files/anti-cheat-eac.fish-completion
+# Anti-Cheat EAC fish completion
+complete -c eac-wrapper -s h -l help -d "Show help"
+complete -c eac-wrapper -s v -l version -d "Show version"
+complete -c eac-wrapper -s w -l wine -d "Wine prefix"
+complete -c eac-wrapper -s p -l proton -d "Proton path"
+complete -c eac-wrapper -s d -l debug -d "Enable debug"
+complete -c eac-wrapper -l no-eac -d "Disable EAC"
+complete -c eac-wrapper -l no-dxvk -d "Disable DXVK"
+complete -c eac-wrapper -l no-vkd3d -d "Disable VKD3D"
+complete -c eac-wrapper -l no-gamemode -d "Disable GameMode"
+complete -c eac-wrapper -l no-mangohud -d "Disable MangoHud"
+
+complete -c eac-launcher -s h -l help -d "Show help"
+complete -c eac-launcher -s v -l version -d "Show version"
+complete -c eac-launcher -s w -l wine -d "Wine prefix"
+complete -c eac-launcher -s p -l proton -d "Proton path"
+complete -c eac-launcher -s s -l steam-appid -d "Steam AppID"
+complete -c eac-launcher -s l -l lutris -d "Lutris mode"
+complete -c eac-launcher -l no-eac -d "Disable EAC"
+
+complete -c eac-runtime -s h -l help -d "Show help"
+complete -c eac-runtime -s v -l version -d "Show version"
+complete -c eac-runtime -s w -l wine -d "Wine prefix"
+complete -c eac-runtime -l no-eac -d "Disable EAC"
+
+complete -c setup_eac_wineprefix -s h -l help -d "Show help"
+complete -c setup_eac_wineprefix -s v -l version -d "Show version"
+complete -c setup_eac_wineprefix -s f -l force -d "Force recreate"
+complete -c setup_eac_wineprefix -l 32-bit -d "32-bit prefix"
+complete -c setup_eac_wineprefix -l 64-bit -d "64-bit prefix"
+complete -c setup_eac_wineprefix -l no-dxvk -d "Skip DXVK"
+complete -c setup_eac_wineprefix -l no-vkd3d -d "Skip VKD3D"
+complete -c setup_eac_wineprefix -l no-gamemode -d "Skip GameMode"
+complete -c setup_eac_wineprefix -l no-mangohud -d "Skip MangoHud"
+complete -c setup_eac_wineprefix -l no-eac -d "Skip EAC"
+complete -c setup_eac_wineprefix -f -d "Wine prefix"
+
+# File: files/anti-cheat-eac.1
+.TH ANTI-CHEAT-EAC 1 "2024-01-01" "Anti-Cheat EAC" "User Commands"
+.SH NAME
+anti-cheat-eac \- Easy Anti-Cheat userspace support
+.SH SYNOPSIS
+.B eac-wrapper
+[\fIoptions\fR] \fIgame-executable\fR [\fIargs\fR...]
+.br
+.B eac-launcher
+[\fIoptions\fR] \fIgame-executable\fR [\fIargs\fR...]
+.br
+.B eac-runtime
+[\fIoptions\fR] \fIcommand\fR [\fIargs\fR...]
+.br
+.B setup_eac_wineprefix
+[\fIoptions\fR] \fIWINEPREFIX\fR
+.SH DESCRIPTION
+Easy Anti-Cheat (EAC) userspace support for Wine/Proton gaming on Linux.
+.SH COMMANDS
+.TP
+.B eac-wrapper
+Run a game with EAC support
+.TP
+.B eac-launcher
+Launch a game with EAC (Steam/Lutris integration)
+.TP
+.B eac-runtime
+Run command in EAC runtime environment
+.TP
+.B setup_eac_wineprefix
+Setup Wine prefix for EAC
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Show help
+.TP
+.B \-v, \-\-version
+Show version
+.TP
+.B \-w, \-\-wine PREFIX
+Wine prefix path
+.TP
+.B \-p, \-\-proton PATH
+Proton path
+.TP
+.B \-d, \-\-debug
+Enable debug
+.TP
+.B \-\-no-eac
+Disable EAC
+.TP
+.B \-\-no-dxvk
+Disable DXVK
+.TP
+.B \-\-no-vkd3d
+Disable VKD3D-Proton
+.TP
+.B \-\-no-gamemode
+Disable GameMode
+.TP
+.B \-\-no-mangohud
+Disable MangoHud
+.TP
+.B \-s, \-\-steam-appid
+Steam AppID
+.TP
+.B \-l, \-\-lutris
+Lutris mode
+.TP
+.B \-f, \-\-force
+Force recreate
+.TP
+.B \-\-32-bit
+32-bit prefix
+.TP
+.B \-\-64-bit
+64-bit prefix
+.SH ENVIRONMENT
+.TP
+.B EAC_RUNTIME
+Enable EAC runtime (default: 1)
+.TP
+.B EAC_LAUNCHER
+Enable EAC launcher (default: 1)
+.TP
+.B EAC_DEBUG
+Enable debug logging (default: 0)
+.TP
+.B EAC_LOG_FILE
+Log file path
+.TP
+.B EAC_LIBRARY_PATH
+EAC library path (default: /usr/lib/eac)
+.TP
+.B EAC_LIBRARY_PATH_32
+EAC 32-bit library path (default: /usr/lib32/eac)
+.TP
+.B WINEPREFIX
+Wine prefix path
+.TP
+.B STEAM_COMPAT_DATA_PATH
+Steam compat data path
+.SH FILES
+.TP
+.I /etc/eac.conf
+System configuration
+.TP
+.I ~/.config/eac/eac.conf
+User configuration
+.TP
+.I /usr/lib/udev/rules.d/70-eac.rules
+Udev rules
+.TP
+.I /usr/lib/systemd/system/eac-daemon.service
+Systemd service

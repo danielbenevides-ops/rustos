@@ -1,0 +1,14 @@
+# runit-timer configuration for zfs-snapshot
+# Runs hourly
+
+SERVICE=zfs-snapshot
+SCHEDULE="0 * * * *"
+USER=root
+GROUP=root
+
+ENV_FILE=/etc/backup/backup.conf
+
+LOG_DIR=/var/log/runit-timers
+LOG_FILE=zfs-snapshot.log
+
+RUN_ON_START=false

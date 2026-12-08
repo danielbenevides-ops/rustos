@@ -1,0 +1,169 @@
+# Wofi - Wayland application launcher
+# yamiwall theme (Catppuccin Mocha)
+
+[main]
+# Font
+font=JetBrainsMono Nerd Font 10
+
+# Window
+width=600
+height=400
+location=center
+anchor=center
+margin=0,0,0,0
+padding=16,16,16,16
+border-width=2
+border-radius=12
+layer=overlay
+dpi=0
+refresh-rate=0
+fullscreen=false
+opacity=0.95
+
+# Colors - Catppuccin Mocha
+background-color=#1e1e2e
+text-color=#cdd6f4
+selection-color=#89b4fa
+selection-text-color=#1e1e2e
+input-color=#181825
+input-text-color=#cdd6f4
+prompt-color=#89b4fa
+border-color=#313244
+scrollbar-color=#313244
+scrollbar-handle-color=#585b70
+separator-color=#313244
+
+# Behavior
+mode=drun
+show-icons=true
+icon-theme=Papirus-Dark
+icon-size=24
+case-sensitive=false
+fuzzy=true
+allow-images=true
+allow-markup=true
+parse-hosts=true
+parse-known-hosts=true
+parse-ssh-config=true
+drun-categories=true
+drun-show-actions=true
+drun-print-desktop-file=false
+run-command={cmd}
+run-shell-command={terminal} -e {cmd}
+window-command=close
+ssh-command=ssh {host}
+calc-command=qalc -t {calc}
+clipboard-command=wl-copy {clipboard}
+emoji-command=wl-copy {emoji}
+filebrowser-command=xdg-open {filebrowser}
+filebrowser-dirs-first=true
+filebrowser-show-hidden=false
+filebrowser-follow-symlinks=true
+filebrowser-cwd=~
+pass-command=pass show -c {pass}
+
+# Input bar
+prompt=▶
+placeholder=Search applications, files, commands...
+lines=10
+columns=1
+fixed-height=true
+dynamic=true
+require-input=false
+
+# Key bindings
+bind=Escape=exit
+bind=Ctrl+c=exit
+bind=Ctrl+g=exit
+bind=Ctrl+q=exit
+bind=Return=accept
+bind=Ctrl+j=accept
+bind=Ctrl+m=accept
+bind=Ctrl+Return=accept-alt
+bind=Ctrl+Shift+Return=accept-custom
+bind=Tab=complete
+bind=Shift+Tab=complete-prev
+bind=Ctrl+n=down
+bind=Ctrl+p=up
+bind=Down=down
+bind=Up=up
+bind=Ctrl+f=right
+bind=Ctrl+b=left
+bind=Right=right
+bind=Left=left
+bind=Ctrl+a=home
+bind=Ctrl+e=end
+bind=Home=home
+bind=End=end
+bind=Ctrl+w=delete-word
+bind=Ctrl+u=delete-line
+bind=Ctrl+k=delete-line-end
+bind=Ctrl+y=paste
+bind=Ctrl+d=delete-char
+bind=Ctrl+h=backspace
+bind=Backspace=backspace
+bind=Delete=delete-char
+bind=Ctrl+Shift+c=copy
+bind=Ctrl+Shift+v=paste
+bind=Ctrl+Shift+x=cut
+bind=Ctrl+Shift+a=select-all
+bind=Ctrl+Shift+f=search
+bind=Ctrl+Shift+r=search-backward
+bind=F1=help
+bind=F2=toggle-fuzzy
+bind=F3=toggle-case
+bind=F4=toggle-index
+bind=F5=refresh
+bind=F6=toggle-log
+bind=F7=decrease-width
+bind=F8=increase-width
+bind=F9=decrease-lines
+bind=F10=increase-lines
+bind=F11=toggle-fullscreen
+bind=F12=reload
+
+# Custom modes
+[mode:drun]
+name=Applications
+prompt=Apps
+placeholder=Search applications...
+
+[mode:run]
+name=Run
+prompt=Run
+placeholder=Execute command...
+
+[mode:window]
+name=Windows
+prompt=Win
+placeholder=Switch window...
+
+[mode:ssh]
+name=SSH
+prompt=SSH
+placeholder=SSH host...
+
+[mode:calc]
+name=Calculator
+prompt=Calc
+placeholder=Calculate...
+
+[mode:clipboard]
+name=Clipboard
+prompt=Clip
+placeholder=Search clipboard...
+
+[mode:emoji]
+name=Emoji
+prompt=Emoji
+placeholder=Search emoji...
+
+[mode:filebrowser]
+name=Files
+prompt=Files
+placeholder=Browse files...
+
+[mode:pass]
+name=Passwords
+prompt=Pass
+placeholder=Search passwords...

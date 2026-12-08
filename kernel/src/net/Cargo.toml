@@ -1,0 +1,51 @@
+[package]
+name = "rust_net"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Rust kernel network driver template"
+repository = "https://github.com/Rust-for-Linux/rust"
+categories = ["os", "kernel", "network"]
+keywords = ["kernel", "linux", "rust", "network", "netdevice", "ethernet", "xdp", "bpf"]
+
+[lib]
+name = "rust_net"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+rust_kernel_common = { path = "../common" }
+kernel = { workspace = true, features = ["alloc"] }
+kernel-module = { workspace = true }
+kernel-sync = { workspace = true }
+kernel-alloc = { workspace = true }
+
+[build-dependencies]
+bindgen = { workspace = true }
+cc = { workspace = true }
+
+[features]
+default = ["netdevice", "ethernet", "ethtool"]
+netdevice = ["kernel/netdevice"]
+ethernet = ["kernel/etherdevice"]
+skbuff = ["kernel/skbuff"]
+xdp = ["kernel/xdp"]
+bpf = ["kernel/bpf"]
+tc = ["kernel/pkt_sched"]
+netlink = ["kernel/netlink"]
+genetlink = ["kernel/genetlink"]
+nf = ["kernel/netfilter"]
+vlan = ["kernel/if_vlan"]
+bridge = ["kernel/if_bridge"]
+tunnel = ["kernel/if_tunnel"]
+ppp = ["kernel/if_pppox"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = "z"
+
+[profile.dev]
+panic = "abort"
+debug = true

@@ -1,0 +1,34 @@
+#!/bin/sh
+# runit service for WireGuard
+# Manages multiple WireGuard interfaces
+
+INTERFACES="${WIREGUARD_INTERFACES:-wg0}"
+
+# Wait for network to be up
+while ! ip link show up 2>/dev/null | grep -q "UP"; do
+    sleep 1
+done
+
+echo "Starting WireGuard interfaces: ${INTERFACES}"
+
+for iface in ${INTERFACES}; do
+    if [ -f "/etc/wireguard/${iface}.conf" ]; then
+        echo "Bringing up ${iface}..."
+        wg-quick up "${iface}" || echo "Failed to bring up ${iface}"
+    else
+        echo "Configuration for ${iface} not found, skipping"
+    fi
+done
+
+# Keep service running (runit expects the script to not exit)
+# WireGuard interfaces stay up in kernel, we just monitor
+while true; do
+    sleep 60
+    # Check interfaces are still up
+    for iface in ${INTERFACES}; do
+        if ! wg show "${iface}" >/dev/null 2>&1; then
+            echo "Interface ${iface} is down, restarting..."
+            wg-quick up "${iface}" 2>/dev/null || true
+        fi
+    done
+done

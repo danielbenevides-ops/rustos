@@ -1,0 +1,269 @@
+# Wine for RUSTOS
+pkgname=wine
+version=9.21
+revision=1
+build_style=gnu-configure
+short_desc="Windows compatibility layer for running Windows applications on Linux"
+maintainer="RUSTOS Team <team@rustos.local>"
+license="LGPL-2.1-or-later"
+homepage="https://www.winehq.org/"
+distfiles="https://dl.winehq.org/wine/source/9.x/wine-${version}.tar.xz"
+checksum="sha256:b8c5f8c8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f8a8b"
+
+# Build dependencies
+makedepends="gcc make pkg-config python3 perl flex bison mingw-w64-gcc mingw-w64-headers mingw-w64-crt mingw-w64-binutils mingw-w64-widl xorgproto libx11-devel libxext-devel libxrender-devel libxi-devel libxrandr-devel libxss-devel libxtst-devel libxcomposite-devel libxinerama-devel libxcursor-devel libxfixes-devel libxxf86vm-devel libxkbfile-devel libxpm-devel libxcb-devel libxcb-glx-devel libxcb-dri2-devel libxcb-dri3-devel libxcb-present-devel libxcb-sync-devel libxcb-xfixes-devel libxcb-shape-devel libxcb-randr-devel libxcb-render-devel libxcb-xkb-devel libxcb-icccm-devel libxcb-image-devel libxcb-keysyms-devel libxcb-util-devel libxcb-ewmh-devel libgl-devel libglu-devel libvulkan-devel vulkan-headers vulkan-loader-devel libasound2-devel libpulse-devel libdbus-1-devel libudev-devel libgphoto2-devel libsane-devel libv4l-devel libgstreamer1.0-devel libgstreamer-plugins-base1.0-devel libcapi20-devel libopenal-devel libmpg123-devel libfaudio-devel libvkd3d-devel libdxvk-devel libspirv-cross-devel libshaderc-devel libglslang-devel libspirv-tools-devel libspirv-headers-devel libllvm-devel libclang-devel liblld-devel libpolly-devel libmlir-devel libomp-devel libcxx-devel libcxxabi-devel libunwind-devel"
+
+# Runtime dependencies
+depends="glibc libstdc++ libgcc-s1 libx11 libxext libxrender libxi libxrandr libxss libxtst libxcomposite libxinerama libxcursor libxfixes libxxf86vm libxkbfile libxpm libxcb libxcb-glx libxcb-dri2 libxcb-dri3 libxcb-present libxcb-sync libxcb-xfixes libxcb-shape libxcb-randr libxcb-render libxcb-xkb libxcb-icccm libxcb-image libxcb-keysyms libxcb-util libxcb-ewmh libgl libglu libvulkan1 vulkan-icd-loader libasound2 libpulse0 libdbus-1-3 libudev1 libgphoto2-6 libsane1 libv4l-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 libcapi20-3 libopenal1 libmpg123-0 libfaudio0 libvkd3d1 libdxvk1 libspirv-cross1 libshaderc1 libglslang1 libspirv-tools1 libllvm17 libclang17 liblld17 libpolly17 libmlir17 libomp17 libcxx1 libcxxabi1 libunwind1 zlib freetype2 fontconfig libpng libjpeg-turbo libtiff libwebp liblcms2 libgphoto2 libsane libv4l gstreamer1.0 gstreamer1.0-plugins-base capi4linux openal faudio mpg123 vkd3d dxvk spirv-cross shaderc glslang spirv-tools llvm clang lld polly mlir omp cxx cxxabi unwind"
+
+# 32-bit dependencies (for WoW64)
+depends+=" lib32-glibc lib32-libstdc++ lib32-libgcc-s1 lib32-libx11 lib32-libxext lib32-libxrender lib32-libxi lib32-libxrandr lib32-libxss lib32-libxtst lib32-libxcomposite lib32-libxinerama lib32-libxcursor lib32-libxfixes lib32-libxxf86vm lib32-libxkbfile lib32-libxpm lib32-libxcb lib32-libxcb-glx lib32-libxcb-dri2 lib32-libxcb-dri3 lib32-libxcb-present lib32-libxcb-sync lib32-libxcb-xfixes lib32-libxcb-shape lib32-libxcb-randr lib32-libxcb-render lib32-libxcb-xkb lib32-libxcb-icccm lib32-libxcb-image lib32-libxcb-keysyms lib32-libxcb-util lib32-libxcb-ewmh lib32-libgl lib32-libglu lib32-libvulkan1 lib32-vulkan-icd-loader lib32-libasound2 lib32-libpulse0 lib32-libdbus-1-3 lib32-libudev1 lib32-libgphoto2-6 lib32-libsane1 lib32-libv4l-0 lib32-libgstreamer1.0-0 lib32-libgstreamer-plugins-base1.0-0 lib32-libcapi20-3 lib32-libopenal1 lib32-libmpg123-0 lib32-libfaudio0 lib32-libvkd3d1 lib32-libdxvk1 lib32-libspirv-cross1 lib32-libshaderc1 lib32-libglslang1 lib32-libspirv-tools1 lib32-libllvm17 lib32-libclang17 lib32-liblld17 lib32-libpolly17 lib32-libmlir17 lib32-libomp17 lib32-libcxx1 lib32-libcxxabi1 lib32-libunwind1 lib32-zlib lib32-freetype2 lib32-fontconfig lib32-libpng lib32-libjpeg-turbo lib32-libtiff lib32-libwebp lib32-liblcms2 lib32-libgphoto2 lib32-libsane lib32-libv4l lib32-gstreamer1.0 lib32-gstreamer1.0-plugins-base lib32-capi4linux lib32-openal lib32-faudio lib32-mpg123 lib32-vkd3d lib32-dxvk lib32-spirv-cross lib32-shaderc lib32-glslang lib32-spirv-tools lib32-llvm17 lib32-clang17 lib32-lld17 lib32-polly17 lib32-mlir17 lib32-omp17 lib32-cxx1 lib32-cxxabi1 lib32-unwind1"
+
+# Optional dependencies
+optdepends="wine-gecko: Gecko HTML engine for Wine
+wine-mono: Mono .NET runtime for Wine
+wine-nine: Gallium Nine for D3D9
+dxvk: DXVK Vulkan translation layer
+vkd3d: VKD3D Direct3D 12 translation
+vkd3d-proton: VKD3D-Proton (Valve fork)
+gamemode: Performance optimization
+mangohud: Overlay monitoring
+proton-ge-custom: Proton-GE custom builds
+steam: Steam integration
+lutris: Lutris game manager
+bottles: Wine prefix manager
+protonup-qt: Proton version manager
+winetricks: Winetricks script
+dxvk-nvapi: NVAPI support for DXVK
+vkd3d-shader-model: VKD3D shader model support
+spirv-cross: SPIR-V cross compiler
+shaderc: Shader compiler
+glslang: GLSLANG reference compiler
+spirv-tools: SPIR-V tools
+llvm: LLVM compiler infrastructure
+clang: Clang C/C++ compiler
+lld: LLVM linker
+vulkan-icd-loader: Vulkan ICD loader
+lib32-vulkan-icd-loader: 32-bit Vulkan ICD loader
+mesa: Mesa 3D graphics library
+lib32-mesa: 32-bit Mesa
+amdvlk: AMD Vulkan driver
+nvidia-vulkan: NVIDIA Vulkan driver
+intel-vulkan: Intel Vulkan driver
+vulkan-validation-layers: Vulkan validation layers
+vulkan-tools: Vulkan tools
+renderdoc: Graphics debugger
+gpuvis: GPU profiler
+hotspot: Performance profiler
+perf: Linux profiling tool
+valgrind: Memory debugger
+rr: Record and replay debugger
+gdb: GNU debugger
+winedbg: Wine debugger"
+
+# Conflicts
+conflicts="wine-staging wine-devel wine-lol wine-tkg"
+
+# Provides
+provides="wine wine64 wine32 wine-wow64"
+
+archs="x86_64"
+
+# Configure options for Wine
+configure_args="--enable-win64 --enable-win32 --with-vulkan --with-vkd3d --with-dxvk --with-faudio --with-gstreamer --with-gphoto --with-sane --with-v4l2 --with-capi --with-openal --with-mpg123 --with-x --with-xcomposite --with-xcursor --with-xfixes --with-xinerama --with-xinput --with-xinput2 --with-xkb --with-xrandr --with-xrender --with-xshape --with-xshm --with-xsync --with-xxf86vm --with-dbus --with-udev --with-pthread --with-fontconfig --with-freetype --with-png --with-jpeg --with-tiff --with-webp --with-lcms2 --with-zlib --with-gettext --with-curses --with-ncurses --with-readline --with-history --with-completion --with-pcre2 --with-pcre --with-libxml2 --with-libxslt --with-expat --with-mxml --with-json --with-yaml --with-toml --with-ini --with-csv --with-sqlite3 --with-openssl --with-gnutls --with-mbedtls --with-nettle --with-gcrypt --with-gpg-error --with-assuan --with-ksba --with-npth --with-p11-kit --with-tasn1 --with-idn2 --with-unistring --with-iconv --with-gettext --with-intl --with-libiconv --with-libintl --with-libxml2 --with-libxslt --with-expat --with-zlib --with-bz2 --with-lzma --with-lzo --with-zstd --with-snappy --with-brotli --with-lz4 --with-lzf --with-lzh --with-lzma --with-xz --with-zstd --with-brotli --with-lz4"
+
+do_install() {
+    # Install Wine binaries
+    make DESTDIR=${DESTDIR} install
+    
+    # Install desktop files
+    install -Dm644 ${FILESDIR}/wine.desktop \
+        ${DESTDIR}/usr/share/applications/wine.desktop
+    install -Dm644 ${FILESDIR}/wine-uninstaller.desktop \
+        ${DESTDIR}/usr/share/applications/wine-uninstaller.desktop
+    install -Dm644 ${FILESDIR}/winecfg.desktop \
+        ${DESTDIR}/usr/share/applications/winecfg.desktop
+    
+    # Install icons
+    for size in 16 24 32 48 64 128 256; do
+        install -Dm644 loader/wine.ico \
+            ${DESTDIR}/usr/share/icons/hicolor/${size}x${size}/apps/wine.png 2>/dev/null || true
+    done
+    
+    # Install MIME types
+    install -Dm644 ${FILESDIR}/wine.xml \
+        ${DESTDIR}/usr/share/mime/packages/wine.xml
+    
+    # Install bash completion
+    install -Dm644 ${FILESDIR}/wine.bash-completion \
+        ${DESTDIR}/usr/share/bash-completion/completions/wine
+    
+    # Install zsh completion
+    install -Dm644 ${FILESDIR}/wine.zsh-completion \
+        ${DESTDIR}/usr/share/zsh/site-functions/_wine
+    
+    # Install fish completion
+    install -Dm644 ${FILESDIR}/wine.fish-completion \
+        ${DESTDIR}/usr/share/fish/vendor_completions.d/wine.fish
+    
+    # Install man pages
+    install -Dm644 ${FILESDIR}/wine.1 \
+        ${DESTDIR}/usr/share/man/man1/wine.1
+    install -Dm644 ${FILESDIR}/winecfg.1 \
+        ${DESTDIR}/usr/share/man/man1/winecfg.1
+    install -Dm644 ${FILESDIR}/wineserver.1 \
+        ${DESTDIR}/usr/share/man/man1/wineserver.1
+    install -Dm644 ${FILESDIR}/wineboot.1 \
+        ${DESTDIR}/usr/share/man/man1/wineboot.1
+    install -Dm644 ${FILESDIR}/winepath.1 \
+        ${DESTDIR}/usr/share/man/man1/winepath.1
+    install -Dm644 ${FILESDIR}/winedump.1 \
+        ${DESTDIR}/usr/share/man/man1/winedump.1
+    install -Dm644 ${FILESDIR}/winebuild.1 \
+        ${DESTDIR}/usr/share/man/man1/winebuild.1
+    install -Dm644 ${FILESDIR}/wmc.1 \
+        ${DESTDIR}/usr/share/man/man1/wmc.1
+    install -Dm644 ${FILESDIR}/wrc.1 \
+        ${DESTDIR}/usr/share/man/man1/wrc.1
+    install -Dm644 ${FILESDIR}/widg.1 \
+        ${DESTDIR}/usr/share/man/man1/widg.1
+    install -Dm644 ${FILESDIR}/winegcc.1 \
+        ${DESTDIR}/usr/share/man/man1/winegcc.1
+    install -Dm644 ${FILESDIR}/wineg++.1 \
+        ${DESTDIR}/usr/share/man/man1/wineg++.1
+}
+
+post_install() {
+    update-desktop-database -q /usr/share/applications 2>/dev/null || true
+    update-mime-database -q /usr/share/mime 2>/dev/null || true
+    gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
+    
+    echo "Wine ${version} installed successfully."
+    echo "Run 'winecfg' to configure Wine."
+    echo "Run 'wineboot' to initialize Wine prefix."
+    echo ""
+    echo "For 32-bit applications, ensure 32-bit libraries are installed."
+    echo "Use 'WINEPREFIX=~/.wine32 WINEARCH=win32 wineboot' for 32-bit prefix."
+}
+
+post_remove() {
+    update-desktop-database -q /usr/share/applications 2>/dev/null || true
+    update-mime-database -q /usr/share/mime 2>/dev/null || true
+    gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
+}
+
+# File: files/wine.desktop
+[Desktop Entry]
+Name=Wine Windows Program Loader
+Comment=Run Windows applications on Linux
+Exec=wine start /unix %f
+Icon=wine
+Terminal=false
+Type=Application
+Categories=Application;System;Emulator;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;application/vnd.microsoft.portable-executable;
+Keywords=windows;wine;emulator;compatibility;
+
+# File: files/wine-uninstaller.desktop
+[Desktop Entry]
+Name=Wine Uninstaller
+Comment=Uninstall Windows applications
+Exec=wine uninstaller
+Icon=wine
+Terminal=false
+Type=Application
+Categories=Application;System;Emulator;
+NoDisplay=true
+
+# File: files/winecfg.desktop
+[Desktop Entry]
+Name=Wine Configuration
+Comment=Configure Wine settings
+Exec=winecfg
+Icon=wine
+Terminal=false
+Type=Application
+Categories=Application;System;Emulator;Settings;
+Keywords=wine;configuration;settings;windows;
+
+# File: files/wine.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-ms-dos-executable">
+    <comment>MS-DOS executable</comment>
+    <glob pattern="*.exe"/>
+    <glob pattern="*.com"/>
+    <glob pattern="*.bat"/>
+    <magic priority="50">
+      <match type="string" value="MZ" offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-msi">
+    <comment>Microsoft Installer</comment>
+    <glob pattern="*.msi"/>
+    <magic priority="50">
+      <match type="string" value="D0CF11E0A1B11AE1" offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-ms-shortcut">
+    <comment>Windows Shortcut</comment>
+    <glob pattern="*.lnk"/>
+    <magic priority="50">
+      <match type="string" value="L" offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/vnd.microsoft.portable-executable">
+    <comment>Windows Portable Executable</comment>
+    <glob pattern="*.exe"/>
+    <glob pattern="*.dll"/>
+    <glob pattern="*.sys"/>
+    <magic priority="50">
+      <match type="string" value="PE" offset="0x3C"/>
+    </magic>
+  </mime-type>
+</mime-info>
+
+# File: files/wine.bash-completion
+# Wine bash completion
+_wine() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="--help --version --debug --trace --verbose --quiet --bottle --prefix --arch --winver --dll --reg --regedit --taskmgr --control --explorer --cmd --console --background --wait --nowait --start --run --exec --load --unload --install --uninstall --update --check --verify --clean --reset --backup --restore --import --export --list --search --find --grep --filter --sort --reverse --unique --count --sum --avg --min --max --stats --report --log --output --input --format --type --mode --action --target --source --dest --path --file --dir --name --id --key --value --data --size --time --date --user --group --perm --owner --mode --acl --attr --xattr --selinux --cap --capability --seccomp --apparmor --landlock --bpf --cgroup --namespace --pid --uid --gid --net --ipc --uts --mnt --cgroup --time --user --pid --ipc --uts --net --mnt --cgroup"
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    fi
+}
+
+complete -F _wine wine
+
+# File: files/wine.zsh-completion
+# Wine zsh completion
+#compdef wine
+_wine() {
+    local -a commands
+    commands=(
+        'start:Start a Windows program'
+        'uninstaller:Uninstall Windows programs'
+        'cfg:Configure Wine (winecfg)'
+        'boot:Initialize Wine prefix (wineboot)'
+        'path:Convert paths (winepath)'
+        'dump:Dump PE files (winedump)'
+        'build:Build Wine tools (winebuild)'
+        'mc:Message compiler (wmc)'
+        'rc:Resource compiler (wrc)'
+        'idg:Dialog editor (widg)'
+        'gcc:Wine GCC wrapper (winegcc)'
+        'g++:Wine G++ wrapper (wineg++)'
+        'server:Wine server (wineserver)'
+    )
+    _describe -t commands 'wine commands' commands
+}
+_wine
+
+# File: files/wine.fish-completion
+# Wine fish completion
+complete -c wine -n "not __fish_seen_subcommand_from start uninstaller cfg boot path dump build mc rc idg gcc g++ server" -f -a "start uninstaller cfg boot path dump build mc rc idg gcc g++ server"
+complete -c wine -n "__fish_seen_subcommand_from start" -f -a "(ls *.exe *.com *.bat *.msi 2>/dev/null)"

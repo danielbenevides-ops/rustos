@@ -1,0 +1,158 @@
+pkgname=lm-sensors
+version=3.6.0
+revision=1
+build_style=makefile
+short_desc="Hardware health monitoring for Linux"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://hwmon.wiki.kernel.org/"
+depends="glibc"
+
+do_install() {
+    install -d -m 755 $DESTDIR/etc/sensors.d
+    install -d -m 755 $DESTDIR/usr/lib/udev/rules.d
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+
+    # sensors.conf - default configuration
+    cat > $DESTDIR/etc/sensors3.conf << 'EOF'
+# libsensors configuration file
+# RUSTOS default configuration
+
+# CPU temperature sensors
+chip "coretemp-*"
+    label temp1 "CPU Package"
+    label temp2 "Core 0"
+    label temp3 "Core 1"
+    label temp4 "Core 2"
+    label temp5 "Core 3"
+    compute @temp1 @temp1 / 1000
+    compute @temp2 @temp2 / 1000
+    compute @temp3 @temp3 / 1000
+    compute @temp4 @temp4 / 1000
+    compute @temp5 @temp5 / 1000
+
+chip "k10temp-*"
+    label temp1 "CPU Temperature"
+    label temp2 "CPU Cores"
+    compute @temp1 @temp1 / 1000
+    compute @temp2 @temp2 / 1000
+
+chip "zenpower-*"
+    label temp1 "CPU CCD1"
+    label temp2 "CPU CCD2"
+    label temp3 "CPU IOD"
+    compute @temp1 @temp1 / 1000
+    compute @temp2 @temp2 / 1000
+    compute @temp3 @temp3 / 1000
+
+# GPU sensors
+chip "amdgpu-*"
+    label temp1 "GPU Core"
+    label temp2 "GPU Memory"
+    label temp3 "GPU Hotspot"
+    compute @temp1 @temp1 / 1000
+    compute @temp2 @temp2 / 1000
+    compute @temp3 @temp3 / 1000
+
+chip "nouveau-*"
+    label temp1 "GPU Temperature"
+    compute @temp1 @temp1 / 1000
+
+chip "i915-*"
+    label temp1 "GPU Temperature"
+    compute @temp1 @temp1 / 1000
+
+# Motherboard sensors
+chip "nct6775-*"
+    label in0 "Vcore"
+    label in1 "VCC 3.3V"
+    label in2 "VCC 5V"
+    label in3 "VCC 12V"
+    label fan1 "CPU Fan"
+    label fan2 "System Fan 1"
+    label fan3 "System Fan 2"
+    label temp1 "CPU Socket"
+    label temp2 "System Temp"
+    label temp3 "PCH Temp"
+
+chip "it87-*"
+    label in0 "Vcore"
+    label in1 "VCC 3.3V"
+    label in2 "VCC 5V"
+    label in3 "VCC 12V"
+    label fan1 "CPU Fan"
+    label fan2 "System Fan 1"
+    label fan3 "System Fan 2"
+    label temp1 "CPU Socket"
+    label temp2 "System Temp"
+    label temp3 "PCH Temp"
+
+# NVMe sensors
+chip "nvme-*"
+    label temp1 "NVMe Temperature"
+    compute @temp1 @temp1 / 1000
+
+# Battery sensors
+chip "bq27xxx-*"
+    label temp1 "Battery Temperature"
+    label in0 "Battery Voltage"
+    label curr1 "Battery Current"
+    compute @temp1 @temp1 / 1000
+    compute @in0 @in0 / 1000
+    compute @curr1 @curr1 / 1000
+EOF
+
+    # udev rules for sensors
+    cat > $DESTDIR/usr/lib/udev/rules.d/90-lm-sensors.rules << 'EOF'
+# lm-sensors udev rules
+SUBSYSTEM=="hwmon", GROUP="sensors", MODE="0664"
+KERNEL=="hwmon*", GROUP="sensors", MODE="0664"
+EOF
+
+    # systemd service for sensors
+    cat > $DESTDIR/usr/lib/systemd/system/lm-sensors.service << 'EOF'
+[Unit]
+Description=Initialize hardware monitoring sensors
+Documentation=man:sensors(1) man:sensors-detect(8)
+DefaultDependencies=no
+After=sysinit.target
+Before=shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sensors -s
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # runit service
+    install -d -m 755 $DESTDIR/etc/runit/sv/lm-sensors
+    cat > $DESTDIR/etc/runit/sv/lm-sensors/run << 'EOF'
+#!/bin/sh
+exec sensors -s
+EOF
+    chmod 755 $DESTDIR/etc/runit/sv/lm-sensors/run
+
+    # sensors-detect service (one-time)
+    install -d -m 755 $DESTDIR/usr/lib/systemd/system
+    cat > $DESTDIR/usr/lib/systemd/system/sensors-detect.service << 'EOF'
+[Unit]
+Description=Detect hardware monitoring sensors
+Documentation=man:sensors-detect(8)
+DefaultDependencies=no
+After=sysinit.target
+Before=lm-sensors.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/sensors-detect --auto
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+}

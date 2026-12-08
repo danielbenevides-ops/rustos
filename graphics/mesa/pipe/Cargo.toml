@@ -1,0 +1,26 @@
+[package]
+name = "mesa-pipe"
+version = "0.1.0"
+edition = "2024"
+description = "Mesa Gallium pipe interface (winsys, pipe_driver, pipe_context)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+mesa-util = { path = "../util" }
+drm = { workspace = true }
+drm-fourcc = { workspace = true }
+libdrm = { workspace = true, features = ["amdgpu", "nouveau", "intel"] }
+ash = { workspace = true }
+sync = { version = "0.4", features = ["parking_lot"] }
+bitflags = "2.5"
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = ["winsys", "drm"]
+winsys = []
+drm = []
+wayland = []
+x11 = []
+sw = []

@@ -1,0 +1,28 @@
+[package]
+name = "drm-amdgpu"
+version = "0.1.0"
+edition = "2024"
+description = "AMD GPU (amdgpu) DRM extensions"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+drm-rs = { path = "../libdrm", features = ["amdgpu"] }
+drm-kms = { path = "../kms" }
+drm-atomic = { path = "../atomic" }
+drm-planes = { path = "../planes" }
+amdgpu-sys = { version = "0.2", features = ["drm"] }
+dma-buf = { version = "0.2", features = ["sync"] }
+thiserror = "1.0"
+bitflags = "2.5"
+tracing = "0.1"
+
+[features]
+default = ["bo", "vm", "sync", "sched", "gpu-reset"]
+bo = []
+vm = []
+sync = []
+sched = []
+gpu-reset = []
+video = []
+display = []

@@ -1,0 +1,157 @@
+# Karma Configuration for Alertmanager UI
+# Provides a unified dashboard for managing alerts across multiple Alertmanager instances
+
+server:
+  listen:
+    address: 0.0.0.0
+    port: 8080
+  log:
+    level: info
+    format: json
+
+# Alertmanager instances
+alertmanager:
+  servers:
+    - name: primary
+      uri: http://alertmanager:9093
+      timeout: 10s
+      # Basic auth if needed
+      # basicAuth:
+      #   username: admin
+      #   password: ${ALERTMANAGER_PASSWORD}
+      # TLS config
+      # tls:
+      #   caFile: /etc/karma/ca.pem
+      #   certFile: /etc/karma/cert.pem
+      #   keyFile: /etc/karma/key.pem
+      #   insecureSkipVerify: false
+
+    # Additional Alertmanager for HA
+    # - name: secondary
+    #   uri: http://alertmanager-secondary:9093
+    #   timeout: 10s
+
+# UI Configuration
+ui:
+  # Refresh interval
+  refreshInterval: 30s
+
+  # Default filter
+  defaultFilter: ''
+
+  # Labels to display in alert list
+  alertLabels:
+    - alertname
+    - severity
+    - cluster
+    - service
+    - instance
+    - team
+    - component
+
+  # Annotations to display
+  alertAnnotations:
+    - summary
+    - description
+    - runbook_url
+
+  # Group by labels
+  groupBy:
+    - alertname
+    - cluster
+    - service
+
+  # Sort alerts
+  sort:
+    - name: severity
+      order: desc
+    - name: startsAt
+      order: desc
+
+  # Columns to show
+  columns:
+    - label: alertname
+    - label: severity
+    - label: cluster
+    - label: service
+    - label: instance
+    - label: team
+    - annotation: summary
+    - silence
+    - startsAt
+
+# Silence management
+silence:
+  # Default silence duration
+  defaultDuration: 2h
+
+  # Maximum silence duration
+  maxDuration: 168h
+
+  # Require comment for silences
+  requireComment: true
+
+  # Default silence labels
+  defaultLabels:
+    - name: createdBy
+      value: karma
+    - name: comment
+      value: ''
+
+# Authentication (optional)
+auth:
+  # OAuth2/OIDC
+  # oidc:
+  #   enabled: true
+  #   issuerUrl: https://auth.example.com
+  #   clientId: karma
+  #   clientSecret: ${OIDC_CLIENT_SECRET}
+  #   redirectUrl: https://karma.example.com/callback
+  #   scopes: [openid, profile, email, groups]
+  #   groupsClaim: groups
+
+  # Basic auth
+  # basic:
+  #   enabled: true
+  #   users:
+  #     - username: admin
+  #       password: ${KARMA_PASSWORD}
+  #       groups: [admins]
+
+# Authorization (optional)
+authorization:
+  # RBAC
+  # rbac:
+  #   enabled: true
+  #   roles:
+  #     - name: admin
+  #       permissions: ["*"]
+  #     - name: viewer
+  #       permissions: ["read"]
+  #     - name: silencer
+  #       permissions: ["read", "silence"]
+
+# Notifications
+notifications:
+  # Webhook for external integrations
+  webhook:
+    enabled: false
+    url: http://webhook:8080/karma
+
+# Metrics
+metrics:
+  enabled: true
+  path: /metrics
+
+# Health check
+health:
+  enabled: true
+  path: /health
+
+# Proxy settings (if behind reverse proxy)
+proxy:
+  # Trust X-Forwarded-* headers
+  trustHeaders: true
+
+  # Base path if served under subpath
+  # basePath: /karma

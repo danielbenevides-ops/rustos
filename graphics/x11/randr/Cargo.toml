@@ -1,0 +1,17 @@
+[package]
+name = "x11rb-randr"
+version = "0.1.0"
+edition = "2024"
+description = "XRandR extension (x11rb)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rustos/graphics"
+
+[dependencies]
+x11rb = { workspace = true, features = ["randr"] }
+drm-kms = { workspace = true, package = "drm-kms", optional = true }
+thiserror = "1.0"
+tracing = "0.1"
+
+[features]
+default = []
+drm = ["drm-kms"]

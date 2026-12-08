@@ -1,0 +1,52 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "bluetooth" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Bluetooth
+.LP
+Ensure the Bluetooth controller is not blocked. Use \f(CRrfkill\fR to check whether
+there are any blocks and to remove soft blocks. If there is a hard block, there
+is likely either a physical hardware switch or an option in the BIOS to enable
+the Bluetooth controller.
+.LP
+.EX
+$ rfkill
+ID TYPE     DEVICE      SOFT      HARD
+0 wlan      phy0   unblocked unblocked
+1 bluetooth hci0     blocked unblocked
+
+# rfkill unblock bluetooth
+.EE
+.SS
+Installation
+.LP
+Install the \f(CRbluez\fR package and enable the \f(CRbluetoothd\fR and \f(CRdbus\fR services.
+Then, add your user to the \f(CRbluetooth\fR group and restart the \f(CRdbus\fR service, or
+simply reboot the system. Note that restarting the \f(CRdbus\fR service may kill
+processes making use of it.
+.PP
+To use an audio device such as a wireless speaker or headset, ALSA users need to
+install the \f(CRbluez-alsa\fR package. \c
+.UR ./media/pulseaudio.md
+PulseAudio
+.UE
+users do
+not need any additional software. \c
+.UR ./media/pipewire.md
+PipeWire
+.UE
+users need
+\f(CRlibspa-bluetooth\fR.
+.SS
+Usage
+.LP
+Manage Bluetooth connections and controllers using \f(CRbluetoothctl\fR, which
+provides a command line interface and also accepts commands on standard input.
+.PP
+Consult the \c
+.UR https://wiki.archlinux.org/index.php/Bluetooth#Pairing
+Arch Wiki
+.UE
+for an example of how to pair a device.
+.SS
+Configuration
+.LP
+The main configuration file is \f(CR/etc/bluetooth/main.conf\fR.

@@ -1,0 +1,148 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "man" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Manual Pages
+.LP
+Many Void packages come with manual (\(oqman\(cq) pages. The default installation
+includes the \c
+.UR https://mandoc.bsd.lv/
+mandoc
+.UE
+manpage toolset, via the \f(CRmdocml\fR
+package.
+.PP
+The \c
+.UR https://man.voidlinux.org/man.1
+man(1)
+.UE
+command can be used to show man
+pages:
+.LP
+.EX
+$ man chroot
+.EE
+.PP
+Every man page belongs to a particular \fIsection\fR:
+.IP "\(bu" 3
+1: User commands (Programs)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+2: System calls
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+3: Library calls
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+4: Special files (devices)
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+5: File formats and configuration files
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+6: Games
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+7: Overview, conventions, and miscellaneous
+.if n \
+.sp -1
+.if t \
+.sp -0.25v
+.IP "\(bu" 3
+8: System management commands
+.LP
+Refer to \c
+.UR https://man.voidlinux.org/man-pages.7
+man-pages(7)
+.UE
+for details.
+.PP
+There are some man pages which have the same name, but are used in different
+contexts, and are thus in a different section. You can specify which one to use
+by including the section number in the call to \f(CRman\fR:
+.LP
+.EX
+$ man 1 printf
+.EE
+.PP
+\f(CRman\fR can be configured via \c
+.UR https://man.voidlinux.org/man.conf.5
+man.conf(5)
+.UE \c
+\&.
+.PP
+The \f(CRmandoc\fR toolset contains \c
+.UR https://man.voidlinux.org/apropos.1
+apropos(1)
+.UE \c
+,
+which can be used to search for manual pages. \f(CRapropos\fR uses a database that can
+be generated and updated with the
+.UR https://man.voidlinux.org/makewhatis.8
+makewhatis(8)
+.UE
+command:
+.LP
+.EX
+# makewhatis
+$ apropos chroot
+chroot(1) - run command or interactive shell with special root directory
+xbps-uchroot(1) - XBPS utility to chroot and bind mount with Linux namespaces
+xbps-uunshare(1) - XBPS utility to chroot and bind mount with Linux user namespaces
+chroot(2) - change root directory
+.EE
+.PP
+The \f(CRmdocml\fR package provides a cron job to update the database daily,
+\f(CR/etc/cron.daily/makewhatis\fR. You will need to install and enable a \c
+.UR ../cron.md
+cron
+daemon
+.UE
+for this functionality to be activated.
+.PP
+Development and POSIX manuals are not installed by default, but are available
+via the \f(CRman-pages-devel\fR and \f(CRman-pages-posix\fR packages.
+.SS
+Localized manual pages
+.LP
+It is also possible to use localized man pages from packages which provide their
+own as well as those provided by the \f(CRmanpages-*\fR packages. However, this can
+require some configuration.
+.SS
+With mdocml
+.LP
+If \f(CRmdocml\fR is being used and the settings should be applied for all users, it
+is necessary to add the relevant paths to
+.UR https://man.voidlinux.org/man.conf.5
+man.conf(5)
+.UE \c
+\&. For example, German
+speakers would add these two lines to their configuration file:
+.LP
+.EX
+/usr/share/man/de
+/usr/share/man/de.UTF-8
+.EE
+.PP
+Alternatively, each user can export the \f(CRMANPATH\fR variable in their environment,
+as explained in \c
+.UR https://man.voidlinux.org/man.1
+man(1)
+.UE \c
+\&.

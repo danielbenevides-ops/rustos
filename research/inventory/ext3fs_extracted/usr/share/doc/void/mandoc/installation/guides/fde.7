@@ -1,0 +1,327 @@
+.\" -*- mode: troff; coding: utf-8 -*-
+.TH "fde" "7" "2025-01-25" "Void Docs" "Void Docs"
+.SH Full Disk Encryption
+.LP
+\fBWarning\fR: Your drive\(cqs block device and other information may be different,
+so make sure it is correct.
+.SS
+Partitioning
+.LP
+Boot a live image and login.
+.PP
+Create a single physical partition on the disk using
+.UR https://man.voidlinux.org/cfdisk
+cfdisk
+.UE \c
+, marking it as bootable. For an MBR
+system, the partition layout should look like the following.
+.LP
+.EX
+# fdisk -l /dev/sda
+Disk /dev/sda: 48 GiB, 51539607552 bytes, 100663296 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0x4d532059
+
+Device     Boot Start       End   Sectors Size Id Type
+/dev/sda1  *     2048 100663295 100661248  48G 83 Linux
+.EE
+.PP
+UEFI systems will need the disk to have a GPT disklabel and an EFI system
+partition. The required size for this may vary depending on needs, but 100M
+should be enough for most cases. For an EFI system, the partition layout should
+look like the following.
+.LP
+.EX
+# fdisk -l /dev/sda
+Disk /dev/sda: 48 GiB, 51539607552 bytes, 100663296 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: EE4F2A1A-8E7F-48CA-B3D0-BD7A01F6D8A0
+
+Device      Start       End   Sectors  Size Type
+/dev/sda1    2048    264191    262144  128M EFI System
+/dev/sda2  264192 100663262 100399071 47.9G Linux filesystem
+.EE
+.SS
+Encrypted volume configuration
+.LP
+.UR https://man.voidlinux.org/cryptsetup.8
+Cryptsetup
+.UE
+defaults to LUKS2, yet GRUB
+releases before 2.06 only had support for LUKS1.
+.PP
+LUKS2 is only partially supported by GRUB; specifically, only the PBKDF2 key
+derivation function is
+.UR https://git.savannah.gnu.org/cgit/grub.git/commit/?id=365e0cc3e7e44151c14dd29514c2f870b49f9755
+implemented
+.UE \c
+,
+which is \fInot\fR the default KDF used with LUKS2, that being Argon2i (\c
+.UR https://savannah.gnu.org/bugs/?59409
+GRUB Bug
+59409
+.UE \c
+). LUKS encrypted partitions using
+Argon2i (as well as the other KDF) can \fInot\fR be decrypted. For that reason, this
+guide only recommends LUKS1 be used.
+.PP
+Keep in mind the encrypted volume will be \f(CR/dev/sda2\fR on EFI systems, since
+\f(CR/dev/sda1\fR is taken up by the EFI partition.
+.LP
+.EX
+# cryptsetup luksFormat --type luks1 /dev/sda1
+
+WARNING!
+========
+This will overwrite data on /dev/sda1 irrevocably.
+
+Are you sure? (Type uppercase yes): YES
+Enter passphrase:
+Verify passphrase:
+.EE
+.PP
+Once the volume is created, it needs to be opened. Replace \f(CRvoidvm\fR with an
+appropriate name. Again, this will be \f(CR/dev/sda2\fR on EFI systems.
+.LP
+.EX
+# cryptsetup luksOpen /dev/sda1 voidvm
+Enter passphrase for /dev/sda1:
+.EE
+.PP
+Once the LUKS container is opened, create the LVM volume group using that
+partition.
+.LP
+.EX
+# vgcreate voidvm /dev/mapper/voidvm
+  Volume group \(dqvoidvm\(dq successfully created
+.EE
+.PP
+There should now be an empty volume group named \f(CRvoidvm\fR.
+.PP
+Next, logical volumes need to be created for the volume group. For this example,
+I chose 10G for \f(CR/\fR, 2G for \f(CRswap\fR, and will assign the rest to \f(CR/home\fR.
+.LP
+.EX
+# lvcreate --name root -L 10G voidvm
+  Logical volume \(dqroot\(dq created.
+# lvcreate --name swap -L 2G voidvm
+  Logical volume \(dqswap\(dq created.
+# lvcreate --name home -l 100%FREE voidvm
+  Logical volume \(dqhome\(dq created.
+.EE
+.PP
+Next, create the filesystems. The example below uses XFS as a personal
+preference of the author. Any filesystem \c
+.UR https://www.gnu.org/software/grub/manual/grub/grub.html#Features
+supported by
+GRUB
+.UE
+will
+work.
+.LP
+.EX
+# mkfs.xfs -L root /dev/voidvm/root
+meta-data=/dev/voidvm/root       isize=512    agcount=4, agsize=655360 blks
+\&...
+# mkfs.xfs -L home /dev/voidvm/home
+meta-data=/dev/voidvm/home       isize=512    agcount=4, agsize=2359040 blks
+\&...
+# mkswap /dev/voidvm/swap
+Setting up swapspace version 1, size = 2 GiB (2147479552 bytes)
+# swapon /dev/voidvm/swap
+.EE
+.SS
+System installation
+.LP
+Next, setup the chroot and install the base system.
+.LP
+.EX
+# mount /dev/voidvm/root /mnt
+# mkdir -p /mnt/home
+# mount /dev/voidvm/home /mnt/home
+.EE
+.PP
+On a UEFI system, the EFI system partition also needs to be mounted.
+.LP
+.EX
+# mkfs.vfat /dev/sda1
+# mkdir -p /mnt/boot/efi
+# mount /dev/sda1 /mnt/boot/efi
+.EE
+.PP
+Copy the RSA keys from the installation medium to the target root directory:
+.LP
+.EX
+# mkdir -p /mnt/var/db/xbps/keys
+# cp /var/db/xbps/keys/* /mnt/var/db/xbps/keys/
+.EE
+.PP
+Before we enter the chroot to finish up configuration, we do the actual install.
+Do not forget to use the \c
+.UR ../../xbps/repositories/index.md#the-main-repository
+appropriate repository
+URL
+.UE
+for the type of
+system you wish to install.
+.LP
+.EX
+# xbps-install -Sy -R https://repo-default.voidlinux.org/current -r /mnt base-system lvm2 cryptsetup grub
+[*] Updating \(gahttps://repo-default.voidlinux.org/current/x86_64-repodata' ...
+x86_64-repodata: 1661KB [avg rate: 2257KB/s]
+130 packages will be downloaded:
+\&...
+.EE
+.PP
+UEFI systems will have a slightly different package selection. The installation
+command for a UEFI system will be as follows.
+.LP
+.EX
+# xbps-install -Sy -R https://repo-default.voidlinux.org/current -r /mnt base-system cryptsetup grub-x86_64-efi lvm2
+.EE
+.SS
+Configuration
+.SS
+Filesystem Configuration
+.LP
+The \c
+.UR https://man.voidlinux.org/fstab.5
+fstab(5)
+.UE
+file can be automatically
+generated from currently mounted filesystems using
+.UR https://man.voidlinux.org/xgenfstab.1
+xgenfstab(1)
+.UE
+(from \f(CRxtools\fR).
+.LP
+.EX
+# xgenfstab /mnt > /mnt/etc/fstab
+.EE
+.SS
+Entering the Chroot
+.LP
+We can enter the chroot with \c
+.UR https://man.voidlinux.org/xchroot.1
+\f(CRxchroot(1)\fR
+.UE
+(from \f(CRxtools\fR) and finish up the configuration. Alternatively, entering the
+chroot can be \c
+.UR ../../config/containers-and-vms/chroot.md#manual-method
+done
+manually
+.UE \c
+\&.
+.LP
+.EX
+# xchroot /mnt
+[xchroot /mnt] # chown root:root /
+[xchroot /mnt] # chmod 755 /
+[xchroot /mnt] # passwd root
+[xchroot /mnt] # echo voidvm > /etc/hostname
+.EE
+.SS
+System Locale (glibc only)
+.LP
+For glibc systems only, generate locale files with:
+.LP
+.EX
+[xchroot /mnt] # echo \(dqLANG=en_US.UTF-8\(dq > /etc/locale.conf
+[xchroot /mnt] # echo \(dqen_US.UTF-8 UTF-8\(dq >> /etc/default/libc-locales
+[xchroot /mnt] # xbps-reconfigure -f glibc-locales
+.EE
+.SS
+GRUB configuration
+.LP
+Next, configure GRUB to be able to unlock the filesystem. Add the following line
+to \f(CR/etc/default/grub\fR:
+.LP
+.EX
+GRUB_ENABLE_CRYPTODISK=y
+.EE
+.PP
+Next, the kernel needs to be configured to find the encrypted device. First,
+find the UUID of the device.
+.LP
+.EX
+[xchroot /mnt] # blkid -o value -s UUID /dev/sda1
+135f3c06-26a0-437f-a05e-287b036440a4
+.EE
+.PP
+Edit the \f(CRGRUB_CMDLINE_LINUX_DEFAULT=\fR line in \f(CR/etc/default/grub\fR and add
+\f(CRrd.lvm.vg=voidvm rd.luks.uuid=<UUID>\fR to it. Make sure the UUID matches the one
+for the \f(CRsda1\fR device found in the output of the
+.UR https://man.voidlinux.org/blkid.8
+blkid(8)
+.UE
+command above. This will be
+\f(CR/dev/sda2\fR on EFI systems.
+.SS
+LUKS key setup
+.LP
+And now to avoid having to enter the password twice on boot, a key will be
+configured to automatically unlock the encrypted volume on boot. First, generate
+a random key.
+.LP
+.EX
+[xchroot /mnt] # dd bs=1 count=64 if=/dev/urandom of=/boot/volume.key
+64+0 records in
+64+0 records out
+64 bytes copied, 0.000662757 s, 96.6 kB/s
+.EE
+.PP
+Next, add the key to the encrypted volume.
+.LP
+.EX
+[xchroot /mnt] # cryptsetup luksAddKey /dev/sda1 /boot/volume.key
+Enter any existing passphrase:
+.EE
+.PP
+Change the permissions to protect the generated key.
+.LP
+.EX
+[xchroot /mnt] # chmod 000 /boot/volume.key
+[xchroot /mnt] # chmod -R g-rwx,o-rwx /boot
+.EE
+.PP
+This keyfile also needs to be added to \f(CR/etc/crypttab\fR. Again, this will be
+\f(CR/dev/sda2\fR on EFI systems.
+.LP
+.EX
+voidvm   /dev/sda1   /boot/volume.key   luks
+.EE
+.PP
+And then the keyfile and \f(CRcrypttab\fR need to be included in the initramfs. Create
+a new file at \f(CR/etc/dracut.conf.d/10-crypt.conf\fR with the following line:
+.LP
+.EX
+install_items+=\(dq /boot/volume.key /etc/crypttab \(dq
+.EE
+.SS
+Complete system installation
+.LP
+Next, install the boot loader to the disk.
+.LP
+.EX
+[xchroot /mnt] # grub-install /dev/sda
+.EE
+.PP
+Ensure an initramfs is generated:
+.LP
+.EX
+[xchroot /mnt] # xbps-reconfigure -fa
+.EE
+.PP
+Exit the \f(CRchroot\fR, unmount the filesystems, and reboot the system.
+.LP
+.EX
+[xchroot /mnt] # exit
+# umount -R /mnt
+# reboot
+.EE

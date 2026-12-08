@@ -1,0 +1,26 @@
+[Unit]
+Description=wg-gen-web - WireGuard Web Admin
+Documentation=https://github.com/vx3r/wg-gen-web
+After=network.target
+
+[Service]
+Type=simple
+User=wg-gen-web
+Group=wg-gen-web
+WorkingDirectory=/var/lib/wg-gen-web
+Environment=WG_GEN_WEB_CONFIG=/etc/wg-gen-web/wg-gen-web.yaml
+ExecStart=/usr/bin/wg-gen-web
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=wg-gen-web
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/etc/wireguard /var/lib/wg-gen-web
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

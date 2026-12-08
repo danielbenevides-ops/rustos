@@ -1,0 +1,271 @@
+{# Package Development Script Template #}
+{% extends "base_script.j2" %}
+
+{% set tutorial = {
+  id: "04-dev",
+  title: "RustOS Package Development",
+  category: "development",
+  estimated_duration: "30:00",
+  difficulty: "intermediate",
+  tags: ["development", "packaging", "publishing", "cargo", "crates.io", "rpz", "rustos-pkgbuild"],
+  playlist: "Developing for RustOS"
+} %}
+
+{% set chapters = [
+  {
+    id: "packaging-basics",
+    title: "Packaging Fundamentals",
+    duration: "4:00",
+    type: "concept",
+    description: "Understand .rpz format, metadata, and build process",
+    steps: [
+      {
+        action: "Explain .rpz package structure",
+        command: "",
+        explanation: "An .rpz is a zip file with metadata.toml, files/, and scripts/",
+        visual_cue: "Show extracted .rpz structure in file tree",
+        narration: "A RustOS package (.rpz) is a zip archive containing: metadata.toml with package info and dependencies, a files/ directory mirroring the filesystem layout, and optional scripts/ for pre/post install/upgrade/remove hooks.",
+        duration: "1:00"
+      },
+      {
+        action: "Show metadata.toml schema",
+        command: "cat /usr/share/rustos-pkgbuild/metadata.toml.example",
+        explanation: "Required and optional fields for package metadata",
+        visual_cue: "Display example metadata.toml with all fields annotated",
+        narration: "The metadata.toml is the heart of every package. Required fields: name, version, description, license, maintainer, architecture, dependencies. Optional: optdepends, conflicts, provides, replaces, backup, install script, changelog.",
+        duration: "2:00",
+        code_example: "# metadata.toml\nname = \"my-app\"\nversion = \"1.2.3\"\nrelease = 1\ndescription = \"A wonderful application\"\nlicense = \"MIT\"\nmaintainer = \"Your Name <you@example.com>\"\narchitecture = [\"x86_64\", \"aarch64\"]\nurl = \"https://github.com/you/my-app\"\ndepends = [\"gtk4\", \"libadwaita\"]\noptdepends = [\"libnotify: for notifications\"]\nconflicts = [\"my-app-git\"]\nprovides = [\"my-app\"]\nbackup = [\"etc/my-app/config.toml\"]\ninstall = \"my-app.install\"\nchangelog = \"CHANGELOG.md\""
+      },
+      {
+        action: "Explain build environments",
+        command: "",
+        explanation: "Clean chroot builds with rustos-pkgbuild vs local builds",
+        visual_cue: "Diagram: source -> rustos-pkgbuild -> clean chroot -> .rpz",
+        narration: "RustOS uses clean chroot builds for reproducibility. rustos-pkgbuild creates an isolated build environment with only declared dependencies. This ensures packages build identically on any machine. Local builds are for testing only.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "creating-packages",
+    title: "Creating Your First Package",
+    duration: "8:00",
+    type: "demo",
+    description: "Step-by-step: initialize, write metadata, build, test",
+    steps: [
+      {
+        action: "Initialize package structure",
+        command: "rustos-pkgbuild init my-app && cd my-app",
+        explanation: "Creates standard directory layout with templates",
+        visual_cue: "Terminal showing init command and resulting file tree",
+        narration: "Start with rustos-pkgbuild init. It creates the directory structure: PKGBUILD (build script), metadata.toml.template, files/ directory, and scripts/ directory.",
+        duration: "1:00",
+        code_example: "$ rustos-pkgbuild init my-app\nCreated my-app/\n├── PKGBUILD\n├── metadata.toml.template\n├── files/\n│   └── (place files here)\n└── scripts/\n    ├── pre-install.sh\n    ├── post-install.sh\n    ├── pre-upgrade.sh\n    ├── post-upgrade.sh\n    ├── pre-remove.sh\n    └── post-remove.sh"
+      },
+      {
+        action: "Write PKGBUILD for Rust project",
+        command: "$EDITOR PKGBUILD",
+        explanation: "Build script for compiling from source",
+        visual_cue: "Show PKGBUILD content with explanations",
+        narration: "PKGBUILD is a bash script defining how to build. For Rust projects: set cargo build flags, handle features, run tests, install binaries and completion files.",
+        duration: "2:00",
+        code_example: "# PKGBUILD\npkgname=my-app\npkgver=1.2.3\npkgrel=1\narch=(x86_64 aarch64)\nurl=\"https://github.com/you/my-app\"\nlicense=(MIT)\ndepends=(gcc-libs glibc gtk4 libadwaita)\nmakedepends=(rust cargo)\nsource=(\"$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz\")\nsha256sums=('SKIP')\n\nbuild() {\n  cd \"$pkgname-$pkgver\"\n  cargo build --release --locked --all-features\n}\n\ncheck() {\n  cd \"$pkgname-$pkgver\"\n  cargo test --release --locked --all-features\n}\n\npackage() {\n  cd \"$pkgname-$pkgver\"\n  install -Dm755 \"target/release/$pkgname\" \"$pkgdir/usr/bin/$pkgname\"\n  install -Dm644 \"LICENSE\" \"$pkgdir/usr/share/licenses/$pkgname/LICENSE\"\n  \n  # Completions\n  mkdir -p \"$pkgdir/usr/share/bash-completion/completions\"\n  \"$pkgdir/usr/bin/$pkgname\" --completion bash > \"$pkgdir/usr/share/bash-completion/completions/$pkgname\"\n  \n  # Desktop entry\n  install -Dm644 \"assets/$pkgname.desktop\" \"$pkgdir/usr/share/applications/$pkgname.desktop\"\n  install -Dm644 \"assets/icon.png\" \"$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png\"\n}"
+      },
+      {
+        action: "Fill metadata.toml",
+        command: "cp metadata.toml.template metadata.toml && $EDITOR metadata.toml",
+        explanation: "Copy template and fill in package details",
+        visual_cue: "Show filled metadata.toml",
+        narration: "Copy the template to metadata.toml and fill in all fields. The version and release come from PKGBUILD. Dependencies should match PKGBUILD's depends array.",
+        duration: "1:00"
+      },
+      {
+        action: "Add runtime files",
+        command: "mkdir -p files/etc/my-app && cp config.toml files/etc/my-app/",
+        explanation: "Place config files, systemd units, udev rules in files/",
+        visual_cue: "Show files/ directory structure mirroring /",
+        narration: "The files/ directory mirrors the target filesystem. Place config in files/etc/, systemd units in files/usr/lib/systemd/system/, udev rules in files/usr/lib/udev/rules.d/, etc.",
+        duration: "1:00"
+      },
+      {
+        action: "Build the package",
+        command: "rustos-pkgbuild build",
+        explanation: "Creates clean chroot, builds, runs tests, produces .rpz",
+        visual_cue: "Terminal showing build process with progress",
+        narration: "Run rustos-pkgbuild build. It creates a clean chroot, installs build dependencies, runs build(), check(), and package(), then creates the .rpz with all metadata and files.",
+        duration: "2:00",
+        code_example: "$ rustos-pkgbuild build\n[+] Creating chroot...\n[+] Installing build dependencies: rust, cargo, gtk4, libadwaita\n[+] Running build()...\n[+] Running check()...\n[+] Running package()...\n[+] Generating metadata...\n[+] Creating .rpz...\n[+] Package created: my-app-1.2.3-1-x86_64.rpz\n[+] Verification: OK"
+      },
+      {
+        action: "Test install locally",
+        command: "sudo rustos-pkg install ./my-app-1.2.3-1-x86_64.rpz",
+        explanation: "Install and verify the package works",
+        visual_cue: "Terminal installing and running the app",
+        narration: "Test your package by installing it locally. Run the binary, check desktop entry appears, verify completions work, test systemd service if included.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "advanced-packaging",
+    title: "Advanced Packaging Techniques",
+    duration: "6:00",
+    type: "demo",
+    description: "Split packages, cross-compilation, patching, and versioning",
+    steps: [
+      {
+        action: "Split packages (main + docs + devel)",
+        command: "",
+        explanation: "Use subpackages in PKGBUILD for optional components",
+        visual_cue: "Show PKGBUILD with package() and package_docs() functions",
+        narration: "Large packages can be split. Define package_<name>() functions. The main package() is required. Subpackages inherit depends but can add their own. Users install only what they need.",
+        duration: "1:30",
+        code_example: "package() {\n  # Main runtime\n  install -Dm755 target/release/my-app \"$pkgdir/usr/bin/my-app\"\n}\n\npackage_docs() {\n  pkgdesc=\"Documentation for my-app\"\n  depends=()\n  install -Dm644 -t \"$pkgdir/usr/share/doc/my-app\" docs/*\n}\n\npackage_devel() {\n  pkgdesc=\"Development files for my-app\"\n  depends=(\"$pkgname=$pkgver\")\n  install -Dm644 -t \"$pkgdir/usr/include/my-app\" include/*\n  install -Dm644 -t \"$pkgdir/usr/lib/pkgconfig\" my-app.pc\n}"
+      },
+      {
+        action: "Cross-compile for aarch64",
+        command: "rustos-pkgbuild build --target aarch64-unknown-linux-gnu",
+        explanation: "Build for ARM64 from x86_64 host",
+        visual_cue: "Terminal showing cross-compilation with rustup targets",
+        narration: "Add the target with rustup, then build with --target. The chroot will have the cross-compilation toolchain. Ensure all dependencies are available for the target architecture.",
+        duration: "1:30",
+        code_example: "$ rustup target add aarch64-unknown-linux-gnu\n$ rustos-pkgbuild build --target aarch64-unknown-linux-gnu\n[+] Cross-compiling for aarch64...\n[+] Using toolchain: aarch64-unknown-linux-gnu"
+      },
+      {
+        action: "Apply patches",
+        command: "",
+        explanation: "Add patches to source array and apply in prepare()",
+        visual_cue: "Show PKGBUILD with patches in source and prepare() function",
+        narration: "Add patch files to source array. In prepare(), apply with 'patch -p1 < ../patch-file.patch'. Patches are applied before build() in the clean chroot.",
+        duration: "1:00",
+        code_example: "source=(\n  \"$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz\"\n  \"fix-build.patch\"\n)\nsha256sums=('SKIP' 'abc123...')\n\nprepare() {\n  cd \"$pkgname-$pkgver\"\n  patch -p1 < \"../fix-build.patch\"\n}"
+      },
+      {
+        action: "Versioning and releases",
+        command: "",
+        explanation: "Semantic versioning, pkgrel for rebuilds, pre-release suffixes",
+        visual_cue: "Explain version format: pkgver-pkgrel-arch",
+        narration: "Follow SemVer for pkgver. Increment pkgrel for rebuilds without version change (dependency updates, patches). Pre-release: 1.0.0-beta.1. The .rpz filename includes: name-pkgver-pkgrel-arch.rpz.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "publishing",
+    title: "Publishing to Repositories",
+    duration: "5:00",
+    type: "demo",
+    description: "Submit to community repo, CI/CD, and maintenance",
+    steps: [
+      {
+        action: "Submit to community repository",
+        command: "",
+        explanation: "Fork rustos-community-packages, add package, open PR",
+        visual_cue: "Show GitHub PR workflow for community repo",
+        narration: "Community packages live in the rustos-community-packages GitHub repo. Fork it, add your package directory under packages/, run the CI to verify build, then open a PR. Maintainers review and merge.",
+        duration: "2:00"
+      },
+      {
+        action: "Set up CI/CD for automatic builds",
+        command: "",
+        explanation: "GitHub Actions workflow for building on tag push",
+        visual_cue: "Show .github/workflows/build.yml",
+        narration: "Add a GitHub Actions workflow that triggers on version tags. It runs rustos-pkgbuild build for all architectures, verifies, and can auto-create releases with .rpz artifacts.",
+        duration: "1:30",
+        code_example: "# .github/workflows/build.yml\nname: Build Package\non:\n  push:\n    tags: ['v*']\njobs:\n  build:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        arch: [x86_64, aarch64]\n    steps:\n      - uses: actions/checkout@v4\n      - name: Install rustos-pkgbuild\n        run: cargo install rustos-pkgbuild\n      - name: Build\n        run: rustos-pkgbuild build --target ${{ matrix.arch }}\n      - name: Upload artifact\n        uses: actions/upload-artifact@v4\n        with:\n          name: ${{ matrix.arch }}\n          path: '*.rpz'"
+      },
+      {
+        action: "Sign packages for security",
+        command: "gpg --detach-sign my-app-1.2.3-1-x86_64.rpz",
+        explanation: "GPG sign packages for repository trust",
+        visual_cue: "Terminal showing signing and verification",
+        narration: "Sign your .rpz with GPG. Repositories verify signatures before accepting. Users can verify with 'rustos-pkg verify --signature'.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "cargo-publishing",
+    title: "Publishing Rust Crates to crates.io",
+    duration: "4:00",
+    type: "demo",
+    description: "Publish libraries and binaries to the Rust ecosystem",
+    steps: [
+      {
+        action: "Prepare crate for publishing",
+        command: "cargo package --list",
+        explanation: "Verify package contents before publishing",
+        visual_cue: "Terminal showing cargo package output",
+        narration: "Before publishing, run cargo package --list to see what files will be included. Ensure Cargo.toml has: name, version, description, license, repository, README, categories, keywords. Exclude unnecessary files with exclude.",
+        duration: "1:00",
+        code_example: "[package]\nname = \"my-lib\"\nversion = \"1.2.3\"\ndescription = \"Awesome library\"\nlicense = \"MIT OR Apache-2.0\"\nrepository = \"https://github.com/you/my-lib\"\nreadme = \"README.md\"\ncategories = [\"data-structures\", \"rustos\"]\nkeywords = [\"rustos\", \"async\"]\nexclude = [\"/tests/benchmarks\", \".github\"]"
+      },
+      {
+        action: "Publish to crates.io",
+        command: "cargo login && cargo publish",
+        explanation: "Authenticate with token and publish",
+        visual_cue: "Terminal showing login and publish",
+        narration: "Get a token from crates.io/me. Run cargo login and paste token. Then cargo publish. It runs checks, packages, and uploads. Use --dry-run first.",
+        duration: "1:00"
+      },
+      {
+        action: "Coordinate with rustos-pkg",
+        command: "",
+        explanation: "Library crates can be system dependencies via rustos-pkg",
+        visual_cue: "Show how crates.io crate becomes rustos-pkg dependency",
+        narration: "When your crate is on crates.io, it can be packaged for rustos-pkg. The PKGBUILD uses cargo vendor or downloads from crates.io. This bridges the two ecosystems.",
+        duration: "1:00"
+      },
+      {
+        action: "Documentation on docs.rs",
+        command: "",
+        explanation: "Automatic documentation builds on publish",
+        visual_cue: "Show docs.rs page for published crate",
+        narration: "docs.rs automatically builds and hosts documentation for every published crate version. Ensure your crate has good doc comments. Configure docs.rs.toml for custom settings.",
+        duration: "1:00"
+      }
+    ]
+  },
+  {
+    id: "maintenance",
+    title: "Package Maintenance",
+    duration: "3:00",
+    type: "concept",
+    description: "Updating, security, deprecation, and community interaction",
+    steps: [
+      {
+        action: "Update package to new upstream version",
+        command: "",
+        explanation: "Bump pkgver, update checksums, test build, submit PR",
+        visual_cue: "Show workflow: new release -> update PKGBUILD -> test -> PR",
+        narration: "When upstream releases: update pkgver in PKGBUILD, run 'rustos-pkgbuild checksum' to update sha256sums, build and test, then update the community repo PR.",
+        duration: "1:00"
+      },
+      {
+        action: "Handle security advisories",
+        command: "cargo audit && rustos-pkgbuild build",
+        explanation: "Check dependencies for vulnerabilities",
+        visual_cue: "Terminal running cargo audit",
+        narration: "Run cargo audit regularly. If vulnerabilities found, update dependencies or patch. Rebuild and push update quickly. Community repo has automated security scanning.",
+        duration: "1:00"
+      },
+      {
+        action: "Deprecate and orphan packages",
+        command: "",
+        explanation: "Mark as deprecated, transfer ownership, or request removal",
+        visual_cue: "Show metadata.toml with deprecated flag and orphan process",
+        narration: "If you can't maintain: add 'deprecated = true' to metadata.toml, or request ownership transfer in community repo. Orphaned packages are adopted by maintainers or moved to archive.",
+        duration: "1:00"
+      }
+    ]
+  }
+] %}
+
+{% set production_notes = "
+- Record actual package build from start to finish
+- Show both successful build and common build failures
+- Demonstrate cross-compilation with rustup targets
+- Show GitHub PR workflow for community submission
+- Include cargo audit security scan
+- Record docs.rs documentation build
+" %}

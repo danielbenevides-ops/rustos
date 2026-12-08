@@ -1,0 +1,22 @@
+pkgname=cudnn
+version=9.1.0
+revision=1
+build_style=meta
+short_desc="NVIDIA cuDNN 9.x for CUDA 12.x"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:NVIDIA"
+homepage="https://developer.nvidia.com/cudnn"
+
+depends="cuda-toolkit"
+
+do_build() {
+    return 0
+}
+
+do_install() {
+    return 0
+}
+
+do_check() {
+    return 0
+}

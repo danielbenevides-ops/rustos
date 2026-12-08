@@ -1,0 +1,22 @@
+# Common Criteria - libhardening
+pkgname=libhardening
+version=1.0
+revision=1
+build_style=makefile
+make_build_args="
+	PREFIX=/usr
+"
+make_install_args="
+	PREFIX=/usr
+	DESTDIR=${DESTDIR}
+"
+hostmakedepends="
+"
+makedepends="
+"
+depends="
+"
+short_desc="Runtime hardening library"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="MIT"
+homepage="https://github.com/a13xp0p0v/libhardening"
