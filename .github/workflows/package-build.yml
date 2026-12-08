@@ -100,8 +100,6 @@ jobs:
             libsqlite3-dev \
             gcc-aarch64-linux-gnu \
             gcc-riscv64-linux-gnu \
-            libc6-dev-aarch64-cross \
-            libc6-dev-riscv64-cross \
             binutils-aarch64-linux-gnu \
             binutils-riscv64-linux-gnu
 
