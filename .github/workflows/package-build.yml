@@ -82,8 +82,8 @@ jobs:
             lld \
             mold \
             qemu-system-x86 \
-            qemu-system-aarch64 \
-            qemu-system-riscv64 \
+            qemu-system-arm \
+            qemu-system-riscv \
             ovmf \
             xorriso \
             mtools \
