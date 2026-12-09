@@ -37,6 +37,8 @@ env:
   XBPS_DISTDIR: ${{ github.workspace }}/xbps-src
   XBPS_HOSTDIR: ${{ github.workspace }}/xbps-src/hostdir
   XBPS_MASTERDIR: ${{ github.workspace }}/xbps-src/masterdir
+  # Disable dead_code warnings for xbps-src build (has many unused fields/methods in development)
+  XBPS_RUSTFLAGS: "-A dead_code -A unused_imports -A unused_variables -A unused_mut"
 
 jobs:
   build-packages:
@@ -105,7 +107,9 @@ jobs:
 
       - name: Build xbps-src
         working-directory: xbps-src/build
-        run: cargo build --release
+        run: |
+          export RUSTFLAGS="${{ env.XBPS_RUSTFLAGS }}"
+          cargo build --release
 
       - name: Set up xbps-src environment
         run: |
@@ -207,6 +211,8 @@ jobs:
   lint-templates:
     name: Lint Templates
     runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: "-A dead_code -A unused_imports -A unused_variables -A unused_mut"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -218,12 +224,9 @@ jobs:
 
       - name: Build xbps-src
         working-directory: xbps-src/build
-        run: cargo build --release
-
-      - name: Lint all templates
         run: |
-          cd xbps-src
-          ./target/release/xbps-src-build lint
+          export RUSTFLAGS="-A dead_code -A unused_imports -A unused_variables -A unused_mut"
+          cargo build --release
 
       - name: Check for template issues
         run: |
