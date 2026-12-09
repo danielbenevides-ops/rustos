@@ -5,13 +5,13 @@ use tokio::process::Command as TokioCommand;
 use tracing::{info, warn};
 
 #[cfg(target_family = "unix")]
-use nix::mount::{mount, umount2, MsFlags, MntFlags};
+use nix::mount::{mount, umount2, MntFlags, MsFlags};
 #[cfg(target_family = "unix")]
 use nix::sched::{clone, CloneFlags};
 #[cfg(target_family = "unix")]
 use nix::sys::signal::Signal;
 #[cfg(target_family = "unix")]
-use nix::unistd::{chdir, chroot, fork, getpid, ForkResult, Pid, Uid, Gid};
+use nix::unistd::{chdir, chroot, fork, getpid, ForkResult, Gid, Pid, Uid};
 #[cfg(target_family = "unix")]
 use std::fs;
 #[cfg(target_family = "unix")]
@@ -33,6 +33,12 @@ pub struct Chroot {
     pub config: ChrootConfig,
     destdir: PathBuf,
     entered: bool,
+    /// Extra environment variables applied on top of template.env in every
+    /// run_command/run_script call (DESTDIR, FILESDIR, configure_args, ...).
+    env: Vec<(String, String)>,
+    /// Working directory for run_command/run_script calls. Defaults to
+    /// build_dir; updated to the extracted source dir after source prep.
+    workdir: PathBuf,
 }
 
 #[cfg(target_family = "unix")]
@@ -60,7 +66,19 @@ impl Chroot {
             config,
             destdir,
             entered: false,
+            env: Vec::new(),
+            workdir: config.build_dir.clone(),
         })
+    }
+
+    /// Append an extra environment variable for subsequent run_command/run_script calls.
+    pub fn set_env(&mut self, key: &str, value: &str) {
+        self.env.push((key.to_string(), value.to_string()));
+    }
+
+    /// Set the working directory for run_command/run_script calls.
+    pub fn set_workdir(&mut self, path: &Path) {
+        self.workdir = path.to_path_buf();
     }
 
     /// Setup bind mounts for chroot
@@ -68,56 +86,66 @@ impl Chroot {
         // Mount /proc
         let proc_path = destdir.join("proc");
         fs::create_dir_all(&proc_path)?;
-        mount(
+        if let Err(e) = mount(
             Some("proc"),
             &proc_path,
             Some("proc"),
             MsFlags::MS_NOSUID | MsFlags::MS_NODEV | MsFlags::MS_NOEXEC,
             None::<&str>,
-        ).context("Failed to mount proc")?;
+        ) {
+            eprintln!("Warning: Failed to mount proc: {}", e);
+        }
 
         // Mount /sys
         let sys_path = destdir.join("sys");
         fs::create_dir_all(&sys_path)?;
-        mount(
+        if let Err(e) = mount(
             Some("sysfs"),
             &sys_path,
             Some("sysfs"),
             MsFlags::MS_NOSUID | MsFlags::MS_NODEV | MsFlags::MS_NOEXEC,
             None::<&str>,
-        ).context("Failed to mount sysfs")?;
+        ) {
+            eprintln!("Warning: Failed to mount sysfs: {}", e);
+        }
 
         // Mount /dev
         let dev_path = destdir.join("dev");
         fs::create_dir_all(&dev_path)?;
-        mount(
+        if let Err(e) = mount(
             Some("devtmpfs"),
             &dev_path,
             Some("devtmpfs"),
             MsFlags::MS_NOSUID | MsFlags::MS_NOEXEC,
             None::<&str>,
-        ).context("Failed to mount devtmpfs")?;
+        ) {
+            eprintln!("Warning: Failed to mount devtmpfs: {}", e);
+        }
 
         // Mount /dev/pts
         let pts_path = destdir.join("dev/pts");
         fs::create_dir_all(&pts_path)?;
-        mount(
+        if let Err(e) = mount(
             Some("devpts"),
             &pts_path,
             Some("devpts"),
             MsFlags::MS_NOSUID | MsFlags::MS_NOEXEC,
             None::<&str>,
-        ).context("Failed to mount devpts")?;
+        ) {
+            eprintln!("Warning: Failed to mount devpts: {}", e);
+        }
 
         // Mount /tmp
         let tmp_path = destdir.join("tmp");
-        mount(
+        if let Err(e) = mount(
             Some("tmpfs"),
             &tmp_path,
             Some("tmpfs"),
             MsFlags::MS_NOSUID | MsFlags::MS_NODEV | MsFlags::MS_NOEXEC,
             Some("mode=1777"),
-        ).context("Failed to mount tmpfs")?;
+        ) {
+            eprintln!("Warning: Failed to mount tmpfs: {}", e);
+        }
 
         Ok(())
     }
@@ -149,27 +177,43 @@ impl Chroot {
         // Use xbps-install to install base system
         let mut cmd = TokioCommand::new("xbps-install");
         cmd.args([
-            "-r", destdir.to_str().unwrap(),
-            "-R", repo_dir.to_str().unwrap(),
+            "-r",
+            destdir.to_str().unwrap(),
+            "-R",
+            repo_dir.to_str().unwrap(),
             "-y", // assume yes
             "base-system",
         ]);
 
         let output = cmd.output().await?;
         if !output.status.success() {
-            warn!("xbps-install failed: {}", String::from_utf8_lossy(&output.stderr));
+            warn!(
+                "xbps-install failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
             // Try without base-system, just essential packages
             let mut cmd = TokioCommand::new("xbps-install");
             cmd.args([
-                "-r", destdir.to_str().unwrap(),
-                "-R", repo_dir.to_str().unwrap(),
+                "-r",
+                destdir.to_str().unwrap(),
+                "-R",
+                repo_dir.to_str().unwrap(),
                 "-y",
-                "bash", "coreutils", "findutils", "grep", "sed", "gawk",
-                "xbps", "ca-certificates",
+                "bash",
+                "coreutils",
+                "findutils",
+                "grep",
+                "sed",
+                "gawk",
+                "xbps",
+                "ca-certificates",
             ]);
             let output = cmd.output().await?;
             if !output.status.success() {
-                anyhow::bail!("Failed to install base packages: {}", String::from_utf8_lossy(&output.stderr));
+                anyhow::bail!(
+                    "Failed to install base packages: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
             }
         }
 
@@ -180,20 +224,36 @@ impl Chroot {
     pub async fn run_command(&self, program: &str, args: &[&str]) -> Result<()> {
         let mut cmd = TokioCommand::new("xbps-uunshare");
         cmd.args([
-            "-r", self.destdir.to_str().unwrap(),
-            "-b", self.config.host_dir.to_str().unwrap(),
-            "-b", self.config.repo_dir.to_str().unwrap(),
-            "-b", self.config.build_dir.to_str().unwrap(),
+            "-r",
+            self.destdir.to_str().unwrap(),
+            "-b",
+            self.config.host_dir.to_str().unwrap(),
+            "-b",
+            self.config.repo_dir.to_str().unwrap(),
+            "-b",
+            self.config.build_dir.to_str().unwrap(),
             "--",
             program,
         ]);
         cmd.args(args);
+        cmd.current_dir(&self.workdir);
 
         // Set environment variables
         cmd.env("HOME", "/root");
         cmd.env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin");
         cmd.env("TERM", "dumb");
-        cmd.env("MAKEFLAGS", format!("-j{}", self.config.template.env.get("MAKEFLAGS").map(|s| s.as_str()).unwrap_or("4")));
+        cmd.env(
+            "MAKEFLAGS",
+            format!(
+                "-j{}",
+                self.config
+                    .template
+                    .env
+                    .get("MAKEFLAGS")
+                    .map(|s| s.as_str())
+                    .unwrap_or("4")
+            ),
+        );
 
         if let Some(ref target) = self.config.target {
             cmd.env("CHOST", target);
@@ -202,6 +262,10 @@ impl Chroot {
 
         // Add template env vars
         for (k, v) in &self.config.template.env {
+            cmd.env(k, v);
+        }
+        // Extra env injected by the builder (DESTDIR, FILESDIR, configure_args, ...).
+        for (k, v) in &self.env {
             cmd.env(k, v);
         }
 
@@ -223,13 +287,20 @@ impl Chroot {
     pub async fn run_script(&self, script: &str) -> Result<()> {
         let mut cmd = TokioCommand::new("xbps-uunshare");
         cmd.args([
-            "-r", self.destdir.to_str().unwrap(),
-            "-b", self.config.host_dir.to_str().unwrap(),
-            "-b", self.config.repo_dir.to_str().unwrap(),
-            "-b", self.config.build_dir.to_str().unwrap(),
+            "-r",
+            self.destdir.to_str().unwrap(),
+            "-b",
+            self.config.host_dir.to_str().unwrap(),
+            "-b",
+            self.config.repo_dir.to_str().unwrap(),
+            "-b",
+            self.config.build_dir.to_str().unwrap(),
             "--",
-            "sh", "-c", script,
+            "sh",
+            "-c",
+            script,
         ]);
+        cmd.current_dir(&self.workdir);
 
         cmd.env("HOME", "/root");
         cmd.env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin");
@@ -400,8 +471,17 @@ impl CrossCompiler {
             ("RANLIB".to_string(), self.ranlib()),
             ("STRIP".to_string(), self.strip()),
             ("PKG_CONFIG".to_string(), self.pkg_config()),
-            ("PKG_CONFIG_SYSROOT_DIR".to_string(), self.sysroot.to_string_lossy().to_string()),
-            ("PKG_CONFIG_LIBDIR".to_string(), self.sysroot.join("usr/lib/pkgconfig").to_string_lossy().to_string()),
+            (
+                "PKG_CONFIG_SYSROOT_DIR".to_string(),
+                self.sysroot.to_string_lossy().to_string(),
+            ),
+            (
+                "PKG_CONFIG_LIBDIR".to_string(),
+                self.sysroot
+                    .join("usr/lib/pkgconfig")
+                    .to_string_lossy()
+                    .to_string(),
+            ),
             ("CHOST".to_string(), self.target.clone()),
             ("CBUILD".to_string(), self.target.clone()),
         ]
@@ -431,6 +511,10 @@ impl Chroot {
         anyhow::bail!("Chroot is only supported on Unix-like systems");
     }
 
+    pub fn set_env(&mut self, _key: &str, _value: &str) {}
+
+    pub fn set_workdir(&mut self, _path: &Path) {}
+
     pub fn destdir(&self) -> &Path {
         &self.destdir
     }
@@ -438,4 +522,4 @@ impl Chroot {
     pub fn build_dir(&self) -> &Path {
         &self.config.build_dir
     }
-}// force cache clear 12/09/2026 10:56:54
+} // force cache clear 12/09/2026 10:56:54
