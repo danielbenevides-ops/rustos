@@ -6,9 +6,9 @@ use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tracing::{info, warn};
 
-use crate::template::{Template, TemplateParser, TemplateParserConfig};
 use crate::chroot::{Chroot, ChrootConfig};
-use crate::lint::{Linter, LintConfig};
+use crate::lint::{LintConfig, Linter};
+use crate::template::{Template, TemplateParser, TemplateParserConfig};
 
 /// Build configuration
 #[derive(Debug, Clone)]
@@ -91,7 +91,9 @@ impl Builder {
             return Ok(template.clone());
         }
 
-        let template = self.parser.load_by_name(name)
+        let template = self
+            .parser
+            .load_by_name(name)
             .with_context(|| format!("Failed to load template for {}", name))?;
 
         self.templates.insert(name.to_string(), template.clone());
@@ -105,7 +107,9 @@ impl Builder {
             return Ok(template.clone());
         }
 
-        let template = self.parser.load_by_name(name)
+        let template = self
+            .parser
+            .load_by_name(name)
             .with_context(|| format!("Failed to load template for {}", name))?;
 
         self.templates.insert(name.to_string(), template.clone());
@@ -185,8 +189,18 @@ impl Builder {
     fn is_virtual_package(&self, name: &str) -> bool {
         // Common virtual packages
         let virtual_pkgs = [
-            "base-files", "base-system", "filesystem", "glibc", "linux-headers",
-            "musl", "gcc", "binutils", "make", "pkg-config", "perl", "python3",
+            "base-files",
+            "base-system",
+            "filesystem",
+            "glibc",
+            "linux-headers",
+            "musl",
+            "gcc",
+            "binutils",
+            "make",
+            "pkg-config",
+            "perl",
+            "python3",
         ];
         virtual_pkgs.contains(&name)
     }
@@ -194,41 +208,122 @@ impl Builder {
     /// Check if package is already built
     async fn is_package_built(&self, name: &str) -> Result<bool> {
         let template = self.load_template(name).await?;
-        let pkg_file = self.config.repo_dir.join(format!("{}-{}-{}.xbps", template.pkgname, template.version, template.revision));
+        let pkgver = format!(
+            "{}-{}_{}",
+            template.pkgname, template.version, template.revision
+        );
+        let arch = if template.noarch {
+            "noarch".to_string()
+        } else {
+            self.config
+                .arch
+                .clone()
+                .unwrap_or_else(|| "x86_64".to_string())
+        };
+        let pkg_file = self.config.repo_dir.join(format!("{pkgver}.{arch}.xbps"));
         Ok(pkg_file.exists())
     }
 
-    /// Execute the actual build
-    async fn do_build(&self, template: &Template) -> Result<()> {
-        let build_dir = self.config.build_dir.join(&template.pkgname);
-        std::fs::create_dir_all(&build_dir)?;
+    /// Returns true when XBPS_SRC_HOST_BUILD=1 (opt-in host build, no chroot).
+    fn is_host_build(&self) -> bool {
+        std::env::var("XBPS_SRC_HOST_BUILD")
+            .ok()
+            .map(|v| v == "1")
+            .unwrap_or(false)
+    }
 
-        // Create chroot configuration
-        let chroot_config = ChrootConfig {
-            build_dir: build_dir.clone(),
-            host_dir: self.config.host_dir.clone(),
-            repo_dir: self.config.repo_dir.clone(),
-            target: self.config.target.clone(),
-            arch: self.config.arch.clone(),
-            template: template.clone(),
-        };
+    /// Build the environment block exported to every build phase.
+    /// Includes DESTDIR, FILESDIR, JOBS/MAKEFLAGS and the template's
+    /// configure_args/make_*_args (stored in template.env by the parser).
+    fn build_env(
+        &self,
+        template: &Template,
+        destdir: &Path,
+        filesdir: &Path,
+    ) -> Vec<(String, String)> {
+        let mut env: Vec<(String, String)> = Vec::new();
+        env.push(("DESTDIR".to_string(), destdir.to_string_lossy().to_string()));
+        env.push((
+            "FILESDIR".to_string(),
+            filesdir.to_string_lossy().to_string(),
+        ));
+        env.push(("JOBS".to_string(), self.config.jobs.to_string()));
+        env.push(("MAKEFLAGS".to_string(), format!("-j{}", self.config.jobs)));
+        env.push((
+            "PATH".to_string(),
+            "/usr/bin:/bin:/usr/sbin:/sbin".to_string(),
+        ));
+        env.push(("TERM".to_string(), "dumb".to_string()));
+        if let Some(ref target) = self.config.target {
+            env.push(("CHOST".to_string(), target.clone()));
+            env.push(("CBUILD".to_string(), target.clone()));
+        }
+        // configure_args / make_build_args / make_install_args live in template.env
+        // (the parser does not know them as dedicated fields).
+        for key in ["configure_args", "make_build_args", "make_install_args"] {
+            if let Some(v) = template.env.get(key) {
+                env.push((key.to_string(), v.clone()));
+            }
+        }
+        // Carry over the rest of the template env.
+        for (k, v) in &template.env {
+            if !env.iter().any(|(k2, _)| k2 == k) {
+                env.push((k.clone(), v.clone()));
+            }
+        }
+        env
+    }
 
-        let chroot = Chroot::new(chroot_config).await?;
+    /// Execute the actual build (chroot path, default).
+    async fn do_build_chroot(
+        &self,
+        chroot: &mut Chroot,
+        template: &Template,
+        destdir: &Path,
+        filesdir: &Path,
+    ) -> Result<()> {
+        let env = self.build_env(template, destdir, filesdir);
+        for (k, v) in &env {
+            chroot.set_env(k, v);
+        }
 
-        // Prepare sources
-        self.prepare_sources(&chroot, template).await?;
+        // Prepare sources (download/verify/extract into the chroot build dir).
+        self.prepare_sources(chroot, template).await?;
+        let src_dir = Self::source_dir(&chroot.config.build_dir, template);
+        chroot.set_workdir(&src_dir);
 
         // Run pre-build
         if let Some(ref script) = template.pre_build {
             chroot.run_script(script).await?;
         }
 
-        // Run build
-        if let Some(ref script) = template.build_script {
+        // Phase 1: do_configure (overrides build-style configure)
+        if let Some(ref script) = template.env.get("func_do_configure") {
             chroot.run_script(script).await?;
         } else {
-            // Use build style
-            self.run_build_style(&chroot, template).await?;
+            self.run_build_style_configure(chroot, template, &src_dir)
+                .await?;
+        }
+
+        // Phase 2: do_build (overrides build-style build)
+        if let Some(ref script) = template.env.get("func_do_build") {
+            chroot.run_script(script).await?;
+        } else {
+            self.run_build_style_build(chroot, template, &src_dir)
+                .await?;
+        }
+
+        // Phase 3: do_install (overrides build-style install)
+        if let Some(ref script) = template.env.get("func_do_install") {
+            chroot.run_script(script).await?;
+        } else {
+            self.run_build_style_install(chroot, template, &src_dir)
+                .await?;
+        }
+
+        // Phase 4: post_install (preserved as template.post_install by the parser).
+        if let Some(ref script) = template.post_install {
+            chroot.run_script(script).await?;
         }
 
         // Run post-build
@@ -236,8 +331,180 @@ impl Builder {
             chroot.run_script(script).await?;
         }
 
-        // Create package
-        self.create_package(&chroot, template).await?;
+        Ok(())
+    }
+
+    /// Diretório de trabalho das fases de build. Respeita `build_dir`/`wrksrc`
+    /// do template quando definido; caso contrário usa o único diretório
+    /// extraído ou o próprio build_dir (ignorando destdir).
+    fn source_dir(build_dir: &Path, template: &Template) -> PathBuf {
+        if let Some(d) = template.env.get("build_dir").or(template.env.get("wrksrc")) {
+            let joined = build_dir.join(d);
+            if joined.exists() {
+                return joined;
+            }
+        }
+
+        let entries: Vec<_> = std::fs::read_dir(build_dir)
+            .ok()
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_type().ok().map(|t| t.is_dir()).unwrap_or(false))
+            .filter(|e| e.file_name() != "destdir")
+            .collect();
+
+        if entries.len() == 1 {
+            entries[0].path()
+        } else {
+            build_dir.to_path_buf()
+        }
+    }
+
+    /// Execute the actual build on the host (no chroot). Opt-in via
+    /// XBPS_SRC_HOST_BUILD=1. Runs scripts with cwd = source dir and
+    /// DESTDIR/FILESDIR exported; intended for smoke tests on Ubuntu.
+    async fn do_build_host(
+        &self,
+        template: &Template,
+        build_dir: &Path,
+        destdir: &Path,
+        filesdir: &Path,
+    ) -> Result<()> {
+        let env = self.build_env(template, destdir, filesdir);
+
+        // Download + extract sources directly on the host.
+        for source in &template.sources {
+            let filename = source
+                .filename
+                .as_deref()
+                .unwrap_or_else(|| source.url.split('/').last().unwrap_or("source"));
+            let dest = self.config.host_dir.join("sources").join(filename);
+            std::fs::create_dir_all(dest.parent().unwrap())?;
+            if !dest.exists() {
+                info!("Downloading {} from {}", filename, source.url);
+                self.download_file(&source.url, &dest).await?;
+                if let Some(checksum) = &source.checksum {
+                    self.verify_checksum(&dest, checksum)?;
+                }
+            }
+            if self.is_archive(filename) {
+                self.extract_archive_host(&dest, build_dir)?;
+            } else {
+                let target = build_dir.join(filename);
+                std::fs::copy(&dest, &target)?;
+            }
+        }
+
+        let src_dir = Self::source_dir(build_dir, template);
+        let run = |cmd: &str| -> Result<()> {
+            let mut command = std::process::Command::new("sh");
+            command.arg("-c").arg(cmd).current_dir(&src_dir);
+            for (k, v) in &env {
+                command.env(k, v);
+            }
+            let output = command
+                .output()
+                .with_context(|| format!("Failed to spawn: {}", cmd))?;
+            if !output.status.success() {
+                anyhow::bail!(
+                    "Host script failed: {}\nstdout: {}\nstderr: {}",
+                    cmd,
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            Ok(())
+        };
+
+        if let Some(ref script) = template.pre_build {
+            run(script)?;
+        }
+        if let Some(ref script) = template.env.get("func_do_configure") {
+            run(script)?;
+        } else {
+            self.run_build_style_host_configure(template, &src_dir, &env)?;
+        }
+        if let Some(ref script) = template.env.get("func_do_build") {
+            run(script)?;
+        } else {
+            self.run_build_style_host_build(template, &src_dir, &env)?;
+        }
+        if let Some(ref script) = template.env.get("func_do_install") {
+            run(script)?;
+        } else {
+            self.run_build_style_host_install(template, &src_dir, destdir, &env)?;
+        }
+        // Phase 4: post_install (preserved as template.post_install by the parser).
+        if let Some(ref script) = template.post_install {
+            run(script)?;
+        }
+        if let Some(ref script) = template.post_build {
+            run(script)?;
+        }
+
+        Ok(())
+    }
+
+    /// Extract an archive on the host using the system tar.
+    fn extract_archive_host(&self, archive: &Path, dest: &Path) -> Result<()> {
+        std::fs::create_dir_all(dest)?;
+        let ext = archive.extension().and_then(|e| e.to_str()).unwrap_or("");
+        let cmd = match ext {
+            "gz" | "tgz" => format!("tar -xzf {} -C {}", archive.display(), dest.display()),
+            "xz" | "txz" => format!("tar -xJf {} -C {}", archive.display(), dest.display()),
+            "bz2" | "tbz2" => format!("tar -xjf {} -C {}", archive.display(), dest.display()),
+            "zst" | "tzst" => format!("tar --zstd -xf {} -C {}", archive.display(), dest.display()),
+            "tar" => format!("tar -xf {} -C {}", archive.display(), dest.display()),
+            "zip" => format!("unzip -o {} -d {}", archive.display(), dest.display()),
+            _ => anyhow::bail!("Unsupported archive format: {}", ext),
+        };
+        let mut command = std::process::Command::new("sh");
+        command.arg("-c").arg(cmd.as_str());
+        let output = command
+            .output()
+            .with_context(|| format!("Failed to extract {}", archive.display()))?;
+        if !output.status.success() {
+            anyhow::bail!(
+                "Extract failed: {}\nstderr: {}",
+                cmd,
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        Ok(())
+    }
+
+    /// Execute the actual build, dispatching to host or chroot.
+    async fn do_build(&self, template: &Template) -> Result<()> {
+        let build_dir = self.config.build_dir.join(&template.pkgname);
+        std::fs::create_dir_all(&build_dir)?;
+        let destdir = build_dir.join("destdir");
+        std::fs::create_dir_all(&destdir)?;
+        let filesdir = template
+            .file_path
+            .parent()
+            .unwrap_or(Path::new("."))
+            .join("files");
+
+        if self.is_host_build() {
+            self.do_build_host(template, &build_dir, &destdir, &filesdir)
+                .await?;
+        } else {
+            let chroot_config = ChrootConfig {
+                build_dir: build_dir.clone(),
+                host_dir: self.config.host_dir.clone(),
+                repo_dir: self.config.repo_dir.clone(),
+                target: self.config.target.clone(),
+                arch: self.config.arch.clone(),
+                template: template.clone(),
+            };
+            let mut chroot = Chroot::new(chroot_config).await?;
+            self.do_build_chroot(&mut chroot, template, &destdir, &filesdir)
+                .await?;
+        }
+
+        // Create package from destdir (host side).
+        self.create_package_host(template, &destdir).await?;
 
         // Clean up if not keeping build dir
         if !self.config.keep_build_dir {
@@ -251,9 +518,10 @@ impl Builder {
     async fn prepare_sources(&self, chroot: &Chroot, template: &Template) -> Result<()> {
         for source in &template.sources {
             let url = &source.url;
-            let filename = source.filename.as_deref().unwrap_or_else(|| {
-                url.split('/').last().unwrap_or("source")
-            });
+            let filename = source
+                .filename
+                .as_deref()
+                .unwrap_or_else(|| url.split('/').last().unwrap_or("source"));
 
             let dest = self.config.host_dir.join("sources").join(filename);
             std::fs::create_dir_all(dest.parent().unwrap())?;
@@ -270,7 +538,8 @@ impl Builder {
 
             // Extract if needed
             if self.is_archive(filename) {
-                self.extract_archive(&dest, &chroot.config.build_dir).await?;
+                self.extract_archive(&dest, &chroot.config.build_dir)
+                    .await?;
             } else {
                 // Copy to build dir
                 let target = chroot.config.build_dir.join(filename);
@@ -299,22 +568,27 @@ impl Builder {
         let result = hasher.finalize();
         let actual = hex::encode(result);
         if actual != expected {
-            anyhow::bail!("Checksum mismatch for {}: expected {}, got {}", file.display(), expected, actual);
+            anyhow::bail!(
+                "Checksum mismatch for {}: expected {}, got {}",
+                file.display(),
+                expected,
+                actual
+            );
         }
         Ok(())
     }
 
     /// Check if file is an archive
     fn is_archive(&self, filename: &str) -> bool {
-        filename.ends_with(".tar.gz") ||
-        filename.ends_with(".tgz") ||
-        filename.ends_with(".tar.xz") ||
-        filename.ends_with(".txz") ||
-        filename.ends_with(".tar.bz2") ||
-        filename.ends_with(".tbz2") ||
-        filename.ends_with(".tar.zst") ||
-        filename.ends_with(".tar") ||
-        filename.ends_with(".zip")
+        filename.ends_with(".tar.gz")
+            || filename.ends_with(".tgz")
+            || filename.ends_with(".tar.xz")
+            || filename.ends_with(".txz")
+            || filename.ends_with(".tar.bz2")
+            || filename.ends_with(".tbz2")
+            || filename.ends_with(".tar.zst")
+            || filename.ends_with(".tar")
+            || filename.ends_with(".zip")
     }
 
     /// Extract archive
@@ -360,158 +634,467 @@ impl Builder {
         Ok(())
     }
 
-    /// Run build based on build_style
-    async fn run_build_style(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    /// Build-style: configure step only. No-op for styles that fold configure
+    /// into the build step, for "meta" packages, and when a `do_*` override
+    /// handles the phase.
+    async fn run_build_style_configure(
+        &self,
+        chroot: &Chroot,
+        template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
         let style = template.build_style.as_deref().unwrap_or("custom");
-
         match style {
-            "gnu" | "gnu-configure" => {
-                self.run_gnu_build(chroot, template).await?;
+            "meta" => Ok(()),
+            "gnu" | "gnu-configure" | "configure" => {
+                let configure = template
+                    .configure_script
+                    .as_deref()
+                    .unwrap_or("./configure");
+                let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
+                let mut args: Vec<String> = vec![
+                    format!("--prefix={}", prefix),
+                    "--sysconfdir=/etc".to_string(),
+                    "--localstatedir=/var".to_string(),
+                    "--disable-static".to_string(),
+                ];
+                if let Some(ref target) = self.config.target {
+                    args.push(format!("--host={}", target));
+                    args.push(format!("--build={}", target));
+                }
+                // configure_args from template.env (parser stores unknown fields there).
+                if let Some(ca) = template.env.get("configure_args") {
+                    for a in ca.split_whitespace() {
+                        args.push(a.to_string());
+                    }
+                }
+                let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+                chroot.run_command(configure, &args_ref).await?;
+                Ok(())
             }
             "meson" => {
-                self.run_meson_build(chroot, template).await?;
+                let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
+                let bdir = chroot.config.build_dir.join("build");
+                let mut args: Vec<String> = vec![
+                    "setup".to_string(),
+                    bdir.to_string_lossy().to_string(),
+                    format!("--prefix={}", prefix),
+                    "--libdir=lib".to_string(),
+                    "--buildtype=release".to_string(),
+                    src_dir.to_string_lossy().to_string(),
+                ];
+                if let Some(ca) = template.env.get("configure_args") {
+                    for a in ca.split_whitespace() {
+                        args.push(a.to_string());
+                    }
+                }
+                let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+                chroot.run_command("meson", &args_ref).await?;
+                Ok(())
             }
             "cmake" => {
-                self.run_cmake_build(chroot, template).await?;
+                let bdir = chroot.config.build_dir.join("build");
+                let mut args = vec![
+                    "-B".to_string(),
+                    bdir.to_string_lossy().to_string(),
+                    "-S".to_string(),
+                    src_dir.to_string_lossy().to_string(),
+                    format!(
+                        "-DCMAKE_INSTALL_PREFIX={}",
+                        template.build_prefix.as_deref().unwrap_or("/usr")
+                    ),
+                    "-DCMAKE_BUILD_TYPE=Release".to_string(),
+                ];
+                if let Some(ca) = template.env.get("configure_args") {
+                    for a in ca.split_whitespace() {
+                        args.push(a.to_string());
+                    }
+                }
+                let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+                chroot.run_command("cmake", &args_ref).await?;
+                Ok(())
             }
-            "cargo" => {
-                self.run_cargo_build(chroot, template).await?;
-            }
-            "go" => {
-                self.run_go_build(chroot, template).await?;
-            }
-            "python" | "python3" => {
-                self.run_python_build(chroot, template).await?;
-            }
-            "perl" => {
-                self.run_perl_build(chroot, template).await?;
-            }
-            "make" => {
-                self.run_make_build(chroot, template).await?;
-            }
-            _ => {
-                // Custom build - just run make
-                chroot.run_command("make", &[]).await?;
-            }
+            _ => Ok(()),
         }
-
-        Ok(())
     }
 
-    /// Run GNU-style build (./configure && make)
-    async fn run_gnu_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
-        let configure = template.configure_script.as_deref().unwrap_or("./configure");
-        let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
-
-        let mut args = vec![
-            format!("--prefix={}", prefix),
-            "--sysconfdir=/etc".to_string(),
-            "--localstatedir=/var".to_string(),
-            "--disable-static".to_string(),
-        ];
-
-        // Add cross-compilation flags if needed
-        if let Some(ref target) = self.config.target {
-            args.push(format!("--host={}", target));
-            args.push(format!("--build={}", target));
+    /// Build-style: compile step only.
+    async fn run_build_style_build(
+        &self,
+        chroot: &Chroot,
+        template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
+        let style = template.build_style.as_deref().unwrap_or("custom");
+        let jobs = self.config.jobs.to_string();
+        match style {
+            "meta" => Ok(()),
+            "gnu" | "gnu-configure" | "configure" | "make" | "linux" | "custom" => {
+                let target = template
+                    .env
+                    .get("make_build_target")
+                    .map(|s| s.as_str())
+                    .unwrap_or("");
+                // -j comes from MAKEFLAGS (build_env); make_build_args/make_build_target
+                // are injected via template.env.
+                let cmd = format!("make ${{make_build_args}} {}", target);
+                chroot.run_shell(&cmd).await?;
+                Ok(())
+            }
+            "meson" => {
+                let bdir = chroot.config.build_dir.join("build");
+                chroot
+                    .run_command("ninja", &["-C", bdir.to_str().unwrap(), "-j", &jobs])
+                    .await?;
+                Ok(())
+            }
+            "cmake" => self.run_cmake_build(chroot, template, src_dir).await,
+            "cargo" => self.run_cargo_build(chroot, template, src_dir).await,
+            "go" => self.run_go_build(chroot, template, src_dir).await,
+            "python" | "python3" => self.run_python_build(chroot, template, src_dir).await,
+            "perl" => self.run_perl_build(chroot, template, src_dir).await,
+            _ => Ok(()),
         }
+    }
 
-        let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-        chroot.run_command(configure, &args_ref).await?;
-        chroot.run_command("make", &["-j", &self.config.jobs.to_string()]).await?;
+    /// Build-style: install step into DESTDIR.
+    async fn run_build_style_install(
+        &self,
+        chroot: &Chroot,
+        template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
+        let style = template.build_style.as_deref().unwrap_or("custom");
+        match style {
+            "meta" => Ok(()),
+            "gnu" | "gnu-configure" | "configure" | "make" | "linux" | "custom" => {
+                if let Some(ref mic) = template.make_install_cmd {
+                    chroot.run_shell(mic).await?;
+                } else {
+                    let target = template
+                        .env
+                        .get("make_install_target")
+                        .map(|s| s.as_str())
+                        .unwrap_or("install");
+                    let cmd = format!("make ${{make_install_args}} {}", target);
+                    chroot.run_shell(&cmd).await?;
+                }
+                Ok(())
+            }
+            "meson" => {
+                let bdir = chroot.config.build_dir.join("build");
+                chroot
+                    .run_command("ninja", &["-C", bdir.to_str().unwrap(), "install"])
+                    .await?;
+                Ok(())
+            }
+            "cmake" => self.run_cmake_install(chroot, template, src_dir).await,
+            "cargo" => self.run_cargo_install(chroot, template, src_dir).await,
+            "go" => self.run_go_install(chroot, template, src_dir).await,
+            "python" | "python3" => self.run_python_install(chroot, template, src_dir).await,
+            "perl" => self.run_perl_install(chroot, template, src_dir).await,
+            _ => Ok(()),
+        }
+    }
 
-        let make_install = template.make_install_cmd.as_deref().unwrap_or("make install");
-        chroot.run_shell(make_install).await?;
+    /// Host build-style: configure step (opt-in host path, no chroot).
+    fn run_build_style_host_configure(
+        &self,
+        template: &Template,
+        src_dir: &Path,
+        env: &[(String, String)],
+    ) -> Result<()> {
+        let style = template.build_style.as_deref().unwrap_or("custom");
+        match style {
+            "meta" => Ok(()),
+            "gnu" | "gnu-configure" | "configure" => {
+                let configure = template
+                    .configure_script
+                    .as_deref()
+                    .unwrap_or("./configure");
+                let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
+                let mut args: Vec<String> = vec![
+                    format!("--prefix={}", prefix),
+                    "--sysconfdir=/etc".to_string(),
+                    "--localstatedir=/var".to_string(),
+                    "--disable-static".to_string(),
+                ];
+                if let Some(ca) = template.env.get("configure_args") {
+                    for a in ca.split_whitespace() {
+                        args.push(a.to_string());
+                    }
+                }
+                Self::host_run(&format!("{} {}", configure, args.join(" ")), src_dir, env)
+            }
+            "meson" => {
+                let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
+                let mut args: Vec<String> = vec![
+                    "setup".to_string(),
+                    format!("--prefix={}", prefix),
+                    "--libdir=lib".to_string(),
+                    "--buildtype=release".to_string(),
+                ];
+                if let Some(ca) = template.env.get("configure_args") {
+                    for a in ca.split_whitespace() {
+                        args.push(a.to_string());
+                    }
+                }
+                Self::host_run(&format!("meson {}", args.join(" ")), src_dir, env)
+            }
+            _ => Ok(()),
+        }
+    }
 
+    /// Host build-style: compile step (opt-in host path, no chroot).
+    fn run_build_style_host_build(
+        &self,
+        template: &Template,
+        src_dir: &Path,
+        env: &[(String, String)],
+    ) -> Result<()> {
+        let style = template.build_style.as_deref().unwrap_or("custom");
+        match style {
+            "meta" => Ok(()),
+            "gnu" | "gnu-configure" | "configure" | "make" | "linux" | "custom" => {
+                let target = template
+                    .env
+                    .get("make_build_target")
+                    .map(|s| s.as_str())
+                    .unwrap_or("");
+                let cmd = format!("make ${{make_build_args}} {}", target);
+                Self::host_run(&cmd, src_dir, env)
+            }
+            "meson" => Self::host_run("ninja", src_dir, env),
+            "cmake" | "cargo" | "go" | "python" | "python3" | "perl" => {
+                // Not implemented for the smoke host path; do_* overrides cover it.
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Host build-style: install step into DESTDIR (opt-in host path).
+    fn run_build_style_host_install(
+        &self,
+        template: &Template,
+        src_dir: &Path,
+        _destdir: &Path,
+        env: &[(String, String)],
+    ) -> Result<()> {
+        let style = template.build_style.as_deref().unwrap_or("custom");
+        match style {
+            "meta" => Ok(()),
+            "gnu" | "gnu-configure" | "configure" | "make" | "linux" | "custom" => {
+                let cmd = if let Some(ref mic) = template.make_install_cmd {
+                    mic.clone()
+                } else {
+                    let target = template
+                        .env
+                        .get("make_install_target")
+                        .map(|s| s.as_str())
+                        .unwrap_or("install");
+                    format!("make ${{make_install_args}} {}", target)
+                };
+                Self::host_run(&cmd, src_dir, env)
+            }
+            "meson" => Self::host_run("ninja install", src_dir, env),
+            "cmake" | "cargo" | "go" | "python" | "python3" | "perl" => Ok(()),
+            _ => Ok(()),
+        }
+    }
+
+    /// Run a command on the host with cwd = src_dir and the build env exported.
+    fn host_run(cmd: &str, cwd: &Path, env: &[(String, String)]) -> Result<()> {
+        let mut c = std::process::Command::new("sh");
+        c.arg("-c").arg(cmd).current_dir(cwd);
+        for (k, v) in env {
+            c.env(k, v);
+        }
+        let out = c
+            .output()
+            .with_context(|| format!("host command failed to spawn: {}", cmd))?;
+        if !out.status.success() {
+            anyhow::bail!(
+                "host command failed: {}\nstderr: {}",
+                cmd,
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
         Ok(())
     }
 
-    /// Run Meson build
-    async fn run_meson_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
-        let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
+    /// Run CMake build (configure is handled by run_build_style_configure).
+    async fn run_cmake_build(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        _src_dir: &Path,
+    ) -> Result<()> {
         let build_dir = chroot.config.build_dir.join("build");
-
-        chroot.run_command("meson", &[
-            "setup", build_dir.to_str().unwrap(),
-            format!("--prefix={}", prefix).as_str(),
-            "--libdir=lib",
-            "--buildtype=release",
-        ]).await?;
-
-        chroot.run_command("ninja", &["-C", build_dir.to_str().unwrap(), "-j", &self.config.jobs.to_string()]).await?;
-        chroot.run_command("ninja", &["-C", build_dir.to_str().unwrap(), "install"]).await?;
-
+        chroot
+            .run_command(
+                "cmake",
+                &[
+                    "--build",
+                    build_dir.to_str().unwrap(),
+                    "--",
+                    "-j",
+                    &self.config.jobs.to_string(),
+                ],
+            )
+            .await?;
         Ok(())
     }
 
-    /// Run CMake build
-    async fn run_cmake_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
-        let prefix = template.build_prefix.as_deref().unwrap_or("/usr");
+    /// Run CMake install into DESTDIR.
+    async fn run_cmake_install(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        _src_dir: &Path,
+    ) -> Result<()> {
         let build_dir = chroot.config.build_dir.join("build");
-
-        chroot.run_command("cmake", &[
-            "-B", build_dir.to_str().unwrap(),
-            format!("-DCMAKE_INSTALL_PREFIX={}", prefix).as_str(),
-            "-DCMAKE_BUILD_TYPE=Release",
-        ]).await?;
-
-        chroot.run_command("cmake", &[
-            "--build", build_dir.to_str().unwrap(),
-            "--", "-j", &self.config.jobs.to_string()
-        ]).await?;
-
-        chroot.run_command("cmake", &[
-            "--install", build_dir.to_str().unwrap()
-        ]).await?;
-
+        chroot
+            .run_command("cmake", &["--install", build_dir.to_str().unwrap()])
+            .await?;
         Ok(())
     }
 
     /// Run Cargo build (Rust)
-    async fn run_cargo_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
-        let profile = if template.options.contains(&"debug".to_string()) { "dev" } else { "release" };
-
-        chroot.run_command("cargo", &[
-            "build", "--locked", "--profile", profile
-        ]).await?;
-
-        // Install binaries
-        let _target_dir = if let Some(ref target) = self.config.target {
-            format!("target/{}/{}", target, profile)
+    async fn run_cargo_build(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        _src_dir: &Path,
+    ) -> Result<()> {
+        let profile = if chroot
+            .config
+            .template
+            .options
+            .contains(&"debug".to_string())
+        {
+            "dev"
         } else {
-            format!("target/{}", profile)
+            "release"
         };
+        chroot
+            .run_command("cargo", &["build", "--locked", "--profile", profile])
+            .await?;
+        Ok(())
+    }
 
-        // Find and install binaries
+    /// Run Cargo install into DESTDIR.
+    async fn run_cargo_install(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        _src_dir: &Path,
+    ) -> Result<()> {
+        let destdir = chroot.config.build_dir.join("destdir");
         let install_cmd = format!(
             "cargo install --locked --root {} --path .",
-            chroot.config.build_dir.join("destdir").display()
+            destdir.display()
         );
         chroot.run_shell(&install_cmd).await?;
-
         Ok(())
     }
 
     /// Run Go build
-    async fn run_go_build(&self, chroot: &Chroot, _template: &Template) -> Result<()> {
+    async fn run_go_build(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        _src_dir: &Path,
+    ) -> Result<()> {
         chroot.run_command("go", &["build", "-v", "./..."]).await?;
+        Ok(())
+    }
 
-        // Install
-        chroot.run_shell("go install -v ./...").await?;
-
+    /// Run Go install into DESTDIR/usr/bin.
+    async fn run_go_install(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        _src_dir: &Path,
+    ) -> Result<()> {
+        let destdir = chroot.config.build_dir.join("destdir");
+        let gobin = destdir.join("usr/bin");
+        chroot
+            .run_shell(&format!(
+                "mkdir -p {} && GOBIN={} go install -v ./...",
+                gobin.display(),
+                gobin.display()
+            ))
+            .await?;
         Ok(())
     }
 
     /// Run Python build
-    async fn run_python_build(&self, chroot: &Chroot, _template: &Template) -> Result<()> {
-        // Check for pyproject.toml or setup.py
-        let has_pyproject = chroot.config.build_dir.join("pyproject.toml").exists();
-        let has_setup = chroot.config.build_dir.join("setup.py").exists();
+    async fn run_python_build(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
+        if src_dir.join("pyproject.toml").exists() {
+            chroot
+                .run_command(
+                    "python3",
+                    &[
+                        "-m",
+                        "pip",
+                        "wheel",
+                        "--no-build-isolation",
+                        "--no-deps",
+                        "-w",
+                        "dist",
+                        ".",
+                    ],
+                )
+                .await?;
+        } else if src_dir.join("setup.py").exists() {
+            chroot
+                .run_command("python3", &["setup.py", "build"])
+                .await?;
+        } else {
+            anyhow::bail!("No Python build system found");
+        }
 
-        if has_pyproject {
-            chroot.run_command("pip", &["install", "--no-build-isolation", "."]).await?;
-        } else if has_setup {
-            chroot.run_command("python3", &["setup.py", "install", "--prefix=/usr"]).await?;
+        Ok(())
+    }
+
+    /// Run Python install into DESTDIR.
+    async fn run_python_install(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
+        let destdir = chroot.config.build_dir.join("destdir");
+        if src_dir.join("pyproject.toml").exists() {
+            chroot
+                .run_command(
+                    "python3",
+                    &[
+                        "-m",
+                        "pip",
+                        "install",
+                        "--no-build-isolation",
+                        "--no-deps",
+                        "--root",
+                        destdir.to_str().unwrap(),
+                        "--prefix=/usr",
+                        ".",
+                    ],
+                )
+                .await?;
+        } else if src_dir.join("setup.py").exists() {
+            chroot
+                .run_shell(&format!(
+                    "python3 setup.py install --prefix=/usr --root={}",
+                    destdir.display()
+                ))
+                .await?;
         } else {
             anyhow::bail!("No Python build system found");
         }
@@ -520,15 +1103,24 @@ impl Builder {
     }
 
     /// Run Perl build
-    async fn run_perl_build(&self, chroot: &Chroot, _template: &Template) -> Result<()> {
-        if chroot.config.build_dir.join("Makefile.PL").exists() {
-            chroot.run_command("perl", &["Makefile.PL", "INSTALLDIRS=vendor"]).await?;
-            chroot.run_command("make", &["-j", &self.config.jobs.to_string()]).await?;
-            chroot.run_command("make", &["install", "DESTDIR=/"]).await?;
-        } else if chroot.config.build_dir.join("Build.PL").exists() {
-            chroot.run_command("perl", &["Build.PL", "--installdirs=vendor"]).await?;
+    async fn run_perl_build(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
+        if src_dir.join("Makefile.PL").exists() {
+            chroot
+                .run_command("perl", &["Makefile.PL", "INSTALLDIRS=vendor"])
+                .await?;
+            chroot
+                .run_command("make", &["-j", &self.config.jobs.to_string()])
+                .await?;
+        } else if src_dir.join("Build.PL").exists() {
+            chroot
+                .run_command("perl", &["Build.PL", "--installdirs=vendor"])
+                .await?;
             chroot.run_command("./Build", &[]).await?;
-            chroot.run_command("./Build", &["install", "--destdir=/"]).await?;
         } else {
             anyhow::bail!("No Perl build system found");
         }
@@ -536,77 +1128,104 @@ impl Builder {
         Ok(())
     }
 
-    /// Run generic make build
-    async fn run_make_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
-        let make_cmd = template.make_cmd.as_deref().unwrap_or("make");
-        let make_install = template.make_install_cmd.as_deref().unwrap_or("make install");
-
-        chroot.run_command(make_cmd, &["-j", &self.config.jobs.to_string()]).await?;
-        chroot.run_shell(make_install).await?;
+    /// Run Perl install into DESTDIR.
+    async fn run_perl_install(
+        &self,
+        chroot: &Chroot,
+        _template: &Template,
+        src_dir: &Path,
+    ) -> Result<()> {
+        let destdir = chroot.config.build_dir.join("destdir");
+        if src_dir.join("Makefile.PL").exists() {
+            chroot
+                .run_shell(&format!("make install DESTDIR={}", destdir.display()))
+                .await?;
+        } else if src_dir.join("Build.PL").exists() {
+            chroot
+                .run_shell(&format!("./Build install --destdir={}", destdir.display()))
+                .await?;
+        } else {
+            anyhow::bail!("No Perl build system found");
+        }
 
         Ok(())
     }
 
-    /// Create binary package using xbps-create
-    async fn create_package(&self, chroot: &Chroot, template: &Template) -> Result<()> {
-        let destdir = chroot.config.build_dir.join("destdir");
-        let pkg_file = self.config.repo_dir.join(format!(
-            "{}-{}-{}.xbps",
+    /// Create binary package using xbps-create on the HOST (not inside the chroot).
+    /// Architecture comes from config.arch, falling back to "noarch".
+    async fn create_package_host(&self, template: &Template, destdir: &Path) -> Result<()> {
+        // xbps-create expects a single pkgver (`name-version_revision`) and
+        // writes `<pkgver>.<arch>.xbps` in its current directory.
+        let arch = if template.noarch {
+            "noarch"
+        } else {
+            self.config.arch.as_deref().unwrap_or("noarch")
+        };
+        let pkgver = format!(
+            "{}-{}_{}",
             template.pkgname, template.version, template.revision
-        ));
-
-        // Prepare xbps-create arguments
+        );
         let mut args = vec![
-            "-A".to_string(), // Architecture
-            "noarch".to_string(), // Will be overridden
-            "-S".to_string(), // Short description
+            "-A".to_string(),
+            arch.to_string(),
+            "-s".to_string(),
             template.short_desc.clone(),
-            "-D".to_string(), // Dependencies
-            template.depends.join(","),
-            "-v".to_string(), // Version
-            format!("{}-{}", template.version, template.revision),
-            "-n".to_string(), // Package name
-            template.pkgname.clone(),
+            "-n".to_string(),
+            pkgver.clone(),
         ];
 
+        if !template.depends.is_empty() {
+            args.push("-D".to_string());
+            args.push(template.depends.join(" "));
+        }
         if let Some(ref homepage) = template.homepage {
             args.push("-H".to_string());
             args.push(homepage.clone());
         }
-
         if !template.license.is_empty() {
-            args.push("-L".to_string());
+            args.push("-l".to_string());
             args.push(template.license.join(","));
         }
-
         if let Some(ref maintainer) = template.maintainer {
             args.push("-m".to_string());
             args.push(maintainer.clone());
         }
-
-        // Add provides, conflicts, replaces
         if !template.provides.is_empty() {
-            args.push("-p".to_string());
-            args.push(template.provides.join(","));
+            args.push("-P".to_string());
+            args.push(template.provides.join(" "));
         }
         if !template.conflicts.is_empty() {
-            args.push("-c".to_string());
-            args.push(template.conflicts.join(","));
+            args.push("-C".to_string());
+            args.push(template.conflicts.join(" "));
         }
         if !template.replaces.is_empty() {
-            args.push("-r".to_string());
-            args.push(template.replaces.join(","));
+            args.push("-R".to_string());
+            args.push(template.replaces.join(" "));
+        }
+        args.push(destdir.to_string_lossy().to_string());
+
+        // Run xbps-create on the HOST; it writes `<pkgver>.<arch>.xbps` into
+        // its current directory (the repo dir).
+        std::fs::create_dir_all(&self.config.repo_dir)?;
+        let output = std::process::Command::new("xbps-create")
+            .args(&args)
+            .current_dir(&self.config.repo_dir)
+            .output()
+            .with_context(|| "Failed to spawn host xbps-create")?;
+        if !output.status.success() {
+            anyhow::bail!(
+                "host xbps-create failed:\nstdout: {}\nstderr: {}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
         }
 
-        // Add destdir
-        args.push(destdir.to_string_lossy().to_string());
-        args.push(pkg_file.to_string_lossy().to_string());
+        let produced = self.config.repo_dir.join(format!("{pkgver}.{arch}.xbps"));
+        if !produced.exists() {
+            anyhow::bail!("xbps-create did not produce the expected package file");
+        }
 
-        // Run xbps-create
-        let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-        chroot.run_command("xbps-create", &args_ref).await?;
-
-        info!("Created package: {}", pkg_file.display());
+        info!("Created package: {}", produced.display());
         Ok(())
     }
 
@@ -617,7 +1236,8 @@ impl Builder {
         for template_path in templates {
             let template = self.parser.parse(&template_path)?;
             if template.category == category {
-                self.build_package(&template.pkgname, force, false, false).await?;
+                self.build_package(&template.pkgname, force, false, false)
+                    .await?;
             }
         }
 
@@ -676,7 +1296,11 @@ impl Builder {
         Ok(())
     }
 
-    fn build_dep_graph_recursive(&self, template: &Template, visited: &mut HashSet<String>) -> Result<()> {
+    fn build_dep_graph_recursive(
+        &self,
+        template: &Template,
+        visited: &mut HashSet<String>,
+    ) -> Result<()> {
         if visited.contains(&template.pkgname) {
             return Ok(());
         }
@@ -753,7 +1377,12 @@ impl Builder {
         println!("{}", serde_json::to_string_pretty(&output).unwrap());
     }
 
-    fn build_json_node(&self, node: &DepNode, reverse: bool, output: &mut serde_json::Map<String, serde_json::Value>) {
+    fn build_json_node(
+        &self,
+        node: &DepNode,
+        reverse: bool,
+        output: &mut serde_json::Map<String, serde_json::Value>,
+    ) {
         let deps = if reverse { &node.revdeps } else { &node.deps };
         let mut children = Vec::new();
         for dep in deps {
@@ -765,8 +1394,14 @@ impl Builder {
                 children.push(serde_json::Value::String(dep.clone()));
             }
         }
-        output.insert("package".to_string(), serde_json::Value::String(node.pkgname.clone()));
-        output.insert("dependencies".to_string(), serde_json::Value::Array(children));
+        output.insert(
+            "package".to_string(),
+            serde_json::Value::String(node.pkgname.clone()),
+        );
+        output.insert(
+            "dependencies".to_string(),
+            serde_json::Value::Array(children),
+        );
     }
 
     /// Update checksums for a package
@@ -776,9 +1411,10 @@ impl Builder {
         // Download sources and compute checksums
         let mut new_checksums = Vec::new();
         for source in &template.sources {
-            let filename = source.filename.as_deref().unwrap_or_else(|| {
-                source.url.split('/').last().unwrap_or("source")
-            });
+            let filename = source
+                .filename
+                .as_deref()
+                .unwrap_or_else(|| source.url.split('/').last().unwrap_or("source"));
             let dest = self.config.host_dir.join("sources").join(filename);
 
             if !dest.exists() {
@@ -790,7 +1426,8 @@ impl Builder {
         }
 
         // Update template file
-        self.update_template_checksums(&template, &new_checksums).await?;
+        self.update_template_checksums(&template, &new_checksums)
+            .await?;
 
         info!("Updated checksums for {}", package);
         Ok(())
@@ -806,7 +1443,11 @@ impl Builder {
     }
 
     /// Update template file with new checksums
-    async fn update_template_checksums(&self, template: &Template, checksums: &[String]) -> Result<()> {
+    async fn update_template_checksums(
+        &self,
+        template: &Template,
+        checksums: &[String],
+    ) -> Result<()> {
         let content = std::fs::read_to_string(&template.file_path)?;
         let lines: Vec<&str> = content.lines().collect();
         let mut new_lines = Vec::new();
@@ -893,7 +1534,12 @@ impl Builder {
         Ok(order)
     }
 
-    fn collect_dependencies(&self, package: &str, all_deps: &mut HashSet<String>, visited: &mut HashSet<String>) -> Result<()> {
+    fn collect_dependencies(
+        &self,
+        package: &str,
+        all_deps: &mut HashSet<String>,
+        visited: &mut HashSet<String>,
+    ) -> Result<()> {
         if visited.contains(package) {
             return Ok(());
         }

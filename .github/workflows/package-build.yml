@@ -6,6 +6,12 @@ on:
     paths:
       - 'xbps-src/**'
       - 'xbps-src/srcpkgs/**'
+      - '.github/workflows/package-build.yml'
+      - 'reconstruction/xbps-create/**'
+      - 'reconstruction/xbps-install/**'
+      - 'reconstruction/xbps-query/**'
+      - 'reconstruction/xbps-rindex/**'
+      - 'reconstruction/xbps-uunshare/**'
   pull_request:
     branches: [master, main, develop]
     paths:
@@ -21,14 +27,12 @@ on:
         default: ''
         type: string
       arch:
-        description: 'Target architecture'
+        description: 'Target architecture (only x86_64 is supported by the Rust builder today)'
         required: false
         default: 'x86_64'
         type: choice
         options:
           - x86_64
-          - aarch64
-          - riscv64
 
 env:
   CARGO_TERM_COLOR: always
@@ -48,7 +52,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, aarch64, riscv64]
+        # The Rust builder does not implement cross bootstrap/toolchains yet.
+        arch: [x86_64]
 
     steps:
       - name: Checkout repository
@@ -67,7 +72,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
+            xbps-src/build/target
+            reconstruction/*/rust_faithful/target
           key: ubuntu-cargo-xbps-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ubuntu-cargo-xbps-
@@ -100,99 +106,113 @@ jobs:
             gpiod \
             libgpgme-dev \
             libsqlite3-dev \
-            gcc-aarch64-linux-gnu \
-            gcc-riscv64-linux-gnu \
-            binutils-aarch64-linux-gnu \
-            binutils-riscv64-linux-gnu
+            gnupg
 
       - name: Build xbps-src
         working-directory: xbps-src/build
         run: |
           export RUSTFLAGS="${{ env.XBPS_RUSTFLAGS }}"
           cargo build --release
-          # Copy binary to xbps-src/ for binary-bootstrap
-          cp target/release/xbps-src ../xbps-src-binary
+
+      - name: Build XBPS host tools
+        run: |
+          export RUSTFLAGS="${{ env.XBPS_RUSTFLAGS }}"
+          mkdir -p "$RUNNER_TEMP/xbps-bin"
+          for tool in xbps-create xbps-install xbps-query xbps-rindex xbps-uunshare; do
+            cargo build --release --manifest-path "reconstruction/$tool/rust_faithful/Cargo.toml"
+            cp "reconstruction/$tool/rust_faithful/target/release/$tool" "$RUNNER_TEMP/xbps-bin/"
+          done
+          cp "xbps-src/build/target/release/xbps-src-build" "$RUNNER_TEMP/xbps-bin/"
+          echo "$RUNNER_TEMP/xbps-bin" >> "$GITHUB_PATH"
+
+      - name: Upload XBPS host tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-host-tools
+          path: ${{ runner.temp }}/xbps-bin/
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Set up xbps-src environment
         run: |
-          cd xbps-src
-          # Run binary-bootstrap using the built binary (copied to repo root)
-          ../xbps-src-binary binary-bootstrap
+          # The Rust builder creates its own directories; no void-style bootstrap exists.
+          mkdir -p xbps-src/hostdir/binpkgs
           
       - name: Build packages
         id: build
         run: |
           cd xbps-src
-          
+
           PACKAGES="${{ github.event.inputs.packages }}"
           ARCH="${{ matrix.arch }}"
-          
-          # Set architecture
-          case $ARCH in
-            x86_64) XBPS_ARCH="x86_64" ;;
-            aarch64) XBPS_ARCH="aarch64" ;;
-            riscv64) XBPS_ARCH="riscv64" ;;
-          esac
-          
+          XBPS_ARCH="$ARCH"
+          XBPS_BIN="$(pwd)/build/target/release/xbps-src-build"
+          REPO_DIR="$(pwd)/hostdir/binpkgs/$XBPS_ARCH"
+
+          # Default to a host-side smoke build. Heavy toolchain/kernel packages
+          # require their own bootstrapped jobs and can be requested explicitly.
+          if [ -z "$PACKAGES" ]; then
+            PACKAGES="base-files base-system"
+          fi
+
+          export XBPS_SRC_HOST_BUILD=1
           export XBPS_ARCH
-          export XBPS_DISTDIR=$(pwd)
-          export XBPS_HOSTDIR=$(pwd)/hostdir
-          export XBPS_MASTERDIR=$(pwd)/masterdir
-          
-          # Configure cross-compilation
+          export XBPS_DISTDIR="$(pwd)"
+          export XBPS_HOSTDIR="$(pwd)/hostdir"
+          export XBPS_MASTERDIR="$(pwd)/masterdir"
+
           if [ "$ARCH" != "x86_64" ]; then
             export XBPS_CROSS_BUILD=yes
-            export XBPS_TARGET_ARCH=$ARCH
-            export CC=${ARCH}-linux-gnu-gcc
-            export CXX=${ARCH}-linux-gnu-g++
-            export AR=${ARCH}-linux-gnu-ar
-            export RANLIB=${ARCH}-linux-gnu-ranlib
-            export STRIP=${ARCH}-linux-gnu-strip
+            export XBPS_TARGET_ARCH="$ARCH"
+            export CC="${ARCH}-linux-gnu-gcc"
+            export CXX="${ARCH}-linux-gnu-g++"
+            export AR="${ARCH}-linux-gnu-ar"
+            export RANLIB="${ARCH}-linux-gnu-ranlib"
+            export STRIP="${ARCH}-linux-gnu-strip"
           fi
-          
-          # Build packages
-          if [ -n "$PACKAGES" ]; then
-            for pkg in $(echo $PACKAGES | tr ',' ' '); do
-              echo "Building package: $pkg"
-              ./hostdir/bin/xbps-src pkg $pkg
-            done
-          else
-            echo "Building all packages..."
-            ./hostdir/bin/xbps-src pkg '*'
-          fi
-          
-          # Collect built packages
-          PKG_COUNT=$(find hostdir/binpkgs -name "*.xbps" | wc -l)
-          echo "pkg-count=$PKG_COUNT" >> $GITHUB_OUTPUT
-          
+
+          mkdir -p "$REPO_DIR"
+          for pkg in $(echo "$PACKAGES" | tr ',' ' '); do
+            echo "Building package: $pkg"
+            "$XBPS_BIN" \
+              --templates-dir srcpkgs \
+              --build-dir builddir \
+              --host-dir hostdir \
+              --repo-dir "$REPO_DIR" \
+              --arch "$XBPS_ARCH" \
+              build "$pkg"
+          done
+
+          PKG_COUNT=$(find hostdir/binpkgs -type f -name "*.xbps" | wc -l)
+          echo "pkg-count=$PKG_COUNT" >> "$GITHUB_OUTPUT"
           echo "Built $PKG_COUNT packages for $ARCH"
 
       - name: Generate repository index
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
           cd xbps-src
-          
-          ARCH="${{ matrix.arch }}"
-          
-          case $ARCH in
-            x86_64) XBPS_ARCH="x86_64" ;;
-            aarch64) XBPS_ARCH="aarch64" ;;
-            riscv64) XBPS_ARCH="riscv64" ;;
-          esac
-          
-          export XBPS_ARCH=$XBPS_ARCH
-          export XBPS_DISTDIR=$(pwd)
-          export XBPS_HOSTDIR=$(pwd)/hostdir
-          export XBPS_MASTERDIR=$(pwd)/masterdir
-          
-          ./hostdir/bin/xbps-src ripkg
-          
-          # Generate repo index
-          ./hostdir/bin/xbps-rindex -a hostdir/binpkgs/$XBPS_ARCH/*.xbps
-          
-          # Sign if GPG key available
-          if [ -n "${{ secrets.GPG_PRIVATE_KEY }}" ]; then
-            echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --import --batch --yes
-            ./hostdir/bin/xbps-rindex --sign --signedby "RUSTOS Release <release@rustos.org>" hostdir/binpkgs/$XBPS_ARCH/*.xbps
+
+          XBPS_ARCH="${{ matrix.arch }}"
+          XBPS_BIN="$(pwd)/build/target/release/xbps-src-build"
+          REPO_DIR="$(pwd)/hostdir/binpkgs/$XBPS_ARCH"
+
+          "$XBPS_BIN" \
+            --templates-dir srcpkgs \
+            --build-dir builddir \
+            --host-dir hostdir \
+            --repo-dir "$REPO_DIR" \
+            --arch "$XBPS_ARCH" \
+            index
+
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            printf '%s' "$GPG_PRIVATE_KEY" | gpg --import --batch --yes
+            "$XBPS_BIN" \
+              --templates-dir srcpkgs \
+              --build-dir builddir \
+              --host-dir hostdir \
+              --repo-dir "$REPO_DIR" \
+              index --sign
           fi
 
       - name: Upload built packages
@@ -200,6 +220,7 @@ jobs:
         with:
           name: packages-${{ matrix.arch }}
           path: xbps-src/hostdir/binpkgs/${{ matrix.arch }}/*.xbps
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload repository index
@@ -209,6 +230,10 @@ jobs:
           path: |
             xbps-src/hostdir/binpkgs/${{ matrix.arch }}/*.plist
             xbps-src/hostdir/binpkgs/${{ matrix.arch }}/*.plist.sig
+            xbps-src/hostdir/binpkgs/${{ matrix.arch }}/packages.db
+            xbps-src/hostdir/binpkgs/${{ matrix.arch }}/repodata.json
+            xbps-src/hostdir/binpkgs/${{ matrix.arch}}/${{ matrix.arch }}-repodata
+          if-no-files-found: error
           retention-days: 30
 
   lint-templates:
@@ -277,7 +302,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, aarch64, riscv64]
+        # The Rust builder does not implement cross bootstrap/toolchains yet.
+        arch: [x86_64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -288,57 +314,110 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: packages-${{ matrix.arch }}
-          path: packages/
+          path: repo/
 
       - name: Download repository index
         uses: actions/download-artifact@v4
         with:
           name: repo-index-${{ matrix.arch }}
-          path: packages/
+          path: repo/
 
-      - name: Set up test environment
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-user-static binfmt-support
-          
-          # Create test rootfs
-          mkdir -p /tmp/test-rootfs
-          
-          # Initialize xbps
-          mkdir -p /tmp/test-rootfs/var/db/xbps
-          touch /tmp/test-rootfs/var/db/xbps/pkgdb.plist
+      - name: Download XBPS host tools
+        uses: actions/download-artifact@v4
+        with:
+          name: xbps-host-tools
+          path: xbps-bin/
 
-      - name: Test package installation
+      - name: Make host tools executable
         run: |
+          set -euo pipefail
+          find xbps-bin -type f -exec chmod +x {} +
+          HOST_BIN=$(find xbps-bin -type f -name xbps-rindex -print -quit)
+          test -n "$HOST_BIN"
+          HOST_BIN=$(dirname "$HOST_BIN")
+          echo "$PWD/$HOST_BIN" >> "$GITHUB_PATH"
+
+      - name: Set up local test rootfs
+        run: |
+          mkdir -p /tmp/test-rootfs/var/db/xbps /tmp/test-rootfs/var/cache/xbps
+          # xbps-install reads pkgdb-0.38.plist (pkgdb.plist is ignored).
+          cat > /tmp/test-rootfs/var/db/xbps/pkgdb-0.38.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict/></plist>
+          EOF
+
+      - name: Verify packages and repository index
+        run: |
+          set -euo pipefail
           ARCH="${{ matrix.arch }}"
-          
-          case $ARCH in
-            x86_64) XBPS_ARCH="x86_64" ;;
-            aarch64) XBPS_ARCH="aarch64" ;;
-            riscv64) XBPS_ARCH="riscv64" ;;
-          esac
-          
-          # Use xbps-install to install packages into test rootfs
-          # This is a smoke test to verify packages are well-formed
-          export XBPS_ROOTDIR=/tmp/test-rootfs
-          
-          # Install base packages
-          for pkg in packages/*.xbps; do
-            if [ -f "$pkg" ]; then
-              # Just verify the package can be read
-              xbps-query -f "$pkg" >/dev/null 2>&1 || {
-                echo "::warning::Package $pkg failed verification"
-              }
-            fi
+          REPO="$PWD/repo"
+          VERIFY_REPO="/tmp/xbps-verify"
+          ROOTFS="/tmp/test-rootfs"
+          CACHE="$ROOTFS/var/cache/xbps"
+          mkdir -p "$VERIFY_REPO" "$CACHE"
+
+          PKG_DIR=$(find "$REPO" -maxdepth 6 -type d -name "packages-$ARCH" | head -n 1)
+          INDEX_DIR=$(find "$REPO" -maxdepth 6 -type d -name "repo-index-$ARCH" | head -n 1)
+          if [[ -z "$PKG_DIR" || -z "$INDEX_DIR" ]]; then
+            echo "::error::Could not find downloaded package and index directories"
+            find "$REPO" -maxdepth 6 -type d -print
+            exit 1
+          fi
+
+          shopt -s nullglob
+          PACKAGES=("$PKG_DIR"/*.xbps)
+          if (( ${#PACKAGES[@]} == 0 )); then
+            echo "::error::No .xbps packages found in $PKG_DIR"
+            exit 1
+          fi
+
+          REPODATA=$(find "$INDEX_DIR" -name "$ARCH-repodata" -type f | head -n 1)
+          if [[ -z "$REPODATA" || ! -s "$REPODATA" ]]; then
+            echo "::error::Missing $ARCH-repodata"
+            exit 1
+          fi
+
+          # Build a merged repository: real packages + loose index.plist (for
+          # xbps-query) + <arch>-repodata (for xbps-install).
+          CONSUME_REPO="/tmp/xbps-consume/$ARCH"
+          mkdir -p "$CONSUME_REPO"
+          cp "$PKG_DIR"/*.xbps "$CONSUME_REPO"/
+          cp "$INDEX_DIR"/* "$CONSUME_REPO"/
+
+          # Rebuild canonical <arch>-repodata from the published packages with
+          # explicit architecture (deterministic, future-proofs cross matrix).
+          for pkg in "${PACKAGES[@]}"; do
+            echo "Verifying package: $(basename "$pkg")"
+            xbps-rindex add --architecture "$ARCH" "$VERIFY_REPO" "$pkg" >/dev/null
           done
-          
-          echo "Package verification completed for $ARCH"
+          test -s "$VERIFY_REPO/$ARCH-repodata"
+
+          # xbps-query reads loose index.plist (keyed by pkgver).
+          for pkg in "${PACKAGES[@]}"; do
+            filename=$(basename "$pkg")
+            pkgver="${filename%.$ARCH.xbps}"
+            echo "  xbps-query -S $pkgver"
+            xbps-query -r "$ROOTFS" -c "$CACHE" --repository-url "file://$CONSUME_REPO" -R -S "$pkgver" \
+              | grep -q "^pkgver: $pkgver$"
+          done
+
+          # xbps-install reads <arch>-repodata and resolves pkgver.
+          for pkg in "${PACKAGES[@]}"; do
+            filename=$(basename "$pkg")
+            pkgver="${filename%.$ARCH.xbps}"
+            echo "  xbps-install dry-run $pkgver"
+            out=$(xbps-install -r "$ROOTFS" -c "$CACHE" -R "file://$CONSUME_REPO" install -n "$pkgver" 2>&1)
+            echo "$out" | grep -q "Install: $pkgver "
+          done
+
+          echo "Verified ${#PACKAGES[@]} packages via xbps-rindex, xbps-query, and xbps-install"
 
   publish-repo:
     name: Publish Repository
     runs-on: ubuntu-latest
     needs: [build-packages, lint-templates, test-package-install]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
     steps:
       - name: Download all packages
         uses: actions/download-artifact@v4
@@ -354,23 +433,50 @@ jobs:
           path: repo/
           merge-multiple: true
 
+      - name: Download XBPS host tools
+        uses: actions/download-artifact@v4
+        with:
+          name: xbps-host-tools
+          path: xbps-bin/
+
+      - name: Make host tools executable
+        run: |
+          set -euo pipefail
+          find xbps-bin -type f -exec chmod +x {} +
+          HOST_BIN=$(find xbps-bin -type f -name xbps-rindex -print -quit)
+          test -n "$HOST_BIN"
+          HOST_BIN=$(dirname "$HOST_BIN")
+          echo "$PWD/$HOST_BIN" >> "$GITHUB_PATH"
+
       - name: Organize repository structure
         run: |
-          mkdir -p repo/pub/rustos
-          
-          for arch in x86_64 aarch64 riscv64; do
-            mkdir -p repo/pub/rustos/$arch
-            mv repo/${arch}/*.xbps repo/pub/rustos/$arch/ 2>/dev/null || true
-            mv repo/${arch}/*.plist repo/pub/rustos/$arch/ 2>/dev/null || true
-            mv repo/${arch}/*.plist.sig repo/pub/rustos/$arch/ 2>/dev/null || true
-          done
-          
-          # Generate top-level index
-          cd repo/pub/rustos
-          for arch in x86_64 aarch64 riscv64; do
-            if [ -d "$arch" ] && [ -n "$(ls -A $arch)" ]; then
-              xbps-rindex -a $arch/*.xbps
+          set -euo pipefail
+          mkdir -p repo/pub
+
+          # Preserve each architecture's directory so future matrix entries
+          # cannot merge incompatible repodata into one repository root.
+          for pkg_dir in repo/packages-*; do
+            [ -d "$pkg_dir" ] || continue
+            arch=${pkg_dir##*-}
+            dest="repo/pub/$arch"
+            mkdir -p "$dest"
+            cp "$pkg_dir"/*.xbps "$dest"/
+
+            index_dir=$(find repo -maxdepth 6 -type d -name "repo-index-$arch" | head -n 1)
+            if [[ -n "$index_dir" ]]; then
+              cp "$index_dir"/* "$dest"/
             fi
+          done
+
+          # Rebuild canonical <arch>-repodata from the published packages.
+          for arch_dir in repo/pub/*; do
+            [ -d "$arch_dir" ] || continue
+            arch=${arch_dir##*/}
+            shopt -s nullglob
+            packages=("$arch_dir"/*.xbps)
+            (( ${#packages[@]} > 0 )) || continue
+            xbps-rindex add "$arch_dir" "${packages[@]}" >/dev/null
+            test -s "$arch_dir/$arch-repodata"
           done
 
       - name: Deploy to GitHub Pages
@@ -392,12 +498,17 @@ jobs:
     needs: [build-packages, lint-templates, test-package-install, publish-repo]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Package Build (xbps-src)
           job: ${{ needs.build-packages.result }}
-          message: "Package build failed for ${{ matrix.arch }}"
+          message: "Package build failed; see the individual job results."
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
