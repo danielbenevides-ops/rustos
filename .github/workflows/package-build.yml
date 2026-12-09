@@ -110,12 +110,14 @@ jobs:
         run: |
           export RUSTFLAGS="${{ env.XBPS_RUSTFLAGS }}"
           cargo build --release
+          # Copy binary to xbps-src/ for binary-bootstrap
+          cp target/release/xbps-src ../xbps-src-binary
 
       - name: Set up xbps-src environment
         run: |
           cd xbps-src
-          # Run binary-bootstrap using the built binary directly (built in xbps-src/build/)
-          build/target/release/xbps-src binary-bootstrap
+          # Run binary-bootstrap using the built binary (copied to repo root)
+          ../xbps-src-binary binary-bootstrap
           
       - name: Build packages
         id: build
