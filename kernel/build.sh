@@ -117,6 +117,13 @@ apply_config() {
 
     cp "$CONFIG_FILE" "$KERNEL_DIR/.config"
 
+    # Apply RustOS config fragment if present
+    RUSTOS_FRAGMENT="/h/rustos/kernel/arch/x86_64/config.rustos"
+    if [ -f "$RUSTOS_FRAGMENT" ]; then
+        log_info "Applying RustOS config fragment..."
+        cat "$RUSTOS_FRAGMENT" >> "$KERNEL_DIR/.config"
+    fi
+
     # Update config with current kernel version
     cd "$KERNEL_DIR"
     make olddefconfig

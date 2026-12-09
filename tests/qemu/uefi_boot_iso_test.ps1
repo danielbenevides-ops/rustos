@@ -270,7 +270,7 @@ while ($true) {
                     foreach ($pattern in $uefiPatterns) {
                         if ($line -match [Regex]::Escape($pattern)) {
                             $bootDetected = $true
-                            Write-Log "INFO" "Boot progress detected (pattern: $pattern) at ${elapsed:N1}s"
+                            Write-Log "INFO" ("Boot progress detected (pattern: {0}) at {1:N1}s" -f $pattern, $elapsed)
                             break
                         }
                     }
@@ -284,7 +284,7 @@ while ($true) {
                     foreach ($pattern in $loginPatterns) {
                         if ($line -like "*$pattern*") {
                             $loginFound = $true
-                            Write-Log "INFO" "Login prompt detected at ${elapsed:N1}s: $line"
+                            Write-Log "INFO" ("Login prompt detected at {0:N1}s: {1}" -f $elapsed, $line)
                             break
                         }
                     }

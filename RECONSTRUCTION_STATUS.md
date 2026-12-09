@@ -108,7 +108,7 @@ All 18 XBPS components have been faithfully reconstructed in pure Rust and build
 
 | Component | Status | Details |
 |-----------|--------|---------|
-| **Kernel (Rust-for-Linux)** | ✅ Config | 6.12.11, all drivers, Rust modules |
+| **Kernel (Rust-for-Linux)** | 🔄 Config | 6.12.11, Rust modules ✓; **MISSING**: USB, net drivers, storage, input, TTY (see KERNEL_CONFIG_VERIFICATION.md) |
 | **ISO Builder (mkiso-rust)** | ✅ Built+Tested | Profiles: base, desktop, dev; ISO build ✓, boot issues fixed (serial console + GRUB config) |
 | **Package Repo Server** | ✅ Built | REST API, indexes, GPG signing |
 | **xbps-src (builder)** | ✅ Built | Template parser, chroot, lint |
@@ -140,6 +140,13 @@ All 18 XBPS components have been faithfully reconstructed in pure Rust and build
   - Added `console=ttyS0,115200` kernel parameter to all profiles (base, base-minimal, lxde, xfce) in both `config.rs` and `mkiso.toml`
   - Added GRUB serial console configuration (`serial` command + `terminal_input serial console` + `terminal_output serial gfxterm`) to both `grub.cfg` and `loopback.cfg` in `build.rs`
   - This addresses all three boot issues: BIOS console garbled, UEFI boot not found by OVMF, serial console silent
+
+## Kernel Config Verification (2026-12-09)
+- **Verification Report**: `kernel/KERNEL_CONFIG_VERIFICATION.md`
+- **Config Fragment Created**: `kernel/arch/x86_64/config.rustos` (appends missing options)
+- **Build Script Updated**: `kernel/build.sh` now merges fragment automatically
+- **Critical Missing**: USB subsystem, Ethernet drivers, NVMe/SATA, Input/HID, TTY/Serial
+- **Action Required**: Run `./build.sh` to apply fragment and rebuild kernel
 
 ## Notes
 - All XBPS components are pure Rust, no `extern "C"` / libxbps / OpenSSL
