@@ -50,7 +50,7 @@ param(
 
     [string]$OvmfVars = "",
 
-    [switch]$Verbose
+    [switch]$VerboseOutput
 )
 
 # Configuration
@@ -66,7 +66,7 @@ function Write-Log {
         DEBUG = "Cyan"
     }
     $color = $colors[$Level]
-    if ($Verbose -or $Level -ne "DEBUG") {
+    if ($VerboseOutput -or $Level -ne "DEBUG") {
         Write-Host "[$timestamp] [$Level] $Message" -ForegroundColor $color
     }
 }

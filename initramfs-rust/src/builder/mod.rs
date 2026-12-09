@@ -402,6 +402,11 @@ impl InitramfsBuilder {
             format!("/usr/sbin/{}", name),
             format!("/sbin/{}", name),
             format!("/usr/local/bin/{}", name),
+            // Windows fixtures for testing
+            format!("H:/rustos/fixtures/usr/bin/{}", name),
+            format!("H:/rustos/fixtures/bin/{}", name),
+            format!("H:/rustos/fixtures/usr/sbin/{}", name),
+            format!("H:/rustos/fixtures/sbin/{}", name),
         ];
 
         for path in &paths {
@@ -445,6 +450,11 @@ impl InitramfsBuilder {
             format!("/usr/lib64/{}", name),
             format!("/lib64/{}", name),
             format!("/usr/local/lib/{}", name),
+            // Windows fixtures for testing
+            format!("H:/rustos/fixtures/usr/lib/{}", name),
+            format!("H:/rustos/fixtures/lib/{}", name),
+            format!("H:/rustos/fixtures/usr/lib64/{}", name),
+            format!("H:/rustos/fixtures/lib64/{}", name),
         ];
 
         for path in &paths {
@@ -480,8 +490,26 @@ impl InitramfsBuilder {
     }
 
     fn copy_config(&self, path: &str) -> Result<()> {
+        // First try the absolute path as-is
         let src = Path::new(path);
         if !src.exists() {
+            // Try fixture paths for Windows testing
+            let fixture_path = Path::new("H:/rustos/fixtures").join(path.strip_prefix('/').unwrap_or(path));
+            if fixture_path.exists() {
+                let src = fixture_path;
+                let dest = self.root_dir.join(path.strip_prefix('/').unwrap_or(path));
+                
+                if src.is_dir() {
+                    self.copy_dir_recursive(&src, &dest)?;
+                } else {
+                    if let Some(parent) = dest.parent() {
+                        fs::create_dir_all(parent)?;
+                    }
+                    fs::copy(&src, &dest)?;
+                }
+                return Ok(());
+            }
+            
             tracing::warn!("Config not found: {}", path);
             return Ok(());
         }

@@ -87,3 +87,5 @@ ehthumbs.db
 *.rawscripts/fixture/build_fixture.sh
 security/audit/src/common/config.rs
 xbps-src/build/linux-firmware-20240312.tar.gz
+linux/
+xbps-src/glibc-2.39/

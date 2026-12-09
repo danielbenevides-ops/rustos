@@ -116,8 +116,8 @@ tests\qemu\uefi_boot_iso_test.bat rustos.iso 300
 # With custom artifacts directory
 .\tests\qemu\uefi_boot_iso_test.ps1 -IsoPath rustos.iso -ArtifactsDir .\test-results
 
-# Verbose output
-.\tests\qemu\uefi_boot_iso_test.ps1 -IsoPath rustos.iso -Verbose
+# Verbose output (use -VerboseOutput to avoid conflict with PowerShell common parameter)
+.\tests\qemu\uefi_boot_iso_test.ps1 -IsoPath rustos.iso -VerboseOutput
 
 # With custom OVMF paths
 .\tests\qemu\uefi_boot_iso_test.ps1 -IsoPath rustos.iso -OvmfCode "C:\Custom\OVMF_CODE.fd" -OvmfVars "C:\Custom\OVMF_VARS.fd"
