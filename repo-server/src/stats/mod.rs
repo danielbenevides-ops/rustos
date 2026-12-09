@@ -3,6 +3,7 @@ use crate::database::Database;
 use crate::error::{RepoError, Result};
 use chrono::{DateTime, Utc, Duration};
 use serde::{Deserialize, Serialize};
+use sqlx::Row;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -54,7 +55,7 @@ pub struct RepositoryStats {
 }
 
 pub struct StatsManager {
-    config: StatsConfig,
+    pub config: StatsConfig,
     db: Arc<Database>,
     pending_downloads: Arc<RwLock<Vec<DownloadStat>>>,
     pending_searches: Arc<RwLock<Vec<SearchStat>>>,
@@ -260,7 +261,7 @@ impl StatsManager {
         })
     }
 
-    async fn get_popular_packages(&self, since: DateTime<Utc>, limit: usize) -> Result<Vec<PackagePopularity>> {
+    pub async fn get_popular_packages(&self, since: DateTime<Utc>, limit: usize) -> Result<Vec<PackagePopularity>> {
         let rows = sqlx::query(
             r#"
             SELECT 

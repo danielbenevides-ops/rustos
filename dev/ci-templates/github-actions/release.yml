@@ -1,0 +1,337 @@
+# rustOS Automated Release Workflow
+# GitHub Actions workflow for automated releases
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., patch, minor, major, 1.2.3)'
+        required: true
+        type: string
+      pre_release:
+        description: 'Pre-release type (alpha, beta, rc)'
+        required: false
+        type: choice
+        options: [alpha, beta, rc]
+      dry_run:
+        description: 'Dry run only'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+  issues: write
+  pull-requests: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  # Determine release version
+  determine-version:
+    name: Determine Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      is_pre_release: ${{ steps.version.outputs.is_pre_release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get current version
+        id: current
+        run: |
+          VERSION=$(grep '^version = ' Cargo.toml | head -1 | sed 's/version = "\(.*\)"/\1/')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Calculate new version
+        id: version
+        run: |
+          CURRENT="${{ steps.current.outputs.version }}"
+          TYPE="${{ github.event.inputs.version }}"
+          PRE="${{ github.event.inputs.pre_release }}"
+
+          if [[ -z "$TYPE" ]]; then
+            # Extract from tag
+            TAG="${GITHUB_REF#refs/tags/}"
+            TYPE="${TAG#v}"
+          fi
+
+          IFS='.' read -r major minor patch <<< "$CURRENT"
+
+          case "$TYPE" in
+            patch)
+              patch=$((patch + 1))
+              ;;
+            minor)
+              minor=$((minor + 1))
+              patch=0
+              ;;
+            major)
+              major=$((major + 1))
+              minor=0
+              patch=0
+              ;;
+            *)
+              # Specific version
+              echo "version=$TYPE" >> $GITHUB_OUTPUT
+              echo "tag=v$TYPE" >> $GITHUB_OUTPUT
+              echo "is_pre_release=false" >> $GITHUB_OUTPUT
+              exit 0
+              ;;
+          esac
+
+          NEW_VERSION="${major}.${minor}.${patch}"
+          IS_PRE="false"
+
+          if [[ -n "$PRE" ]]; then
+            NEW_VERSION="${NEW_VERSION}-${PRE}.$(date +%Y%m%d)"
+            IS_PRE="true"
+          fi
+
+          echo "version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "tag=v$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "is_pre_release=$IS_PRE" >> $GITHUB_OUTPUT
+
+  # Run tests
+  test:
+    name: Test Suite
+    runs-on: ubuntu-latest
+    needs: determine-version
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+      - name: Run tests
+        run: cargo test --all-targets --all-features
+      - name: Run clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Security audit
+        run: |
+          cargo install cargo-audit
+          cargo audit
+
+  # Build release
+  build:
+    name: Build Release
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+      - name: Update version
+        run: |
+          sed -i "s/^version = \".*\"/version = \"${{ needs.determine-version.outputs.version }}\"/" Cargo.toml
+      - name: Build release
+        run: cargo build --release --all-targets --all-features
+      - name: Build documentation
+        run: cargo doc --all-features --no-deps --document-private-items
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-binaries
+          path: target/release/
+          retention-days: 30
+      - name: Upload documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-docs
+          path: target/doc/
+          retention-days: 30
+
+  # Generate changelog
+  changelog:
+    name: Generate Changelog
+    runs-on: ubuntu-latest
+    needs: determine-version
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Generate changelog
+        run: |
+          python3 -c "
+import subprocess
+import sys
+
+# Get commits since last tag
+tags = subprocess.run(['git', 'tag', '-l', 'v*', '--sort=-v:refname'], capture_output=True, text=True).stdout.strip().split('\n')
+since = tags[0] if tags else ''
+
+commits = subprocess.run(['git', 'log', f'{since}..HEAD', '--pretty=format:%H|%s|%b|%an|%ad', '--date=short', '--no-merges'], capture_output=True, text=True).stdout.strip().split('\n')
+
+# Parse and categorize
+categories = {}
+for line in commits:
+    if not line:
+        continue
+    parts = line.split('|', 4)
+    if len(parts) >= 5:
+        hash_short, subject, body, author, date = parts
+        # Parse conventional commit
+        import re
+        match = re.match(r'^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert|security|deps|release)(\([^)]+\))?(!)?: (.+)', subject.strip())
+        if match:
+            ctype = match.group(1)
+            desc = match.group(4)
+        else:
+            ctype = 'chore'
+            desc = subject
+        if ctype not in categories:
+            categories[ctype] = []
+        categories[ctype].append(f'- {desc} ([{hash_short[:8]}](https://github.com/rustos/rustos/commit/{hash_short}))')
+
+# Output changelog
+print(f'## [{os.environ.get('VERSION', '0.0.0')}] - {datetime.now().strftime('%Y-%m-%d')}')
+print()
+for cat in ['feat', 'fix', 'security', 'perf', 'refactor', 'deps', 'build', 'ci', 'docs', 'test', 'chore', 'style', 'revert']:
+    if cat in categories:
+        labels = {'feat': '### Added', 'fix': '### Fixed', 'security': '### Security', 'perf': '### Performance', 'refactor': '### Changed', 'deps': '### Dependencies', 'build': '### Build', 'ci': '### CI', 'docs': '### Documentation', 'test': '### Tests', 'chore': '### Maintenance', 'style': '### Style', 'revert': '### Reverted'}
+        print(labels.get(cat, f'### {cat.title()}'))
+        for item in categories[cat]:
+            print(item)
+        print()
+"
+        env:
+          VERSION: ${{ needs.determine-version.outputs.version }}
+      - name: Save changelog
+        run: |
+          python3 -c "
+import subprocess, os, re, datetime
+# ... (same as above but write to file)
+" > CHANGELOG_NEW.md
+          # Prepend to existing CHANGELOG.md
+          if [ -f CHANGELOG.md ]; then
+            cat CHANGELOG.md >> CHANGELOG_NEW.md
+          fi
+          mv CHANGELOG_NEW.md CHANGELOG.md
+      - name: Upload changelog
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: CHANGELOG.md
+          retention-days: 30
+
+  # Create release
+  create-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [determine-version, build, changelog]
+    if: github.event_name == 'push' || github.event.inputs.dry_run != 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Download changelog
+        uses: actions/download-artifact@v4
+        with:
+          name: changelog
+          path: changelog
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          cp artifacts/release-binaries/* release-assets/ 2>/dev/null || true
+          cp CHANGELOG.md release-assets/ 2>/dev/null || true
+      - name: Create release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ needs.determine-version.outputs.tag }}
+          name: Release ${{ needs.determine-version.outputs.version }}
+          body_path: changelog/CHANGELOG.md
+          draft: false
+          prerelease: ${{ needs.determine-version.outputs.is_pre_release }}
+          files: release-assets/*
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Publish to crates.io
+  publish:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    needs: [determine-version, test, build]
+    if: github.event_name == 'push' && needs.determine-version.outputs.is_pre_release == 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update version
+        run: |
+          sed -i "s/^version = \".*\"/version = \"${{ needs.determine-version.outputs.version }}\"/" Cargo.toml
+      - name: Publish
+        run: cargo publish --all-features
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # Publish to package server
+  publish-packages:
+    name: Publish XBPS Packages
+    runs-on: ubuntu-latest
+    needs: [determine-version, create-release]
+    if: github.event_name == 'push' && env.PACKAGE_SERVER_URL != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build XBPS packages
+        run: |
+          # Build packages using xbps-src
+          ./xbps-src pkg -a
+      - name: Deploy to package server
+        run: |
+          rsync -avz hostdir/binpkgs/ "${{ env.PACKAGE_SERVER_URL }}/"
+        env:
+          PACKAGE_SERVER_URL: ${{ secrets.PACKAGE_SERVER_URL }}
+          RSYNC_PASSWORD: ${{ secrets.RSYNC_PASSWORD }}
+
+  # Notify
+  notify:
+    name: Notify
+    runs-on: ubuntu-latest
+    needs: [create-release, publish, publish-packages]
+    if: always()
+    steps:
+      - name: Send notification
+        run: |
+          STATUS="${{ needs.create-release.result }}"
+          VERSION="${{ needs.determine-version.outputs.version }}"
+          TAG="${{ needs.determine-version.outputs.tag }}"
+
+          if [ "$STATUS" = "success" ]; then
+            echo "✅ Release $VERSION ($TAG) published successfully!"
+            # Add Slack/Discord/email notification here
+          else
+            echo "❌ Release $VERSION failed!"
+            # Add failure notification
+          fi

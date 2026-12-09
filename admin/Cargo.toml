@@ -1,11 +1,3 @@
-[package]
-name = "rustos-admin"
-version = "0.1.0"
-edition = "2021"
-description = "System administration tools for RustOS"
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/rustos/rustos"
-
 [workspace]
 members = [
     "xbps-pkgdb",
@@ -35,7 +27,7 @@ tracing-subscriber = "0.3"
 nix = "0.28"
 
 # Database
-rusqlite = { version = "0.31", features = ["bundled", "modern"] }
+rusqlite = { version = "0.31", features = ["bundled", "modern_sqlite"] }
 sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "chrono"] }
 
 # TUI/GUI
@@ -48,18 +40,19 @@ eframe = "0.27"
 libc = "0.2"
 signal-hook = "0.3"
 signal-hook-tokio = "0.3"
-users = "0.11"
 uid = "0.1"
 
 # Network
 pnet = "0.34"
-dhcp = "0.1"
-wireguard-rs = "0.1"
+
+# Unix-specific dependencies (not in workspace)
+# users = "0.11"
+# wireguard-control = "2.0"
 
 # Filesystem
-btrfs = "0.2"
-lvm = "0.1"
-mount = "0.1"
+# btrfs = "0.2"  - not available as crate
+# lvm = "0.1"    - not available as crate
+# mount = "0.1"  - not available as crate
 
 # Archive
 tar = "0.4"
@@ -68,17 +61,17 @@ zstd = "0.13"
 
 # Hardware
 sysinfo = "0.30"
-hwloc = "0.4"
+# hwloc = "0.4"  - not available as crate
 
 # Firewall
-nftables = "0.1"
+# nftables = "0.1"  - not available as crate
 
 # Bootloader
-bootloader = "0.11"
+# bootloader = "0.11"  - requires nightly
 goblin = "0.7"
 
 # Utils
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.6", features = ["v4", "serde"] }
 dirs = "5.0"
-which = "5.0"
+# which = "5.0"  - not available as crate

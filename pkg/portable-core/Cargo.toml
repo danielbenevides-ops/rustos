@@ -5,10 +5,22 @@ edition = { workspace = true }
 license = { workspace = true }
 repository = { workspace = true }
 
+[features]
+default = ["core"]
+minimal = []
+core = ["crypto", "compression", "delta", "repository", "desktop"]
+full = ["core", "sandbox", "desktop"]
+crypto = ["dep:pkcs8", "dep:spki", "dep:signature", "dep:der", "dep:ed25519-dalek", "dep:x25519-dalek", "dep:p256", "dep:zeroize", "dep:rand", "dep:hex"]
+compression = ["dep:zstd", "dep:lz4", "dep:bzip2", "dep:flate2", "dep:tar"]
+delta = ["dep:bsdiff", "dep:courgette"]
+sandbox = ["dep:landlock", "dep:seccomp", "dep:caps"]
+desktop = ["dep:desktop-entry", "dep:xdg", "dep:dirs"]
+repository = ["dep:bincode"]
+
 [dependencies]
 anyhow = { workspace = true }
 thiserror = { workspace = true }
-serde = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
 chrono = { workspace = true }
@@ -17,16 +29,55 @@ semver = { workspace = true }
 sha2 = { workspace = true }
 blake3 = { workspace = true }
 ring = { workspace = true }
-ed25519-dalek = { workspace = true }
-x25519-dalek = { workspace = true }
-p256 = { workspace = true }
-pkcs8 = { workspace = true }
-spki = { workspace = true }
-signature = { workspace = true }
-zeroize = { workspace = true }
-rand = { workspace = true }
-rand_core = { workspace = true }
+rand = { workspace = true, optional = true }
+rand_core = { workspace = true, optional = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 futures = { workspace = true }
 tracing = { workspace = true }
+walkdir = { workspace = true }
+
+# Compression & Archives
+zstd = { workspace = true, optional = true }
+lz4 = { workspace = true, optional = true }
+bzip2 = { workspace = true, optional = true }
+flate2 = { workspace = true, optional = true }
+tar = { workspace = true, optional = true }
+
+# Delta Updates
+bsdiff = { workspace = true, optional = true }
+courgette = { workspace = true, optional = true }
+
+# Encoding
+hex = { workspace = true, optional = true }
+
+# Sandboxing (Linux-only)
+landlock = { workspace = true, optional = true }
+seccomp = { workspace = true, optional = true }
+caps = { workspace = true, optional = true }
+
+# Desktop Integration
+desktop-entry = { workspace = true, optional = true }
+xdg = { workspace = true, optional = true }
+dirs = { workspace = true, optional = true }
+
+# CLI
+clap = { workspace = true, optional = true }
+
+# File System
+tempfile = { workspace = true, optional = true }
+fs2 = { workspace = true, optional = true }
+nix = { workspace = true, features = ["fs"], optional = true }
+
+# Serialization
+bincode = { workspace = true, optional = true }
+
+# Crypto
+ed25519-dalek = { workspace = true, optional = true }
+x25519-dalek = { workspace = true, optional = true }
+p256 = { workspace = true, optional = true }
+pkcs8 = { workspace = true, optional = true }
+spki = { workspace = true, optional = true }
+signature = { workspace = true, optional = true }
+der = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }

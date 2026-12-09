@@ -1,0 +1,5 @@
+#!/bin/sh
+exec /usr/bin/kerberos-exporter \
+	--listen-address=:9124 \
+	--krb5-conf=/etc/krb5.conf \
+	--kdc-host=kerberos.example.com

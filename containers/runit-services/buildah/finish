@@ -1,0 +1,11 @@
+#!/bin/sh
+# RUSTOS Buildah Service
+# Finish script for runit
+
+echo "Buildah service stopped with code $1"
+
+# Final cleanup
+buildah rmi -a 2>/dev/null | grep -v "untagged" || true
+buildah containers --quiet 2>/dev/null | xargs -r buildah rm 2>/dev/null || true
+
+exit 0

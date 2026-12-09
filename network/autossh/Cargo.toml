@@ -23,7 +23,7 @@ uuid = { version = "1.0", features = ["v4", "serde"] }
 clap = { version = "4.0", features = ["derive"] }
 dirs = "5.0"
 notify = "6.0"
-russh = { version = "0.40", features = ["async", "keys"] }
+russh = { version = "0.40", features = [] }
 russh-keys = "0.22"
 rustos-ssh-tunnel = { path = "../ssh-tunnel" }
 

@@ -1,4 +1,3 @@
-use crate::config::{ServerConfig, RepositoryConfig, GpgConfig, MirrorConfig, CdnConfig, AuthConfig, RateLimitConfig, DatabaseConfig, RedisConfig, LoggingConfig, HealthConfig, StatsConfig};
 use config::{Config, ConfigError, Environment, File};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -81,6 +80,7 @@ pub struct CdnConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthConfig {
     pub enabled: bool,
+    #[serde(rename = "type")]
     pub auth_type: String,
     pub token_header: String,
     pub tokens: Vec<String>,

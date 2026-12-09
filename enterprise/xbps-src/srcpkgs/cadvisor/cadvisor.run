@@ -1,0 +1,10 @@
+#!/bin/sh
+exec /usr/bin/cadvisor \
+	--port=8080 \
+	--housekeeping_interval=10s \
+	--max_housekeeping_interval=60s \
+	--docker_only=false \
+	--docker_env_metadata_whitelist= \
+	--disable_metrics= \
+	--storage_duration=2m \
+	--storage_driver=influxdb

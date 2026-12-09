@@ -1,0 +1,14 @@
+#!/bin/sh
+# RUSTOS containerd Service
+# Finish script for runit
+
+echo "containerd service stopped with code $1"
+
+# Cleanup containers
+ctr -n k8s.io containers ls -q 2>/dev/null | xargs -r ctr -n k8s.io containers delete 2>/dev/null || true
+ctr -n moby containers ls -q 2>/dev/null | xargs -r ctr -n moby containers delete 2>/dev/null || true
+
+# Cleanup cgroups
+rmdir /sys/fs/cgroup/user.slice/user-1000@.service/* 2>/dev/null || true
+
+exit 0

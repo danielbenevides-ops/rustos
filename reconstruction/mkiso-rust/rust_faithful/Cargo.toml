@@ -17,8 +17,6 @@ xz2 = "0.1"
 zstd = "0.12"
 # Crypto - using ring for pure Rust crypto
 ring = "0.17"
-# GPG signing
-sequoia-openpgp = "1.0"
 # CLI parsing
 clap = { version = "4", features = ["derive", "cargo"] }
 # Error handling

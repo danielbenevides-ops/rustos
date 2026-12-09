@@ -196,8 +196,12 @@ impl RunitManager {
             anyhow::bail!("Service '{}' is already enabled", name);
         }
 
+        #[cfg(target_family = "unix")]
         std::os::unix::fs::symlink(&sv_path, &run_path)
             .context("Failed to create symlink")?;
+        
+        #[cfg(not(target_family = "unix"))]
+        anyhow::bail!("Symlink creation not supported on this platform");
 
         // Start the service
         self.start_service(name)?;

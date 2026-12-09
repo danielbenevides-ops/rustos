@@ -261,7 +261,7 @@ async fn main() -> Result<()> {
                     wifi_mgr.disconnect(&interface).await?;
                 }
                 WifiCommand::List => {
-                    let profiles = wifi_mgr.list_profiles()?;
+                    let profiles = wifi_mgr.list_profiles().await?;
                     for profile in profiles {
                         println!("{}", profile);
                     }

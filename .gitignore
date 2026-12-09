@@ -50,7 +50,6 @@ __pycache__/
 *.so
 *.egg-info
 dist/
-build/
 *.egg
 
 # Rust target directories
@@ -77,7 +76,6 @@ Thumbs.db
 ehthumbs.db
 
 # CI/CD
-.github/workflows/*.yml
 .gitlab-ci.yml
 
 # Large files

@@ -1,607 +1,404 @@
-//! sv-deps - Service dependency graph visualization for runit
+//! sv-deps - Service dependency analysis for runit
 
 use std::path::PathBuf;
 use clap::{Parser, Subcommand, ValueEnum};
-use runit_core::{Config, ServiceDir};
-use runit_deps::{DependencyGraph, DependencyResolver, DependencyType};
-use petgraph::dot::{Dot, Config as DotConfig};
-use anyhow::Result;
-use tracing::{info, error};
+use runit_core::{Error, Result, Service};
+use runit_deps::{DependencyGraph, DependencyResolver, DependencyAnalyzer, StartupPlanner, ShutdownPlanner};
+use tracing::{error, info, Level};
+use tracing_subscriber::FmtSubscriber;
 
 #[derive(Parser)]
-#[command(name = "sv-deps", version, about = "Service dependency graph for runit")]
+#[command(name = "sv-deps", version, about = "Service dependency analysis for runit")]
 struct Cli {
-    #[command(subcommand)]
-    command: Commands,
-
     /// Service directory
     #[arg(short, long, default_value = "/etc/runit/sv")]
     service_dir: PathBuf,
 
+    /// Log level
+    #[arg(short, long, default_value = "info")]
+    log_level: Level,
+
     /// Output format
-    #[arg(short, long, value_enum, default_value = "text")]
+    #[arg(short, long, default_value = "text")]
     format: OutputFormat,
 
-    /// Output file
-    #[arg(short, long)]
-    output: Option<PathBuf>,
-}
-
-#[derive(Subcommand)]
-enum Commands {
-    /// Show dependency tree for a service
-    Tree {
-        service: String,
-        /// Show reverse dependencies (dependents)
-        #[arg(short, long)]
-        reverse: bool,
-        /// Depth limit
-        #[arg(short, long, default_value = "10")]
-        depth: usize,
-    },
-    /// List all dependencies
-    List {
-        /// Show as flat list
-        #[arg(short, long)]
-        flat: bool,
-    },
-    /// Check for circular dependencies
-    Check {
-        /// Service to check (default: all)
-        service: Option<String>,
-    },
-    /// Export as GraphViz DOT
-    Dot {
-        /// Service to export (default: all)
-        service: Option<String>,
-    },
-    /// Show startup order
-    Startup {
-        /// Show parallel groups
-        #[arg(short, long)]
-        parallel: bool,
-    },
-    /// Show shutdown order
-    Shutdown,
-    /// Analyze dependency graph
-    Analyze {
-        /// Find bottlenecks
-        #[arg(short, long)]
-        bottlenecks: bool,
-        /// Find isolated services
-        #[arg(short, long)]
-        isolated: bool,
-    },
+    /// Subcommand
+    #[command(subcommand)]
+    command: Commands,
 }
 
 #[derive(ValueEnum, Clone, Copy)]
 enum OutputFormat {
     Text,
     Json,
+    Yaml,
     Dot,
-    Mermaid,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Show dependency graph
+    Graph {
+        /// Service to show deps for (empty for all)
+        service: Option<String>,
+    },
+    /// Check for cycles
+    CheckCycles,
+    /// Show startup order
+    StartupOrder,
+    /// Show shutdown order
+    ShutdownOrder,
+    /// Show parallel startup groups
+    ParallelGroups,
+    /// Show service criticality
+    Criticality {
+        /// Service name
+        service: String,
+    },
+    /// Find bottlenecks
+    Bottlenecks {
+        /// Minimum dependents to be considered bottleneck
+        #[arg(short, long, default_value = "3")]
+        threshold: usize,
+    },
+    /// Show isolated services
+    Isolated,
+    /// Show dependency depths
+    Depths,
+    /// Generate full report
+    Report,
+    /// Export as Graphviz DOT
+    ExportDot {
+        /// Output file
+        #[arg(short, long)]
+        output: PathBuf,
+    },
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    tracing_subscriber::fmt()
-        .with_env_filter("info")
-        .init();
+    let subscriber = FmtSubscriber::builder()
+        .with_max_level(cli.log_level)
+        .finish();
+    tracing::subscriber::set_global_default(subscriber)
+        .expect("Failed to set tracing subscriber");
 
-    let service_dir = ServiceDir::new(cli.service_dir);
-    service_dir.scan()?;
-
-    // Build dependency graph
+    // Load services
     let mut graph = DependencyGraph::new();
     let mut resolver = DependencyResolver::new();
-    
-    for (name, service) in &service_dir.services {
-        graph.add_service(service)?;
-        resolver.add_service(service.clone())?;
+
+    for entry in std::fs::read_dir(&cli.service_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            if let Ok(service) = Service::load_from_dir(&path) {
+                let name = service.name.clone();
+                graph.add_service(&service)?;
+                resolver.add_service(service)?;
+            }
+        }
     }
 
     match cli.command {
-        Commands::Tree { service, reverse, depth } => {
-            show_tree(&graph, &service, reverse, depth, cli.format, cli.output.as_deref()).await?;
+        Commands::Graph { service } => {
+            if let Some(svc) = service {
+                show_service_graph(&graph, &svc, cli.format)?;
+            } else {
+                show_full_graph(&graph, cli.format)?;
+            }
         }
-        Commands::List { flat } => {
-            list_deps(&graph, flat, cli.format, cli.output.as_deref()).await?;
+        Commands::CheckCycles => {
+            check_cycles(&graph, cli.format)?;
         }
-        Commands::Check { service } => {
-            check_cycles(&graph, service.as_deref(), cli.format, cli.output.as_deref()).await?;
+        Commands::StartupOrder => {
+            show_startup_order(&graph, cli.format)?;
         }
-        Commands::Dot { service } => {
-            export_dot(&graph, service.as_deref(), cli.output.as_deref()).await?;
+        Commands::ShutdownOrder => {
+            show_shutdown_order(&graph, cli.format)?;
         }
-        Commands::Startup { parallel } => {
-            show_startup_order(&resolver, parallel, cli.format, cli.output.as_deref()).await?;
+        Commands::ParallelGroups => {
+            show_parallel_groups(&resolver, cli.format)?;
         }
-        Commands::Shutdown => {
-            show_shutdown_order(&resolver, cli.format, cli.output.as_deref()).await?;
+        Commands::Criticality { service } => {
+            show_criticality(&resolver, &service, cli.format)?;
         }
-        Commands::Analyze { bottlenecks, isolated } => {
-            analyze_graph(&resolver, bottlenecks, isolated, cli.format, cli.output.as_deref()).await?;
+        Commands::Bottlenecks { threshold } => {
+            show_bottlenecks(&resolver, threshold, cli.format)?;
+        }
+        Commands::Isolated => {
+            show_isolated(&resolver, cli.format)?;
+        }
+        Commands::Depths => {
+            show_depths(&resolver, cli.format)?;
+        }
+        Commands::Report => {
+            generate_report(&resolver, cli.format)?;
+        }
+        Commands::ExportDot { output } => {
+            export_dot(&graph, &output, cli.format)?;
         }
     }
 
     Ok(())
 }
 
-async fn show_tree(
-    graph: &DependencyGraph,
-    service: &str,
-    reverse: bool,
-    depth: usize,
-    format: OutputFormat,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let deps = if reverse {
-        graph.dependents(service)?
-    } else {
-        graph.dependencies(service)?
-    };
-
+fn show_service_graph(graph: &DependencyGraph, service: &str, format: OutputFormat) -> Result<()> {
     match format {
-        OutputFormat::Text => {
-            println!("Dependency tree for {} ({}):", service, if reverse { "dependents" } else { "dependencies" });
-            print_tree(&deps, 0, depth)?;
-        }
         OutputFormat::Json => {
-            let json = serde_json::to_string_pretty(&deps)?;
-            write_output(&json, output)?;
+            let deps = graph.dependencies(service)?;
+            let dependents = graph.dependents(service)?;
+            let output = serde_json::json!({
+                "service": service,
+                "dependencies": deps,
+                "dependents": dependents,
+            });
+            println!("{}", serde_json::to_string_pretty(&output)?);
+        }
+        OutputFormat::Yaml => {
+            let deps = graph.dependencies(service)?;
+            let dependents = graph.dependents(service)?;
+            let output = serde_json::json!({
+                "service": service,
+                "dependencies": deps,
+                "dependents": dependents,
+            });
+            println!("{}", serde_yaml::to_string(&output)?);
         }
         OutputFormat::Dot => {
-            let dot = format_graphviz_tree(graph, service, reverse);
-            write_output(&dot, output)?;
+            println!("digraph {} {{", service);
+            for dep in graph.dependencies(service)? {
+                println!("  \"{}\" -> \"{}\";", service, dep);
+            }
+            for dep in graph.dependents(service)? {
+                println!("  \"{}\" -> \"{}\";", dep, service);
+            }
+            println!("}}");
         }
-        OutputFormat::Mermaid => {
-            let mermaid = format_mermaid_tree(graph, service, reverse);
-            write_output(&mermaid, output)?;
+        OutputFormat::Text => {
+            println!("Dependencies of {}:", service);
+            for dep in graph.dependencies(service)? {
+                println!("  -> {}", dep);
+            }
+            println!("\nDependents of {}:", service);
+            for dep in graph.dependents(service)? {
+                println!("  <- {}", dep);
+            }
         }
     }
-
     Ok(())
 }
 
-fn print_tree(deps: &[String], level: usize, max_depth: usize) -> Result<()> {
-    if level > max_depth {
-        return Ok(());
+fn show_full_graph(graph: &DependencyGraph, format: OutputFormat) -> Result<()> {
+    match format {
+        OutputFormat::Dot => {
+            println!("digraph runit {{");
+            for service in graph.services() {
+                for dep in graph.dependencies(&service)? {
+                    println!("  \"{}\" -> \"{}\";", service, dep);
+                }
+            }
+            println!("}}");
+        }
+        OutputFormat::Json | OutputFormat::Yaml => {
+            let mut all = serde_json::Map::new();
+            for service in graph.services() {
+                let deps = graph.dependencies(&service)?;
+                all.insert(service, serde_json::Value::Array(
+                    deps.into_iter().map(serde_json::Value::String).collect()
+                ));
+            }
+            let value = serde_json::Value::Object(all);
+            if format == OutputFormat::Json {
+                println!("{}", serde_json::to_string_pretty(&value)?);
+            } else {
+                println!("{}", serde_yaml::to_string(&value)?);
+            }
+        }
+        OutputFormat::Text => {
+            for service in graph.services() {
+                println!("{}:", service);
+                for dep in graph.dependencies(&service)? {
+                    println!("  -> {}", dep);
+                }
+            }
+        }
     }
+    Ok(())
+}
+
+fn check_cycles(graph: &DependencyGraph, format: OutputFormat) -> Result<()> {
+    if graph.has_cycles() {
+        let cycles = graph.find_cycles();
+        match format {
+            OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&cycles)?),
+            OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&cycles)?),
+            _ => {
+                println!("Cycles detected:");
+                for cycle in cycles {
+                    println!("  {}", cycle.join(" -> "));
+                }
+            }
+        }
+    } else {
+        println!("No cycles detected");
+    }
+    Ok(())
+}
+
+fn show_startup_order(graph: &DependencyGraph, format: OutputFormat) -> Result<()> {
+    let order = graph.topological_order()?;
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&order)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&order)?),
+        _ => {
+            println!("Startup order:");
+            for (i, svc) in order.iter().enumerate() {
+                println!("  {}. {}", i + 1, svc);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn show_shutdown_order(graph: &DependencyGraph, format: OutputFormat) -> Result<()> {
+    let order = graph.reverse_topological_order()?;
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&order)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&order)?),
+        _ => {
+            println!("Shutdown order:");
+            for (i, svc) in order.iter().enumerate() {
+                println!("  {}. {}", i + 1, svc);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn show_parallel_groups(resolver: &DependencyResolver, format: OutputFormat) -> Result<()> {
+    let resolved = resolver.resolve()?;
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&resolved.parallel_groups)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&resolved.parallel_groups)?),
+        _ => {
+            println!("Parallel startup groups:");
+            for (i, group) in resolved.parallel_groups.iter().enumerate() {
+                println!("  Stage {}: {}", i + 1, group.join(", "));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn show_criticality(resolver: &DependencyResolver, service: &str, format: OutputFormat) -> Result<()> {
+    let analyzer = DependencyAnalyzer::new(resolver.clone());
+    let crit = analyzer.criticality(service);
     
-    for dep in deps {
-        println!("{}{}", "  ".repeat(level), dep);
-        // Would need recursive lookup for full tree
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&crit)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&crit)?),
+        _ => {
+            println!("Criticality for {}:", service);
+            println!("  Dependencies: {}", crit.dependency_count);
+            println!("  Dependents: {}", crit.dependent_count);
+            println!("  Is leaf: {}", crit.is_leaf);
+            println!("  Is root: {}", crit.is_root);
+            println!("  Fan-in: {}", crit.fan_in);
+            println!("  Fan-out: {}", crit.fan_out);
+        }
     }
     Ok(())
 }
 
-fn format_graphviz_tree(graph: &DependencyGraph, service: &str, reverse: bool) -> String {
+fn show_bottlenecks(resolver: &DependencyResolver, threshold: usize, format: OutputFormat) -> Result<()> {
+    let analyzer = DependencyAnalyzer::new(resolver.clone());
+    let bottlenecks = analyzer.bottlenecks(threshold);
+    
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&bottlenecks)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&bottlenecks)?),
+        _ => {
+            println!("Bottlenecks (threshold: {}):", threshold);
+            for svc in bottlenecks {
+                println!("  {}", svc);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn show_isolated(resolver: &DependencyResolver, format: OutputFormat) -> Result<()> {
+    let analyzer = DependencyAnalyzer::new(resolver.clone());
+    let isolated = analyzer.isolated();
+    
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&isolated)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&isolated)?),
+        _ => {
+            println!("Isolated services:");
+            for svc in isolated {
+                println!("  {}", svc);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn show_depths(resolver: &DependencyResolver, format: OutputFormat) -> Result<()> {
+    let analyzer = DependencyAnalyzer::new(resolver.clone());
+    let depths = analyzer.dependency_depths();
+    
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&depths)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&depths)?),
+        _ => {
+            println!("Dependency depths:");
+            let mut sorted: Vec<_> = depths.into_iter().collect();
+            sorted.sort_by_key(|(_, d)| std::cmp::Reverse(*d));
+            for (svc, depth) in sorted {
+                println!("  {}: {}", svc, depth);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn generate_report(resolver: &DependencyResolver, format: OutputFormat) -> Result<()> {
+    let analyzer = DependencyAnalyzer::new(resolver.clone());
+    let report = analyzer.report();
+    
+    match format {
+        OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&report)?),
+        OutputFormat::Yaml => println!("{}", serde_yaml::to_string(&report)?),
+        _ => {
+            println!("Dependency Analysis Report");
+            println!("==========================");
+            println!("Total services: {}", report.total_services);
+            println!("Max depth: {}", report.max_depth);
+            println!("Longest chain: {}", report.longest_chain);
+            println!("\nIsolated services: {}", report.isolated_services.join(", "));
+            println!("Bottlenecks: {}", report.bottlenecks.join(", "));
+        }
+    }
+    Ok(())
+}
+
+fn export_dot(graph: &DependencyGraph, output: &PathBuf, _format: OutputFormat) -> Result<()> {
     let mut dot = String::new();
-    dot.push_str("digraph deps {\n");
+    dot.push_str("digraph runit {\n");
     dot.push_str("  rankdir=LR;\n");
     dot.push_str("  node [shape=box];\n");
     
-    // Add nodes and edges for the service and its dependencies
-    let deps = if reverse {
-        graph.dependents(service).unwrap_or_default()
-    } else {
-        graph.dependencies(service).unwrap_or_default()
-    };
-    
-    dot.push_str(&format!("  \"{}\";\n", service));
-    for dep in deps {
-        dot.push_str(&format!("  \"{}\";\n", dep));
-        if reverse {
-            dot.push_str(&format!("  \"{}\" -> \"{}\";\n", dep, service));
-        } else {
+    for service in graph.services() {
+        for dep in graph.dependencies(&service)? {
             dot.push_str(&format!("  \"{}\" -> \"{}\";\n", service, dep));
         }
     }
     
     dot.push_str("}\n");
-    dot
-}
-
-fn format_mermaid_tree(graph: &DependencyGraph, service: &str, reverse: bool) -> String {
-    let mut mermaid = String::new();
-    mermaid.push_str("graph LR\n");
-    
-    let deps = if reverse {
-        graph.dependents(service).unwrap_or_default()
-    } else {
-        graph.dependencies(service).unwrap_or_default()
-    };
-    
-    for dep in deps {
-        if reverse {
-            mermaid.push_str(&format!("  {} --> {}\n", dep, service));
-        } else {
-            mermaid.push_str(&format!("  {} --> {}\n", service, dep));
-        }
-    }
-    
-    mermaid
-}
-
-async fn list_deps(
-    graph: &DependencyGraph,
-    flat: bool,
-    format: OutputFormat,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let services = graph.services();
-    
-    match format {
-        OutputFormat::Text => {
-            for service in services {
-                let deps = graph.dependencies(&service).unwrap_or_default();
-                if flat {
-                    for dep in deps {
-                        println!("{} -> {}", service, dep);
-                    }
-                } else {
-                    println!("{}:", service);
-                    for dep in deps {
-                        println!("  {}", dep);
-                    }
-                }
-            }
-        }
-        OutputFormat::Json => {
-            let mut map = serde_json::Map::new();
-            for service in services {
-                let deps = graph.dependencies(&service).unwrap_or_default();
-                map.insert(service, serde_json::Value::Array(deps.into_iter().map(serde_json::Value::String).collect()));
-            }
-            let json = serde_json::to_string_pretty(&map)?;
-            write_output(&json, output)?;
-        }
-        OutputFormat::Dot => {
-            let mut dot = String::new();
-            dot.push_str("digraph deps {\n");
-            dot.push_str("  rankdir=LR;\n");
-            
-            for service in services {
-                let deps = graph.dependencies(&service).unwrap_or_default();
-                for dep in deps {
-                    dot.push_str(&format!("  \"{}\" -> \"{}\";\n", service, dep));
-                }
-            }
-            
-            dot.push_str("}\n");
-            write_output(&dot, output)?;
-        }
-        OutputFormat::Mermaid => {
-            let mut mermaid = String::new();
-            mermaid.push_str("graph LR\n");
-            
-            for service in services {
-                let deps = graph.dependencies(&service).unwrap_or_default();
-                for dep in deps {
-                    mermaid.push_str(&format!("  {} --> {}\n", service, dep));
-                }
-            }
-            
-            write_output(&mermaid, output)?;
-        }
-    }
-
-    Ok(())
-}
-
-async fn check_cycles(
-    graph: &DependencyGraph,
-    service: Option<&str>,
-    format: OutputFormat,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let cycles = if let Some(svc) = service {
-        graph.find_cycles().into_iter()
-            .filter(|c| c.contains(&svc.to_string()))
-            .collect()
-    } else {
-        graph.find_cycles()
-    };
-
-    match format {
-        OutputFormat::Text => {
-            if cycles.is_empty() {
-                println!("No circular dependencies found");
-            } else {
-                println!("Found {} circular dependency(ies):", cycles.len());
-                for (i, cycle) in cycles.iter().enumerate() {
-                    println!("  Cycle {}: {}", i + 1, cycle.join(" -> "));
-                }
-            }
-        }
-        OutputFormat::Json => {
-            let json = serde_json::to_string_pretty(&cycles)?;
-            write_output(&json, output)?;
-        }
-        OutputFormat::Dot => {
-            let mut dot = String::new();
-            dot.push_str("digraph cycles {\n");
-            dot.push_str("  rankdir=LR;\n");
-            dot.push_str("  node [shape=box, color=red];\n");
-            
-            for (i, cycle) in cycles.iter().enumerate() {
-                for (j, svc) in cycle.iter().enumerate() {
-                    let next = cycle[(j + 1) % cycle.len()];
-                    dot.push_str(&format!("  \"{}\" -> \"{}\" [label=\"cycle {}\"];\n", svc, next, i + 1));
-                }
-            }
-            
-            dot.push_str("}\n");
-            write_output(&dot, output)?;
-        }
-        OutputFormat::Mermaid => {
-            let mut mermaid = String::new();
-            mermaid.push_str("graph LR\n");
-            
-            for (i, cycle) in cycles.iter().enumerate() {
-                for (j, svc) in cycle.iter().enumerate() {
-                    let next = cycle[(j + 1) % cycle.len()];
-                    mermaid.push_str(&format!("  {} --> {} [label=\"cycle {}\"]\n", svc, next, i + 1));
-                }
-            }
-            
-            write_output(&mermaid, output)?;
-        }
-    }
-
-    Ok(())
-}
-
-async fn export_dot(
-    graph: &DependencyGraph,
-    service: Option<&str>,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let dot = if let Some(svc) = service {
-        format_graphviz_tree(graph, svc, false)
-    } else {
-        let mut dot = String::new();
-        dot.push_str("digraph deps {\n");
-        dot.push_str("  rankdir=LR;\n");
-        
-        for service in graph.services() {
-            let deps = graph.dependencies(service).unwrap_or_default();
-            for dep in deps {
-                dot.push_str(&format!("  \"{}\" -> \"{}\";\n", service, dep));
-            }
-        }
-        
-        dot.push_str("}\n");
-        dot
-    };
-    
-    write_output(&dot, output)?;
-    Ok(())
-}
-
-async fn show_startup_order(
-    resolver: &DependencyResolver,
-    parallel: bool,
-    format: OutputFormat,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let order = resolver.resolve()?;
-    
-    match format {
-        OutputFormat::Text => {
-            if parallel {
-                println!("Parallel startup groups:");
-                for (i, group) in order.parallel_groups.iter().enumerate() {
-                    println!("  Stage {}: {}", i + 1, group.join(", "));
-                }
-            } else {
-                println!("Startup order:");
-                for (i, service) in order.startup_order.iter().enumerate() {
-                    println!("  {}. {}", i + 1, service);
-                }
-            }
-        }
-        OutputFormat::Json => {
-            let json = serde_json::to_string_pretty(&order)?;
-            write_output(&json, output)?;
-        }
-        OutputFormat::Dot => {
-            let mut dot = String::new();
-            dot.push_str("digraph startup {\n");
-            dot.push_str("  rankdir=TB;\n");
-            
-            for (i, group) in order.parallel_groups.iter().enumerate() {
-                dot.push_str(&format!("  subgraph cluster_{} {{\n", i));
-                dot.push_str(&format!("    label=\"Stage {}\";\n", i + 1));
-                for service in group {
-                    dot.push_str(&format!("    \"{}\";\n", service));
-                }
-                dot.push_str("  }\n");
-            }
-            
-            // Add edges between stages
-            for i in 1..order.parallel_groups.len() {
-                for from in &order.parallel_groups[i - 1] {
-                    for to in &order.parallel_groups[i] {
-                        dot.push_str(&format!("  \"{}\" -> \"{}\";\n", from, to));
-                    }
-                }
-            }
-            
-            dot.push_str("}\n");
-            write_output(&dot, output)?;
-        }
-        OutputFormat::Mermaid => {
-            let mut mermaid = String::new();
-            mermaid.push_str("graph TB\n");
-            
-            for (i, group) in order.parallel_groups.iter().enumerate() {
-                mermaid.push_str(&format!("  subgraph Stage{} [Stage {}]\n", i + 1, i + 1));
-                for service in group {
-                    mermaid.push_str(&format!("    {}\n", service));
-                }
-                mermaid.push_str("  end\n");
-            }
-            
-            for i in 1..order.parallel_groups.len() {
-                for from in &order.parallel_groups[i - 1] {
-                    for to in &order.parallel_groups[i] {
-                        mermaid.push_str(&format!("  {} --> {}\n", from, to));
-                    }
-                }
-            }
-            
-            write_output(&mermaid, output)?;
-        }
-    }
-
-    Ok(())
-}
-
-async fn show_shutdown_order(
-    resolver: &DependencyResolver,
-    format: OutputFormat,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let order = resolver.resolve()?;
-    
-    match format {
-        OutputFormat::Text => {
-            println!("Shutdown order:");
-            for (i, service) in order.shutdown_order.iter().enumerate() {
-                println!("  {}. {}", i + 1, service);
-            }
-        }
-        OutputFormat::Json => {
-            let json = serde_json::to_string_pretty(&order.shutdown_order)?;
-            write_output(&json, output)?;
-        }
-        OutputFormat::Dot => {
-            let mut dot = String::new();
-            dot.push_str("digraph shutdown {\n");
-            dot.push_str("  rankdir=TB;\n");
-            
-            for (i, service) in order.shutdown_order.iter().enumerate() {
-                dot.push_str(&format!("  \"{}\" [label=\"{}. {}\"];\n", service, i + 1, service));
-            }
-            
-            for i in 1..order.shutdown_order.len() {
-                dot.push_str(&format!("  \"{}\" -> \"{}\";\n", order.shutdown_order[i], order.shutdown_order[i - 1]));
-            }
-            
-            dot.push_str("}\n");
-            write_output(&dot, output)?;
-        }
-        OutputFormat::Mermaid => {
-            let mut mermaid = String::new();
-            mermaid.push_str("graph TB\n");
-            
-            for (i, service) in order.shutdown_order.iter().enumerate() {
-                mermaid.push_str(&format!("  {}[{}. {}]\n", service, i + 1, service));
-            }
-            
-            for i in 1..order.shutdown_order.len() {
-                mermaid.push_str(&format!("  {} --> {}\n", order.shutdown_order[i], order.shutdown_order[i - 1]));
-            }
-            
-            write_output(&mermaid, output)?;
-        }
-    }
-
-    Ok(())
-}
-
-async fn analyze_graph(
-    resolver: &DependencyResolver,
-    bottlenecks: bool,
-    isolated: bool,
-    format: OutputFormat,
-    output: Option<&std::path::Path>,
-) -> Result<()> {
-    let analyzer = runit_deps::DependencyAnalyzer::new(resolver.clone());
-    let report = analyzer.report();
-    
-    match format {
-        OutputFormat::Text => {
-            println!("Dependency Analysis Report");
-            println!("=========================");
-            println!("Total services: {}", report.total_services);
-            println!("Max depth: {}", report.max_depth);
-            println!("Longest chain: {}", report.longest_chain);
-            
-            if bottlenecks {
-                println!("\nBottlenecks (many dependents):");
-                for svc in &report.bottlenecks {
-                    let crit = &report.criticality[svc];
-                    println!("  {}: {} dependents", svc, crit.dependent_count);
-                }
-            }
-            
-            if isolated {
-                println!("\nIsolated services (no dependencies):");
-                for svc in &report.isolated_services {
-                    println!("  {}", svc);
-                }
-            }
-            
-            println!("\nCriticality:");
-            for (svc, crit) in &report.criticality {
-                println!("  {}: deps={}, dependents={}, fan_in={}, fan_out={}", 
-                    svc, crit.dependency_count, crit.dependent_count, crit.fan_in, crit.fan_out);
-            }
-        }
-        OutputFormat::Json => {
-            let json = serde_json::to_string_pretty(&report)?;
-            write_output(&json, output)?;
-        }
-        OutputFormat::Dot => {
-            // Generate DOT for criticality visualization
-            let mut dot = String::new();
-            dot.push_str("digraph criticality {\n");
-            dot.push_str("  rankdir=LR;\n");
-            
-            for (svc, crit) in &report.criticality {
-                let color = if crit.dependent_count > 5 { "red" } else if crit.dependent_count > 2 { "orange" } else { "green" };
-                dot.push_str(&format!("  \"{}\" [label=\"{} ({},{})\", color={}];\n", svc, svc, crit.dependency_count, crit.dependent_count, color));
-            }
-            
-            for service in resolver.services.keys() {
-                let deps = resolver.graph.dependencies(service).unwrap_or_default();
-                for dep in deps {
-                    dot.push_str(&format!("  \"{}\" -> \"{}\";\n", service, dep));
-                }
-            }
-            
-            dot.push_str("}\n");
-            write_output(&dot, output)?;
-        }
-        OutputFormat::Mermaid => {
-            let mut mermaid = String::new();
-            mermaid.push_str("graph LR\n");
-            
-            for (svc, crit) in &report.criticality {
-                let style = if crit.dependent_count > 5 { ":::bottleneck" } else if crit.dependent_count > 2 { ":::warning" } else { ":::ok" };
-                mermaid.push_str(&format!("  {}{} [{} ({},{})]\n", svc, style, svc, crit.dependency_count, crit.dependent_count));
-            }
-            
-            mermaid.push_str("  classDef bottleneck fill:#ff6b6b;\n");
-            mermaid.push_str("  classDef warning fill:#ffd93d;\n");
-            mermaid.push_str("  classDef ok fill:#6bcb77;\n");
-            
-            write_output(&mermaid, output)?;
-        }
-    }
-
-    Ok(())
-}
-
-fn write_output(content: &str, output: Option<&std::path::Path>) -> Result<()> {
-    if let Some(path) = output {
-        std::fs::write(path, content)?;
-    } else {
-        print!("{}", content);
-    }
+    std::fs::write(output, dot)?;
+    println!("DOT file written to {:?}", output);
     Ok(())
 }

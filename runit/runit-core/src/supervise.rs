@@ -9,14 +9,19 @@ use tokio::process::{Child, Command};
 use tokio::sync::{mpsc, Mutex, RwLock, broadcast};
 use tokio::time::{interval, timeout, sleep};
 use tracing::{debug, error, info, warn, instrument};
+
+#[cfg(unix)]
 use nix::sys::signal::{Signal as NixSignal, kill};
+#[cfg(unix)]
 use nix::unistd::Pid;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
     Error, Result, Service, ServiceState, ServiceStatus, ServiceEvent, RunScript, FinishScript,
     RestartPolicy, HealthCheck, NotifyType, StdioConfig, ResourceLimits, ControlCommand,
+    service::Condition,
 };
 
 /// Supervised service instance
@@ -209,6 +214,7 @@ impl SupervisedService {
     }
 
     /// Send signal to service
+    #[cfg(unix)]
     pub async fn signal(&self, signal: NixSignal) -> Result<()> {
         if let Some(pid) = *self.pid.read().await {
             kill(Pid::from_raw(pid as i32), signal)
@@ -219,7 +225,14 @@ impl SupervisedService {
         Ok(())
     }
 
+    /// Send signal to service (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn signal(&self, _signal: i32) -> Result<()> {
+        Err(Error::NotRunning(self.name()))
+    }
+
     /// Pause the service (SIGSTOP)
+    #[cfg(unix)]
     pub async fn pause(&self) -> Result<()> {
         let mut state = self.state.write().await;
         if *state != ServiceState::Running {
@@ -230,7 +243,14 @@ impl SupervisedService {
         Ok(())
     }
 
+    /// Pause the service (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn pause(&self) -> Result<()> {
+        Err(Error::InvalidState("pause".to_string(), "Windows not supported".to_string()))
+    }
+
     /// Resume the service (SIGCONT)
+    #[cfg(unix)]
     pub async fn resume(&self) -> Result<()> {
         let mut state = self.state.write().await;
         if *state != ServiceState::Paused {
@@ -241,18 +261,27 @@ impl SupervisedService {
         Ok(())
     }
 
+    /// Resume the service (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn resume(&self) -> Result<()> {
+        Err(Error::InvalidState("resume".to_string(), "Windows not supported".to_string()))
+    }
+
     /// Enable the service
     pub async fn enable(&self) -> Result<()> {
         let mut service = self.service.write().await;
         service.enabled = true;
         
         // Create symlink in service directory
-        if let Some(path) = &service.path {
-            let enabled_dir = path.parent().unwrap().join("enabled");
-            std::fs::create_dir_all(&enabled_dir)?;
-            let link_path = enabled_dir.join(&service.name);
-            if !link_path.exists() {
-                std::os::unix::fs::symlink(path, &link_path)?;
+        #[cfg(unix)]
+        {
+            if let Some(path) = &service.path {
+                let enabled_dir = path.parent().unwrap().join("enabled");
+                std::fs::create_dir_all(&enabled_dir)?;
+                let link_path = enabled_dir.join(&service.name);
+                if !link_path.exists() {
+                    std::os::unix::fs::symlink(path, &link_path)?;
+                }
             }
         }
 
@@ -377,8 +406,7 @@ impl SupervisedService {
         Ok(())
     }
 
-    async fn evaluate_condition(&self, condition: &crate::Condition) -> Result<bool> {
-        use crate::Condition;
+    async fn evaluate_condition(&self, condition: &Condition) -> Result<bool> {
         match condition {
             Condition::PathExists { path } => Ok(path.exists()),
             Condition::PathNotExists { path } => Ok(!path.exists()),
@@ -1189,8 +1217,9 @@ impl SupervisionTree {
 
     /// Stop all services in tree
     pub async fn stop_all(&self, force: bool) -> Result<()> {
-        for child in self.children.read().await.iter() {
-            child.stop_all(force).await?;
+        let children = self.children.read().await.clone();
+        for child in children {
+            Box::pin(child.stop_all(force)).await?;
         }
         self.root.stop_all(force).await
     }

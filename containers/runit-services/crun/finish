@@ -1,0 +1,10 @@
+#!/bin/sh
+# RUSTOS crun Runtime Service
+# Finish script for runit
+
+echo "crun service stopped with code $1"
+
+# Cleanup any remaining containers
+crun list --quiet 2>/dev/null | xargs -r crun delete --force 2>/dev/null || true
+
+exit 0

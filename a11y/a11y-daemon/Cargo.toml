@@ -1,0 +1,36 @@
+[package]
+name = "a11y-daemon"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "RustOS Accessibility Daemon"
+bin = "a11y-daemon"
+
+[dependencies]
+a11y-core = { path = "../a11y-core" }
+screen-reader = { path = "../screen-reader" }
+wcag = { path = "../wcag" }
+
+tokio = { workspace = true }
+clap = { workspace = true }
+config = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+signal-hook = { workspace = true }
+notify = { workspace = true }
+
+[features]
+default = []
+# Platform-specific features (enable on Linux with pkg-config/Wayland/GTK)
+magnifier = []
+onscreen-keyboard = []
+high-contrast = []
+cursor-themes = []
+sticky-keys = []
+voice-control = []
+braille = []
+sign-language = []
+testing-tools = []
+niri-integration = []
+full = []

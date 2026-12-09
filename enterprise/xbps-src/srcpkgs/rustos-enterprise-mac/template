@@ -1,0 +1,19 @@
+# Enterprise Meta-package - SELinux/AppArmor profiles
+pkgname=rustos-enterprise-mac
+version=1.0
+revision=1
+build_style=meta
+depends="
+	libselinux
+	libsepol
+	policycoreutils
+	selinux-policy
+	checkpolicy
+	setools
+	libapparmor
+	apparmor
+"
+short_desc="RustOS Enterprise Mandatory Access Control (SELinux/AppArmor)"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/enterprise"

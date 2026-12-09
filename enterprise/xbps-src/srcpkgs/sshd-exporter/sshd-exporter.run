@@ -1,0 +1,6 @@
+#!/bin/sh
+exec /usr/bin/sshd-exporter \
+	--listen-address=:9122 \
+	--ssh-address=127.0.0.1:22 \
+	--ssh-user=prometheus \
+	--ssh-key=/etc/ssh/ssh_exporter_key

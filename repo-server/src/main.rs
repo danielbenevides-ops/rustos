@@ -14,7 +14,8 @@ use crate::config::AppConfig;
 use crate::server::run_server;
 use clap::Parser;
 use std::path::PathBuf;
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_appender;
+use tracing_subscriber::{fmt, EnvFilter, prelude::*};
 
 #[derive(Parser, Debug)]
 #[command(name = "repo-server", version, about = "RustOS Package Repository Server")]
@@ -68,6 +69,13 @@ fn init_logging(config: &crate::config::LoggingConfig) -> anyhow::Result<()> {
         .with_thread_ids(true)
         .with_thread_names(true);
     
+    let rotation = match config.rotation.as_str() {
+        "hourly" => tracing_appender::rolling::Rotation::HOURLY,
+        "daily" => tracing_appender::rolling::Rotation::DAILY,
+        "never" => tracing_appender::rolling::Rotation::NEVER,
+        _ => tracing_appender::rolling::Rotation::DAILY,
+    };
+    
     if config.format == "json" {
         let subscriber = tracing_subscriber::registry()
             .with(filter)
@@ -75,7 +83,7 @@ fn init_logging(config: &crate::config::LoggingConfig) -> anyhow::Result<()> {
         
         if config.output == "file" {
             let file_appender = tracing_appender::rolling::RollingFileAppender::new(
-                config.rotation.parse()?,
+                rotation,
                 config.file_path.parent().unwrap(),
                 config.file_path.file_name().unwrap(),
             );
@@ -92,7 +100,7 @@ fn init_logging(config: &crate::config::LoggingConfig) -> anyhow::Result<()> {
         
         if config.output == "file" {
             let file_appender = tracing_appender::rolling::RollingFileAppender::new(
-                config.rotation.parse()?,
+                rotation,
                 config.file_path.parent().unwrap(),
                 config.file_path.file_name().unwrap(),
             );

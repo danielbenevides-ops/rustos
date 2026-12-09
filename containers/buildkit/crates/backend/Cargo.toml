@@ -6,7 +6,7 @@ description = "BuildKit backend - LLB solver, vertex execution, parallelism"
 license = "Apache-2.0 OR MIT"
 
 [dependencies]
-llb = { version = "0.1", features = ["serde"] }
+# llb = { version = "0.1", features = ["serde"] }  # disabled, crate not found
 tokio = { version = "1.38", features = ["full", "sync"] }
 tracing = { version = "0.1", features = ["std"] }
 anyhow = "1.0"

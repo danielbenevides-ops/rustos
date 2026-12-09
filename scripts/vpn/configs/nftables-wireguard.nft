@@ -1,0 +1,115 @@
+#!/usr/sbin/nft -f
+# WireGuard nftables Rules
+# Save as /etc/nftables.d/wireguard.nft
+# Include in /etc/nftables.conf: include "/etc/nftables.d/wireguard.nft"
+
+# WireGuard table
+table inet wireguard {
+  # Input chain - handle incoming WireGuard packets
+  chain input {
+    type filter hook input priority 0; policy accept;
+
+    # Allow WireGuard UDP traffic on port 51820
+    udp dport 51820 accept comment "WireGuard default port"
+
+    # Allow established/related connections on WireGuard interfaces
+    iifname "wg*" ct state established,related accept comment "WireGuard established"
+
+    # Allow ICMP for MTU discovery
+    iifname "wg*" icmp type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+    iifname "wg*" icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+  }
+
+  # Forward chain - handle traffic through WireGuard
+  chain forward {
+    type filter hook forward priority 0; policy accept;
+
+    # Allow traffic from WireGuard interfaces
+    iifname "wg*" accept comment "WireGuard forward in"
+
+    # Allow traffic to WireGuard interfaces (established/related)
+    oifname "wg*" ct state established,related accept comment "WireGuard forward out"
+
+    # Allow traffic between WireGuard interfaces
+    iifname "wg*" oifname "wg*" accept comment "WireGuard inter-peer"
+  }
+
+  # Output chain - handle outgoing WireGuard packets
+  chain output {
+    type filter hook output priority 0; policy accept;
+
+    # Allow WireGuard interface output
+    oifname "wg*" accept comment "WireGuard output"
+  }
+
+  # Postrouting chain - NAT for WireGuard traffic
+  chain postrouting {
+    type nat hook postrouting priority 100; policy accept;
+
+    # Masquerade traffic leaving via physical interface (adjust eth0 to your interface)
+    oifname "eth0" masquerade comment "WireGuard NAT via eth0"
+
+    # Alternative: Masquerade only WireGuard sourced traffic
+    # iifname "wg*" oifname != "wg*" masquerade comment "WireGuard NAT"
+  }
+}
+
+# =============================================
+# ALTERNATIVE: Per-Interface Rules
+# =============================================
+# For more granular control, create per-interface rules:
+
+# table inet wireguard_wg0 {
+#   chain input {
+#     type filter hook input priority 0; policy accept;
+#     iifname "wg0" udp dport 51820 accept
+#     iifname "wg0" ct state established,related accept
+#   }
+#   chain forward {
+#     type filter hook forward priority 0; policy accept;
+#     iifname "wg0" accept
+#     oifname "wg0" ct state established,related accept
+#   }
+#   chain output {
+#     type filter hook output priority 0; policy accept;
+#     oifname "wg0" accept
+#   }
+#   chain postrouting {
+#     type nat hook postrouting priority 100; policy accept;
+#     oifname "eth0" masquerade
+#   }
+# }
+
+# =============================================
+# IPv6 ONLY RULES (if needed)
+# =============================================
+# table ip6 wireguard6 {
+#   chain input { ... }
+#   chain forward { ... }
+#   chain output { ... }
+#   chain postrouting { ... }
+# }
+
+# =============================================
+# INTEGRATION WITH EXISTING FIREWALL
+# =============================================
+# If you have an existing nftables firewall, add these rules to your chains:
+
+# In your main input chain:
+#   iifname "wg*" udp dport 51820 accept
+#   iifname "wg*" ct state established,related accept
+
+# In your main forward chain:
+#   iifname "wg*" accept
+#   oifname "wg*" ct state established,related accept
+
+# In your main postrouting chain:
+#   oifname "eth0" masquerade
+
+# =============================================
+# APPLYING RULES
+# =============================================
+# Test: nft -c -f /etc/nftables.d/wireguard.nft
+# Apply: nft -f /etc/nftables.d/wireguard.nft
+# List: nft list table inet wireguard
+# Delete: nft delete table inet wireguard

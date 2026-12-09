@@ -73,31 +73,38 @@ impl HealthChecker {
         let mut overall_status = HealthState::Healthy;
 
         let db_check = self.check_database().await;
-        overall_status = overall_status.combine(db_check.status);
+        let db_status = db_check.status.clone();
+        overall_status = overall_status.combine(db_status);
         checks.insert("database".to_string(), db_check);
 
         let repo_check = self.check_repository().await;
-        overall_status = overall_status.combine(repo_check.status);
+        let repo_status = repo_check.status.clone();
+        overall_status = overall_status.combine(repo_status);
         checks.insert("repository".to_string(), repo_check);
 
         let gpg_check = self.check_gpg().await;
-        overall_status = overall_status.combine(gpg_check.status);
+        let gpg_status = gpg_check.status.clone();
+        overall_status = overall_status.combine(gpg_status);
         checks.insert("gpg".to_string(), gpg_check);
 
         let mirror_check = self.check_mirror().await;
-        overall_status = overall_status.combine(mirror_check.status);
+        let mirror_status = mirror_check.status.clone();
+        overall_status = overall_status.combine(mirror_status);
         checks.insert("mirror".to_string(), mirror_check);
 
         let stats_check = self.check_stats().await;
-        overall_status = overall_status.combine(stats_check.status);
+        let stats_status = stats_check.status.clone();
+        overall_status = overall_status.combine(stats_status);
         checks.insert("stats".to_string(), stats_check);
 
         let disk_check = self.check_disk_space().await;
-        overall_status = overall_status.combine(disk_check.status);
+        let disk_status = disk_check.status.clone();
+        overall_status = overall_status.combine(disk_status);
         checks.insert("disk".to_string(), disk_check);
 
         let memory_check = self.check_memory().await;
-        overall_status = overall_status.combine(memory_check.status);
+        let memory_status = memory_check.status.clone();
+        overall_status = overall_status.combine(memory_status);
         checks.insert("memory".to_string(), memory_check);
 
         let status = HealthStatus {

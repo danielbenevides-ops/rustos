@@ -30,7 +30,7 @@ blake2 = "0.10"
 zeroize = "1.0"
 subtle = "2.0"
 rand = { version = "0.8", features = ["std", "getrandom"] }
-rustls = { version = "0.21", features = ["tls12", "tls13"] }
+rustls = { version = "0.21", features = ["tls12"] }
 webpki = { version = "0.22", features = ["alloc"] }
 webpki-roots = "0.22"
 rcgen = { version = "0.11", features = ["pem"] }

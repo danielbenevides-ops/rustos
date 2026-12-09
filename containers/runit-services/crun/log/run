@@ -1,0 +1,5 @@
+#!/bin/sh
+# RUSTOS crun Runtime Service
+# Log script for runit
+
+exec svlogd -tt /var/log/rustos-crun

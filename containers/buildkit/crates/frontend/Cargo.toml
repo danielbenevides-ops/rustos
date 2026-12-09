@@ -6,8 +6,8 @@ description = "BuildKit frontend - Dockerfile parser, LLB generation"
 license = "Apache-2.0 OR MIT"
 
 [dependencies]
-dockerfile = { version = "0.1", features = ["parser"] }
-llb = { version = "0.1", features = ["serde"] }
+# dockerfile = { version = "0.1", features = ["parser"] }  # disabled, crate not found
+# llb = { version = "0.1", features = ["serde"] }  # disabled, crate not found
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 anyhow = "1.0"

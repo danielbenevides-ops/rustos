@@ -5,20 +5,18 @@ edition = "2021"
 description = "Service migration from systemd to runit"
 license = "MIT OR Apache-2.0"
 
+[features]
+default = []
+systemd = ["dep-systemd"]
+
 [dependencies]
 runit-core = { path = "../runit-core" }
 runit-deps = { path = "../runit-deps" }
-runit-template = { path = "../runit-template" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
-toml = { workspace = true }
 walkdir = { workspace = true }
-glob = { workspace = true }
-regex = { workspace = true }
-heck = { workspace = true }
-parking_lot = { workspace = true }
-dashmap = { workspace = true }
+dep-systemd = { package = "systemd", version = "0.5", features = ["journal"], default-features = false, optional = true }

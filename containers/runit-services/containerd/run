@@ -1,0 +1,32 @@
+#!/bin/sh
+# RUSTOS containerd Service
+# Run script for runit
+
+# Set up environment
+export CONTAINERS_CONF_DIR="/etc/containers"
+export CNI_CONFIG_DIR="/etc/cni/net.d"
+export CNI_BIN_DIR="/opt/cni/bin"
+
+# Create required directories
+mkdir -p /run/user/1000/containerd
+mkdir -p /var/lib/containerd
+chown -R 1000:1000 /run/user/1000/containerd /var/lib/containerd
+
+# Load kernel modules
+modprobe overlay 2>/dev/null || true
+modprobe br_netfilter 2>/dev/null || true
+
+# Enable IP forwarding
+echo 1 > /proc/sys/net/ipv4/ip_forward
+echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+
+# Setup cgroup v2 delegation for rootless
+mkdir -p /sys/fs/cgroup/user.slice/user-1000@.service
+echo '+cpuset +cpu +io +memory +pids' > /sys/fs/cgroup/user.slice/user-1000@.service/cgroup.subtree_control
+
+# Start containerd
+exec containerd \
+    --config /etc/containerd/config.toml \
+    --root /run/user/1000/containerd \
+    --state /run/user/1000/containerd \
+    2>&1

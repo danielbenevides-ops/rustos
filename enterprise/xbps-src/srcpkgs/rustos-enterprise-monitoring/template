@@ -1,0 +1,14 @@
+# Enterprise Meta-package - Monitoring (Prometheus, Grafana, Alertmanager)
+pkgname=rustos-enterprise-monitoring
+version=1.0
+revision=1
+build_style=meta
+depends="
+	prometheus
+	grafana
+	alertmanager
+"
+short_desc="RustOS Enterprise Monitoring stack"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://rustos.org/enterprise"

@@ -1,0 +1,94 @@
+name: Zig CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Zig
+        uses: mlugg/setup-zig@v1
+        with:
+          version: 0.12.0
+      - name: Check formatting
+        run: zig fmt --check src
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Zig
+        uses: mlugg/setup-zig@v1
+        with:
+          version: 0.12.0
+      - name: Run tests
+        run: zig build test --summary all
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Zig
+        uses: mlugg/setup-zig@v1
+        with:
+          version: 0.12.0
+      - name: Build release
+        run: zig build -Doptimize=ReleaseFast
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zig-binary
+          path: zig-out/bin/**
+
+  xbps-build:
+    name: Build XBPS Package
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Void Linux tools
+        run: |
+          sudo xbps-install -Sy xbps xbps-src
+          git clone https://github.com/void-linux/void-packages.git /tmp/void-packages
+          cd /tmp/void-packages
+          ./xbps-src binary-bootstrap
+      - name: Copy template
+        run: |
+          mkdir -p /tmp/void-packages/srcpkgs/${{ github.event.repository.name }}
+          cp xbps/*.template /tmp/void-packages/srcpkgs/${{ github.event.repository.name }}/template
+      - name: Build package
+        run: |
+          cd /tmp/void-packages
+          ./xbps-src pkg ${{ github.event.repository.name }}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-package
+          path: /tmp/void-packages/hostdir/binpkgs/**/*.xbps
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: [lint, test, build, xbps-build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/**/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,112 @@
+name: Python CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff mypy
+      - name: Run ruff
+        run: ruff check .
+      - name: Run mypy
+        run: mypy src
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev]
+      - name: Run tests
+        run: pytest -v --cov=src --cov-report=xml
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: coverage.xml
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package
+          path: dist/
+
+  xbps-build:
+    name: Build XBPS Package
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Void Linux tools
+        run: |
+          sudo xbps-install -Sy xbps xbps-src
+          git clone https://github.com/void-linux/void-packages.git /tmp/void-packages
+          cd /tmp/void-packages
+          ./xbps-src binary-bootstrap
+      - name: Copy template
+        run: |
+          mkdir -p /tmp/void-packages/srcpkgs/${{ github.event.repository.name }}
+          cp xbps/*.template /tmp/void-packages/srcpkgs/${{ github.event.repository.name }}/template
+      - name: Build package
+        run: |
+          cd /tmp/void-packages
+          ./xbps-src pkg ${{ github.event.repository.name }}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-package
+          path: /tmp/void-packages/hostdir/binpkgs/**/*.xbps
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: [lint, test, build, xbps-build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/**/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,6 @@
+#!/bin/sh
+# RUSTOS Container Storage Service
+# Finish script for runit
+
+echo "Storage service stopped with code $1"
+exit 0

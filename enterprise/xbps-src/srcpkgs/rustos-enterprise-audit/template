@@ -1,0 +1,13 @@
+# Enterprise Meta-package - Audit (auditd, auditctl, augeas)
+pkgname=rustos-enterprise-audit
+version=1.0
+revision=1
+build_style=meta
+depends="
+	audit
+	augeas
+"
+short_desc="RustOS Enterprise Audit framework"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/enterprise"

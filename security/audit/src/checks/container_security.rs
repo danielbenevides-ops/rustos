@@ -3,6 +3,8 @@ use crate::common::utils::*;
 use crate::common::error::*;
 use anyhow::Result;
 use std::path::Path;
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
 
 /// Register all container security checks
 pub fn register_checks(checks: &mut Vec<Check>) {
@@ -252,6 +254,32 @@ pub fn register_checks(checks: &mut Vec<Check>) {
             ],
             compliance_refs: vec![],
             run: check_container_scanning,
+        },
+    ]);
+
+    // Register Unix-specific checks
+    #[cfg(unix)]
+    register_unix_checks(checks);
+}
+
+#[cfg(unix)]
+fn register_unix_checks(checks: &mut Vec<Check>) {
+    checks.extend(vec![
+        Check {
+            id: "CS-008".to_string(),
+            name: "Container Runtime Configuration".to_string(),
+            category: CheckCategory::ContainerSecurity,
+            severity: Severity::High,
+            description: "Checks Docker/Podman daemon configuration for security".to_string(),
+            references: vec![
+                Reference {
+                    title: "Docker Daemon Configuration".to_string(),
+                    url: "https://docs.docker.com/engine/reference/commandline/dockerd/".to_string(),
+                    source: ReferenceSource::Vendor,
+                },
+            ],
+            compliance_refs: vec![],
+            run: check_container_runtime,
         },
     ]);
 }
@@ -575,7 +603,7 @@ fn check_container_userns(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check containerd/CRI-O userns
+// Check containerd/CRI-O userns
     if Path::new("/etc/containerd/config.toml").exists() {
         if let Ok(content) = std::fs::read_to_string("/etc/containerd/config.toml") {
             if content.contains("user_namespace") || content.contains("userns") {
@@ -635,19 +663,19 @@ fn check_container_image_verification(ctx: &mut AuditContext) -> Result<CheckRes
         }
     }
     
-    # Check Notary
+// Check Notary
     if command_exists("notary") {
         evidence.push("Notary CLI found".to_string());
         verification_enabled = true;
     }
     
-    # Check cosign
+// Check cosign
     if command_exists("cosign") {
         evidence.push("cosign (sigstore) found".to_string());
         verification_enabled = true;
     }
     
-    # Check Podman signature verification
+// Check Podman signature verification
     if Path::new("/etc/containers/policy.json").exists() {
         if let Ok(content) = std::fs::read_to_string("/etc/containers/policy.json") {
             if content.contains("sigstore") || content.contains("verify") || content.contains("keyless") {
@@ -657,7 +685,7 @@ fn check_container_image_verification(ctx: &mut AuditContext) -> Result<CheckRes
         }
     }
     
-    # Check Kubernetes admission controllers
+// Check Kubernetes admission controllers
     if command_exists("kubectl") {
         if let Ok(output) = std::process::Command::new("kubectl")
             .args(["get", "validatingwebhookconfigurations", "-o", "name"])
@@ -671,7 +699,7 @@ fn check_container_image_verification(ctx: &mut AuditContext) -> Result<CheckRes
         }
     }
     
-    # Check for SBOM tools
+// Check for SBOM tools
     if command_exists("syft") || command_exists("trivy") || command_exists("grype") {
         evidence.push("SBOM/vulnerability scanning tools available".to_string());
     }
@@ -684,6 +712,14 @@ fn check_container_image_verification(ctx: &mut AuditContext) -> Result<CheckRes
 }
 
 fn check_container_runtime(ctx: &mut AuditContext) -> Result<CheckResult> {
+    #[cfg(not(unix))]
+    {
+        return Ok(CheckResult {
+            status: CheckStatus::Skip,
+            evidence: Some("Container runtime check skipped on non-Unix systems".to_string()),
+            metadata: [].into(),
+        });
+    }
     let mut evidence = Vec::new();
     let mut issues = Vec::new();
     
@@ -724,18 +760,26 @@ fn check_container_runtime(ctx: &mut AuditContext) -> Result<CheckResult> {
             issues.push("Docker: No daemon.json configuration file".to_string());
         }
         
-        # Check docker socket permissions
+    // Check docker socket permissions
         if Path::new("/var/run/docker.sock").exists() {
             if let Ok(meta) = std::fs::metadata("/var/run/docker.sock") {
-                let mode = meta.permissions().mode() & 0o777;
-                evidence.push(format!("Docker socket permissions: {:o}", mode));
-                if mode & 0o077 != 0 {
-                    issues.push("Docker socket: World readable/writable".to_string());
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt;
+                    let mode = meta.permissions().mode() & 0o777;
+                    evidence.push(format!("Docker socket permissions: {:o}", mode));
+                    if mode & 0o077 != 0 {
+                        issues.push("Docker socket: World readable/writable".to_string());
+                    }
+                }
+                #[cfg(not(unix))]
+                {
+                    evidence.push("Docker socket permissions check skipped on non-Unix".to_string());
                 }
             }
         }
         
-        # Check Docker version
+    // Check Docker version
         if let Ok(output) = std::process::Command::new("docker")
             .args(["version", "--format", "{{.Server.Version}}"])
             .output()
@@ -745,7 +789,7 @@ fn check_container_runtime(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Podman checks
+    // Podman checks
     if command_exists("podman") {
         evidence.push("\n=== Podman ===".to_string());
         
@@ -758,7 +802,7 @@ fn check_container_runtime(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # containerd checks
+    // containerd checks
     if Path::new("/etc/containerd/config.toml").exists() {
         evidence.push("\n=== containerd ===".to_string());
         if let Ok(content) = std::fs::read_to_string("/etc/containerd/config.toml") {
@@ -771,7 +815,7 @@ fn check_container_runtime(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # CRI-O checks
+    // CRI-O checks
     if Path::new("/etc/crio/crio.conf").exists() {
         evidence.push("\n=== CRI-O ===".to_string());
         if let Ok(content) = std::fs::read_to_string("/etc/crio/crio.conf") {
@@ -798,8 +842,9 @@ fn check_container_runtime(ctx: &mut AuditContext) -> Result<CheckResult> {
 fn check_container_capabilities(ctx: &mut AuditContext) -> Result<CheckResult> {
     let mut evidence = Vec::new();
     let mut capabilities_dropped = false;
+    let mut issues = Vec::new();
     
-    # Check Docker containers
+// Check Docker containers
     if command_exists("docker") {
         if let Ok(output) = std::process::Command::new("docker")
             .args(["ps", "--format", "{{.ID}} {{.Names}}"])
@@ -827,7 +872,7 @@ fn check_container_capabilities(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check Podman containers
+// Check Podman containers
     if command_exists("podman") {
         if let Ok(output) = std::process::Command::new("podman")
             .args(["ps", "--format", "{{.ID}} {{.Names}}"])
@@ -855,13 +900,13 @@ fn check_container_capabilities(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check for dangerous capabilities in use
+// Check for dangerous capabilities in use
     let dangerous_caps = [
         "CAP_SYS_ADMIN", "CAP_SYS_MODULE", "CAP_SYS_RAWIO", "CAP_SYS_PTRACE",
         "CAP_DAC_OVERRIDE", "CAP_DAC_READ_SEARCH", "CAP_ALL",
     ];
     
-    # Check Kubernetes
+// Check Kubernetes
     if command_exists("kubectl") {
         if let Ok(output) = std::process::Command::new("kubectl")
             .args(["get", "pods", "-A", "-o", "jsonpath={.items[*].spec.containers[*].securityContext.capabilities}"])
@@ -891,7 +936,7 @@ fn check_container_network_policies(ctx: &mut AuditContext) -> Result<CheckResul
     let mut evidence = Vec::new();
     let mut policies_found = false;
     
-    # Check Kubernetes NetworkPolicies
+// Check Kubernetes NetworkPolicies
     if command_exists("kubectl") {
         if let Ok(output) = std::process::Command::new("kubectl")
             .args(["get", "networkpolicies", "-A", "--no-headers"])
@@ -914,7 +959,7 @@ fn check_container_network_policies(ctx: &mut AuditContext) -> Result<CheckResul
             }
         }
         
-        # Check for CNI plugins that support network policies
+    // Check for CNI plugins that support network policies
         if let Ok(output) = std::process::Command::new("kubectl")
             .args(["get", "pods", "-n", "kube-system", "-l", "k8s-app=calico-node", "--no-headers"])
             .output()
@@ -936,7 +981,7 @@ fn check_container_network_policies(ctx: &mut AuditContext) -> Result<CheckResul
         }
     }
     
-    # Check Docker networks
+// Check Docker networks
     if command_exists("docker") {
         if let Ok(output) = std::process::Command::new("docker")
             .args(["network", "ls", "--format", "{{.Name}} {{.Driver}}"])
@@ -959,7 +1004,7 @@ fn check_container_readonly_fs(ctx: &mut AuditContext) -> Result<CheckResult> {
     let mut evidence = Vec::new();
     let mut readonly_used = false;
     
-    # Check Docker containers
+// Check Docker containers
     if command_exists("docker") {
         if let Ok(output) = std::process::Command::new("docker")
             .args(["ps", "--format", "{{.ID}} {{.Names}}"])
@@ -989,7 +1034,7 @@ fn check_container_readonly_fs(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check Podman containers
+// Check Podman containers
     if command_exists("podman") {
         if let Ok(output) = std::process::Command::new("podman")
             .args(["ps", "--format", "{{.ID}} {{.Names}}"])
@@ -1019,7 +1064,7 @@ fn check_container_readonly_fs(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check Kubernetes
+// Check Kubernetes
     if command_exists("kubectl") {
         if let Ok(output) = std::process::Command::new("kubectl")
             .args(["get", "pods", "-A", "-o", "jsonpath={.items[*].spec.containers[*].securityContext.readOnlyRootFilesystem}"])
@@ -1046,7 +1091,7 @@ fn check_container_resource_limits(ctx: &mut AuditContext) -> Result<CheckResult
     let mut evidence = Vec::new();
     let mut limits_set = false;
     
-    # Check Docker containers
+// Check Docker containers
     if command_exists("docker") {
         if let Ok(output) = std::process::Command::new("docker")
             .args(["ps", "--format", "{{.ID}} {{.Names}}"])
@@ -1076,7 +1121,7 @@ fn check_container_resource_limits(ctx: &mut AuditContext) -> Result<CheckResult
         }
     }
     
-    # Check Kubernetes
+// Check Kubernetes
     if command_exists("kubectl") {
         if let Ok(output) = std::process::Command::new("kubectl")
             .args(["get", "pods", "-A", "-o", "jsonpath={.items[*].spec.containers[*].resources}"])
@@ -1112,7 +1157,7 @@ fn check_container_scanning(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check for CI/CD integration
+// Check for CI/CD integration
     let ci_configs = [
         ".github/workflows",
         ".gitlab-ci.yml",
@@ -1132,7 +1177,7 @@ fn check_container_scanning(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    # Check for SBOM generation
+// Check for SBOM generation
     if command_exists("syft") {
         evidence.push("SBOM generation tool (syft) available".to_string());
     }

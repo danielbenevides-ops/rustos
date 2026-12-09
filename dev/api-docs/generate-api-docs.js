@@ -1,0 +1,1053 @@
+#!/usr/bin/env node
+
+/**
+ * Generate API documentation configuration for rustOS projects
+ * Supports rustdoc (Rust), Doxygen (C/C++), Sphinx (Python)
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+function ensureDir(dir) {
+    if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+    }
+}
+
+function generateRustdocConfig(projectName, version) {
+    // Rustdoc configuration via Cargo.toml additions
+    const rustdocConfig = `# Rustdoc configuration for ${projectName}
+# Add these to your Cargo.toml [package.metadata.docs.rs] section
+
+[package.metadata.docs.rs]
+# Enable all features for documentation
+all-features = true
+
+# Document private items
+document-private-items = true
+
+# Include docs for dependencies
+no-deps = false
+
+# Target specific platforms
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+# Rustdoc flags
+rustdoc-args = [
+    "--generate-link-to-definition",
+    "--document-private-items",
+    "--enable-index-page",
+    "--cfg=docsrs",
+    "--html-in-header=rustdoc-header.html",
+    "--html-after-content=rustdoc-footer.html",
+    "--playground-url=https://play.rust-lang.org/",
+    "--markdown-playground-url=https://play.rust-lang.org/",
+]
+
+# Custom HTML
+html-in-header = "rustdoc-header.html"
+html-after-content = "rustdoc-footer.html"
+html-playground-url = "https://play.rust-lang.org/"
+
+# Logo and favicon
+html-favicon = "favicon.svg"
+html-logo = "logo.svg"
+
+# Search
+enable-index-page = true
+search = { enable = true, limit = 10 }
+`;
+
+    // rustdoc-header.html
+    const rustdocHeader = `<!-- Rustdoc header for ${projectName} -->
+<meta name="project-name" content="${projectName}">
+<meta name="project-version" content="${version}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --rust-color: #dea584;
+        --rust-dark: #b8860b;
+        --rust-light: #f5e6d3;
+    }
+    
+    /* Custom sidebar */
+    .sidebar-elems {
+        border-right: 1px solid var(--color-border);
+    }
+    
+    /* Search improvements */
+    .search-input {
+        border-color: var(--rust-color) !important;
+    }
+    
+    /* Code blocks */
+    .rust .highlight {
+        background: #1e1e1e !important;
+    }
+    
+    /* Header */
+    .header {
+        border-bottom: 2px solid var(--rust-color);
+    }
+    
+    /* Links */
+    a {
+        color: var(--rust-color);
+    }
+    
+    a:hover {
+        color: var(--rust-dark);
+    }
+    
+    /* Buttons */
+    .button {
+        background: var(--rust-color);
+        border-color: var(--rust-color);
+    }
+    
+    .button:hover {
+        background: var(--rust-dark);
+        border-color: var(--rust-dark);
+    }
+    
+    /* Tabs */
+    .tabs .tab.active {
+        border-color: var(--rust-color);
+        color: var(--rust-color);
+    }
+    
+    /* Tables */
+    table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+    
+    th, td {
+        border: 1px solid var(--color-border);
+        padding: 0.5rem;
+        text-align: left;
+    }
+    
+    th {
+        background: var(--color-background-secondary);
+        color: var(--rust-color);
+    }
+    
+    /* Method signatures */
+    .method .name {
+        color: var(--rust-color);
+    }
+    
+    .method .generics {
+        color: var(--rust-dark);
+    }
+    
+    /* Attributes */
+    .docblock .attributes {
+        color: #8fa1b3;
+    }
+    
+    /* Deprecated items */
+    .deprecated {
+        border-left: 3px solid #cc3333;
+        padding-left: 1rem;
+        background: rgba(204, 51, 51, 0.1);
+    }
+    
+    /* Since badges */
+    .since {
+        background: var(--rust-light);
+        color: var(--rust-dark);
+        padding: 0.1rem 0.4rem;
+        border-radius: 3px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+</style>`;
+
+    // rustdoc-footer.html
+    const rustdocFooter = `<!-- Rustdoc footer for ${projectName} -->
+<footer style="margin-top: 3rem; padding: 2rem; border-top: 1px solid var(--color-border); text-align: center; color: var(--color-fg-muted);">
+    <p>
+        <strong>${projectName}</strong> v${version} &mdash; 
+        <a href="https://github.com/rustos/${projectName}" target="_blank" rel="noopener">GitHub</a> &middot;
+        <a href="https://github.com/rustos/${projectName}/issues" target="_blank" rel="noopener">Issues</a> &middot;
+        <a href="https://github.com/rustos/${projectName}/discussions" target="_blank" rel="noopener">Discussions</a>
+    </p>
+    <p>
+        Built with <a href="https://www.rust-lang.org/" target="_blank" rel="noopener">Rust</a> &mdash;
+        Documentation generated by <a href="https://doc.rust-lang.org/rustdoc/" target="_blank" rel="noopener">rustdoc</a>
+    </p>
+    <p style="font-size: 0.875rem;">
+        Licensed under <a href="https://github.com/rustos/${projectName}/blob/main/LICENSE-APACHE" target="_blank" rel="noopener">Apache-2.0</a> or <a href="https://github.com/rustos/${projectName}/blob/main/LICENSE-MIT" target="_blank" rel="noopener">MIT</a>
+    </p>
+</footer>
+<script>
+    // Add copy buttons to code blocks
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.rust .highlight pre').forEach(function(pre) {
+            if (!pre.querySelector('.copy-button')) {
+                const button = document.createElement('button');
+                button.className = 'copy-button';
+                button.textContent = 'Copy';
+                button.style.cssText = 'position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.25rem 0.5rem; background: var(--rust-color); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.75rem;';
+                button.addEventListener('click', function() {
+                    const code = pre.querySelector('code').textContent;
+                    navigator.clipboard.writeText(code);
+                    button.textContent = 'Copied!';
+                    setTimeout(() => button.textContent = 'Copy', 2000);
+                });
+                pre.style.position = 'relative';
+                pre.appendChild(button);
+            }
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === '/' && !e.target.matches('input, textarea')) {
+                e.preventDefault();
+                const searchInput = document.querySelector('.search-input input');
+                if (searchInput) searchInput.focus();
+            }
+        });
+    });
+</script>`;
+
+    return { rustdocConfig, rustdocHeader, rustdocFooter };
+}
+
+function generateDoxygenConfig(projectName, version, description) {
+    const doxygenConfig = `# Doxyfile for ${projectName}
+# Generated by rustOS dev tools
+
+# Project related configuration options
+PROJECT_NAME           = "${projectName}"
+PROJECT_NUMBER         = ${version}
+PROJECT_BRIEF          = "${description}"
+PROJECT_LOGO           = logo.svg
+OUTPUT_DIRECTORY       = docs/doxygen
+CREATE_SUBDIRS         = NO
+ALLOW_UNICODE_NAMES    = YES
+OUTPUT_LANGUAGE        = English
+BRIEF_MEMBER_DESC      = YES
+REPEAT_BRIEF           = YES
+ABBREVIATE_BRIEF       = "The \$name class" \\
+                         "The \$name widget" \\
+                         "The \$name file" \\
+                         "is" \\
+                         "provides" \\
+                         "specifies" \\
+                         "contains" \\
+                         "represents" \\
+                         "a" \\
+                         "an" \\
+                         "the"
+ALWAYS_DETAILED_SEC    = NO
+INLINE_INHERITED_MEMB  = NO
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = ../src
+STRIP_FROM_INC_PATH    = 
+SHORT_NAMES            = NO
+JAVADOC_AUTOBRIEF      = YES
+QT_AUTOBRIEF           = NO
+MULTILINE_CPP_IS_BRIEF = NO
+INHERIT_DOCS           = YES
+SEPARATE_MEMBER_PAGES  = NO
+TAB_SIZE               = 4
+ALIASES                = "rustos{1}=\\par rustOS:\\1"
+OPTIMIZE_OUTPUT_FOR_C  = YES
+OPTIMIZE_OUTPUT_JAVA   = NO
+OPTIMIZE_FOR_FORTRAN   = NO
+OPTIMIZE_OUTPUT_VHDL   = NO
+EXTENSION_MAPPING      = 
+MARKDOWN_SUPPORT       = YES
+TOC_INCLUDE_HEADINGS   = 5
+AUTOLINK_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = NO
+CPP_CLI_SUPPORT        = NO
+SIP_SUPPORT            = NO
+IDL_PROPERTY_SUPPORT   = YES
+DISTRIBUTE_GROUP_DOC   = NO
+GROUP_NESTED_COMPOUNDS = NO
+SUBGROUPING            = YES
+INLINE_GROUPED_CLASSES = NO
+INLINE_SIMPLE_STRUCTS  = NO
+TYPEDEF_HIDES_STRUCT   = NO
+LOOKUP_CACHE_SIZE      = 1
+
+# Build related configuration options
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_PRIV_VIRTUAL   = NO
+EXTRACT_PACKAGE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = YES
+EXTRACT_LOCAL_METHODS  = NO
+EXTRACT_ANON_NSPACES   = NO
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+HIDE_FRIEND_COMPOUNDS  = NO
+HIDE_IN_BODY_DOCS      = NO
+INTERNAL_DOCS          = NO
+CASE_SENSE_NAMES       = YES
+HIDE_SCOPE_NAMES       = NO
+HIDE_COMPOUND_REFERENCE= NO
+SHOW_INCLUDE_FILES     = YES
+SHOW_GROUPED_MEMB_INC  = NO
+FORCE_LOCAL_INCLUDES   = NO
+INLINE_INFO            = YES
+SORT_MEMBER_DOCS       = YES
+SORT_BRIEF_DOCS        = NO
+SORT_MEMBERS_CTORS_1ST = NO
+SORT_GROUP_NAMES       = NO
+SORT_BY_SCOPE_NAME     = NO
+STRICT_PROTO_MATCHING  = NO
+GENERATE_TODOLIST      = YES
+GENERATE_TESTLIST      = YES
+GENERATE_BUGLIST       = YES
+GENERATE_DEPRECATEDLIST= YES
+ENABLED_SECTIONS       = 
+MAX_INITIALIZER_LINES  = 30
+SHOW_USED_FILES        = YES
+SHOW_FILES             = YES
+SHOW_NAMESPACES        = YES
+FILE_VERSION_FILTER    = 
+LAYOUT_FILE            = 
+CITE_BIB_FILES         = 
+
+# Configuration options related to warning and progress messages
+QUIET                  = NO
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = NO
+WARN_FORMAT            = "\$file:\$line: \$text"
+WARN_LOGFILE           = 
+
+# Configuration options related to the input files
+INPUT                  = ../src ../include
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.c *.h *.cpp *.hpp *.cc *.hh *.cxx *.hxx *.inl *.md *.txt
+RECURSIVE              = YES
+EXCLUDE                = 
+EXCLUDE_SYMLINKS       = NO
+EXCLUDE_PATTERNS       = */tests/* */examples/* */bench/* */build/* */target/* */hostdir/*
+EXCLUDE_SYMBOLS        = 
+EXAMPLE_PATH           = ../examples
+EXAMPLE_PATTERNS       = *
+EXAMPLE_RECURSIVE      = NO
+IMAGE_PATH             = ../docs/images
+INPUT_FILTER           = 
+FILTER_PATTERNS        = 
+FILTER_SOURCE_FILES    = NO
+FILTER_SOURCE_PATTERNS = 
+USE_MDFILE_AS_MAINPAGE = ../README.md
+
+# Configuration options related to source browsing
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = YES
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+REFERENCES_LINK_SOURCE = YES
+SOURCE_TOOLTIPS        = YES
+USE_HTAGS              = NO
+VERBATIM_HEADERS       = YES
+CLANG_ASSISTED_PARSING = NO
+CLANG_OPTIONS          = 
+CLANG_DATABASE_PATH    = 
+
+# Configuration options related to the alphabetical class index
+ALPHABETICAL_INDEX     = YES
+COLS_IN_ALPHA_INDEX    = 5
+IGNORE_PREFIX          = 
+
+# Configuration options related to the HTML output
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+HTML_FILE_EXTENSION    = .html
+HTML_HEADER            = doxygen-header.html
+HTML_FOOTER            = doxygen-footer.html
+HTML_STYLESHEET        = doxygen.css
+HTML_EXTRA_STYLESHEET  = 
+HTML_EXTRA_FILES       = 
+HTML_COLORSTYLE_HUE    = 220
+HTML_COLORSTYLE_SAT    = 100
+HTML_COLORSTYLE_GAMMA  = 80
+HTML_TIMESTAMP         = YES
+HTML_DYNAMIC_SECTIONS  = YES
+HTML_INDEX_NUM_ENTRIES = 100
+GENERATE_DOCSET        = NO
+DOCSET_FEEDNAME        = "${projectName} Documentation"
+DOCSET_BUNDLE_ID       = org.rustos.${projectName}
+DOCSET_PUBLISHER_ID    = org.rustos
+DOCSET_PUBLISHER_NAME  = rustOS Team
+GENERATE_HTMLHELP      = NO
+CHM_FILE               = 
+HHC_LOCATION           = 
+GENERATE_CHI           = NO
+CHM_INDEX_ENCODING     = 
+BINARY_TOC             = NO
+TOC_EXPAND             = NO
+GENERATE_QHP           = NO
+QCH_FILE               = 
+QHP_NAMESPACE          = 
+QHP_VIRTUAL_FOLDER     = doc
+QHP_CUST_FILTER_NAME   = 
+QHP_CUST_FILTER_ATTRS  = 
+QHP_SECT_FILTER_NAME   = 
+QHP_SECT_FILTER_ATTRS  = 
+GENERATE_ECLIPSEHELP   = NO
+ECLIPSE_DOC_ID         = org.rustos.${projectName}
+DISABLE_INDEX          = NO
+GENERATE_TREEVIEW      = YES
+ENUM_VALUES_PER_LINE   = 4
+TREEVIEW_WIDTH         = 250
+EXT_LINKS_IN_WINDOW    = NO
+FORMULA_FONTSIZE       = 10
+FORMULA_TRANSPARENT    = YES
+USE_MATHJAX            = YES
+MATHJAX_FORMAT         = HTML-CSS
+MATHJAX_RELPATH        = https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
+MATHJAX_EXTENSIONS     = 
+MATHJAX_CODEFILE       = 
+SEARCHENGINE           = YES
+SERVER_BASED_SEARCH    = NO
+EXTERNAL_SEARCH        = NO
+SEARCHENGINE_URL       = 
+SEARCHDATA_FILE        = searchdata.xml
+EXTERNAL_SEARCH_ID     = 
+EXTERNAL_SEARCH_URL    = 
+
+# Configuration options related to the LaTeX output
+GENERATE_LATEX         = NO
+LATEX_OUTPUT           = latex
+LATEX_CMD_NAME         = latex
+MAKEINDEX_CMD_NAME     = makeindex
+LATEX_MAKEINDEX_CMD    = makeindex
+COMPACT_LATEX          = NO
+PAPER_TYPE             = a4
+EXTRA_PACKAGES         = 
+LATEX_HEADER           = 
+LATEX_FOOTER           = 
+LATEX_EXTRA_STYLESHEET = 
+LATEX_EXTRA_FILES      = 
+PDF_HYPERLINKS         = YES
+USE_PDFLATEX           = YES
+LATEX_BATCHMODE        = NO
+LATEX_HIDE_INDICES     = NO
+LATEX_SOURCE_CODE      = NO
+LATEX_BIB_STYLE        = plain
+LATEX_TIMESTAMP        = NO
+
+# Configuration options related to the RTF output
+GENERATE_RTF           = NO
+RTF_OUTPUT             = rtf
+COMPACT_RTF            = NO
+RTF_HYPERLINKS         = NO
+RTF_STYLESHEET_FILE    = 
+RTF_EXTENSIONS_FILE    = 
+
+# Configuration options related to the man page output
+GENERATE_MAN           = YES
+MAN_OUTPUT             = man
+MAN_EXTENSION          = .3
+MAN_SUBDIR             = 
+MAN_LINKS              = YES
+
+# Configuration options related to the XML output
+GENERATE_XML           = NO
+XML_OUTPUT             = xml
+XML_PROGRAMLISTING     = YES
+
+# Configuration options related to the Docbook output
+GENERATE_DOCBOOK       = NO
+DOCBOOK_OUTPUT         = docbook
+
+# Configuration options for the AutoGen Definitions output
+GENERATE_AUTOGEN_DEF   = NO
+
+# Configuration options related to the Perl module output
+GENERATE_PERLMOD       = NO
+PERLMOD_OUTPUT         = perlmod
+PERLMOD_PRETTY         = YES
+PERLMOD_MAKEVAR_HASH   = NO
+
+# Configuration options related to the preprocessor
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = NO
+EXPAND_ONLY_PREDEF     = NO
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = ../include
+INCLUDE_FILE_PATTERNS  = 
+PREDEFINED             = 
+EXPAND_AS_DEFINED      = 
+SKIP_FUNCTION_MACROS   = YES
+
+# Configuration options related to external references
+TAGFILES               = 
+GENERATE_TAGFILE       = ${projectName}.tag
+ALLEXTERNALS           = NO
+EXTERNAL_GROUPS        = YES
+EXTERNAL_PAGES         = YES
+PERL_PATH              = /usr/bin/perl
+
+# Configuration options related to the dot tool
+CLASS_DIAGRAMS         = YES
+MSCGEN_PATH            = 
+DIA_PATH               = 
+HIDE_UNDOC_RELATIONS   = YES
+HAVE_DOT               = YES
+DOT_NUM_THREADS        = 0
+DOT_FONTNAME           = Helvetica
+DOT_FONTSIZE           = 10
+DOT_FONTPATH           = 
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = YES
+GROUP_GRAPHS           = YES
+UML_LOOK               = NO
+UML_LIMIT_NUM_FIELDS   = 10
+TEMPLATE_RELATIONS     = YES
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+GRAPHICAL_HIERARCHY    = YES
+DIRECTORY_GRAPH        = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+DOT_PATH               = /usr/bin/dot
+DOTFILE_DIRS           = 
+MSCFILE_DIRS           = 
+DIAFILE_DIRS           = 
+PLANTUML_JAR_PATH      = 
+PLANTUML_CFG_FILE      = 
+PLANTUML_INCLUDE_PATH  = 
+
+# Configuration options related to the search engine
+SEARCH_ENGINE          = YES
+SERVER_BASED_SEARCH    = NO
+EXTERNAL_SEARCH        = NO
+`;
+
+    // doxygen-header.html
+    const doxygenHeader = `<!-- Doxygen header for ${projectName} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="project-name" content="${projectName}">
+    <meta name="project-version" content="${version}">
+    <title>${projectName} Documentation</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --rust-color: #dea584;
+            --rust-dark: #b8860b;
+            --rust-light: #f5e6d3;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border-bottom: 3px solid var(--rust-color);
+            padding: 1.5rem 2rem;
+        }
+        
+        .header h1 {
+            color: var(--rust-color);
+            font-weight: 700;
+            font-size: 1.75rem;
+            margin: 0;
+        }
+        
+        .header .version {
+            color: var(--color-fg-muted);
+            font-size: 0.875rem;
+            font-weight: 400;
+        }
+        
+        .contents {
+            display: flex;
+        }
+        
+        .sidebar {
+            background: #1e1e1e;
+            border-right: 1px solid var(--color-border);
+        }
+        
+        .sidebar .nav-title {
+            color: var(--rust-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+        
+        .sidebar a {
+            color: var(--color-fg);
+        }
+        
+        .sidebar a:hover {
+            color: var(--rust-color);
+        }
+        
+        .content {
+            flex: 1;
+            padding: 2rem;
+        }
+        
+        .content h1, .content h2, .content h3 {
+            color: var(--rust-color);
+        }
+        
+        .content a {
+            color: var(--rust-color);
+        }
+        
+        .content code {
+            background: var(--color-background-secondary);
+            padding: 0.125rem 0.375rem;
+            border-radius: 3px;
+            font-family: 'Fira Code', monospace;
+        }
+        
+        .content pre {
+            background: #1e1e1e;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+        }
+        
+        .content table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        
+        .content th, .content td {
+            border: 1px solid var(--color-border);
+            padding: 0.5rem;
+        }
+        
+        .content th {
+            background: var(--color-background-secondary);
+            color: var(--rust-color);
+        }
+        
+        .footer {
+            background: #1a1a1a;
+            border-top: 1px solid var(--color-border);
+            padding: 1.5rem;
+            text-align: center;
+            color: var(--color-fg-muted);
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>${projectName} <span class="version">v${version}</span></h1>
+</div>
+<div class="contents">
+`;
+
+    // doxygen-footer.html
+    const doxygenFooter = `</div>
+<div class="footer">
+    <p>
+        <strong>${projectName}</strong> v${version} &mdash;
+        <a href="https://github.com/rustos/${projectName}" target="_blank" rel="noopener">GitHub</a> &middot;
+        <a href="https://github.com/rustos/${projectName}/issues" target="_blank" rel="noopener">Issues</a> &middot;
+        <a href="https://github.com/rustos/${projectName}/discussions" target="_blank" rel="noopener">Discussions</a>
+    </p>
+    <p>
+        Generated by <a href="https://www.doxygen.nl/" target="_blank" rel="noopener">Doxygen</a> ${doxygenVersion || '1.9.8'}
+    </p>
+</div>
+<script>
+    // Add copy buttons to code blocks
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('pre code').forEach(function(codeBlock) {
+            if (!codeBlock.parentNode.querySelector('.copy-button')) {
+                const button = document.createElement('button');
+                button.className = 'copy-button';
+                button.textContent = 'Copy';
+                button.style.cssText = 'position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.25rem 0.5rem; background: var(--rust-color); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.75rem;';
+                button.addEventListener('click', function() {
+                    navigator.clipboard.writeText(codeBlock.textContent);
+                    button.textContent = 'Copied!';
+                    setTimeout(() => button.textContent = 'Copy', 2000);
+                });
+                codeBlock.parentNode.style.position = 'relative';
+                codeBlock.parentNode.appendChild(button);
+            }
+        });
+    });
+</script>
+</body>
+</html>`;
+
+    // doxygen.css
+    const doxygenCss = `/* Custom Doxygen stylesheet for ${projectName} */
+
+:root {
+    --rust-color: #dea584;
+    --rust-dark: #b8860b;
+    --rust-light: #f5e6d3;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.6;
+}
+
+.contents {
+    display: flex;
+    min-height: calc(100vh - 80px);
+}
+
+.sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: #1e1e1e;
+    border-right: 1px solid var(--color-border);
+    overflow-y: auto;
+}
+
+.content {
+    flex: 1;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.content h1 { font-size: 2rem; font-weight: 700; margin-bottom: 1rem; color: var(--rust-color); }
+.content h2 { font-size: 1.5rem; font-weight: 600; margin: 2rem 0 1rem; color: var(--rust-color); border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; }
+.content h3 { font-size: 1.25rem; font-weight: 600; margin: 1.5rem 0 0.75rem; color: var(--rust-dark); }
+
+.content p { margin-bottom: 1rem; }
+.content ul, .content ol { margin-bottom: 1rem; padding-left: 1.5rem; }
+.content li { margin-bottom: 0.25rem; }
+
+.content code {
+    font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+    font-size: 0.875em;
+    background: var(--color-background-secondary);
+    padding: 0.125rem 0.375rem;
+    border-radius: 3px;
+}
+
+.content pre {
+    font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    background: #1e1e1e;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 1rem;
+    overflow-x: auto;
+}
+
+.content pre code {
+    background: transparent;
+    padding: 0;
+}
+
+.content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+}
+
+.content th, .content td {
+    border: 1px solid var(--color-border);
+    padding: 0.75rem;
+    text-align: left;
+}
+
+.content th {
+    background: var(--color-background-secondary);
+    color: var(--rust-color);
+    font-weight: 600;
+}
+
+.content tr:nth-child(even) {
+    background: var(--color-background-secondary);
+}
+
+.content a {
+    color: var(--rust-color);
+    text-decoration: none;
+}
+
+.content a:hover {
+    color: var(--rust-dark);
+    text-decoration: underline;
+}
+
+.content .memitem {
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: var(--color-background-secondary);
+}
+
+.content .memproto {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.content .memname {
+    color: var(--rust-color);
+    font-family: 'Fira Code', monospace;
+    font-weight: 500;
+}
+
+.content .memdoc {
+    margin-top: 0.75rem;
+}
+
+.content .paramdir {
+    color: var(--rust-dark);
+    font-weight: 500;
+}
+
+.content .paramname {
+    font-family: 'Fira Code', monospace;
+}
+
+.content .params {
+    margin-top: 0.5rem;
+}
+
+.content .retval {
+    color: var(--rust-color);
+    font-weight: 500;
+}
+
+.content .since {
+    display: inline-block;
+    background: var(--rust-light);
+    color: var(--rust-dark);
+    padding: 0.125rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-left: 0.5rem;
+}
+
+.content .deprecated {
+    border-left: 3px solid #cc3333;
+    padding-left: 1rem;
+    background: rgba(204, 51, 51, 0.1);
+    margin: 0.5rem 0;
+}
+
+.content .warning {
+    border-left: 3px solid #ffa500;
+    padding-left: 1rem;
+    background: rgba(255, 165, 0, 0.1);
+    margin: 0.5rem 0;
+}
+
+.content .note {
+    border-left: 3px solid var(--rust-color);
+    padding-left: 1rem;
+    background: rgba(222, 165, 132, 0.1);
+    margin: 0.5rem 0;
+}
+`;
+
+    return { doxygenConfig, doxygenHeader, doxygenFooter, doxygenCss };
+}
+
+function generateSphinxApidocConfig(projectName, version, language = 'python') {
+    const sphinxConfig = `# Sphinx API documentation configuration for ${projectName}
+# Add to docs/source/conf.py
+
+# -- API Documentation -------------------------------------------------------
+
+# Auto-generate API docs from source
+autodoc_default_options = {
+    'members': True,
+    'member-order': 'bysource',
+    'special-members': '__init__',
+    'undoc-members': True,
+    'exclude-members': '__weakref__',
+    'show-inheritance': True,
+}
+
+# Napoleon settings for Google/NumPy docstrings
+napoleon_google_docstring = True
+napoleon_numpy_docstring = True
+napoleon_include_init_with_doc = True
+napoleon_include_private_with_doc = False
+napoleon_include_special_with_doc = True
+napoleon_use_admonition_for_examples = True
+napoleon_use_admonition_for_notes = True
+napoleon_use_admonition_for_references = True
+napoleon_use_ivar = True
+napoleon_use_param = True
+napoleon_use_rtype = True
+napoleon_preprocess_types = True
+napoleon_type_aliases = {
+    'ArrayLike': 'numpy.typing.ArrayLike',
+    'DTypeLike': 'numpy.typing.DTypeLike',
+}
+napoleon_attr_annotations = True
+
+# Auto-summary
+autosummary_generate = True
+autosummary_imported_members = True
+autosummary_ignore_module_all = False
+
+# Intersphinx for cross-references
+intersphinx_mapping = {
+    'python': ('https://docs.python.org/3', None),
+    'numpy': ('https://numpy.org/doc/stable/', None),
+    'rust': ('https://doc.rust-lang.org/', None),
+}
+
+# Type hints
+autodoc_typehints = 'description'
+autodoc_typehints_format = 'short'
+autodoc_typehints_description_target = 'documented'
+
+# Module ordering
+autodoc_member_order = 'bysource'
+
+# Custom extensions
+extensions += [
+    'sphinx.ext.autodoc',
+    'sphinx.ext.autosummary',
+    'sphinx.ext.viewcode',
+    'sphinx.ext.napoleon',
+    'sphinx.ext.intersphinx',
+    'sphinx.ext.todo',
+    'sphinx.ext.coverage',
+    'sphinx_autodoc_typehints',
+    'sphinx_copybutton',
+    'sphinx_design',
+    'myst_parser',
+]
+
+# API reference page structure
+api_doc_structure = {
+    'core': '${projectName}.core',
+    'cli': '${projectName}.cli',
+    'utils': '${projectName}.utils',
+}
+`;
+
+    // api/index.rst
+    const apiIndex = `.. ${projectName} API Reference
+
+API Reference
+=============
+
+.. toctree::
+   :maxdepth: 3
+   :caption: Modules:
+
+   core
+   cli
+   utils
+
+Module Index
+------------
+
+.. autosummary::
+   :toctree: generated/
+   :template: module.rst
+   :recursive:
+
+   ${projectName}.core
+   ${projectName}.cli
+   ${projectName}.utils
+
+Class Index
+-----------
+
+.. autosummary::
+   :toctree: generated/
+   :template: class.rst
+
+   ${projectName}.core.BaseClass
+   ${projectName}.core.MainClass
+
+Function Index
+--------------
+
+.. autosummary::
+   :toctree: generated/
+   :template: function.rst
+
+   ${projectName}.core.main_function
+   ${projectName}.core.helper_function
+`;
+
+    return { sphinxConfig, apiIndex };
+}
+
+function generateAll() {
+    const projectName = process.argv[2] || 'my-project';
+    const version = process.argv[3] || '1.0.0';
+    const description = process.argv[4] || 'A rustOS project';
+    const language = process.argv[5] || 'rust';
+
+    console.log(`Generating API documentation config for ${projectName} (${language})...`);
+
+    if (language === 'rust') {
+        const { rustdocConfig, rustdocHeader, rustdocFooter } = generateRustdocConfig(projectName, version);
+        
+        ensureDir('docs/rustdoc');
+        fs.writeFileSync('docs/rustdoc/rustdoc-config.toml', rustdocConfig);
+        fs.writeFileSync('docs/rustdoc/rustdoc-header.html', rustdocHeader);
+        fs.writeFileSync('docs/rustdoc/rustdoc-footer.html', rustdocFooter);
+        
+        console.log('Generated rustdoc configuration in docs/rustdoc/');
+    } else if (language === 'c' || language === 'cpp') {
+        const { doxygenConfig, doxygenHeader, doxygenFooter, doxygenCss } = generateDoxygenConfig(projectName, version, description);
+        
+        ensureDir('docs/doxygen');
+        fs.writeFileSync('docs/doxygen/Doxyfile', doxygenConfig);
+        fs.writeFileSync('docs/doxygen/doxygen-header.html', doxygenHeader);
+        fs.writeFileSync('docs/doxygen/doxygen-footer.html', doxygenFooter);
+        fs.writeFileSync('docs/doxygen/doxygen.css', doxygenCss);
+        
+        console.log('Generated Doxygen configuration in docs/doxygen/');
+    } else if (language === 'python') {
+        const { sphinxConfig, apiIndex } = generateSphinxApidocConfig(projectName, version, language);
+        
+        ensureDir('docs/source/api');
+        fs.writeFileSync('docs/source/api/index.rst', apiIndex);
+        fs.writeFileSync('docs/source/conf-api.py', sphinxConfig);
+        
+        console.log('Generated Sphinx API configuration in docs/source/');
+    }
+
+    console.log('API documentation configuration complete!');
+}
+
+if (require.main === module) {
+    generateAll();
+}
+
+module.exports = {
+    generateRustdocConfig,
+    generateDoxygenConfig,
+    generateSphinxApidocConfig
+};

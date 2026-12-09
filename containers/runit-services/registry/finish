@@ -1,0 +1,6 @@
+#!/bin/sh
+# RUSTOS Container Registry Service
+# Finish script for runit
+
+echo "Registry service stopped with code $1"
+exit 0

@@ -6,9 +6,8 @@ description = "Rootless container support for rustos-runc (user namespaces, subu
 license = "Apache-2.0 OR MIT"
 
 [dependencies]
-nix = { version = "0.28", features = ["process", "sys", "unistd", "sched", "mount", "cgroup"] }
+nix = { version = "0.28", features = ["process", "sched", "mount"] }
 libc = "0.2"
-uid-map = "0.1"
 thiserror = "1.0"
 anyhow = "1.0"
 serde = { version = "1.0", features = ["derive"] }

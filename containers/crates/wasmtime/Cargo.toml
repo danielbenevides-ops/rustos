@@ -21,8 +21,8 @@ wasm-mutate = "0.237"
 # WIT
 wit-parser = "0.237"
 wit-component = "0.237"
-# Component model
-wasmtime-component = { version = "25", features = ["async"] }
+# Component model - part of wasmtime crate
+# wasmtime-component = { version = "25", features = ["async"] }
 # OCI
 oci-spec = { workspace = true }
 oci-distribution = { workspace = true }

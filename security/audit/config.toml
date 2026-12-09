@@ -1,0 +1,39 @@
+# RustOS Security Audit Configuration
+
+# Categories to audit (comment out to disable)
+categories = [
+    "kernel_hardening",
+    "userspace_hardening", 
+    "memory_protection",
+    "network_security",
+    "container_security",
+    "supply_chain",
+    "compliance",
+]
+
+# Minimum severity to report
+severity_threshold = "info"
+
+# Checks to skip (by check ID)
+skip_checks = []
+
+# Only run specific checks (empty = run all)
+only_checks = []
+
+# Compliance frameworks to evaluate
+compliance_frameworks = ["cis", "stig"]
+
+# CVE database path (optional)
+cve_db_path = ""
+
+# Output formats
+output_formats = ["json", "markdown"]
+
+# Output directory
+output_dir = "./audit-reports"
+
+# Enable parallel execution
+parallel = true
+
+# Timeout per check (seconds)
+timeout_secs = 300

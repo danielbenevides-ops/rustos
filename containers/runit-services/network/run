@@ -1,0 +1,71 @@
+#!/bin/sh
+# RUSTOS Container Network Service
+# Run script for runit
+
+# Load required kernel modules
+modprobe br_netfilter 2>/dev/null || true
+modprobe overlay 2>/dev/null || true
+modprobe vxlan 2>/dev/null || true
+
+# Enable IP forwarding
+echo 1 > /proc/sys/net/ipv4/ip_forward
+echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+
+# Setup CNI bridge
+ip link add name cni0 type bridge 2>/dev/null || true
+ip addr add 10.88.0.1/16 dev cni0 2>/dev/null || true
+ip link set cni0 up
+
+# Setup IPv6 if enabled
+ip -6 addr add fd00:88::1/64 dev cni0 2>/dev/null || true
+
+# Setup iptables rules for masquerading
+iptables -t nat -A POSTROUTING -s 10.88.0.0/16 ! -o cni0 -j MASQUERADE 2>/dev/null || true
+iptables -A FORWARD -i cni0 -j ACCEPT 2>/dev/null || true
+iptables -A FORWARD -o cni0 -j ACCEPT 2>/dev/null || true
+
+# IPv6 masquerading
+ip6tables -t nat -A POSTROUTING -s fd00:88::/64 ! -o cni0 -j MASQUERADE 2>/dev/null || true
+ip6tables -A FORWARD -i cni0 -j ACCEPT 2>/dev/null || true
+ip6tables -A FORWARD -o cni0 -j ACCEPT 2>/dev/null || true
+
+# Ensure CNI config directory exists
+mkdir -p /etc/cni/net.d /opt/cni/bin
+
+# Create default network config if not exists
+if [ ! -f /etc/cni/net.d/podman.conflist ]; then
+    cat > /etc/cni/net.d/podman.conflist <<'EOF'
+{
+  "cniVersion": "0.4.0",
+  "name": "podman",
+  "plugins": [
+    {
+      "type": "bridge",
+      "bridge": "cni0",
+      "isGateway": true,
+      "ipMasq": true,
+      "ipam": {
+        "type": "host-local",
+        "subnet": "10.88.0.0/16",
+        "routes": [
+          { "dst": "0.0.0.0/0" }
+        ]
+      }
+    },
+    {
+      "type": "portmap",
+      "capabilities": { "portMappings": true }
+    },
+    {
+      "type": "firewall"
+    },
+    {
+      "type": "tuning"
+    }
+  ]
+}
+EOF
+fi
+
+# Keep service running
+exec sleep infinity 2>&1

@@ -1,25 +1,22 @@
 {
   "name": "rustos-api-docs",
   "version": "0.1.0",
-  "description": "API documentation generation for rustOS (rustdoc, doxygen, sphinx)",
+  "description": "API documentation generators for rustOS (rustdoc, doxygen, sphinx)",
+  "main": "index.js",
   "scripts": {
-    "rustdoc": "cargo doc --all-features --no-deps --document-private-items",
-    "rustdoc:open": "cargo doc --all-features --no-deps --document-private-items --open",
-    "doxygen": "doxygen doxygen/Doxyfile",
-    "doxygen:clean": "rm -rf output/doxygen && doxygen doxygen/Doxyfile",
-    "sphinx:html": "sphinx-build -b html sphinx output/sphinx/html",
-    "sphinx:pdf": "sphinx-build -b latexpdf sphinx output/sphinx/pdf",
-    "sphinx:clean": "rm -rf output/sphinx && sphinx-build -b html sphinx output/sphinx/html",
-    "all": "npm run rustdoc && npm run doxygen && npm run sphinx:html",
-    "serve": "python3 -m http.server 8000 -d output/sphinx/html"
+    "rustdoc:build": "cargo doc --workspace --no-deps --document-private-items",
+    "rustdoc:serve": "cargo doc --workspace --no-deps --document-private-items --open",
+    "doxygen:build": "doxygen Doxyfile",
+    "doxygen:serve": "cd docs/doxygen/html && python -m http.server 8080",
+    "sphinx:build": "sphinx-build -b html docs/source docs/_build/html",
+    "sphinx:apidoc": "sphinx-apidoc -o docs/source/api ../src",
+    "generate:all": "node generate-api-docs.js"
   },
   "keywords": [
-    "api-docs",
     "rustdoc",
     "doxygen",
     "sphinx",
-    "breathe",
-    "exhale",
+    "api-docs",
     "rustOS"
   ],
   "author": "rustOS Team",

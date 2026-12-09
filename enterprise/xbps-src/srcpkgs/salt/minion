@@ -1,0 +1,96 @@
+# Salt Minion configuration
+master: salt-master
+master_port: 4506
+user: root
+pidfile: /run/salt-minion.pid
+log_file: /var/log/salt/minion
+log_level: info
+log_level_logfile: info
+
+# Authentication
+auth_timeout: 60
+auth_tries: 7
+auth_safemode: False
+identification_file: /etc/salt/minion_id
+keysize: 4096
+open_mode: False
+sign_pub_messages: True
+
+# Fileserver
+file_client: remote
+
+# Grains
+grains:
+  role: server
+  environment: production
+  datacenter: dc1
+
+# Mine
+mine_functions:
+  test.ping: []
+  network.ip_addrs: []
+  disk.usage: []
+  mem.info: []
+  cpu.info: []
+
+mine_interval: 60
+
+# Beacons
+beacons:
+  diskusage:
+    - /: 90%
+  load:
+    - 10
+  memusage:
+    - percent: 90%
+
+# Reactor
+reactor: []
+
+# Scheduler
+schedule:
+  highstate:
+    function: state.apply
+    hours: 4
+    splay: 30
+
+# Syndic
+syndic_master: salt-master
+syndic_master_port: 4506
+
+# Returners
+return: postgres
+return_config:
+  - host: postgres.example.com
+    port: 5432
+    user: salt
+    pass: salt
+    db: salt
+
+# SSH
+ssh_sudo: True
+ssh_user: root
+ssh_password: ''
+ssh_priv: /etc/salt/keys/minion_id_rsa
+ssh_port: 22
+ssh_options:
+  - StrictHostKeyChecking=no
+  - UserKnownHostsFile=/dev/null
+
+# State
+state_top: top.sls
+state_auto_order: True
+state_verbose: True
+state_output: changes
+state_output_diff: True
+state_aggregate: True
+
+# Pillar
+pillar_opts: False
+pillar_safe_render_error: False
+pillar_merge_lists: True
+
+# Vault
+vault:
+  url: https://vault.example.com
+  token: s.VAULT_TOKEN

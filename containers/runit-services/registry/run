@@ -1,0 +1,24 @@
+#!/bin/sh
+# RUSTOS Container Registry Service
+# Run script for runit
+
+# Create required directories
+mkdir -p /var/lib/registry /etc/registry/certs /etc/registry/keys
+chown -R 1000:1000 /var/lib/registry /etc/registry
+
+# Generate self-signed certs if not present
+if [ ! -f /etc/registry/certs/registry.crt ]; then
+    openssl req -x509 -newkey rsa:4096 -keyout /etc/registry/certs/registry.key \
+        -out /etc/registry/certs/registry.crt -days 365 -nodes \
+        -subj "/CN=registry.rustos.local" 2>/dev/null || true
+    chown 1000:1000 /etc/registry/certs/registry.*
+fi
+
+# Generate htpasswd if not present
+if [ ! -f /etc/registry/htpasswd ]; then
+    htpasswd -Bbn admin admin123 > /etc/registry/htpasswd 2>/dev/null || true
+    chown 1000:1000 /etc/registry/htpasswd
+fi
+
+# Start registry
+exec registry serve /etc/registry/config.yml 2>&1

@@ -1,0 +1,6 @@
+#!/bin/sh
+# RUSTOS Cosign Service
+# Finish script for runit
+
+echo "Cosign service stopped with code $1"
+exit 0

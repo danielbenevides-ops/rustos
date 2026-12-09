@@ -1,0 +1,27 @@
+# Monitoring - PC/SC Smart Card Exporter for Prometheus
+pkgname=pcscd-exporter
+version=1.0.0
+revision=1
+build_style=go
+go_build_args="
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/pcscd-exporter
+	./cmd/pcscd-exporter
+"
+go_mod_vendor="no"
+hostmakedepends="
+	go
+"
+makedepends="
+"
+depends="
+"
+short_desc="PC/SC Smart Card Exporter for Prometheus"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://github.com/prometheus-community/pcsc-exporter"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/pcscd-exporter.run ${DESTDIR}/etc/sv/pcscd-exporter/run
+}

@@ -1,14 +1,20 @@
 //! Signal handling for runit
 
+#[cfg(unix)]
 use std::collections::HashMap;
+#[cfg(unix)]
 use std::sync::Arc;
+#[cfg(unix)]
 use tokio::sync::{mpsc, RwLock};
+#[cfg(unix)]
 use tokio::signal::unix::{signal, SignalKind, Signal};
+#[cfg(unix)]
 use nix::sys::signal::{Signal as NixSignal, SigAction, SaFlags, SigHandler, SigSet};
 use tracing::{debug, error, info, warn};
 use crate::{Error, Result};
 
 /// Signal handler for runit
+#[cfg(unix)]
 pub struct SignalHandler {
     /// Signal receivers
     receivers: Arc<RwLock<HashMap<NixSignal, mpsc::Sender<()>>>>,
@@ -18,6 +24,7 @@ pub struct SignalHandler {
     shutdown_rx: Arc<tokio::sync::Mutex<Option<mpsc::Receiver<()>>>>,
 }
 
+#[cfg(unix)]
 impl SignalHandler {
     /// Create a new signal handler
     pub fn new() -> Result<Self> {
@@ -169,6 +176,7 @@ impl SignalHandler {
 }
 
 /// Signal utilities
+#[cfg(unix)]
 pub mod util {
     use super::*;
 
@@ -254,28 +262,93 @@ pub mod util {
     }
 }
 
+/// Windows stub implementations
+#[cfg(not(unix))]
+pub struct SignalHandler;
+
+#[cfg(not(unix))]
+impl SignalHandler {
+    pub fn new() -> Result<Self> {
+        Ok(Self)
+    }
+
+    pub async fn register(&self, _sig: i32, _handler: impl Fn() + Send + 'static) -> Result<()> {
+        Ok(())
+    }
+
+    pub async fn wait_shutdown(&self) {
+        // On Windows, wait forever or until Ctrl+C
+        tokio::signal::ctrl_c().await.ok();
+    }
+
+    pub fn trigger_shutdown(&self) {}
+
+    pub fn ignore(_sig: i32) -> Result<()> { Ok(()) }
+    pub fn default(_sig: i32) -> Result<()> { Ok(()) }
+    pub fn block(_sig: i32) -> Result<()> { Ok(()) }
+    pub fn unblock(_sig: i32) -> Result<()> { Ok(()) }
+    pub fn send(_pid: i32, _sig: i32) -> Result<()> { Ok(()) }
+    pub fn send_group(_pgid: i32, _sig: i32) -> Result<()> { Ok(()) }
+
+    pub async fn setup_standard_handlers(&self) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(not(unix))]
+pub mod util {
+    use super::*;
+
+    pub fn parse_signal(s: &str) -> Result<i32> {
+        match s.to_uppercase().as_str() {
+            "TERM" | "SIGTERM" | "15" => Ok(15),
+            "KILL" | "SIGKILL" | "9" => Ok(9),
+            "INT" | "SIGINT" | "2" => Ok(2),
+            "HUP" | "SIGHUP" | "1" => Ok(1),
+            _ => Err(Error::Signal(crate::error::SignalError::InvalidSignal(s.to_string()))),
+        }
+    }
+
+    pub fn signal_name(sig: i32) -> &'static str {
+        match sig {
+            15 => "SIGTERM",
+            9 => "SIGKILL",
+            2 => "SIGINT",
+            1 => "SIGHUP",
+            _ => "UNKNOWN",
+        }
+    }
+
+    pub fn signal_number(sig: i32) -> i32 {
+        sig
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    #[cfg(unix)]
     fn test_parse_signal() {
-        assert_eq!(util::parse_signal("TERM").unwrap(), NixSignal::SIGTERM);
-        assert_eq!(util::parse_signal("SIGTERM").unwrap(), NixSignal::SIGTERM);
-        assert_eq!(util::parse_signal("15").unwrap(), NixSignal::SIGTERM);
-        assert_eq!(util::parse_signal("KILL").unwrap(), NixSignal::SIGKILL);
+        assert_eq!(util::parse_signal("TERM").unwrap(), nix::sys::signal::Signal::SIGTERM);
+        assert_eq!(util::parse_signal("SIGTERM").unwrap(), nix::sys::signal::Signal::SIGTERM);
+        assert_eq!(util::parse_signal("15").unwrap(), nix::sys::signal::Signal::SIGTERM);
+        assert_eq!(util::parse_signal("KILL").unwrap(), nix::sys::signal::Signal::SIGKILL);
         assert!(util::parse_signal("INVALID").is_err());
     }
 
     #[test]
+    #[cfg(unix)]
     fn test_signal_name() {
-        assert_eq!(util::signal_name(NixSignal::SIGTERM), "SIGTERM");
-        assert_eq!(util::signal_name(NixSignal::SIGKILL), "SIGKILL");
+        assert_eq!(util::signal_name(nix::sys::signal::Signal::SIGTERM), "SIGTERM");
+        assert_eq!(util::signal_name(nix::sys::signal::Signal::SIGKILL), "SIGKILL");
     }
 
     #[test]
+    #[cfg(unix)]
     fn test_signal_number() {
-        assert_eq!(util::signal_number(NixSignal::SIGTERM), 15);
-        assert_eq!(util::signal_number(NixSignal::SIGKILL), 9);
+        assert_eq!(util::signal_number(nix::sys::signal::Signal::SIGTERM), 15);
+        assert_eq!(util::signal_number(nix::sys::signal::Signal::SIGKILL), 9);
     }
 }

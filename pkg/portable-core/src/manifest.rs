@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
-use crate::{Hash, HashAlgorithm, FileMode, FileType};
+use crate::{Hash, HashAlgorithm};
 
 /// Package manifest containing all file entries
 #[derive(Debug, Clone, Serialize, Deserialize)]

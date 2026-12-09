@@ -9,8 +9,14 @@ pub enum Error {
     #[error("I/O error: {0}")]
     Io(#[from] io::Error),
 
+    #[error("Walkdir error: {0}")]
+    Walkdir(#[from] walkdir::Error),
+
     #[error("Serialization error: {0}")]
     Serialization(#[from] serde_json::Error),
+
+    #[error("Bincode error: {0}")]
+    Bincode(String),
 
     #[error("TOML parse error: {0}")]
     TomlParse(#[from] toml::de::Error),

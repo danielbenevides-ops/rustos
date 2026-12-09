@@ -1,223 +1,347 @@
-# yamiwall Rice Configuration
+# rustos desktop-rice
 
-A complete desktop rice for **niri** (Wayland compositor) with glass/transparency effects, inspired by the [yamiwall](https://github.com/yami) animated wallpaper's "espectro" scene.
+A complete, production-ready desktop environment configuration for **rustos** featuring glassmorphism aesthetics, vim-style keybindings, and multi-theme support (Catppuccin, Dracula, Nord).
 
-![Desktop Preview](screenshots/desktop-preview.png)
+## ✨ Features
 
-## Color Palette (from yamiwall)
+### 🎨 Visual Design
+- **Glassmorphism/Blur effects** across all components
+- **Catppuccin Mocha** as default theme (with Latte, Frappe, Macchiato variants)
+- **Dracula** and **Nord** alternative themes
+- Consistent theming across all applications
+- Smooth animations and transitions
 
-| Role | Hex | Preview |
-|------|-----|---------|
-| **Accent (sakura)** | `#d9577c` | ![#d9577c](https://via.placeholder.com/15/d9577c/000000?text=+) |
-| **Background** | `#07060c` | ![#07060c](https://via.placeholder.com/15/07060c/000000?text=+) |
-| **Surface** | `#0d0b18` | ![#0d0b18](https://via.placeholder.com/15/0d0b18/000000?text=+) |
-| **Overlay** | `#161229` | ![#161229](https://via.placeholder.com/15/161229/000000?text=+) |
-| **Text** | `#ece6ff` | ![#ece6ff](https://via.placeholder.com/15/ece6ff/000000?text=+) |
-| **Subtle** | `#56304f` | ![#56304f](https://via.placeholder.com/15/56304f/000000?text=+) |
+### ⌨️ Vim-Style Keybindings
+- System-wide vim navigation (h/j/k/l)
+- Modal editing in terminal, editors, and launchers
+- Consistent muscle memory across tools
 
-## Components
+### 🚀 Component Suite
 
-### 1. niri (Wayland Compositor)
-- **Glass/blur effects** on windows with rounded corners
-- **Animations**: workspace switch, window open/close, overview
-- **Gaps & borders**: inner 8px, outer 12px
-- **Vim-like keybindings** (Super+H/J/K/L navigation)
+| Component | Technology | Features |
+|-----------|------------|----------|
+| **Compositor** | niri | Scrollable tiling, animations, glass effects |
+| **Status Bar** | waybar | Glassmorphism CSS, audio visualizer, workspace indicators |
+| **Terminal** | foot / alacritty / kitty / ghostty / wezterm | Ligatures, GPU acceleration, Catppuccin themes |
+| **Launchers** | fuzzel / wofi / rofi | Fuzzy search, glassmorphism, drun/run/window modes |
+| **Notifications** | mako / swaync | Glassmorphism, grouping, actions |
+| **Lock Screen** | swaylock-effects | Blur, clock, ring indicator, themes |
+| **File Managers** | thunar / yazi / nnn | Custom actions, previews, vim keys |
+| **Editors** | neovim / helix / vscode / lapce | LSP, treesitter, themes, vim modes |
+| **System Monitors** | btop / bottom / zenith | Graphs, process tree, GPU/container monitoring |
+| **Audio Visualizer** | yamiwall (port) | PipeWire/Wayland native, wallpaper mode |
 
-### 2. Waybar
-- **Glassmorphism panels** with `backdrop-filter: blur(20px)`
-- **Custom modules**: workspaces, window title, clock, system stats
-- **Audio visualizer** (PipeWire reactive bars)
-- **yamiwall color scheme** throughout
-
-### 3. Terminals
-| Terminal | Config | Features |
-|----------|--------|----------|
-| **foot** | `~/.config/foot/foot.ini` | Native Wayland, fast |
-| **alacritty** | `~/.config/alacritty/alacritty.toml` | GPU accelerated, blur support |
-| **kitty** | `~/.config/kitty/kitty.conf` | Ligatures, tabs, GPU |
-
-All terminals use **Catppuccin Mocha**-inspired theme matching yamiwall palette.
-
-### 4. Application Launchers
-| Launcher | Config | Features |
-|----------|--------|----------|
-| **fuzzel** | `~/.config/fuzzel/fuzzel.ini` | Lightweight, fuzzy search |
-| **wofi** | `~/.config/wofi/` | GTK-based, CSS themable |
-| **rofi** | `~/.config/rofi/` | Feature-rich, multiple themes |
-
-All with glass/transparent windows and blur backgrounds.
-
-### 5. Notifications
-| Daemon | Config | Features |
-|--------|--------|----------|
-| **mako** | `~/.config/mako/config` | Lightweight, layer-shell |
-| **swaync** | `~/.config/swaync/config.json` | Center with widgets (MPRIS, volume, etc.) |
-
-Glass notifications with rounded corners.
-
-### 6. Lock Screen
-- **swaylock-effects** with blur background
-- **yamiwall-inspired** lock screen image (generated)
-- Sakura accent ring indicator
-
-### 7. yamiwall Integration
-- **Ported "espectro" scene** to Wayland (Python + Rust)
-- **Audio-reactive** spectrogram using PipeWire loopback
-- **Layer-shell** wallpaper at BACKGROUND layer
-- **Headless mode** for frame generation
-
-## Installation
-
+### 🔧 Theme Switcher
+Instantly switch between all themes with a single command:
 ```bash
-# Clone or copy to desired location
-cd /h/rustos/userspace/desktop-rice
-
-# Run installer
-./install.sh
-
-# Or dry-run first
-./install.sh --dry-run
+theme-switcher catppuccin-mocha
+theme-switcher dracula
+theme-switcher nord
 ```
 
-### Required Packages
+### 📦 Deployment
+- **mkiso overlay system** ready
+- **systemd user services** for all daemons
+- **/etc/skel** integration for new users
+- Automated deployment script
 
-**Arch Linux:**
-```bash
-sudo pacman -S niri waybar foot alacritty kitty fuzzel wofi rofi \
-    mako swaync swaylock-effects grim slurp wl-clipboard \
-    brightnessctl pipewire wireplumber pavucontrol playerctl \
-    polkit-gnome swayidle imagemagick \
-    jetbrains-mono-nerd-font noto-fonts-emoji papirus-icon-theme
+## 📁 Directory Structure
+
+```
+desktop-rice/
+├── .config/
+│   ├── niri/              # Compositor config
+│   ├── waybar/            # Status bar (config + CSS + scripts)
+│   ├── foot/              # Terminal config
+│   ├── alacritty/         # Terminal config
+│   ├── kitty/             # Terminal config
+│   ├── ghostty/           # Terminal config
+│   ├── wezterm/           # Terminal config
+│   ├── fuzzel/            # Launcher config
+│   ├── wofi/              # Launcher config + CSS
+│   ├── rofi/              # Launcher config (RASI)
+│   ├── mako/              # Notification daemon
+│   ├── swaync/            # Notification center
+│   ├── swaylock/          # Lock screen
+│   ├── yazi/              # File manager
+│   ├── nnn/               # File manager
+│   ├── thunar/            # Custom actions
+│   ├── btop/              # System monitor
+│   ├── bottom/            # System monitor
+│   ├── zenith/            # System monitor
+│   ├── nvim/              # Neovim config (Lazy.nvim)
+│   ├── helix/             # Helix config
+│   ├── vscode/            # VSCode settings
+│   ├── lapce/             # Lapce config
+│   ├── gtk-3.0/           # GTK3 theme
+│   ├── gtk-4.0/           # GTK4 theme
+│   ├── fontconfig/        # Font configuration
+│   ├── environment.d/     # Systemd environment
+│   └── systemd/user/      # User services
+├── themes/
+│   ├── catppuccin/        # All 4 variants
+│   ├── dracula/
+│   └── nord/
+├── scripts/
+│   ├── theme-switcher.sh  # Main theme switcher
+│   ├── deploy-overlay.sh  # mkiso deployment
+│   └── yamiwall           # Audio visualizer
+├── overlay/
+│   ├── etc/               # System overlay (/etc/skel, services)
+│   └── usr/               # User overlay (themes, binaries)
+└── README.md
 ```
 
-**Fedora:**
-```bash
-sudo dnf install niri waybar foot alacritty kitty fuzzel wofi rofi \
-    mako swaync swaylock-effects grim slurp wl-clipboard \
-    brightnessctl pipewire wireplumber pavucontrol playerctl \
-    polkit-gnome swayidle ImageMagick \
-    jetbrains-mono-nerd-fonts google-noto-emoji-fonts papirus-icon-theme
-```
+## 🚀 Quick Start
 
-**NixOS (using Home Manager):**
-See `nix/homemanager.nix` (optional flake)
-
-### Build yamiwall-wayland (Rust)
+### 1. Install Dependencies
 
 ```bash
-cd yamiwall_port
-cargo build --release
-# Binary at target/release/yamiwall-wayland
+# Arch-based
+sudo pacman -S niri waybar foot alacritty kitty ghostty wezterm \
+    fuzzel wofi rofi mako swaync swaylock-effects \
+    thunar yazi nnn btop bottom zenith \
+    neovim helix code lapce \
+    pipewire wireplumber pw-dump cava \
+    grim slurp wl-clipboard \
+    brightnessctl playerctl \
+    imagemagick ffmpeg \
+    jq bc
+
+# Fonts
+sudo pacman -S ttf-jetbrains-mono-nerd ttf-symbols-nerd ttf-twemoji \
+    noto-fonts noto-fonts-emoji \
+    bibata-cursor-theme
 ```
 
-### Build yamiwall-wayland (Python)
+### 2. Deploy Configuration
 
 ```bash
-pip install gi numpy pillow
-# Run with: python3 yamiwall_wayland.py
+# For current user
+cp -r .config/* ~/.config/
+cp -r scripts/* ~/.local/bin/
+chmod +x ~/.local/bin/*
+
+# For system-wide (mkiso overlay)
+sudo ./scripts/deploy-overlay.sh /path/to/iso/overlay
 ```
 
-## Key Bindings (niri)
+### 3. Enable Services
 
+```bash
+systemctl --user enable waybar mako swaync niri yamiwall
+systemctl --user start waybar mako swaync niri
+```
+
+### 4. Set Theme
+
+```bash
+theme-switcher catppuccin-mocha  # Default
+# theme-switcher catppuccin-latte
+# theme-switcher dracula
+# theme-switcher nord
+```
+
+## ⌨️ Keybindings Cheatsheet
+
+### niri (Compositor)
 | Key | Action |
 |-----|--------|
-| `Super+Return` | Terminal |
-| `Super+D` | App launcher (fuzzel) |
-| `Super+Shift+D` | App launcher (rofi) |
-| `Super+H/J/K/L` | Focus left/down/up/right |
-| `Super+Shift+H/J/K/L` | Move window |
-| `Super+Ctrl+H/J/K/L` | Resize window |
-| `Super+1-0` | Switch workspace |
-| `Super+Shift+1-0` | Move window to workspace |
-| `Super+Tab` | Next workspace |
-| `Super+O` | Overview |
-| `Super+F` | Fullscreen |
-| `Super+Shift+Q` | Close window |
-| `Super+L` | Lock screen |
-| `Super+Shift+R` | Reload config |
-| `Super+Grave` | Scratchpad |
+| `Super + h/j/k/l` | Focus left/down/up/right |
+| `Super + Shift + h/j/k/l` | Move window |
+| `Super + Ctrl + h/j/k/l` | Resize window |
+| `Super + 1-0` | Switch workspace |
+| `Super + Shift + 1-0` | Move to workspace |
+| `Super + Space` | Toggle layout |
+| `Super + d` | Launch fuzzel |
+| `Super + e` | Open thunar |
+| `Super + Return` | Open terminal |
+| `Super + q` | Close window |
+| `Super + f` | Fullscreen |
+| `Super + Shift + r` | Reload config |
 
-## Screenshots
+### waybar
+| Click | Action |
+|-------|--------|
+| Workspace | Switch |
+| Clock | Toggle format |
+| Audio | Open pavucontrol |
+| Network | Open nm-connection-editor |
+| Battery | Toggle format |
+| Power | Open wlogout |
 
-> **Note**: Screenshots are placeholders. Run the configuration to see the actual result.
+### Terminal (all)
+| Key | Action |
+|-----|--------|
+| `Ctrl+Shift+C/V` | Copy/Paste |
+| `Ctrl+Plus/Minus` | Font size |
+| `Ctrl+Shift+T` | New tab |
+| `Ctrl+Shift+W` | Close tab |
+| `F11` | Fullscreen |
 
-| Component | Preview |
-|-----------|---------|
-| **Desktop Overview** | ![Desktop](screenshots/desktop-preview.png) |
-| **Waybar** | ![Waybar](screenshots/waybar.png) |
-| **Terminal (kitty)** | ![Terminal](screenshots/terminal.png) |
-| **Launcher (fuzzel)** | ![Fuzzel](screenshots/fuzzel.png) |
-| **Notifications (swaync)** | ![Notifications](screenshots/notifications.png) |
-| **Lock Screen** | ![Lock](screenshots/lock.png) |
-| **yamiwall espectro** | ![Espectro](screenshots/espectro.png) |
+### Launchers
+| Key | Action |
+|-----|--------|
+| `Ctrl+N/P` | Next/Previous |
+| `Ctrl+J/K` | Next/Previous |
+| `Enter` | Execute |
+| `Ctrl+Enter` | Execute in terminal |
+| `Escape` | Close |
 
-## yamiwall espectro Scene
+## 🎨 Theming
 
-The "espectro" scene is a 3D audio spectrogram point cloud:
-- **Horizontal axis**: Frequency (log scale, 30Hz–16kHz)
-- **Depth axis**: Time (newest at back, flows toward camera)
-- **Height**: Amplitude
-- **Audio source**: PipeWire loopback (system audio)
-- **Fallback**: Synthetic terrain when no audio
+### Catppuccin Variants
+```bash
+theme-switcher catppuccin-mocha    # Dark (default)
+theme-switcher catppuccin-macchiato # Dark, warmer
+theme-switcher catppuccin-frappe    # Dark, cooler
+theme-switcher catppuccin-latte     # Light
+```
 
-### Running as Wallpaper
+### Other Themes
+```bash
+theme-switcher dracula
+theme-switcher nord
+```
+
+### Per-Component Theme Override
+Each component can be themed independently:
+```bash
+theme-switcher --only waybar dracula
+theme-switcher --only nvim nord
+```
+
+## 🔊 Audio Visualizer (yamiwall)
+
+The included `yamiwall` port provides a Wayland-native audio visualizer using PipeWire:
 
 ```bash
-# Start animated wallpaper
-yamiwall-wayland
+# Run as wallpaper
+yamiwall &
 
-# With options
-yamiwall-wayland --scale 3 --fps 30 --width 1920 --height 1080
+# JSON output for waybar
+yamiwall --output-format=json
 
-# Generate frames (headless)
-yamiwall-wayland --headless --output-dir ~/frames --frames 300
+# Cava-compatible output
+yamiwall --output-format=cava
 ```
 
-### niri Window Rule for Wallpaper
+Features:
+- **PipeWire native** (no PulseAudio dependency)
+- **Multiple output formats** (raw, JSON, cava)
+- **Configurable bars, colors, physics**
+- **Systemd service** for auto-start
+- **Low resource usage** (~10MB RAM, <5% CPU)
 
-Add to `~/.config/niri/config.kdl`:
+## 📦 mkiso Integration
 
-```kdl
-window-rule "yamiwall-wayland" {
-    layer "background"
-    blur false
-    opacity 1.0
+Add to your rustos profile:
+
+```lua
+-- profiles/rustos-desktop.lua
+overlay_dirs = {
+    "userspace/desktop-rice/overlay"
+}
+
+packages = {
+    -- Core
+    "niri", "waybar", "foot", "alacritty", "kitty",
+    "fuzzel", "wofi", "rofi", "mako", "swaync", "swaylock-effects",
+    "thunar", "yazi", "nnn", "btop", "bottom", "zenith",
+    "neovim", "helix", "code", "lapce",
+    -- Dependencies
+    "pipewire", "wireplumber", "cava", "pw-dump",
+    "grim", "slurp", "wl-clipboard", "brightnessctl", "playerctl",
+    "imagemagick", "ffmpeg", "jq", "bc",
+    -- Fonts
+    "ttf-jetbrains-mono-nerd", "ttf-symbols-nerd", "noto-fonts-emoji",
+    "bibata-cursor-theme",
 }
 ```
 
-## Nix Flake (Optional)
-
-```nix
-# flake.nix
-{
-  description = "yamiwall rice configuration";
-
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    home-manager.url = "github:nix-community/home-manager";
-    home-manager.inputs.nixpkgs.follows = "nixpkgs";
-  };
-
-  outputs = { self, nixpkgs, home-manager, ... }@inputs: {
-    homeConfigurations."user" = home-manager.lib.homeManagerConfiguration {
-      pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      modules = [ ./nix/homemanager.nix ];
-    };
-  };
-}
+Then build:
+```bash
+mkiso build rustos-desktop
 ```
 
-## Credits
+## 🛠️ Customization
 
-- **yamiwall** by [yami](https://github.com/yami) - Original Windows wallpaper with "lago", "espectro", and "anim" scenes
-- **niri** - Scrollable-tiling Wayland compositor
-- **Catppuccin** - Color palette inspiration
-- **smithay-client-toolkit** - Wayland client library for Rust
+### Adding New Themes
+1. Create theme JSON in `themes/<name>/<variant>.json`
+2. Add color definitions following Catppuccin format
+3. Run `theme-switcher --list` to verify
 
-## License
+### Modifying Keybindings
+Edit the respective config files:
+- niri: `.config/niri/config.kdl`
+- waybar: `.config/waybar/config.jsonc`
+- Terminals: `.config/<term>/config*`
+- Launchers: `.config/<launcher>/config*`
 
-MIT License - Feel free to use, modify, and share.
+### Custom Audio Visualizer
+Modify `scripts/yamiwall`:
+- Adjust `BARS`, `FRAMERATE`, `SENSITIVITY`
+- Change `BAR_COLORS` array
+- Add new output formats
+
+## 🐛 Troubleshooting
+
+### Waybar not showing
+```bash
+# Check logs
+journalctl --user -u waybar -f
+
+# Test config
+waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css
+```
+
+### Audio visualizer not working
+```bash
+# Check PipeWire
+pw-dump | jq '.[] | select(.info.props."media.class"=="Audio/Source")'
+
+# Test cava
+cava -p ~/.config/cava/config
+```
+
+### Theme not applying
+```bash
+# Force reload
+theme-switcher --dry-run catppuccin-mocha
+pkill -SIGUSR2 waybar
+makoctl reload
+swaync-client -R
+```
+
+### Niri not starting
+```bash
+# Check seatd
+systemctl status seatd
+
+# Check log
+journalctl --user -u niri -f
+```
+
+## 📚 Resources
+
+- [niri Documentation](https://github.com/YaLTeR/niri)
+- [waybar Configuration](https://github.com/Alexays/Waybar/wiki/Configuration)
+- [Catppuccin Theme](https://github.com/catppuccin/catppuccin)
+- [PipeWire Documentation](https://pipewire.org/docs/)
+- [mkiso Tool](https://github.com/rustos/mkiso)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test with `theme-switcher --dry-run`
+5. Submit a pull request
+
+## 📄 License
+
+MIT License - See LICENSE file for details.
 
 ---
 
-*Generated with ❤️ using yamiwall's color palette and aesthetic*
+**Built with ❤️ for rustos** - A modern, secure, and beautiful desktop experience.

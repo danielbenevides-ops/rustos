@@ -3,10 +3,14 @@ name = "braille"
 version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
-description = "Braille display service for RustOS (brltty)"
+description = "Braille display (brltty) support for RustOS"
+repository = "https://github.com/rustos/rustos"
 
 [dependencies]
 a11y-core = { path = "../a11y-core" }
+wayland-client = { workspace = true, optional = true }
+wayland-protocols = { workspace = true, optional = true }
+smithay-client-toolkit = { workspace = true, optional = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
@@ -14,5 +18,15 @@ serde_json = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+clap = { workspace = true }
 config = { workspace = true }
-nix = { workspace = true }
+dirs = { workspace = true }
+notify = { workspace = true }
+brltty = { version = "0.1", optional = true, package = "brlapi" }
+serialport = { version = "4.0", features = ["default"] }
+
+[features]
+default = ["brltty", "serial"]
+wayland = ["dep:wayland-client", "dep:wayland-protocols", "dep:smithay-client-toolkit", "a11y-core/wayland"]
+brltty = ["dep:brltty"]
+serial = []

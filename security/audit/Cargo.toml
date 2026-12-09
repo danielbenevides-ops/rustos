@@ -43,8 +43,26 @@ webpki = "0.22"
 nom = "7.1"
 regex = "1.10"
 
+# Compression
+flate2 = "1.0"
+
 # CVE database
 cve = { version = "0.3", optional = true }
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+# Windows compatibility
+#[cfg(target_os = "windows")]
+winapi = { version = "0.3", features = [
+    "winbase", "winnt", "minwindef",
+    "securitybaseapi", "handleapi", "processthreadsapi",
+    "winuser", "errhandlingapi", "libloaderapi", "synchapi",
+    "heapapi", "memoryapi", "fileapi", "ioapiset",
+    "processenv", "consoleapi", "debugapi", "profileapi",
+    "timezoneapi", "sysinfoapi", "jobapi2", "threadpoollegacyapiset",
+    "wintrust", "bcrypt", "ncrypt", "schannel",
+    "iphlpapi",
+    "sspi", "winspool", "winscard", "ws2bth", "mswsock",
+] }
 
 # Logging
 tracing = "0.1"
@@ -56,6 +74,11 @@ thiserror = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.7", features = ["serde", "v4", "v7"] }
 walkdir = "2.5"
+hostname = "0.3"
+num_cpus = "1.16"
+dirs = "5.0"
+which = "5.0"
+glob = "0.3"
 
 [dev-dependencies]
 tempfile = "3.9"

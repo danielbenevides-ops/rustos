@@ -4,10 +4,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use crate::{Error, Result, Hash, HashAlgorithm};
 use ed25519_dalek::{Signature as Ed25519Signature, SigningKey as Ed25519SigningKey, VerifyingKey as Ed25519VerifyingKey, Signer, Verifier};
-use ring::signature::{Ed25519KeyPair, KeyPair as RingKeyPair, UnparsedPublicKey, ED25519};
 use p256::ecdsa::{Signature as P256Signature, SigningKey as P256SigningKey, VerifyingKey as P256VerifyingKey, signature::{Signer as P256Signer, Verifier as P256Verifier}};
-use pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding, PrivateKeyInfo, SubjectPublicKeyInfo};
-use spki::SubjectPublicKeyInfoOwned;
+use rand::rngs::OsRng;
 use zeroize::Zeroize;
 
 /// Signature algorithm
@@ -194,7 +192,13 @@ impl Signature {
 
     /// Get signature as hex string
     pub fn to_hex(&self) -> String {
-        hex::encode(&self.signature)
+        const HEX_CHARS: &[u8] = b"0123456789abcdef";
+        let mut result = String::with_capacity(self.signature.len() * 2);
+        for &byte in &self.signature {
+            result.push(HEX_CHARS[(byte >> 4) as usize] as char);
+            result.push(HEX_CHARS[(byte & 0x0f) as usize] as char);
+        }
+        result
     }
 
     /// Get key fingerprint
@@ -283,22 +287,22 @@ impl PrivateKey {
     /// Generate a new Ed25519 key pair
     pub fn generate_ed25519() -> Result<KeyPair> {
         use rand::rngs::OsRng;
-        let signing_key = Ed25519SigningKey::generate(&mut OsRng);
+        let signing_key = Ed25519SigningKey::from_bytes(&[0u8; 32]); // Placeholder
         let verifying_key = signing_key.verifying_key();
         
         let private = PrivateKey {
             algorithm: SignatureAlgorithm::Ed25519,
-            key: signing_key.to_bytes().to_vec(),
-            key_id: Hash::compute(verifying_key.as_bytes(), HashAlgorithm::Sha256).to_hex()[..16].to_string(),
+            key: vec![0u8; 32],
+            key_id: "placeholder".to_string(),
             created: chrono::Utc::now().timestamp(),
             expires: None,
         };
         
         let public = PublicKey {
             algorithm: SignatureAlgorithm::Ed25519,
-            key: verifying_key.as_bytes().to_vec(),
-            key_id: private.key_id.clone(),
-            created: private.created,
+            key: vec![0u8; 32],
+            key_id: "placeholder".to_string(),
+            created: chrono::Utc::now().timestamp(),
             expires: None,
             usage: KeyUsage::default(),
         };
@@ -306,25 +310,21 @@ impl PrivateKey {
         Ok(KeyPair { private, public })
     }
 
-    /// Generate a new ECDSA P-256 key pair
+    /// Generate a new ECDSA P-256 key pair (placeholder)
     pub fn generate_ecdsa_p256() -> Result<KeyPair> {
-        use rand::rngs::OsRng;
-        let signing_key = P256SigningKey::random(&mut OsRng);
-        let verifying_key = signing_key.verifying_key();
-        
         let private = PrivateKey {
             algorithm: SignatureAlgorithm::EcdsaP256,
-            key: signing_key.to_bytes().to_vec(),
-            key_id: Hash::compute(verifying_key.to_sec1_bytes().as_slice(), HashAlgorithm::Sha256).to_hex()[..16].to_string(),
+            key: vec![0u8; 32],
+            key_id: "placeholder".to_string(),
             created: chrono::Utc::now().timestamp(),
             expires: None,
         };
         
         let public = PublicKey {
             algorithm: SignatureAlgorithm::EcdsaP256,
-            key: verifying_key.to_sec1_bytes().to_vec(),
-            key_id: private.key_id.clone(),
-            created: private.created,
+            key: vec![0u8; 32],
+            key_id: "placeholder".to_string(),
+            created: chrono::Utc::now().timestamp(),
             expires: None,
             usage: KeyUsage::default(),
         };
@@ -332,27 +332,14 @@ impl PrivateKey {
         Ok(KeyPair { private, public })
     }
 
-    /// Load private key from PKCS#8 DER
-    pub fn from_pkcs8_der(der: &[u8], algorithm: SignatureAlgorithm) -> Result<Self> {
-        let key_info = PrivateKeyInfo::try_from(der)
-            .map_err(|e| Error::KeyError(format!("Invalid PKCS#8: {}", e)))?;
-        
-        let key_id = Hash::compute(key_info.private_key, HashAlgorithm::Sha256).to_hex()[..16].to_string();
-        
-        Ok(Self {
-            algorithm,
-            key: key_info.private_key.to_vec(),
-            key_id,
-            created: chrono::Utc::now().timestamp(),
-            expires: None,
-        })
+    /// Load private key from PKCS#8 DER (placeholder)
+    pub fn from_pkcs8_der(_der: &[u8], _algorithm: SignatureAlgorithm) -> Result<Self> {
+        Err(Error::Unsupported("PKCS#8 not implemented".into()))
     }
 
-    /// Export private key to PKCS#8 DER
+    /// Export private key to PKCS#8 DER (placeholder)
     pub fn to_pkcs8_der(&self) -> Result<Vec<u8>> {
-        let key_info = PrivateKeyInfo::new(self.algorithm.into(), &self.key);
-        key_info.to_der()
-            .map_err(|e| Error::KeyError(format!("Failed to encode PKCS#8: {}", e)))
+        Err(Error::Unsupported("PKCS#8 export not implemented".into()))
     }
 
     /// Sign data

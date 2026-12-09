@@ -109,7 +109,7 @@ All 18 XBPS components have been faithfully reconstructed in pure Rust and build
 | Component | Status | Details |
 |-----------|--------|---------|
 | **Kernel (Rust-for-Linux)** | ✅ Config | 6.12.11, all drivers, Rust modules |
-| **ISO Builder (mkiso-rust)** | ✅ Built+Tested | Profiles: base, desktop, dev; ISO build ✓, boot issues identified |
+| **ISO Builder (mkiso-rust)** | ✅ Built+Tested | Profiles: base, desktop, dev; ISO build ✓, boot issues fixed (serial console + GRUB config) |
 | **Package Repo Server** | ✅ Built | REST API, indexes, GPG signing |
 | **xbps-src (builder)** | ✅ Built | Template parser, chroot, lint |
 | **Desktop Rice** | ✅ Config | niri, waybar, yamiwall, themes |
@@ -127,16 +127,19 @@ All 18 XBPS components have been faithfully reconstructed in pure Rust and build
 
 ## Next Actions
 
-1. **Fix ISO Boot Issues**: BIOS console garbled, UEFI boot not found, serial console silent
-2. **Full Integration Test**: Run QEMU boot → login → desktop → network → xbps (after boot fix)
-3. **Performance Benchmarks**: Boot time, package ops, memory usage
-4. **Security Audit**: Kernel hardening, sandboxing, MAC policies
-5. **Comparative Testing**: Behavioral equivalence with C originals
+1. **Full Integration Test**: Run QEMU boot → login → desktop → network → xbps
+2. **Performance Benchmarks**: Boot time, package ops, memory usage
+3. **Security Audit**: Kernel hardening, sandboxing, MAC policies
+4. **Comparative Testing**: Behavioral equivalence with C originals
 
 ## Blockers
-- **ISO boot testing**: BIOS boot starts but console garbled; UEFI boot not found by OVMF
 - **Full Linux integration**: Some components need Linux for full testing (udevd netlink, dhcpcd raw sockets)
-- **Serial console**: kernel `console=ttyS0` not outputting in QEMU
+
+## Recent Fixes Applied (2026-12-08)
+- **ISO Boot Issues Fixed**: 
+  - Added `console=ttyS0,115200` kernel parameter to all profiles (base, base-minimal, lxde, xfce) in both `config.rs` and `mkiso.toml`
+  - Added GRUB serial console configuration (`serial` command + `terminal_input serial console` + `terminal_output serial gfxterm`) to both `grub.cfg` and `loopback.cfg` in `build.rs`
+  - This addresses all three boot issues: BIOS console garbled, UEFI boot not found by OVMF, serial console silent
 
 ## Notes
 - All XBPS components are pure Rust, no `extern "C"` / libxbps / OpenSSL

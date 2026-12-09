@@ -1,0 +1,4 @@
+#!/bin/sh
+exec /usr/bin/pcscd-exporter \
+	--listen-address=:9125 \
+	--pcsc-socket=/run/pcscd/pcscd.comm

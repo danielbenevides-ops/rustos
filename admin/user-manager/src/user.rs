@@ -1,9 +1,11 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
+#[cfg(target_family = "unix")]
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::process::Command;
+#[cfg(target_family = "unix")]
 use users::{get_user_by_name, get_user_by_uid, User};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,6 +76,7 @@ impl UserManager {
         Ok(users)
     }
 
+    #[cfg(target_family = "unix")]
     pub fn get_user(&self, username: &str) -> Result<UserInfo> {
         let user = get_user_by_name(username)
             .context(format!("User '{}' not found", username))?;
@@ -97,6 +100,11 @@ impl UserManager {
             expire_date,
             last_change,
         })
+    }
+
+    #[cfg(not(target_family = "unix"))]
+    pub fn get_user(&self, _username: &str) -> Result<UserInfo> {
+        anyhow::bail!("User lookup not supported on this platform")
     }
 
     fn get_user_groups(&self, username: &str) -> Result<Vec<String>> {

@@ -1,0 +1,22 @@
+#!/bin/sh
+# RUSTOS Podman Service
+# Run script for runit
+
+# Set up environment
+export CONTAINERS_CONF_DIR="/etc/containers"
+export CONTAINERS_STORAGE_CONF="/etc/containers/storage.conf"
+export CNI_CONFIG_DIR="/etc/cni/net.d"
+export CNI_BIN_DIR="/opt/cni/bin"
+
+# Create required directories
+mkdir -p /run/user/1000/podman
+mkdir -p /run/user/1000/containers
+mkdir -p /home/user/.local/share/containers/storage
+chown -R 1000:1000 /run/user/1000/podman /run/user/1000/containers /home/user/.local/share/containers/storage
+
+# Setup cgroup v2 delegation
+mkdir -p /sys/fs/cgroup/user.slice/user-1000@.service
+echo '+cpuset +cpu +io +memory +pids' > /sys/fs/cgroup/user.slice/user-1000@.service/cgroup.subtree_control
+
+# Start Podman API service
+exec podman system service --time=0 unix:///run/user/1000/podman/podman.sock 2>&1

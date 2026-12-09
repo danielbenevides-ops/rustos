@@ -206,7 +206,7 @@ impl OsvClient {
             } else {
                 (Severity::Medium, None, None)
             }
-        } else if let Some(severities) = vuln.severity.first() {
+        } else if let Some(severities) = vuln.severity?.first() {
             let score = severities.score.parse::<f64>().unwrap_or(5.0);
             (score_to_severity(score), Some(score), None)
         } else {

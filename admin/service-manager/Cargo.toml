@@ -12,6 +12,7 @@ serde_json = { workspace = true }
 clap = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
 ratatui = { workspace = true }
 crossterm = { workspace = true }
 egui = { workspace = true }
@@ -19,4 +20,3 @@ eframe = { workspace = true }
 nix = { workspace = true }
 chrono = { workspace = true }
 dirs = { workspace = true }
-which = { workspace = true }

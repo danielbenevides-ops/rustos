@@ -8,7 +8,8 @@ use crate::common::error::*;
 use crate::common::utils::*;
 use anyhow::Result;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use chrono::{DateTime, Utc, Duration};
 
 pub struct CveManager {
@@ -27,7 +28,7 @@ impl CveManager {
                 .to_string());
         
         let database = database::CveDatabase::new(&db_path).await?;
-        let matcher = matcher::CveMatcher::new(database.clone());
+        let matcher = matcher::CveMatcher::new(Arc::new(database.clone()));
         
         Ok(Self { database, matcher })
     }

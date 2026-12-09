@@ -66,7 +66,7 @@ impl AtomicUpdate {
         
         // Write to staging partition
         let staging_path = self.layout.partition_path(self.staging_partition);
-        self.write_partition(staging_path, package_data).await?;
+        self.write_partition(staging_path.clone(), package_data).await?;
         
         // Verify written data
         let written = std::fs::read(&staging_path)?;
@@ -301,7 +301,15 @@ impl PartitionLayout {
         
         // Atomic symlink update
         let temp_marker = self.active_marker.with_extension("tmp");
-        std::os::unix::fs::symlink(&target, &temp_marker)?;
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&target, &temp_marker)?;
+        }
+        #[cfg(not(unix))]
+        {
+            // On Windows, copy the marker file instead
+            std::fs::copy(&target, &temp_marker)?;
+        }
         std::fs::rename(&temp_marker, &self.active_marker)?;
         
         // Update bootloader if needed

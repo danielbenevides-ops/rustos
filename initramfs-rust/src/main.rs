@@ -135,7 +135,9 @@ fn main() -> Result<()> {
         .finish();
     tracing::subscriber::set_global_default(subscriber)?;
 
-    let rt = tokio::runtime::Runtime::new()?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
     rt.block_on(async {
         match cli.command {
             Commands::Build { profile, kernel, compression, output } => {
@@ -159,7 +161,7 @@ async fn build_initramfs(
 ) -> Result<()> {
     info!("Building initramfs from profile: {}", profile_name);
 
-    let profile_mgr = ProfileManager::new()?;
+    let mut profile_mgr = ProfileManager::new()?;
     let profile = profile_mgr.load_profile(&profile_name).await?;
 
     let kernel_ver = kernel_version.unwrap_or_else(|| kernel::detect_kernel_version().unwrap_or_default());
@@ -180,8 +182,20 @@ async fn build_initramfs(
 }
 
 async fn list_modules(category: Option<String>) -> Result<()> {
-    let modules = module::ModuleRegistry::load_default()?;
+    let registry = module::ModuleRegistry::load_default()?;
+    let modules = registry.get_all();
     let modules = if let Some(cat) = category {
+        let cat = match cat.to_lowercase().as_str() {
+            "base" => module::ModuleCategory::Base,
+            "busybox" => module::ModuleCategory::Busybox,
+            "kmod" => module::ModuleCategory::Kmod,
+            "udevd" => module::ModuleCategory::Udevd,
+            "runit" => module::ModuleCategory::Runit,
+            "network" => module::ModuleCategory::Network,
+            "filesystem" => module::ModuleCategory::Filesystem,
+            "crypto" => module::ModuleCategory::Crypto,
+            _ => module::ModuleCategory::Custom,
+        };
         modules.into_iter().filter(|m| m.category == cat).collect()
     } else {
         modules

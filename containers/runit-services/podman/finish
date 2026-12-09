@@ -1,0 +1,14 @@
+#!/bin/sh
+# RUSTOS Podman Service
+# Finish script for runit
+
+echo "Podman service stopped with code $1"
+
+# Cleanup containers
+podman kill --all 2>/dev/null || true
+podman container prune -f 2>/dev/null || true
+
+# Cleanup cgroups
+rmdir /sys/fs/cgroup/user.slice/user-1000@.service/* 2>/dev/null || true
+
+exit 0

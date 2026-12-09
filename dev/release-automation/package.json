@@ -1,0 +1,29 @@
+{
+  "name": "rustos-release-automation",
+  "version": "0.1.0",
+  "description": "Release automation for rustOS (cargo-release, changelog, xbps)",
+  "main": "index.js",
+  "scripts": {
+    "release:patch": "cargo release patch --no-dev-version --no-publish --execute",
+    "release:minor": "cargo release minor --no-dev-version --no-publish --execute",
+    "release:major": "cargo release major --no-dev-version --no-publish --execute",
+    "changelog": "git-cliff --config .cliff.toml -o CHANGELOG.md",
+    "changelog:unreleased": "git-cliff --config .cliff.toml --unreleased",
+    "xbps:build": "node build-xbps.js",
+    "xbps:publish": "node publish-xbps.js",
+    "generate:all": "node generate-release.js"
+  },
+  "keywords": [
+    "release",
+    "cargo-release",
+    "changelog",
+    "xbps",
+    "rustOS"
+  ],
+  "author": "rustOS Team",
+  "license": "MIT",
+  "dependencies": {
+    "cargo-release": "^0.24.0",
+    "git-cliff": "^2.0.0"
+  }
+}

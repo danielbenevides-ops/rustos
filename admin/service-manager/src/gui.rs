@@ -18,7 +18,7 @@ pub async fn run_gui(manager: RunitManager) -> Result<()> {
 
     let app = ServiceManagerApp::new(manager);
     eframe::run_native("Service Manager", options, Box::new(|_cc| Box::new(app)))
-        .context("Failed to run GUI")?;
+        .map_err(|e| anyhow::anyhow!("Failed to run GUI: {}", e))?;
     Ok(())
 }
 
@@ -137,9 +137,9 @@ impl eframe::App for ServiceManagerApp {
                     }
                     
                     if enabled {
-                        text = text.append(egui::RichText::new(" [ENABLED]").color(egui::Color32::GRAY).small());
+                        text = egui::RichText::new(format!("{} [ENABLED]", text.text())).color(text.color()).size(text.size());
                     } else {
-                        text = text.append(egui::RichText::new(" [DISABLED]").color(egui::Color32::GRAY).small());
+                        text = egui::RichText::new(format!("{} [DISABLED]", text.text())).color(text.color()).size(text.size());
                     }
 
                     let response = ui.selectable_label(is_selected, text);

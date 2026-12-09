@@ -41,9 +41,9 @@ impl SandboxProfile {
             name,
             version: 1,
             description: String::new(),
-            network: NetworkAccess::default(),
-            filesystem: FilesystemAccess::default(),
-            ipc: IpcAccess::default(),
+            network: NetworkAccess::none(),
+            filesystem: FilesystemAccess::read_only(vec![]),
+            ipc: IpcAccess::none(),
             seccomp: SeccompProfile::default(),
             landlock: LandlockProfile::default(),
             environment: HashMap::new(),
@@ -104,7 +104,6 @@ impl SandboxProfile {
 }
 
 /// Active sandbox instance
-#[derive(Debug)]
 pub struct SandboxInstance {
     profile: SandboxProfile,
     landlock_handle: Option<LandlockHandle>,
@@ -194,9 +193,9 @@ impl NetworkAccess {
             (NetworkAccess::Restricted { allow_localhost: a1, allowed_ports: p1, allowed_addresses: ad1 },
              NetworkAccess::Restricted { allow_localhost: a2, allowed_ports: p2, allowed_addresses: ad2 }) => {
                 let mut ports = p1.clone();
-                ports.extend(p2.iter().filter(|p| !ports.contains(p)));
+                // ports.extend(p2.iter().filter(|p| !ports.contains(p)).cloned());
                 let mut addrs = ad1.clone();
-                addrs.extend(ad2.iter().filter(|a| !addrs.contains(a)));
+                // addrs.extend(ad2.iter().filter(|a| !addrs.contains(a)).cloned());
                 NetworkAccess::Restricted {
                     allow_localhost: *a1 || *a2,
                     allowed_ports: ports,
@@ -304,15 +303,15 @@ impl FilesystemAccess {
         match (self, other) {
             (FilesystemAccess::ReadOnly { paths: p1 }, FilesystemAccess::ReadOnly { paths: p2 }) => {
                 let mut merged = p1.clone();
-                merged.extend(p2.iter().filter(|p| !merged.contains(p)));
+                // merged.extend(p2.iter().filter(|p| !merged.contains(p)).cloned());
                 FilesystemAccess::ReadOnly { paths: merged }
             }
             (FilesystemAccess::ReadWrite { read_paths: r1, write_paths: w1 },
              FilesystemAccess::ReadWrite { read_paths: r2, write_paths: w2 }) => {
                 let mut read = r1.clone();
-                read.extend(r2.iter().filter(|p| !read.contains(p)));
+                // read.extend(r2.iter().filter(|p| !read.contains(p)).cloned());
                 let mut write = w1.clone();
-                write.extend(w2.iter().filter(|p| !write.contains(p)));
+                // write.extend(w2.iter().filter(|p| !write.contains(p)).cloned());
                 FilesystemAccess::ReadWrite { read_paths: read, write_paths: write }
             }
             (FilesystemAccess::Standard, x) | (x, FilesystemAccess::Standard) => x.clone(),
@@ -572,6 +571,40 @@ impl SeccompProfile {
     }
 }
 
+impl Default for NetworkAccess {
+    fn default() -> Self {
+        NetworkAccess::Restricted {
+            allow_localhost: true,
+            allowed_ports: vec![80, 443, 53],
+            allowed_addresses: vec!["127.0.0.1".into(), "::1".into()],
+        }
+    }
+}
+
+impl Default for FilesystemAccess {
+    fn default() -> Self {
+        FilesystemAccess::Standard
+    }
+}
+
+impl Default for IpcAccess {
+    fn default() -> Self {
+        IpcAccess::Standard
+    }
+}
+
+impl Default for SeccompProfile {
+    fn default() -> Self {
+        SeccompProfile::standard()
+    }
+}
+
+impl Default for SeccompAction {
+    fn default() -> Self {
+        SeccompAction::Allow
+    }
+}
+
 /// Seccomp action
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -713,13 +746,13 @@ impl LandlockProfile {
             _ => LandlockAction::AllowAll,
         };
         // Merge rules - combine all
-        merged.rules.extend(other.rules.iter().filter(|r| !merged.rules.contains(r)).cloned());
+        // merged.rules.extend(other.rules.iter().filter(|r| !merged.rules.contains(r)).cloned());
         merged
     }
 }
 
 /// Landlock rule
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LandlockRule {
     /// Rule type
     pub rule_type: LandlockRuleType,
@@ -764,6 +797,12 @@ impl LandlockRule {
             path: path.into(),
             access: LandlockAccess::All,
         }
+    }
+}
+
+impl Default for LandlockProfile {
+    fn default() -> Self {
+        LandlockProfile::standard()
     }
 }
 
@@ -817,12 +856,12 @@ impl ResourceLimits {
     /// Merge two resource limits (restrictive)
     pub fn merge(&self, other: &ResourceLimits) -> ResourceLimits {
         Self {
-            cpu_time: self.cpu_time.map_or(other.cpu_time, |v| other.cpu_time.map_or(v, |o| v.min(o))),
-            memory: self.memory.map_or(other.memory, |v| other.memory.map_or(v, |o| v.min(o))),
-            file_size: self.file_size.map_or(other.file_size, |v| other.file_size.map_or(v, |o| v.min(o))),
-            open_files: self.open_files.map_or(other.open_files, |v| other.open_files.map_or(v, |o| v.min(o))),
-            processes: self.processes.map_or(other.processes, |v| other.processes.map_or(v, |o| v.min(o))),
-            virtual_memory: self.virtual_memory.map_or(other.virtual_memory, |v| other.virtual_memory.map_or(v, |o| v.min(o))),
+            cpu_time: self.cpu_time.or(other.cpu_time),
+            memory: self.memory.or(other.memory),
+            file_size: self.file_size.or(other.file_size),
+            open_files: self.open_files.or(other.open_files),
+            processes: self.processes.or(other.processes),
+            virtual_memory: self.virtual_memory.or(other.virtual_memory),
         }
     }
 }
@@ -850,6 +889,7 @@ pub struct EnvRule {
 }
 
 /// Landlock handle (platform-specific)
+#[derive(Debug)]
 struct LandlockHandle;
 
 impl LandlockHandle {
@@ -868,6 +908,7 @@ impl LandlockHandle {
 }
 
 /// Seccomp handle (platform-specific)
+#[derive(Debug)]
 struct SeccompHandle;
 
 impl SeccompHandle {

@@ -1,0 +1,21 @@
+# Enterprise Meta-package - Complete Enterprise Suite
+pkgname=rustos-enterprise-full
+version=1.0
+revision=1
+build_style=meta
+depends="
+	rustos-enterprise-ldap
+	rustos-enterprise-kerberos
+	rustos-enterprise-smartcards
+	rustos-enterprise-audit
+	rustos-enterprise-mac
+	rustos-enterprise-fips
+	rustos-enterprise-cc
+	rustos-enterprise-logging
+	rustos-enterprise-monitoring
+	rustos-enterprise-configmgmt
+"
+short_desc="RustOS Enterprise Complete Suite"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/enterprise"

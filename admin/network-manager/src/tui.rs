@@ -241,7 +241,7 @@ impl NetApp {
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([Constraint::Length(3), Constraint::Min(0)])
-            .split(f.area());
+            .split(f.size());
 
         // Tabs
         let tabs = Tabs::new(

@@ -266,26 +266,13 @@ impl Compressor {
         anyhow::bail!("xz feature not enabled")
     }
 
-    // LZ4 implementation
+    // LZ4 implementation using lz4_flex
     #[cfg(feature = "lz4")]
     fn compress_lz4(&self, input: &[u8]) -> Result<Vec<u8>> {
-        use lzzzz::lz4::block::compress;
+        use lz4_flex::compress_prepend_size;
 
-        // Use a simple acceleration level (1-10, higher = faster but less compression)
-        let acceleration = match self.level {
-            1..=4 => 4,
-            5..=9 => 1,
-            10..=12 => 1,
-            _ => 1,
-        };
-
-        // Allocate output buffer (max compressed size is input size + 0.4% + 16 bytes)
-        let max_dst_size = input.len() + (input.len() / 255) + 16;
-        let mut dst = vec![0u8; max_dst_size];
-        let compressed_size = compress(input, &mut dst, acceleration)
-            .map_err(|e| anyhow::anyhow!("LZ4 compression failed: {}", e))?;
-        dst.truncate(compressed_size);
-        Ok(dst)
+        // lz4_flex doesn't have compression level, just use default
+        Ok(compress_prepend_size(input))
     }
 
     #[cfg(not(feature = "lz4"))]
@@ -295,15 +282,10 @@ impl Compressor {
 
     #[cfg(feature = "lz4")]
     fn decompress_lz4(&self, input: &[u8]) -> Result<Vec<u8>> {
-        use lzzzz::lz4::block::decompress;
+        use lz4_flex::decompress_size_prepended;
 
-        // For decompression, we need to know the output size
-        // Allocate a reasonable buffer (heuristic: max 4x expansion for LZ4)
-        let mut dst = vec![0u8; input.len() * 4];
-        let decompressed_size = decompress(input, &mut dst)
-            .map_err(|e| anyhow::anyhow!("LZ4 decompression failed: {}", e))?;
-        dst.truncate(decompressed_size);
-        Ok(dst)
+        decompress_size_prepended(input)
+            .map_err(|e| anyhow::anyhow!("LZ4 decompression failed: {}", e))
     }
 
     #[cfg(not(feature = "lz4"))]
@@ -415,24 +397,13 @@ impl StreamingCompressor {
 
     #[cfg(feature = "lz4")]
     fn compress_lz4_stream<R: Read, W: Write>(&self, mut reader: R, mut writer: W) -> Result<u64> {
-        use lzzzz::lz4::block::compress;
+        use lz4_flex::compress_prepend_size;
         use std::io::Read;
-
-        let acceleration = match self.level {
-            1..=4 => 4,
-            5..=9 => 1,
-            10..=12 => 1,
-            _ => 1,
-        };
 
         let mut input = Vec::new();
         reader.read_to_end(&mut input)?;
-        let max_dst_size = input.len() + (input.len() / 255) + 16;
-        let mut dst = vec![0u8; max_dst_size];
-        let compressed_size = compress(&input, &mut dst, acceleration)
-            .map_err(|e| anyhow::anyhow!("LZ4 compression failed: {}", e))?;
-        dst.truncate(compressed_size);
-        writer.write_all(&dst)?;
+        let compressed = compress_prepend_size(&input);
+        writer.write_all(&compressed)?;
         Ok(input.len() as u64)
     }
 

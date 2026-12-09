@@ -1,0 +1,5 @@
+#!/bin/sh
+# RUSTOS Wasmtime Service
+# Log script for runit
+
+exec svlogd -tt /var/log/rustos-wasmtime

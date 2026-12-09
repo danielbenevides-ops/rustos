@@ -1,0 +1,27 @@
+# Monitoring - cAdvisor
+pkgname=cadvisor
+version=0.49.1
+revision=1
+build_style=go
+go_build_args="
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/cadvisor
+	./cmd/cadvisor
+"
+go_mod_vendor="no"
+hostmakedepends="
+	go
+"
+makedepends="
+"
+depends="
+"
+short_desc="Container Advisor for Prometheus"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://github.com/google/cadvisor"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/cadvisor.run ${DESTDIR}/etc/sv/cadvisor/run
+}

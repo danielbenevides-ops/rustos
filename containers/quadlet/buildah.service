@@ -1,0 +1,35 @@
+# Quadlet service definition for Buildah - adapted for runit
+# Buildah doesn't run as a daemon, but this service ensures
+# the build environment is set up
+
+[Unit]
+Description=Buildah Build Environment
+Documentation=https://buildah.io
+Requires=containerd.service
+After=containerd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '\
+    mkdir -p /run/user/1000/buildah && \
+    mkdir -p /home/user/.local/share/containers/storage && \
+    chown -R 1000:1000 /run/user/1000/buildah /home/user/.local/share/containers/storage && \
+    echo "Buildah environment ready"'
+ExecStop=/bin/sh -c '\
+    buildah rmi -a 2>/dev/null | grep -v "untagged" || true && \
+    echo "Buildah cleanup complete"'
+
+# Rootless settings
+User=1000
+Group=1000
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/user/1000/buildah /home/user/.local/share/containers
+
+[Install]
+WantedBy=multi-user.target

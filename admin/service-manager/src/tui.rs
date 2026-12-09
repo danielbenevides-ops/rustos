@@ -231,7 +231,7 @@ impl App {
         let chunks = Layout::default()
             .direction(Direction::Horizontal)
             .constraints([Constraint::Percentage(60), Constraint::Percentage(40)])
-            .split(f.area());
+            .split(f.size());
 
         self.render_service_list(f, chunks[0]);
         
@@ -292,7 +292,7 @@ impl App {
         let paragraph = Paragraph::new(text)
             .block(Block::default().borders(Borders::ALL).title(" Logs (press Esc to close) "))
             .wrap(Wrap { trim: true })
-            .scroll((self.log_lines.len().saturating_sub(area.height as usize - 2)) as u16, 0);
+            .scroll(((self.log_lines.len().saturating_sub(area.height as usize - 2)) as u16, 0));
         f.render_widget(paragraph, area);
     }
 

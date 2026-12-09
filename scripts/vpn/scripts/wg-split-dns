@@ -1,0 +1,255 @@
+#!/bin/sh
+# wg-split-dns - Per-peer split DNS configuration for WireGuard
+
+set -e
+
+usage() {
+  cat <<EOF
+Usage: wg-split-dns COMMAND [OPTIONS]
+
+Commands:
+  add INTERFACE PEER_NAME DOMAIN DNS_SERVER    Add split DNS rule for peer
+  remove INTERFACE PEER_NAME DOMAIN            Remove split DNS rule for peer
+  list INTERFACE [PEER_NAME]                   List split DNS rules
+  enable INTERFACE PEER_NAME                   Enable split DNS for peer
+  disable INTERFACE PEER_NAME                  Disable split DNS for peer
+  push INTERFACE PEER_NAME                     Push split DNS to peer config
+  sync INTERFACE                               Sync all split DNS rules
+
+Options:
+  --search DOMAINS       Additional search domains (comma-separated)
+  --help                 Show this help
+
+Examples:
+  wg-split-dns add wg0 client1 internal.example.com 10.0.0.1
+  wg-split-dns add wg0 client1 corp.local 10.0.0.1 --search corp.local,internal.corp
+  wg-split-dns list wg0
+  wg-split-dns push wg0 client1
+  wg-split-dns sync wg0
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+SPLIT_DNS_DIR="/etc/wireguard/split-dns"
+
+cmd_add() {
+  local interface="$1"
+  local peer_name="$2"
+  local domain="$3"
+  local dns_server="$4"
+  shift 4
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] && [ -n "$domain" ] && [ -n "$dns_server" ] || die "Usage: add INTERFACE PEER_NAME DOMAIN DNS_SERVER [--search DOMAINS]"
+
+  local search_domains=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --search) search_domains="$2"; shift 2 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+
+  mkdir -p "$SPLIT_DNS_DIR/$interface/$peer_name"
+
+  local rule_file="$SPLIT_DNS_DIR/$interface/$peer_name/$domain.conf"
+  cat > "$rule_file" <<EOF
+[SplitDNS]
+Domain = $domain
+DNSServer = $dns_server
+EOF
+  [ -n "$search_domains" ] && echo "SearchDomains = $search_domains" >> "$rule_file"
+
+  echo "Added split DNS rule for $peer_name on $interface: $domain -> $dns_server"
+}
+
+cmd_remove() {
+  local interface="$1"
+  local peer_name="$2"
+  local domain="$3"
+
+  [ -n "$interface" ] && [ -n "$peer_name" ] && [ -n "$domain" ] || die "Usage: remove INTERFACE PEER_NAME DOMAIN"
+
+  local rule_file="$SPLIT_DNS_DIR/$interface/$peer_name/$domain.conf"
+  [ -f "$rule_file" ] || die "Rule not found: $rule_file"
+
+  rm -f "$rule_file"
+  echo "Removed split DNS rule for $peer_name on $interface: $domain"
+}
+
+cmd_list() {
+  local interface="$1"
+  local peer_name="${2:-}"
+
+  [ -n "$interface" ] || die "Usage: list INTERFACE [PEER_NAME]"
+
+  if [ -n "$peer_name" ]; then
+    echo "Split DNS rules for $peer_name on $interface:"
+    for rule in "$SPLIT_DNS_DIR/$interface/$peer_name"/*.conf 2>/dev/null; do
+      [ -f "$rule" ] || continue
+      local domain=$(grep "Domain" "$rule" | cut -d'=' -f2 | tr -d ' ')
+      local dns=$(grep "DNSServer" "$rule" | cut -d'=' -f2 | tr -d ' ')
+      local search=$(grep "SearchDomains" "$rule" | cut -d'=' -f2 | tr -d ' ')
+      echo "  $domain -> $dns"
+      [ -n "$search" ] && echo "    Search: $search"
+    done
+  else
+    for peer_dir in "$SPLIT_DNS_DIR/$interface"/*/ 2>/dev/null; do
+      [ -d "$peer_dir" ] || continue
+      local pn=$(basename "$peer_dir")
+      echo "Peer: $pn"
+      for rule in "$peer_dir"/*.conf 2>/dev/null; do
+        [ -f "$rule" ] || continue
+        local domain=$(grep "Domain" "$rule" | cut -d'=' -f2 | tr -d ' ')
+        local dns=$(grep "DNSServer" "$rule" | cut -d'=' -f2 | tr -d ' ')
+        echo "  $domain -> $dns"
+      done
+      echo ""
+    done
+  fi
+}
+
+cmd_enable() {
+  local interface="$1"
+  local peer_name="$2"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: enable INTERFACE PEER_NAME"
+
+  local peer_conf="/etc/wireguard/peers/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  # Add PostUp/PreDown to main interface config for this peer
+  local server_conf="/etc/wireguard/$interface.conf"
+  [ -f "$server_conf" ] || die "Server config not found: $server_conf"
+
+  # Generate PostUp/PreDown commands for all split DNS rules for this peer
+  local post_up=""
+  local pre_down=""
+
+  for rule in "$SPLIT_DNS_DIR/$interface/$peer_name"/*.conf 2>/dev/null; do
+    [ -f "$rule" ] || continue
+    local domain=$(grep "Domain" "$rule" | cut -d'=' -f2 | tr -d ' ')
+    local dns=$(grep "DNSServer" "$rule" | cut -d'=' -f2 | tr -d ' ')
+    local search=$(grep "SearchDomains" "$rule" | cut -d'=' -f2 | tr -d ' ')
+
+    post_up="${post_up}systemd-resolve --interface=$interface --set-domain=$domain --set-dns=$dns; "
+    [ -n "$search" ] && post_up="${post_up}systemd-resolve --interface=$interface --set-domain=$search; "
+    pre_down="${pre_down}systemd-resolve --interface=$interface --revert-domain=$domain; "
+    [ -n "$search" ] && pre_down="${pre_down}systemd-resolve --interface=$interface --revert-domain=$search; "
+  done
+
+  # Update server config
+  sed -i "/^PostUp\s*=/s/$/; $post_up/" "$server_conf"
+  sed -i "/^PreDown\s*=/s/$/; $pre_down/" "$server_conf"
+
+  echo "Enabled split DNS for $peer_name on $interface"
+}
+
+cmd_disable() {
+  local interface="$1"
+  local peer_name="$2"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: disable INTERFACE PEER_NAME"
+
+  local server_conf="/etc/wireguard/$interface.conf"
+  [ -f "$server_conf" ] || die "Server config not found: $server_conf"
+
+  # Remove split DNS commands from PostUp/PreDown
+  for rule in "$SPLIT_DNS_DIR/$interface/$peer_name"/*.conf 2>/dev/null; do
+    [ -f "$rule" ] || continue
+    local domain=$(grep "Domain" "$rule" | cut -d'=' -f2 | tr -d ' ')
+    local search=$(grep "SearchDomains" "$rule" | cut -d'=' -f2 | tr -d ' ')
+
+    sed -i "s/systemd-resolve --interface=$interface --set-domain=$domain --set-dns=[^;]*; //g" "$server_conf"
+    [ -n "$search" ] && sed -i "s/systemd-resolve --interface=$interface --set-domain=$search; //g" "$server_conf"
+    sed -i "s/systemd-resolve --interface=$interface --revert-domain=$domain; //g" "$server_conf"
+    [ -n "$search" ] && sed -i "s/systemd-resolve --interface=$interface --revert-domain=$search; //g" "$server_conf"
+  done
+
+  echo "Disabled split DNS for $peer_name on $interface"
+}
+
+cmd_push() {
+  local interface="$1"
+  local peer_name="$2"
+  [ -n "$interface" ] && [ -n "$peer_name" ] || die "Usage: push INTERFACE PEER_NAME"
+
+  local peer_conf="/etc/wireguard/peers/$interface/$peer_name.conf"
+  [ -f "$peer_conf" ] || die "Peer config not found: $peer_conf"
+
+  # Add DNS entries to peer config
+  for rule in "$SPLIT_DNS_DIR/$interface/$peer_name"/*.conf 2>/dev/null; do
+    [ -f "$rule" ] || continue
+    local domain=$(grep "Domain" "$rule" | cut -d'=' -f2 | tr -d ' ')
+    local dns=$(grep "DNSServer" "$rule" | cut -d'=' -f2 | tr -d ' ')
+    local search=$(grep "SearchDomains" "$rule" | cut -d'=' -f2 | tr -d ' ')
+
+    # Add as comment in peer config for client-side use
+    sed -i "/^# SplitDNS: $domain/d" "$peer_conf"
+    echo "# SplitDNS: $domain -> $dns" >> "$peer_conf"
+    [ -n "$search" ] && echo "# SplitDNSSearch: $domain -> $search" >> "$peer_conf"
+  done
+
+  echo "Pushed split DNS rules to $peer_name config"
+}
+
+cmd_sync() {
+  local interface="$1"
+  [ -n "$interface" ] || die "Usage: sync INTERFACE"
+
+  local server_conf="/etc/wireguard/$interface.conf"
+  [ -f "$server_conf" ] || die "Server config not found: $server_conf"
+
+  # Remove all split DNS related PostUp/PreDown
+  sed -i 's/systemd-resolve --interface='"$interface"' --set-domain=[^;]*; //g' "$server_conf"
+  sed -i 's/systemd-resolve --interface='"$interface"' --revert-domain=[^;]*; //g' "$server_conf"
+
+  # Re-add for all peers with split DNS
+  for peer_dir in "$SPLIT_DNS_DIR/$interface"/*/ 2>/dev/null; do
+    [ -d "$peer_dir" ] || continue
+    local peer_name=$(basename "$peer_dir")
+
+    local post_up=""
+    local pre_down=""
+
+    for rule in "$peer_dir"/*.conf 2>/dev/null; do
+      [ -f "$rule" ] || continue
+      local domain=$(grep "Domain" "$rule" | cut -d'=' -f2 | tr -d ' ')
+      local dns=$(grep "DNSServer" "$rule" | cut -d'=' -f2 | tr -d ' ')
+      local search=$(grep "SearchDomains" "$rule" | cut -d'=' -f2 | tr -d ' ')
+
+      post_up="${post_up}systemd-resolve --interface=$interface --set-domain=$domain --set-dns=$dns; "
+      [ -n "$search" ] && post_up="${post_up}systemd-resolve --interface=$interface --set-domain=$search; "
+      pre_down="${pre_down}systemd-resolve --interface=$interface --revert-domain=$domain; "
+      [ -n "$search" ] && pre_down="${pre_down}systemd-resolve --interface=$interface --revert-domain=$search; "
+    done
+
+    if [ -n "$post_up" ]; then
+      sed -i "/^PostUp\s*=/s/$/; $post_up/" "$server_conf"
+      sed -i "/^PreDown\s*=/s/$/; $pre_down/" "$server_conf"
+    fi
+  done
+
+  echo "Synced split DNS rules for $interface"
+}
+
+main() {
+  [ $# -ge 1 ] || { usage; exit 1; }
+
+  local cmd="$1"
+  shift
+
+  case "$cmd" in
+    add) cmd_add "$1" "$2" "$3" "$4" "$@" ;;
+    remove) cmd_remove "$1" "$2" "$3" ;;
+    list) cmd_list "$1" "$2" ;;
+    enable) cmd_enable "$1" "$2" ;;
+    disable) cmd_disable "$1" "$2" ;;
+    push) cmd_push "$1" "$2" ;;
+    sync) cmd_sync "$1" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"

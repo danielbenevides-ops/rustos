@@ -19,7 +19,7 @@ rustos-buildkit-executor = { workspace = true }
 oci-spec = { workspace = true }
 oci-distribution = { workspace = true }
 # xbps
-xbps = { path = "../../../xbps-src/build" }
+xbps-src-build = { path = "../../../xbps-src/build" }
 # Serialization
 serde = { workspace = true }
 serde_json = { workspace = true }

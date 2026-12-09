@@ -1,0 +1,32 @@
+# Quadlet service definition for Podman - adapted for runit
+
+[Unit]
+Description=Podman API Service
+Documentation=man:podman-system-service(1)
+Requires=containerd.service
+After=containerd.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/podman system service --time=0 \
+    unix:///run/user/1000/podman/podman.sock
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartSec=5
+
+# Rootless settings
+User=1000
+Group=1000
+RuntimeDirectory=podman
+RuntimeDirectoryMode=0755
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/user/1000/containers /home/user/.local/share/containers
+
+[Install]
+WantedBy=multi-user.target

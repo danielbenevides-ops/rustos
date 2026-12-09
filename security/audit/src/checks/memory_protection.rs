@@ -3,6 +3,7 @@ use crate::common::utils::*;
 use crate::common::error::*;
 use anyhow::Result;
 use std::path::Path;
+use crate::checks::kernel_hardening;
 
 /// Register all memory protection checks
 pub fn register_checks(checks: &mut Vec<Check>) {
@@ -365,7 +366,7 @@ fn check_aslr_comprehensive(ctx: &mut AuditContext) -> Result<CheckResult> {
     evidence.push(format!("vm.mmap_rnd_compat_bits = {}", mmap_rnd_compat_bits));
     
     // Check KASLR
-    let kaslr = check_kaslr_runtime();
+    let kaslr = kernel_hardening::check_kaslr_runtime();
     evidence.push(format!("KASLR: {}", if kaslr { "Enabled" } else { "Disabled" }));
     if !kaslr { all_enabled = false; }
     
@@ -472,7 +473,7 @@ fn check_selinux(ctx: &mut AuditContext) -> Result<CheckResult> {
     }
     
     // Check enforce mode
-    let enforce = read_file_safe(selinux_fs.join("enforce"))
+    let enforce = read_file_safe(&selinux_fs.join("enforce"))
         .unwrap_or_else(|| "unknown".to_string())
         .trim()
         .to_string();
@@ -484,19 +485,19 @@ fn check_selinux(ctx: &mut AuditContext) -> Result<CheckResult> {
     enforcing = enforce == "1";
     
     // Check policy version
-    let policyver = read_file_safe(selinux_fs.join("policyvers"))
+    let policyver = read_file_safe(&selinux_fs.join("policyvers"))
         .unwrap_or_else(|| "unknown".to_string())
         .trim()
         .to_string();
     evidence.push(format!("SELinux policy version: {}", policyver));
     
     // Check status
-    let status = read_file_safe(selinux_fs.join("status"))
+    let status = read_file_safe(&selinux_fs.join("status"))
         .unwrap_or_else(|| "unknown".to_string());
     evidence.push(format!("SELinux status:\n{}", status));
     
     // Check loaded policy
-    let policy = read_file_safe(selinux_fs.join("policy"))
+    let policy = read_file_safe(&selinux_fs.join("policy"))
         .unwrap_or_else(|| "unknown".to_string());
     evidence.push(format!("Policy loaded: {}", if !policy.trim().is_empty() { "Yes" } else { "No" }));
     
@@ -929,7 +930,7 @@ fn check_cpu_memory_protection(ctx: &mut AuditContext) -> Result<CheckResult> {
         
         for (flag, name) in &cpu_features {
             let supported = flags.contains(flag);
-            evidence.push(format!("{}: {}", name, if supported { "Supported" } : "Not supported" }));
+            evidence.push(format!("{}: {}", name, if supported { "Supported" } else { "Not supported" }));
             features.insert(flag.to_string(), supported);
         }
     }

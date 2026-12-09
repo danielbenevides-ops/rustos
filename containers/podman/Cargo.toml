@@ -30,8 +30,8 @@ rustos-containerd-metadata = { path = "../containerd/crates/metadata" }
 rustos-containerd-cni = { path = "../containerd/crates/cni" }
 rustos-cni-plugins = { path = "../cni/crates/plugins" }
 # Systemd/runit
-systemd = { version = "0.1", features = ["journald"] }
-nix = { version = "0.28", features = ["process", "sys", "unistd", "mount", "cgroup"] }
+systemd = { version = "0.1", features = ["bus"] }
+nix = { version = "0.28", features = ["process", "mount", "sched"] }
 # Logging
 tracing = { version = "0.1", features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }

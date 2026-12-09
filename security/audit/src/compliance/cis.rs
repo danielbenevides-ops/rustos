@@ -395,7 +395,7 @@ impl ComplianceFrameworkImpl for CisFramework {
         self.controls.clone()
     }
     
-    async fn generate_report(&self, findings: &[Finding]) -> Result<ComplianceReport> {
+    fn generate_report(&self, findings: &[Finding]) -> Result<ComplianceReport> {
         let mut control_results = Vec::new();
         let mut passed = 0;
         let mut failed = 0;

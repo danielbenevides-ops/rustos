@@ -1,0 +1,114 @@
+# Cosign Configuration for RUSTOS
+# Image signing and verification settings
+
+# Key management
+keys:
+  # Local key storage
+  local:
+    path: "/etc/cosign/keys"
+    auto_generate: true
+    key_type: "ecdsa"
+    curve: "P-256"
+
+  # Hardware security module (optional)
+  hsm:
+    enabled: false
+    pkcs11_module: ""
+    token_label: ""
+    pin: ""
+
+  # Cloud KMS (optional)
+  kms:
+    enabled: false
+    provider: ""  # gcp, aws, azure, vault
+    key_uri: ""
+
+# Signature verification
+verification:
+  # Require signatures for all images
+  require_signatures: true
+
+  # Trusted signers (public keys or certificates)
+  trusted_signers:
+    - "rustos-release@rustos.local"
+    - "rustos-ci@rustos.local"
+
+  # Allow unsigned images from these registries (for development)
+  allow_unsigned_registries:
+    - "localhost:5000"
+    - "registry.rustos.local"
+
+  # Signature verification policy
+  policy:
+    # Require signature matching image digest
+    require_digest_match: true
+
+    # Maximum age of signatures (0 = no limit)
+    max_signature_age: "8760h"  # 1 year
+
+    # Require certificate transparency log inclusion
+    require_ct_log: false
+
+# Signing configuration
+signing:
+  # Default identity for keyless signing
+  identity: "rustos-release@rustos.local"
+
+  # OIDC provider for keyless signing
+  oidc_provider: "https://accounts.google.com"
+
+  # Certificate chain
+  cert_chain: "/etc/cosign/certs/chain.pem"
+
+  # Attestation configuration
+  attestation:
+    # Enable SLSA provenance attestation
+    slsa_provenance: true
+
+    # SBOM attestation
+    sbom: true
+
+    # Custom attestations
+    custom:
+      - type: "https://rustos.local/attestation/build-info"
+        predicate_type: "https://slsa.dev/provenance/v1"
+
+# Verification configuration
+verify:
+  # Check certificate transparency logs
+  check_ct_log: false
+
+  # Offline verification (no network calls)
+  offline: false
+
+  # Maximum number of signatures to check
+  max_signatures: 10
+
+# Registry configuration
+registry:
+  # Default registry for cosign operations
+  default: "registry.rustos.local"
+
+  # Registry-specific settings
+  registries:
+    "registry.rustos.local":
+      insecure: true
+      auth_file: "/etc/containers/auth.json"
+
+    "docker.io":
+      auth_file: "/home/user/.docker/config.json"
+
+    "ghcr.io":
+      auth_file: "/home/user/.docker/config.json"
+
+# Logging
+logging:
+  level: "info"
+  format: "json"
+  output: "/var/log/rustos-cosign.log"
+
+# Metrics
+metrics:
+  enabled: true
+  port: 9091
+  path: "/metrics"

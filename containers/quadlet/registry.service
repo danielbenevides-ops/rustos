@@ -1,0 +1,31 @@
+# Quadlet service definition for Container Registry - adapted for runit
+
+[Unit]
+Description=Container Registry Server
+Documentation=https://github.com/distribution/distribution
+Requires=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/registry serve /etc/registry/config.yml
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartSec=5
+
+# Rootless settings
+User=1000
+Group=1000
+RuntimeDirectory=registry
+RuntimeDirectoryMode=0755
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/registry /etc/registry
+
+[Install]
+WantedBy=multi-user.target

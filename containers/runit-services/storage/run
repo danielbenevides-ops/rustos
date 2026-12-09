@@ -1,0 +1,33 @@
+#!/bin/sh
+# RUSTOS Container Storage Service
+# Run script for runit
+
+# Set storage driver and paths
+export CONTAINERS_STORAGE_DRIVER="overlay"
+export CONTAINERS_GRAPHROOT="/home/user/.local/share/containers/storage"
+export CONTAINERS_RUNROOT="/run/user/1000/containers/storage"
+
+# Create storage directories
+mkdir -p "$CONTAINERS_GRAPHROOT" "$CONTAINERS_RUNROOT"
+chown -R 1000:1000 "$CONTAINERS_GRAPHROOT" "$CONTAINERS_RUNROOT"
+
+# Create overlay directories
+mkdir -p "$CONTAINERS_GRAPHROOT/overlay"
+mkdir -p "$CONTAINERS_GRAPHROOT/overlay-containers"
+mkdir -p "$CONTAINERS_GRAPHROOT/overlay-images"
+chown -R 1000:1000 "$CONTAINERS_GRAPHROOT/overlay" "$CONTAINERS_GRAPHROOT/overlay-containers" "$CONTAINERS_GRAPHROOT/overlay-images"
+
+# Check for fuse-overlayfs
+if [ -f /usr/bin/fuse-overlayfs ]; then
+    export CONTAINERS_STORAGE_OVERLAY_MOUNT_PROGRAM="/usr/bin/fuse-overlayfs"
+    export CONTAINERS_STORAGE_OVERLAY_MOUNTOPT="nodev,metacopy=on"
+fi
+
+# Periodic garbage collection
+while true; do
+    sleep 3600
+    # Clean up unused layers
+    buildah rmi -a 2>/dev/null | grep -v "untagged" || true
+    # Clean up build cache
+    buildah rm --all 2>/dev/null || true
+done 2>&1

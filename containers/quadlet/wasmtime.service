@@ -1,0 +1,35 @@
+# Quadlet service definition for Wasmtime - adapted for runit
+
+[Unit]
+Description=Wasmtime WASM Runtime Service
+Documentation=https://wasmtime.dev
+Requires=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/wasmtime serve \
+    --addr 0.0.0.0:8080 \
+    --dir /:/ \
+    --wasi=preview1 \
+    --wasi=preview2
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartSec=5
+
+# Rootless settings
+User=1000
+Group=1000
+RuntimeDirectory=wasmtime
+RuntimeDirectoryMode=0755
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/user/1000/wasmtime
+
+[Install]
+WantedBy=multi-user.target

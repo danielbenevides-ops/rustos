@@ -6,12 +6,12 @@ description = "Core runtime logic for rustos-runc (container lifecycle, OCI hook
 license = "Apache-2.0 OR MIT"
 
 [dependencies]
-oci-spec = { version = "0.17", features = ["runtime", "image"], package = "oci-spec" }
-nix = { version = "0.28", features = ["process", "sys", "unistd", "sched", "mount", "cgroup", "fcntl", "pty", "signal"] }
+oci-spec = { version = "0.10", features = ["runtime", "image"] }
+nix = { version = "0.28", features = ["process", "mount", "sched", "signal"] }
 libc = "0.2"
-cgroups = { version = "0.3", features = ["v2"] }
+cgroups = { version = "0.1" }
 caps = "0.3"
-seccomp = { version = "0.10", features = ["libseccomp"] }
+seccomp = { version = "0.1" }
 landlock = "0.3"
 thiserror = "1.0"
 anyhow = "1.0"

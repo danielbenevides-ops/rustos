@@ -30,7 +30,7 @@ hyper = { version = "0.14", features = ["full", "http1", "http2", "tcp", "runtim
 prometheus = "0.13"
 metrics = "0.21"
 metrics-exporter-prometheus = "0.13"
-rustls = { version = "0.21", features = ["tls12", "tls13"] }
+rustls = { version = "0.21", features = ["tls12"] }
 webpki = { version = "0.22", features = ["alloc"] }
 webpki-roots = "0.22"
 rcgen = { version = "0.11", features = ["pem"] }

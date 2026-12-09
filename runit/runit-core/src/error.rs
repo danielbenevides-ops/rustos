@@ -167,6 +167,9 @@ pub enum ProcessError {
 
     #[error("Resource limit error: {0}")]
     ResourceLimit(String),
+
+    #[error("Failed to send signal: {0}")]
+    SendFailed(String),
 }
 
 /// Signal-related errors

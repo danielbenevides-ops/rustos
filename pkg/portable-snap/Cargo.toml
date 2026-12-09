@@ -13,13 +13,10 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
-landlock = { workspace = true }
-seccomp = { workspace = true }
-libc = { workspace = true }
-caps = { workspace = true }
 zstd = { workspace = true }
 walkdir = { workspace = true }
 tempfile = { workspace = true }
 dirs = { workspace = true }
 tracing = { workspace = true }
 squashfs = { workspace = true }
+serde_yaml = "0.9"

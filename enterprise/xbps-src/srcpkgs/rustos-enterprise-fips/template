@@ -1,0 +1,14 @@
+# Enterprise Meta-package - FIPS 140-2 (openssl-fips, dracut-fips)
+pkgname=rustos-enterprise-fips
+version=1.0
+revision=1
+build_style=meta
+depends="
+	openssl-fips
+	dracut-fips
+	dracut
+"
+short_desc="RustOS Enterprise FIPS 140-2 validated cryptography"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://rustos.org/enterprise"

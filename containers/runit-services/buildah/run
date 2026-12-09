@@ -1,0 +1,32 @@
+#!/bin/sh
+# RUSTOS Buildah Service
+# Run script for runit
+# Buildah doesn't run as a daemon, but this service
+# ensures the build environment is set up and provides
+# periodic cleanup
+
+# Set up environment
+export CONTAINERS_CONF_DIR="/etc/containers"
+export CONTAINERS_STORAGE_CONF="/etc/containers/storage.conf"
+export BUILDAH_FORMAT="oci"
+export BUILDAH_LAYERS="true"
+
+# Create required directories
+mkdir -p /run/user/1000/buildah
+mkdir -p /home/user/.local/share/containers/storage
+mkdir -p /home/user/containerfiles
+chown -R 1000:1000 /run/user/1000/buildah /home/user/.local/share/containers/storage /home/user/containerfiles
+
+# Setup cgroup v2 delegation
+mkdir -p /sys/fs/cgroup/user.slice/user-1000@.service
+echo '+cpuset +cpu +io +memory +pids' > /sys/fs/cgroup/user.slice/user-1000@.service/cgroup.subtree_control
+
+# Periodic cleanup loop
+while true; do
+    # Clean up unused images and containers
+    buildah rmi -a 2>/dev/null | grep -v "untagged" || true
+    buildah containers --quiet 2>/dev/null | xargs -r buildah rm 2>/dev/null || true
+    
+    # Sleep for 1 hour
+    sleep 3600
+done 2>&1

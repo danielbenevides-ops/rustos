@@ -5,6 +5,9 @@ members = [
     "containerd",
     "cni",
     "buildkit",
+    "crio",
+    "runtimes/crun",
+    "runtimes/youki",
     "crates/oci-builder",
     "crates/distroless",
     "crates/buildah",
@@ -22,12 +25,13 @@ repository = "https://github.com/rustos/containers"
 
 [workspace.dependencies]
 # Container runtime
-rustos-runc = { path = "runc/crates/cli" }
+rustos-runc = { path = "runc" }
 rustos-runc-runtime = { path = "runc/crates/runtime" }
 rustos-runc-spec = { path = "runc/crates/spec" }
 rustos-runc-namespace = { path = "runc/crates/namespace" }
 rustos-runc-cgroup = { path = "runc/crates/cgroup" }
 rustos-runc-rootless = { path = "runc/crates/rootless" }
+rustos-runc-cli = { path = "runc/crates/cli" }
 # Containerd client
 rustos-containerd-images = { path = "containerd/crates/images" }
 rustos-containerd-snapshots = { path = "containerd/crates/snapshots" }
@@ -41,8 +45,8 @@ rustos-buildkit-frontend = { path = "buildkit/crates/frontend" }
 rustos-buildkit-backend = { path = "buildkit/crates/backend" }
 rustos-buildkit-executor = { path = "buildkit/crates/executor" }
 # Systemd/runit
-systemd = { version = "0.1", features = ["journald"] }
-nix = { version = "0.28", features = ["process", "sys", "unistd", "mount", "cgroup"] }
+systemd = { version = "0.1", features = ["bus"] }
+nix = { version = "0.28", features = ["process", "mount", "sched"] }
 # Logging
 tracing = { version = "0.1", features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
@@ -65,15 +69,15 @@ serde_yaml = "0.9"
 tempfile = "3.8"
 walkdir = "2.5"
 # OCI
-oci-spec = { version = "0.17", features = ["image", "runtime"] }
-oci-distribution = { version = "0.7", features = ["client", "async"] }
+oci-spec = { version = "0.10", features = ["image", "runtime"] }
+oci-distribution = { version = "0.7", features = ["rustls-tls"] }
 # Crypto for signing
 ring = "0.17"
 rsa = "0.9"
 p256 = "0.13"
 x509-parser = "0.13"
 # WASM
-wasmtime = { version = "25", features = ["component-model-async", "wasi", "cranelift"] }
+wasmtime = { version = "25", features = ["component-model", "cranelift"] }
 wasmparser = "0.237"
 # HTTP
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream"] }
@@ -83,7 +87,9 @@ tower = "0.4"
 flate2 = "1.0"
 zstd = "0.13"
 # Metrics
-prometheus = { version = "0.13", features = ["process", "tokio"] }
+prometheus = { version = "0.13" }
+# Time
+chrono = { version = "0.4", features = ["serde"] }
 
 [profile.release]
 lto = true

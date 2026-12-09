@@ -1,0 +1,6 @@
+#!/bin/sh
+# RUSTOS Wasmtime Service
+# Finish script for runit
+
+echo "Wasmtime service stopped with code $1"
+exit 0

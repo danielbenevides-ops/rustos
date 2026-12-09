@@ -257,7 +257,7 @@ jobs:
           echo "Running: ${QEMU_CMD[*]}"
           
           # Run with expect to wait for prompt
-          cat > /tmp/qemu_test.exp <<EOF
+          cat > /tmp/qemu_test.exp << 'EOF'
           spawn ${QEMU_CMD[@]}
           set timeout $TIMEOUT
           expect {
@@ -275,7 +275,7 @@ jobs:
               exit 1
             }
           }
-EOF
+          EOF
           expect -f /tmp/qemu_test.exp
           
           echo "QEMU UEFI test '$SCENARIO' PASSED"
@@ -356,7 +356,7 @@ EOF
               exit 1
             }
           }
-EOF
+            EOF
           expect -f /tmp/qemu_bios_test.exp
           
           echo "QEMU BIOS test '$SCENARIO' PASSED"

@@ -2,12 +2,11 @@
 name = "runit-prometheus"
 version = "0.1.0"
 edition = "2021"
-description = "Prometheus metrics exporter for runit services"
+description = "Prometheus metrics exporter for runit"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
 runit-core = { path = "../runit-core" }
-runit-health = { path = "../runit-health" }
 runit-cgroups = { path = "../runit-cgroups" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
@@ -16,10 +15,9 @@ serde_json = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 prometheus = { workspace = true }
-metrics = { workspace = true }
-metrics-exporter-prometheus = { workspace = true }
+metrics = "0.21"
+metrics-exporter-prometheus = "0.13"
 axum = { workspace = true }
 hyper = { workspace = true }
 tower = { workspace = true }
-parking_lot = { workspace = true }
 dashmap = { workspace = true }

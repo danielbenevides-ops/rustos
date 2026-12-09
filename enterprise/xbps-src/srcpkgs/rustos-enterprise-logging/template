@@ -1,0 +1,14 @@
+# Enterprise Meta-package - Centralized logging (rsyslog, journald, Loki)
+pkgname=rustos-enterprise-logging
+version=1.0
+revision=1
+build_style=meta
+depends="
+	rsyslog
+	systemd-journald
+	loki
+"
+short_desc="RustOS Enterprise Centralized logging"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-3.0-or-later"
+homepage="https://rustos.org/enterprise"

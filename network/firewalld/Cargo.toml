@@ -23,8 +23,8 @@ uuid = { version = "1.0", features = ["v4", "serde"] }
 clap = { version = "4.0", features = ["derive"] }
 dirs = "5.0"
 notify = "6.0"
-zbus = { version = "3.0", features = ["tokio", "xml", "fdo", "macros"] }
-zvariant = { version = "3.0", features = ["serde"] }
+zbus = { version = "3.0", features = ["tokio", "xml"] }
+zvariant = { version = "3.0" }
 rustos-nftables = { path = "../nftables" }
 
 [dev-dependencies]

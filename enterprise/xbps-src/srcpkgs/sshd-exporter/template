@@ -1,0 +1,27 @@
+# Monitoring - SSH Exporter for Prometheus
+pkgname=sshd-exporter
+version=1.0.0
+revision=1
+build_style=go
+go_build_args="
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/sshd-exporter
+	./cmd/sshd-exporter
+"
+go_mod_vendor="no"
+hostmakedepends="
+	go
+"
+makedepends="
+"
+depends="
+"
+short_desc="SSH Daemon Exporter for Prometheus"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://github.com/prometheus-community/ssh-exporter"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/sshd-exporter.run ${DESTDIR}/etc/sv/sshd-exporter/run
+}

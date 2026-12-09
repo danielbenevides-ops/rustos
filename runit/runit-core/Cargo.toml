@@ -5,6 +5,10 @@ edition = "2021"
 description = "Core runit service management primitives"
 license = "MIT OR Apache-2.0"
 
+[features]
+default = []
+systemd = ["dep:systemd", "dep:libsystemd-sys"]
+
 [dependencies]
 anyhow = { workspace = true }
 thiserror = { workspace = true }
@@ -32,3 +36,8 @@ crossbeam = { workspace = true }
 smallvec = { workspace = true }
 bytes = { workspace = true }
 futures = { workspace = true }
+num_cpus = { workspace = true }
+shell-escape = { workspace = true }
+flate2 = { workspace = true }
+systemd = { workspace = true, optional = true }
+libsystemd-sys = { workspace = true, optional = true }

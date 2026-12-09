@@ -1,0 +1,62 @@
+name = "default"
+version = "1.0"
+description = "Default initramfs profile"
+
+[kernel]
+module_dirs = [
+    "/lib/modules",
+    "/usr/lib/modules",
+]
+builtin_modules = []
+
+[modules]
+include = [
+    "base",
+    "busybox",
+    "kmod",
+]
+exclude = []
+categories = [
+    "base",
+    "busybox",
+    "kmod",
+]
+extra_binaries = []
+extra_libraries = []
+extra_configs = []
+
+[firmware]
+include = []
+exclude = []
+packages = [
+    "intel-wifi",
+    "amd-gpu",
+    "ethernet",
+]
+extra_dirs = []
+
+[compression]
+algorithm = "zstd"
+
+[microcode]
+enabled = true
+vendor = "auto"
+early_initrd = true
+extra_paths = []
+
+[hooks]
+builtin = ["default"]
+custom = []
+directories = ["/etc/initramfs/hooks"]
+
+[output]
+filename = "initramfs-{kernel}.img"
+directory = "."
+create_symlinks = true
+symlink_names = ["initramfs.img"]
+
+[build]
+parallel = true
+verbose = false
+dry_run = false
+keep_temp = false

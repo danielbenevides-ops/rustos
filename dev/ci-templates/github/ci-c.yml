@@ -1,0 +1,123 @@
+name: C/C++ CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format clang-tidy cppcheck
+      - name: Run clang-format
+        run: |
+          find . -name "*.c" -o -name "*.h" -o -name "*.cpp" -o -name "*.hpp" | xargs clang-format --dry-run --Werror
+      - name: Run clang-tidy
+        run: |
+          find . -name "*.c" -o -name "*.cpp" | xargs clang-tidy -p build || true
+      - name: Run cppcheck
+        run: |
+          cppcheck --enable=all --std=c11 --suppress=missingIncludeSystem src/ include/
+
+  test-meson:
+    name: Test (Meson)
+    runs-on: ubuntu-latest
+    if: hashFiles('meson.build') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build pkg-config libglib2.0-dev
+      - name: Configure Meson
+        run: meson setup build --buildtype=debug
+      - name: Build
+        run: meson compile -C build
+      - name: Test
+        run: meson test -C build --print-errorlogs
+
+  test-cmake:
+    name: Test (CMake)
+    runs-on: ubuntu-latest
+    if: hashFiles('CMakeLists.txt') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config libglib2.0-dev
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  test-make:
+    name: Test (Make)
+    runs-on: ubuntu-latest
+    if: hashFiles('Makefile') != '' && hashFiles('meson.build') == '' && hashFiles('CMakeLists.txt') == ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libglib2.0-dev
+      - name: Build
+        run: make
+      - name: Test
+        run: make test
+
+  xbps-build:
+    name: Build XBPS Package
+    runs-on: ubuntu-latest
+    needs: [test-meson, test-cmake, test-make]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Void Linux tools
+        run: |
+          sudo xbps-install -Sy xbps xbps-src
+          git clone https://github.com/void-linux/void-packages.git /tmp/void-packages
+          cd /tmp/void-packages
+          ./xbps-src binary-bootstrap
+      - name: Copy template
+        run: |
+          mkdir -p /tmp/void-packages/srcpkgs/${{ github.event.repository.name }}
+          cp xbps/*.template /tmp/void-packages/srcpkgs/${{ github.event.repository.name }}/template
+      - name: Build package
+        run: |
+          cd /tmp/void-packages
+          ./xbps-src pkg ${{ github.event.repository.name }}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-package
+          path: /tmp/void-packages/hostdir/binpkgs/**/*.xbps
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: [lint, test-meson, test-cmake, test-make, xbps-build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download XBPS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xbps-package
+          path: dist/
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/**/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

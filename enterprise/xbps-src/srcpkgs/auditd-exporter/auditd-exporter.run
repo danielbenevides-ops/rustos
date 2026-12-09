@@ -1,0 +1,4 @@
+#!/bin/sh
+exec /usr/bin/auditd-exporter \
+	--listen-address=:9123 \
+	--auditd.socket=/run/auditd.sock

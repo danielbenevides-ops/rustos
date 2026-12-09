@@ -62,7 +62,7 @@ impl WifiManager {
                     networks.push(net);
                 }
                 let parts: Vec<&str> = line.split_whitespace().collect();
-                let bssid = parts.get(1).unwrap_or("").to_string();
+                let bssid = parts.get(1).map_or("", |v| v).to_string();
                 let freq_str = parts.get(2).and_then(|s| s.strip_suffix("MHz")).unwrap_or("");
                 let frequency = freq_str.parse().unwrap_or(0);
                 let channel = self.freq_to_channel(frequency);

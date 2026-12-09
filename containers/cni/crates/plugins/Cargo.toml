@@ -8,8 +8,8 @@ license = "Apache-2.0 OR MIT"
 [dependencies]
 rustos-cni-types = { path = "../types" }
 rustos-cni-ipam = { path = "../ipam" }
-nix = { version = "0.28", features = ["net", "if_", "sys", "unistd", "fcntl"] }
-rtnetlink = { version = "0.37", features = ["tokio"] }
+nix = { version = "0.28", features = ["net", "mount"] }
+rtnetlink = { version = "0.24", features = ["tokio"] }
 ipnet = "2.8"
 tokio = { version = "1.38", features = ["full"] }
 tracing = { version = "0.1", features = ["std"] }

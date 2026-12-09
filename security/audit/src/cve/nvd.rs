@@ -4,6 +4,7 @@ use anyhow::Result;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, Duration};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct NvdResponse {
@@ -146,13 +147,14 @@ impl NvdClient {
                 break;
             }
             
+            let items_len = data.cve_items.len();
             for item in data.cve_items {
                 if let Some(cve) = self.convert_item(item) {
                     all_cves.push(cve);
                 }
             }
             
-            if data.cve_items.len() < results_per_page {
+            if items_len < results_per_page {
                 break;
             }
             

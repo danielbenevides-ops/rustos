@@ -2,13 +2,16 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tokio::net::{UnixListener, UnixStream};
-use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader, BufWriter};
 use tokio::sync::mpsc;
 use tracing::{debug, error, info, warn};
 use serde::{Serialize, Deserialize};
 use bytes::{BytesMut, BufMut, Buf};
 use crate::{Error, Result, ControlCommand, ServiceStatus, ServiceEvent};
+
+#[cfg(unix)]
+use tokio::net::{UnixListener, UnixStream};
+#[cfg(unix)]
+use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader, BufWriter};
 
 /// Control message from client to supervisor
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,6 +69,7 @@ pub struct ControlSocket {
     /// Socket path
     path: PathBuf,
     /// Listener
+    #[cfg(unix)]
     listener: Option<UnixListener>,
     /// Command sender
     cmd_tx: mpsc::Sender<(ControlMessage, tokio::sync::oneshot::Sender<ControlResponse>)>,
@@ -79,6 +83,7 @@ impl ControlSocket {
         let (cmd_tx, _cmd_rx) = mpsc::channel(100);
         Self {
             path: path.as_ref().to_path_buf(),
+            #[cfg(unix)]
             listener: None,
             cmd_tx,
             shutdown: Arc::new(tokio::sync::Notify::new()),
@@ -91,6 +96,7 @@ impl ControlSocket {
     }
 
     /// Start the control socket server
+    #[cfg(unix)]
     pub async fn start(&mut self) -> Result<()> {
         // Remove existing socket
         if self.path.exists() {
@@ -106,7 +112,6 @@ impl ControlSocket {
         info!("Control socket listening on {:?}", self.path);
 
         // Set permissions (user/group readable/writable)
-        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let mut perms = std::fs::metadata(&self.path)?.permissions();
@@ -118,7 +123,14 @@ impl ControlSocket {
         Ok(())
     }
 
+    /// Start the control socket server (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn start(&mut self) -> Result<()> {
+        Err(Error::Ipc(crate::error::IpcError::Socket("Unix sockets not supported on Windows".to_string())))
+    }
+
     /// Run the control socket server
+    #[cfg(unix)]
     pub async fn run(&mut self, mut cmd_rx: mpsc::Receiver<(ControlMessage, tokio::sync::oneshot::Sender<ControlResponse>)>) -> Result<()> {
         let listener = self.listener.take().ok_or_else(|| Error::Ipc(crate::error::IpcError::Socket("Not started".to_string())))?;
         let shutdown = self.shutdown.clone();
@@ -156,7 +168,14 @@ impl ControlSocket {
         Ok(())
     }
 
+    /// Run the control socket server (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn run(&mut self, _cmd_rx: mpsc::Receiver<(ControlMessage, tokio::sync::oneshot::Sender<ControlResponse>)>) -> Result<()> {
+        Err(Error::Ipc(crate::error::IpcError::Socket("Unix sockets not supported on Windows".to_string())))
+    }
+
     /// Handle a client connection
+    #[cfg(unix)]
     async fn handle_connection(
         mut stream: UnixStream,
         cmd_tx: mpsc::Sender<(ControlMessage, tokio::sync::oneshot::Sender<ControlResponse>)>,
@@ -243,6 +262,7 @@ impl ControlClient {
     }
 
     /// Send a command and wait for response
+    #[cfg(unix)]
     pub async fn send(&mut self, command: ControlCommand, service: impl Into<String>, args: Vec<String>) -> Result<ControlResponse> {
         let mut stream = UnixStream::connect(&self.path).await?;
         
@@ -282,6 +302,12 @@ impl ControlClient {
         // Parse response
         let response: ControlResponse = serde_json::from_slice(&buf)?;
         Ok(response)
+    }
+
+    /// Send a command and wait for response (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn send(&mut self, _command: ControlCommand, _service: impl Into<String>, _args: Vec<String>) -> Result<ControlResponse> {
+        Err(Error::Ipc(crate::error::IpcError::Socket("Unix sockets not supported on Windows".to_string())))
     }
 
     /// Convenience method: start service
@@ -358,6 +384,7 @@ pub struct NotificationSocket {
     /// Socket path
     path: PathBuf,
     /// Listener
+    #[cfg(unix)]
     listener: Option<UnixListener>,
     /// Event sender
     event_tx: mpsc::Sender<ServiceEvent>,
@@ -368,12 +395,14 @@ impl NotificationSocket {
     pub fn new(path: impl AsRef<Path>, event_tx: mpsc::Sender<ServiceEvent>) -> Self {
         Self {
             path: path.as_ref().to_path_buf(),
+            #[cfg(unix)]
             listener: None,
             event_tx,
         }
     }
 
     /// Start the notification socket
+    #[cfg(unix)]
     pub async fn start(&mut self) -> Result<()> {
         if self.path.exists() {
             std::fs::remove_file(&self.path)?;
@@ -388,7 +417,14 @@ impl NotificationSocket {
         Ok(())
     }
 
+    /// Start the notification socket (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn start(&mut self) -> Result<()> {
+        Err(Error::Ipc(crate::error::IpcError::Socket("Unix sockets not supported on Windows".to_string())))
+    }
+
     /// Run the notification socket
+    #[cfg(unix)]
     pub async fn run(&mut self) -> Result<()> {
         let listener = self.listener.take().ok_or_else(|| Error::Ipc(crate::error::IpcError::Socket("Not started".to_string())))?;
 
@@ -407,6 +443,13 @@ impl NotificationSocket {
         }
     }
 
+    /// Run the notification socket (Windows stub)
+    #[cfg(not(unix))]
+    pub async fn run(&mut self) -> Result<()> {
+        Err(Error::Ipc(crate::error::IpcError::Socket("Unix sockets not supported on Windows".to_string())))
+    }
+
+    #[cfg(unix)]
     async fn handle_notification(mut stream: UnixStream, event_tx: mpsc::Sender<ServiceEvent>) {
         let mut buf = vec![0u8; 1024];
         loop {

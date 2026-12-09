@@ -17,12 +17,14 @@ use axum::{
     routing::{get, post, put, delete},
     Router,
 };
-use governor::{Quota, RateLimiter};
+use governor::{Quota, RateLimiter, clock::QuantaClock, state::InMemoryState, middleware::NoOpMiddleware};
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use tempfile;
 use tokio::fs;
 use tokio::sync::RwLock;
+use tokio_util::io::ReaderStream;
 use tower::ServiceBuilder;
 use tower_http::{
     cors::{Any, CorsLayer},
@@ -32,6 +34,8 @@ use tower_http::{
     services::ServeDir,
 };
 use tracing::{info, warn, error};
+
+type GovRateLimiter = RateLimiter<governor::state::NotKeyed, InMemoryState, QuantaClock, NoOpMiddleware>;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -44,10 +48,8 @@ pub struct AppState {
     pub auth_manager: Arc<AuthManager>,
     pub health_checker: Arc<HealthChecker>,
     pub stats_manager: Arc<StatsManager>,
-    pub rate_limiter: Arc<RateLimiter<gov::clock::DefaultClock, gov::state::InMemoryState, gov::middleware::NoOpMiddleware>>,
+    pub rate_limiter: Arc<GovRateLimiter>,
 }
-
-type GovRateLimiter = governor::RateLimiter<governor::clock::DefaultClock, governor::state::InMemoryState, governor::middleware::NoOpMiddleware>;
 
 pub async fn create_app(config: AppConfig) -> Result<Router> {
     let db = Database::new(&config.database).await?;
@@ -117,8 +119,8 @@ pub async fn create_app(config: AppConfig) -> Result<Router> {
         .route("/api/v1/search", get(search_packages))
         .route("/api/v1/compare", get(compare_versions))
         .route("/api/v1/download/:arch/:component/:filename", get(download_package))
+        .route("/api/v1/repodata/:arch/:component/sig", get(get_repodata_sig))
         .route("/api/v1/repodata/:arch/:component", get(get_repodata))
-        .route("/api/v1/repodata/:arch/:component.sig", get(get_repodata_sig))
         .route("/api/v1/gpg/keys", get(list_gpg_keys))
         .route("/api/v1/gpg/keys", post(import_gpg_key))
         .route("/api/v1/gpg/keys/:fingerprint", get(get_gpg_key))
@@ -364,7 +366,7 @@ async fn download_package(
         timestamp: chrono::Utc::now(),
     }).await?;
 
-    let stream = tokio_util::io::ReaderStream::new(file);
+    let stream = ReaderStream::new(file);
     let body = Body::from_stream(stream);
 
     let mut response = Response::new(body);
@@ -578,11 +580,11 @@ async fn purge_cdn(
         state.auth_manager.verify_token(auth_header.unwrap()).await?;
     }
 
-    let urls = params.get("urls").and_then(|v| v.as_array())
+    let urls: Vec<String> = params.get("urls").and_then(|v| v.as_array())
         .map(|arr| arr.iter().filter_map(|v| v.as_str()).map(String::from).collect())
         .unwrap_or_default();
 
-    let tags = params.get("tags").and_then(|v| v.as_array())
+    let tags: Vec<String> = params.get("tags").and_then(|v| v.as_array())
         .map(|arr| arr.iter().filter_map(|v| v.as_str()).map(String::from).collect())
         .unwrap_or_default();
 

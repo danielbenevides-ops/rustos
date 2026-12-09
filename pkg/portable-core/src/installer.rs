@@ -1,14 +1,16 @@
 //! Package installer with hooks and progress reporting.
 
 use std::collections::HashMap;
+use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
-use crate::{Error, Result, Package, PackageMetadata, Manifest, ManifestEntry, FileMode, SandboxProfile, DesktopIntegration};
+use crate::{Error, Result, Package, PackageMetadata, Manifest, ManifestEntry, SandboxProfile, DesktopIntegration};
+use crate::manifest::FileMode;
 
 /// Install configuration
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct InstallConfig {
     /// Target installation root
     pub root: PathBuf,
@@ -119,6 +121,25 @@ pub enum InstallStage {
     Failed,
 }
 
+impl fmt::Display for InstallStage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            InstallStage::Initializing => write!(f, "Initializing"),
+            InstallStage::Verifying => write!(f, "Verifying"),
+            InstallStage::Extracting => write!(f, "Extracting"),
+            InstallStage::InstallingFiles => write!(f, "InstallingFiles"),
+            InstallStage::RunningPreInstallHooks => write!(f, "PreInstallHooks"),
+            InstallStage::RunningPostInstallHooks => write!(f, "PostInstallHooks"),
+            InstallStage::ConfiguringSandbox => write!(f, "ConfiguringSandbox"),
+            InstallStage::ConfiguringDesktop => write!(f, "ConfiguringDesktop"),
+            InstallStage::UpdatingDatabases => write!(f, "UpdatingDatabases"),
+            InstallStage::Finalizing => write!(f, "Finalizing"),
+            InstallStage::Complete => write!(f, "Complete"),
+            InstallStage::Failed => write!(f, "Failed"),
+        }
+    }
+}
+
 /// Progress reporter trait
 pub trait ProgressReporter: Send + Sync {
     fn report(&self, progress: &InstallProgress);
@@ -148,8 +169,8 @@ impl ProgressReporter for ConsoleProgressReporter {
             0
         };
         
-        let bar_width = 40;
-        let filled = (bar_width * percent / 100) as usize;
+        let bar_width: usize = 40;
+        let filled = (bar_width * percent as usize / 100);
         let bar = "█".repeat(filled) + &"░".repeat(bar_width - filled);
         
         let file_info = progress.current_file.as_deref().unwrap_or("");
@@ -402,7 +423,7 @@ impl Installer {
 
         // Extract and install files
         // This is simplified - real implementation would extract from package data
-        for entry in package.manifest.files {
+        for entry in &package.manifest.files {
             progress.current_file = Some(entry.path.to_string_lossy().to_string());
             reporter.set_current_file(entry.path.to_string_lossy().to_string());
             
@@ -431,11 +452,19 @@ impl Installer {
         }
 
         // Create symlinks
-        for entry in package.manifest.symlinks {
+        for entry in &package.manifest.symlinks {
             let link_path = install_root.join(&entry.path);
             if !self.config.dry_run {
                 if link_path.exists() { std::fs::remove_file(&link_path)?; }
-                std::os::unix::fs::symlink(&entry.target, &link_path)?;
+                #[cfg(unix)]
+                {
+                    std::os::unix::fs::symlink(&entry.target, &link_path)?;
+                }
+                #[cfg(not(unix))]
+                {
+                    // On Windows, copy the target file instead of creating a symlink
+                    std::fs::copy(&entry.target, &link_path)?;
+                }
             }
         }
 

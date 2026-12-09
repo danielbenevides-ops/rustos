@@ -1,0 +1,5 @@
+#!/bin/sh
+# RUSTOS Cosign Service
+# Log script for runit
+
+exec svlogd -tt /var/log/rustos-cosign

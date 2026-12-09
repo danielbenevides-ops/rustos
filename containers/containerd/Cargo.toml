@@ -15,7 +15,7 @@ panic = "abort"
 [dependencies]
 # gRPC/Protobuf
 tonic = { version = "0.10", features = ["tls", "transport"] }
-prost = { version = "0.12", features = ["std", "serde", "bytes"] }
+prost = { version = "0.12", features = ["std"] }
 prost-types = "0.12"
 # Container runtime
 rustos-runc = { path = "../runc" }
@@ -23,15 +23,15 @@ rustos-runc-runtime = { path = "../runc/crates/runtime" }
 rustos-runc-spec = { path = "../runc/crates/spec" }
 rustos-runc-cli = { path = "../runc/crates/cli" }
 # Image handling
-oci-spec = { version = "0.17", features = ["image", "runtime"] }
-oci-distribution = { version = "0.7", features = ["client", "async"] }
+oci-spec = { version = "0.10", features = ["image", "runtime"] }
+oci-distribution = { version = "0.7", features = ["rustls-tls"] }
 # Storage
-snapshots = { version = "0.1", features = ["overlayfs", "zfs", "btrfs"] }
+snapshots = { version = "0.1" }
 # Metadata
 bolero = "0.1"
-sled = { version = "0.34", features = ["compression"] }
+# sled = { version = "0.34", features = ["compression"] }  # disabled due to zstd version conflict
 # Network
-cni = { version = "0.1", features = ["plugins"] }
+cni = { version = "0.1" }
 # Logging
 tracing = { version = "0.1", features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
@@ -50,9 +50,9 @@ thiserror = "1.0"
 uuid = { version = "1.6", features = ["v4", "serde"] }
 # Security
 caps = "0.3"
-seccomp = { version = "0.10", features = ["libseccomp"] }
+seccomp = { version = "0.1" }
 # File system
 tempfile = "3.8"
 walkdir = "2.5"
 # Metrics
-prometheus = { version = "0.13", features = ["process", "tokio"] }
+prometheus = { version = "0.13" }

@@ -1,0 +1,2148 @@
+warning: unused workspace dependency `audit`
+  --> Cargo.toml:38:1
+   |
+38 | audit = { version = "0.3", default-features = false }
+   | ^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `audit`
+warning: unused field `version` in `workspace.package`
+  --> Cargo.toml:13:1
+   |
+13 | version = "0.1.0"
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.version`
+warning: unused field `edition` in `workspace.package`
+  --> Cargo.toml:14:1
+   |
+14 | edition = "2021"
+   | ^^^^^^^
+   |
+help: consider removing the field `workspace.package.edition`
+warning: unused field `license` in `workspace.package`
+  --> Cargo.toml:15:1
+   |
+15 | license = "MIT OR Apache-2.0"
+   | ^^^^^^^
+   |
+help: consider removing the field `workspace.package.license`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:16:1
+   |
+16 | repository = "https://github.com/rustos/security"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> capabilities\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+21 ~ std = ["libc/std", "once_cell/std", "tracing/std", "serde/std", "serde_json/std"]
+22 + [lints]
+23 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+21 ~ std = ["libc/std", "once_cell/std", "tracing/std", "serde/std", "serde_json/std"]
+22 + [lints]
+   |
+warning: `rustos-capabilities` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> mac\selinux\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+24 ~ cc = { workspace = true }
+25 + [lints]
+26 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+24 ~ cc = { workspace = true }
+25 + [lints]
+   |
+warning: unused build dependency `cc`
+  --> mac\selinux\Cargo.toml:24:1
+   |
+24 | cc = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cc`
+warning: `rustos-selinux` (manifest) generated 2 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> audit\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+89 ~ # Binaries are in sub-crates: scanner, cve, compliance
+90 + [lints]
+91 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+89 ~ # Binaries are in sub-crates: scanner, cve, compliance
+90 + [lints]
+   |
+warning: `rustos-security-audit` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> mac\apparmor\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+23 ~ cc = { workspace = true }
+24 + [lints]
+25 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+23 ~ cc = { workspace = true }
+24 + [lints]
+   |
+warning: unused build dependency `cc`
+  --> mac\apparmor\Cargo.toml:23:1
+   |
+23 | cc = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cc`
+warning: `rustos-apparmor` (manifest) generated 2 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> sandbox\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+25 ~ vendored = []
+26 + [lints]
+27 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+25 ~ vendored = []
+26 + [lints]
+   |
+warning: `rustos-sandbox` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> hardening\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+20 ~ std = ["libc/std", "once_cell/std", "tracing/std", "serde/std", "serde_json/std"]
+21 + [lints]
+22 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+20 ~ std = ["libc/std", "once_cell/std", "tracing/std", "serde/std", "serde_json/std"]
+21 + [lints]
+   |
+warning: `rustos-hardening` (manifest) generated 1 warning
+    Checking rustos-security-audit v0.1.0 (H:\rustos\security\audit)
+warning: unused import: `config::*`
+ --> audit\src\common\mod.rs:8:9
+  |
+8 | pub use config::*;
+  |         ^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\checks\kernel_hardening.rs:3:5
+  |
+3 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\checks\userspace_hardening.rs:3:5
+  |
+3 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\checks\memory_protection.rs:3:5
+  |
+3 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\checks\network_security.rs:3:5
+  |
+3 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `IpAddr`, `Ipv4Addr`, and `Ipv6Addr`
+ --> audit\src\checks\network_security.rs:6:16
+  |
+6 | use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+  |                ^^^^^^  ^^^^^^^^  ^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\checks\container_security.rs:3:5
+  |
+3 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\checks\supply_chain.rs:3:5
+  |
+3 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\scanner\mod.rs:2:5
+  |
+2 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `warn`
+ --> audit\src\scanner\mod.rs:9:21
+  |
+9 | use tracing::{info, warn, error};
+  |                     ^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\output\mod.rs:9:5
+  |
+9 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::Path`
+  --> audit\src\output\mod.rs:12:5
+   |
+12 | use std::path::Path;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\cve\database.rs:2:5
+  |
+2 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\cve\matcher.rs:2:5
+  |
+2 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::error::*`
+ --> audit\src\cve\mod.rs:7:5
+  |
+7 | use crate::common::error::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::common::utils::*`
+ --> audit\src\cve\mod.rs:8:5
+  |
+8 | use crate::common::utils::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+  --> audit\src\cve\mod.rs:10:5
+   |
+10 | use std::collections::HashMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Path`
+  --> audit\src\cve\mod.rs:11:17
+   |
+11 | use std::path::{Path, PathBuf};
+   |                 ^^^^
+
+warning: unused imports: `DateTime`, `Duration`, and `Utc`
+  --> audit\src\cve\mod.rs:12:14
+   |
+12 | use chrono::{DateTime, Utc, Duration};
+   |              ^^^^^^^^  ^^^  ^^^^^^^^
+
+warning: unused import: `std::path::Path`
+ --> audit\src\compliance\reporter.rs:6:5
+  |
+6 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `common::config::*`
+  --> audit\src\lib.rs:10:9
+   |
+10 | pub use common::config::*;
+   |         ^^^^^^^^^^^^^^^^^
+
+error[E0433]: cannot find type `Utc` in this scope
+  --> audit\src\scanner\mod.rs:41:26
+   |
+41 |         let started_at = Utc::now();
+   |                          ^^^ use of undeclared type `Utc`
+
+error[E0433]: cannot find module or crate `hostname` in this scope
+  --> audit\src\scanner\mod.rs:42:24
+   |
+42 |         let hostname = hostname::get()
+   |                        ^^^^^^^^ use of unresolved module or unlinked crate `hostname`
+   |
+   = help: if you wanted to use a crate named `hostname`, use `cargo add hostname` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `num_cpus` in this scope
+  --> audit\src\scanner\mod.rs:63:13
+   |
+63 |             num_cpus::get() 
+   |             ^^^^^^^^ use of unresolved module or unlinked crate `num_cpus`
+   |
+   = help: if you wanted to use a crate named `num_cpus`, use `cargo add num_cpus` to add it to your `Cargo.toml`
+
+error[E0599]: no method named `clone` found for struct `common::types::AuditContext` in the current scope
+   --> audit\src\scanner\mod.rs:73:39
+    |
+ 73 |             let mut context = context.clone();
+    |                                       ^^^^^ method not found in `common::types::AuditContext`
+    |
+   ::: audit\src\common\types.rs:227:1
+    |
+227 | pub struct AuditContext {
+    | ----------------------- method `clone` not found for this struct
+    |
+    = help: items from traits can only be used if the trait is implemented and in scope
+    = note: the following trait defines an item `clone`, perhaps you need to implement it:
+            candidate #1: `Clone`
+
+error[E0433]: cannot find type `Uuid` in this scope
+  --> audit\src\scanner\mod.rs:93:37
+   |
+93 | ...                   id: Uuid::new_v4(),
+   |                           ^^^^ use of undeclared type `Uuid`
+
+error[E0599]: no variant, associated function, or constant named `Error` found for enum `common::types::Severity` in the current scope
+  --> audit\src\scanner\mod.rs:96:53
+   |
+96 | ...                   severity: Severity::Error,
+   |                                           ^^^^^ variant, associated function, or constant not found in `common::types::Severity`
+   |
+  ::: audit\src\common\types.rs:9:1
+   |
+ 9 | pub enum Severity {
+   | ----------------- variant, associated function, or constant `Error` not found for this enum
+
+error[E0433]: cannot find type `Utc` in this scope
+   --> audit\src\scanner\mod.rs:106:44
+    |
+106 | ...                   timestamp: Utc::now(),
+    |                                  ^^^ use of undeclared type `Utc`
+
+error[E0433]: cannot find type `Utc` in this scope
+   --> audit\src\scanner\mod.rs:120:28
+    |
+120 |         let completed_at = Utc::now();
+    |                            ^^^ use of undeclared type `Utc`
+
+error[E0433]: cannot find type `Uuid` in this scope
+   --> audit\src\scanner\mod.rs:127:17
+    |
+127 |             id: Uuid::new_v4(),
+    |                 ^^^^ use of undeclared type `Uuid`
+
+error[E0433]: cannot find type `Uuid` in this scope
+   --> audit\src\scanner\mod.rs:160:21
+    |
+160 |                 id: Uuid::new_v4(),
+    |                     ^^^^ use of undeclared type `Uuid`
+
+error[E0433]: cannot find type `Utc` in this scope
+   --> audit\src\scanner\mod.rs:173:28
+    |
+173 |                 timestamp: Utc::now(),
+    |                            ^^^ use of undeclared type `Utc`
+
+error[E0433]: cannot find type `Uuid` in this scope
+   --> audit\src\scanner\mod.rs:182:21
+    |
+182 |                 id: Uuid::new_v4(),
+    |                     ^^^^ use of undeclared type `Uuid`
+
+error[E0599]: no variant, associated function, or constant named `Error` found for enum `common::types::Severity` in the current scope
+   --> audit\src\scanner\mod.rs:185:37
+    |
+185 |                 severity: Severity::Error,
+    |                                     ^^^^^ variant, associated function, or constant not found in `common::types::Severity`
+    |
+   ::: audit\src\common\types.rs:9:1
+    |
+  9 | pub enum Severity {
+    | ----------------- variant, associated function, or constant `Error` not found for this enum
+
+error[E0433]: cannot find type `Utc` in this scope
+   --> audit\src\scanner\mod.rs:195:28
+    |
+195 |                 timestamp: Utc::now(),
+    |                            ^^^ use of undeclared type `Utc`
+
+error[E0382]: borrow of moved value: `data.cve_items`
+   --> audit\src\cve\nvd.rs:156:16
+    |
+150 |             for item in data.cve_items {
+    |                         -------------- `data.cve_items` moved due to this implicit call to `.into_iter()`
+...
+156 |             if data.cve_items.len() < results_per_page {
+    |                ^^^^^^^^^^^^^^ value borrowed here after move
+    |
+note: the `for` loop is desugared into a call to `std::iter::IntoIterator::into_iter`, which takes ownership of the receiver `self`, which moves `data.cve_items`
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/core\src\iter\traits\collect.rs:312:18
+    |
+312 |     fn into_iter(self) -> Self::IntoIter;
+    |                  ^^^^
+    = note: move occurs because `data.cve_items` has type `Vec<NvdCveItem>`, which does not implement the `Copy` trait
+help: consider iterating over a slice of the `Vec<NvdCveItem>`'s content to avoid moving into the `for` loop
+    |
+150 |             for item in &data.cve_items {
+    |                         +
+
+warning: variable does not need to be mutable
+   --> audit\src\cve\osv.rs:104:13
+    |
+104 |         let mut page_token: Option<String> = None;
+    |             ----^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+error[E0433]: cannot find module or crate `dirs` in this scope
+  --> audit\src\cve\mod.rs:22:32
+   |
+22 |             .unwrap_or_else(|| dirs::cache_dir()
+   |                                ^^^^ use of unresolved module or unlinked crate `dirs`
+   |
+   = help: if you wanted to use a crate named `dirs`, use `cargo add dirs` to add it to your `Cargo.toml`
+
+error[E0308]: mismatched types
+  --> audit\src\cve\mod.rs:30:48
+   |
+30 |         let matcher = matcher::CveMatcher::new(database.clone());
+   |                       ------------------------ ^^^^^^^^^^^^^^^^ expected `Arc<CveDatabase>`, found `CveDatabase`
+   |                       |
+   |                       arguments to this function are incorrect
+   |
+   = note: expected struct `Arc<CveDatabase>`
+              found struct `CveDatabase`
+note: associated function defined here
+  --> audit\src\cve\matcher.rs:15:12
+   |
+15 |     pub fn new(database: Arc<CveDatabase>) -> Self {
+   |            ^^^ --------------------------
+help: call `Into::into` on this expression to convert `database::CveDatabase` into `Arc<database::CveDatabase>`
+   |
+30 |         let matcher = matcher::CveMatcher::new(database.clone().into());
+   |                                                                +++++++
+
+error[E0433]: cannot find module or crate `dirs` in this scope
+  --> audit\src\common\config.rs:29:9
+   |
+29 |         dirs::config_dir()
+   |         ^^^^ use of unresolved module or unlinked crate `dirs`
+   |
+   = help: if you wanted to use a crate named `dirs`, use `cargo add dirs` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `which` in this scope
+  --> audit\src\common\utils.rs:45:5
+   |
+45 |     which::which(cmd).is_ok()
+   |     ^^^^^ use of unresolved module or unlinked crate `which`
+   |
+   = help: if you wanted to use a crate named `which`, use `cargo add which` to add it to your `Cargo.toml`
+
+error[E0308]: mismatched types
+  --> audit\src\common\utils.rs:60:9
+   |
+60 |         "/boot/config-".to_string() + &get_kernel_version(),
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`
+   |
+help: consider borrowing here
+   |
+60 |         &("/boot/config-".to_string() + &get_kernel_version()),
+   |         ++                                                   +
+
+error[E0599]: `std::string::String` is not an iterator
+   --> audit\src\common\utils.rs:136:49
+    |
+136 |         distribution: System::distribution_id().map(|s| s.to_string()),
+    |                                                 ^^^ `std::string::String` is not an iterator
+    |
+   ::: C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\string.rs:353:1
+    |
+353 | pub struct String {
+    | ----------------- doesn't satisfy `std::string::String: Iterator`
+    |
+    = note: the following trait bounds were not satisfied:
+            `std::string::String: Iterator`
+            which is required by `&mut std::string::String: Iterator`
+            `str: Iterator`
+            which is required by `&mut str: Iterator`
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Parser` which provides `map` is implemented but not in scope; perhaps you want to import it
+    |
+  1 + use winnow::parser::Parser;
+    |
+
+error[E0599]: no method named `mode` found for struct `Permissions` in the current scope
+   --> audit\src\checks\userspace_hardening.rs:269:51
+    |
+269 |                         if metadata.permissions().mode() & 0o111 != 0 {
+    |                                                   ^^^^ method not found in `Permissions`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\memory_protection.rs:476:34
+    |
+476 |     let enforce = read_file_safe(selinux_fs.join("enforce"))
+    |                   -------------- ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&Path`, found `PathBuf`
+    |                   |
+    |                   arguments to this function are incorrect
+    |
+note: function defined here
+   --> audit\src\common\utils.rs:6:8
+    |
+  6 | pub fn read_file_safe(path: &Path) -> Option<String> {
+    |        ^^^^^^^^^^^^^^ -----------
+help: consider borrowing here
+    |
+476 |     let enforce = read_file_safe(&selinux_fs.join("enforce"))
+    |                                  +
+
+error[E0308]: mismatched types
+   --> audit\src\checks\memory_protection.rs:488:36
+    |
+488 |     let policyver = read_file_safe(selinux_fs.join("policyvers"))
+    |                     -------------- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&Path`, found `PathBuf`
+    |                     |
+    |                     arguments to this function are incorrect
+    |
+note: function defined here
+   --> audit\src\common\utils.rs:6:8
+    |
+  6 | pub fn read_file_safe(path: &Path) -> Option<String> {
+    |        ^^^^^^^^^^^^^^ -----------
+help: consider borrowing here
+    |
+488 |     let policyver = read_file_safe(&selinux_fs.join("policyvers"))
+    |                                    +
+
+error[E0308]: mismatched types
+   --> audit\src\checks\memory_protection.rs:495:33
+    |
+495 |     let status = read_file_safe(selinux_fs.join("status"))
+    |                  -------------- ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&Path`, found `PathBuf`
+    |                  |
+    |                  arguments to this function are incorrect
+    |
+note: function defined here
+   --> audit\src\common\utils.rs:6:8
+    |
+  6 | pub fn read_file_safe(path: &Path) -> Option<String> {
+    |        ^^^^^^^^^^^^^^ -----------
+help: consider borrowing here
+    |
+495 |     let status = read_file_safe(&selinux_fs.join("status"))
+    |                                 +
+
+error[E0308]: mismatched types
+   --> audit\src\checks\memory_protection.rs:500:33
+    |
+500 |     let policy = read_file_safe(selinux_fs.join("policy"))
+    |                  -------------- ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&Path`, found `PathBuf`
+    |                  |
+    |                  arguments to this function are incorrect
+    |
+note: function defined here
+   --> audit\src\common\utils.rs:6:8
+    |
+  6 | pub fn read_file_safe(path: &Path) -> Option<String> {
+    |        ^^^^^^^^^^^^^^ -----------
+help: consider borrowing here
+    |
+500 |     let policy = read_file_safe(&selinux_fs.join("policy"))
+    |                                 +
+
+error[E0599]: no method named `mode` found for struct `Permissions` in the current scope
+   --> audit\src\checks\network_security.rs:597:30
+    |
+597 |                 let mode = p.mode() & 0o777;
+    |                              ^^^^ method not found in `Permissions`
+
+error[E0599]: no method named `mode` found for struct `Permissions` in the current scope
+   --> audit\src\checks\network_security.rs:616:47
+    |
+616 |                 let mode = meta.permissions().mode() & 0o777;
+    |                                               ^^^^ method not found in `Permissions`
+
+error[E0599]: no method named `split_once_whitespace` found for reference `&str` in the current scope
+   --> audit\src\checks\network_security.rs:650:36
+    |
+650 |         if let Some((k, v)) = line.split_once_whitespace() {
+    |                                    ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `split_whitespace` with a similar name
+    |
+650 -         if let Some((k, v)) = line.split_once_whitespace() {
+650 +         if let Some((k, v)) = line.split_whitespace() {
+    |
+
+error[E0599]: no method named `mode` found for struct `Permissions` in the current scope
+   --> audit\src\checks\container_security.rs:730:47
+    |
+730 |                 let mode = meta.permissions().mode() & 0o777;
+    |                                               ^^^^ method not found in `Permissions`
+
+error[E0433]: cannot find module or crate `glob` in this scope
+   --> audit\src\checks\supply_chain.rs:283:30
+    |
+283 |         if let Ok(entries) = glob::glob(pattern) {
+    |                              ^^^^ use of unresolved module or unlinked crate `glob`
+    |
+    = help: if you wanted to use a crate named `glob`, use `cargo add glob` to add it to your `Cargo.toml`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:509:27
+    |
+509 |             evidence.push(format!("Python lockfile found: {}", lockfile));
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:544:43
+    |
+544 | ...                   evidence.push(format!("Gradle: Pinned versions in {}", gf));
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:563:23
+    |
+472 |         evidence.push("Cargo.lock found (dependencies pinned)");
+    |         --------      ---------------------------------------- this argument has type `&str`...
+    |         |
+    |         ... which causes `evidence` to have type `Vec<&str>`
+...
+563 |         evidence.push("\nIssues:".to_string());
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try removing the method call
+    |
+563 -         evidence.push("\nIssues:".to_string());
+563 +         evidence.push("\nIssues:");
+    |
+
+error[E0277]: the trait bound `Vec<&str>: Extend<std::string::String>` is not satisfied
+   --> audit\src\checks\supply_chain.rs:564:18
+    |
+564 |         evidence.extend(issues);
+    |                  ^^^^^^ the trait `Extend<std::string::String>` is not implemented for `Vec<&str>`
+    |
+    = help: the following other types implement trait `Extend<T>`:
+              `Vec<T, A>` implements `Extend<&T>`
+              `Vec<T, A>` implements `Extend<T>`
+              `Vec<u16>` implements `Extend<&encode_unicode::Utf16Char>`
+              `Vec<u16>` implements `Extend<encode_unicode::Utf16Char>`
+              `Vec<u8>` implements `Extend<&encode_unicode::Utf8Char>`
+              `Vec<u8>` implements `Extend<encode_unicode::Utf8Char>`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:608:23
+    |
+585 |             evidence.push(format!("Hermetic build tool found: {}", tool));
+    |             --------      ---------------------------------------------- this argument has type `std::string::String`...
+    |             |
+    |             ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+608 |         evidence.push("Bazel workspace found (hermetic builds)");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+608 |         evidence.push("Bazel workspace found (hermetic builds)".to_string());
+    |                                                                ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:614:23
+    |
+585 |             evidence.push(format!("Hermetic build tool found: {}", tool));
+    |             --------      ---------------------------------------------- this argument has type `std::string::String`...
+    |             |
+    |             ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+614 |         evidence.push("Nix configuration found (reproducible/isolated builds)");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+614 |         evidence.push("Nix configuration found (reproducible/isolated builds)".to_string());
+    |                                                                               ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:620:23
+    |
+585 |             evidence.push(format!("Hermetic build tool found: {}", tool));
+    |             --------      ---------------------------------------------- this argument has type `std::string::String`...
+    |             |
+    |             ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+620 |         evidence.push("Bubblewrap sandbox available for build isolation");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+620 |         evidence.push("Bubblewrap sandbox available for build isolation".to_string());
+    |                                                                         ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:625:23
+    |
+585 |             evidence.push(format!("Hermetic build tool found: {}", tool));
+    |             --------      ---------------------------------------------- this argument has type `std::string::String`...
+    |             |
+    |             ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+625 |         evidence.push("Firejail sandbox available");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+625 |         evidence.push("Firejail sandbox available".to_string());
+    |                                                   ++++++++++++
+
+error[E0433]: cannot find module or crate `glob` in this scope
+   --> audit\src\checks\supply_chain.rs:646:30
+    |
+646 |         if let Ok(entries) = glob::glob(pattern) {
+    |                              ^^^^ use of unresolved module or unlinked crate `glob`
+    |
+    = help: if you wanted to use a crate named `glob`, use `cargo add glob` to add it to your `Cargo.toml`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:656:23
+    |
+648 |                 evidence.push(format!("Provenance file found: {}", entry.display()));
+    |                 --------      ----------------------------------------------------- this argument has type `std::string::String`...
+    |                 |
+    |                 ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+656 |         evidence.push("cosign (sigstore) found for signing/verification");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+656 |         evidence.push("cosign (sigstore) found for signing/verification".to_string());
+    |                                                                         ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:661:23
+    |
+648 |                 evidence.push(format!("Provenance file found: {}", entry.display()));
+    |                 --------      ----------------------------------------------------- this argument has type `std::string::String`...
+    |                 |
+    |                 ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+661 |         evidence.push("Sigstore components (fulcio/rekor) found");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+661 |         evidence.push("Sigstore components (fulcio/rekor) found".to_string());
+    |                                                                 ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:666:23
+    |
+648 |                 evidence.push(format!("Provenance file found: {}", entry.display()));
+    |                 --------      ----------------------------------------------------- this argument has type `std::string::String`...
+    |                 |
+    |                 ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+666 |         evidence.push("in-toto tools found");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+666 |         evidence.push("in-toto tools found".to_string());
+    |                                            ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:689:23
+    |
+648 |                 evidence.push(format!("Provenance file found: {}", entry.display()));
+    |                 --------      ----------------------------------------------------- this argument has type `std::string::String`...
+    |                 |
+    |                 ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+689 |         evidence.push("attest tool found");
+    |                  ---- ^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+689 |         evidence.push("attest tool found".to_string());
+    |                                          ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:735:29
+    |
+712 |                     issues.push("Docker: Insecure registries configured".to_string());
+    |                     ------      ---------------------------------------------------- this argument has type `std::string::String`...
+    |                     |
+    |                     ... which causes `issues` to have type `Vec<std::string::String>`
+...
+735 |                 issues.push("containerd: Insecure registry config detected");
+    |                        ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                        |
+    |                        arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+735 |                 issues.push("containerd: Insecure registry config detected".to_string());
+    |                                                                            ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:765:29
+    |
+712 |                     issues.push("Docker: Insecure registries configured".to_string());
+    |                     ------      ---------------------------------------------------- this argument has type `std::string::String`...
+    |                     |
+    |                     ... which causes `issues` to have type `Vec<std::string::String>`
+...
+765 |                 issues.push("Podman: Insecure registry enabled");
+    |                        ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                        |
+    |                        arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+765 |                 issues.push("Podman: Insecure registry enabled".to_string());
+    |                                                                ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:788:23
+    |
+709 |                     evidence.push("Docker: No insecure registries configured");
+    |                     --------      ------------------------------------------- this argument has type `&str`...
+    |                     |
+    |                     ... which causes `evidence` to have type `Vec<&str>`
+...
+788 |         evidence.push("\nIssues:".to_string());
+    |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`
+    |                  |
+    |                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try removing the method call
+    |
+788 -         evidence.push("\nIssues:".to_string());
+788 +         evidence.push("\nIssues:");
+    |
+
+error[E0277]: the trait bound `Vec<&str>: Extend<std::string::String>` is not satisfied
+   --> audit\src\checks\supply_chain.rs:789:18
+    |
+789 |         evidence.extend(issues);
+    |                  ^^^^^^ the trait `Extend<std::string::String>` is not implemented for `Vec<&str>`
+    |
+    = help: the following other types implement trait `Extend<T>`:
+              `Vec<T, A>` implements `Extend<&T>`
+              `Vec<T, A>` implements `Extend<T>`
+              `Vec<u16>` implements `Extend<&encode_unicode::Utf16Char>`
+              `Vec<u16>` implements `Extend<encode_unicode::Utf16Char>`
+              `Vec<u8>` implements `Extend<&encode_unicode::Utf8Char>`
+              `Vec<u8>` implements `Extend<encode_unicode::Utf8Char>`
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:859:31
+    |
+810 |         evidence.push("GitHub Actions workflows found".to_string());
+    |         --------      -------------------------------------------- this argument has type `std::string::String`...
+    |         |
+    |         ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+859 |                 evidence.push("GitLab CI: Branch/tag restrictions configured");
+    |                          ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                          |
+    |                          arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+859 |                 evidence.push("GitLab CI: Branch/tag restrictions configured".to_string());
+    |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:864:31
+    |
+810 |         evidence.push("GitHub Actions workflows found".to_string());
+    |         --------      -------------------------------------------- this argument has type `std::string::String`...
+    |         |
+    |         ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+864 |                 evidence.push("GitLab CI: Protected variables/environments used");
+    |                          ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                          |
+    |                          arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+864 |                 evidence.push("GitLab CI: Protected variables/environments used".to_string());
+    |                                                                                 ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:880:31
+    |
+810 |         evidence.push("GitHub Actions workflows found".to_string());
+    |         --------      -------------------------------------------- this argument has type `std::string::String`...
+    |         |
+    |         ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+880 |                 evidence.push("Jenkins: Credentials binding used");
+    |                          ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                          |
+    |                          arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+880 |                 evidence.push("Jenkins: Credentials binding used".to_string());
+    |                                                                  ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\checks\supply_chain.rs:885:31
+    |
+810 |         evidence.push("GitHub Actions workflows found".to_string());
+    |         --------      -------------------------------------------- this argument has type `std::string::String`...
+    |         |
+    |         ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+885 |                 evidence.push("Jenkins: Specific agent configured");
+    |                          ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+    |                          |
+    |                          arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try using a conversion method
+    |
+885 |                 evidence.push("Jenkins: Specific agent configured".to_string());
+    |                                                                   ++++++++++++
+
+error[E0433]: cannot find module or crate `glob` in this scope
+   --> audit\src\checks\supply_chain.rs:937:30
+    |
+937 |         if let Ok(entries) = glob::glob(pattern) {
+    |                              ^^^^ use of unresolved module or unlinked crate `glob`
+    |
+    = help: if you wanted to use a crate named `glob`, use `cargo add glob` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `glob` in this scope
+   --> audit\src\checks\supply_chain.rs:952:30
+    |
+952 |         if let Ok(entries) = glob::glob(pattern) {
+    |                              ^^^^ use of unresolved module or unlinked crate `glob`
+    |
+    = help: if you wanted to use a crate named `glob`, use `cargo add glob` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `glob` in this scope
+   --> audit\src\checks\supply_chain.rs:961:26
+    |
+961 |     if let Ok(entries) = glob::glob("*.sig") {
+    |                          ^^^^ use of unresolved module or unlinked crate `glob`
+    |
+    = help: if you wanted to use a crate named `glob`, use `cargo add glob` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `glob` in this scope
+   --> audit\src\checks\supply_chain.rs:984:26
+    |
+984 |     if let Ok(entries) = glob::glob("*.provenance") {
+    |                          ^^^^ use of unresolved module or unlinked crate `glob`
+    |
+    = help: if you wanted to use a crate named `glob`, use `cargo add glob` to add it to your `Cargo.toml`
+
+error[E0308]: mismatched types
+    --> audit\src\checks\supply_chain.rs:1062:23
+     |
+1023 |             evidence.push(format!("Scanner available: {}", name));
+     |             --------      -------------------------------------- this argument has type `std::string::String`...
+     |             |
+     |             ... which causes `evidence` to have type `Vec<std::string::String>`
+...
+1062 |         evidence.push("Dependabot configuration found");
+     |                  ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+     |                  |
+     |                  arguments to this method are incorrect
+     |
+note: method defined here
+    --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+     |
+ 962 |     pub fn push(&mut self, value: T) {
+     |            ^^^^
+help: try using a conversion method
+     |
+1062 |         evidence.push("Dependabot configuration found".to_string());
+     |                                                       ++++++++++++
+
+error[E0277]: `common::types::Severity` doesn't implement `std::fmt::Display`
+   --> audit\src\output\markdown.rs:114:25
+    |
+110 |                         "| {} | {} | {} {} | {} {} | {} |\n",
+    |                                         -- required by this formatting parameter
+...
+114 |                         finding.severity,
+    |                         ^^^^^^^^^^^^^^^^ `common::types::Severity` cannot be formatted with the default formatter
+    |
+help: the trait `std::fmt::Display` is not implemented for `common::types::Severity`
+   --> audit\src\common\types.rs:9:1
+    |
+  9 | pub enum Severity {
+    | ^^^^^^^^^^^^^^^^^
+    = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead
+
+error[E0277]: `common::types::CheckStatus` doesn't implement `std::fmt::Display`
+   --> audit\src\output\markdown.rs:116:25
+    |
+110 |                         "| {} | {} | {} {} | {} {} | {} |\n",
+    |                                                 -- required by this formatting parameter
+...
+116 |                         finding.status,
+    |                         ^^^^^^^^^^^^^^ `common::types::CheckStatus` cannot be formatted with the default formatter
+    |
+help: the trait `std::fmt::Display` is not implemented for `common::types::CheckStatus`
+   --> audit\src\common\types.rs:33:1
+    |
+ 33 | pub enum CheckStatus {
+    | ^^^^^^^^^^^^^^^^^^^^
+    = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead
+
+error[E0277]: `common::types::Severity` doesn't implement `std::fmt::Display`
+   --> audit\src\output\markdown.rs:130:91
+    |
+130 |         md.push_str(&format!("**Severity:** {} {}\n\n", severity_emoji(finding.severity), finding.severity));
+    |                                                -- required by this formatting parameter   ^^^^^^^^^^^^^^^^ `common::types::Severity` cannot be formatted with the default formatter
+    |
+help: the trait `std::fmt::Display` is not implemented for `common::types::Severity`
+   --> audit\src\common\types.rs:9:1
+    |
+  9 | pub enum Severity {
+    | ^^^^^^^^^^^^^^^^^
+    = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead
+
+error[E0277]: `common::types::CheckStatus` doesn't implement `std::fmt::Display`
+   --> audit\src\output\markdown.rs:131:85
+    |
+131 |         md.push_str(&format!("**Status:** {} {}\n\n", status_emoji(finding.status), finding.status));
+    |                                              --                                     ^^^^^^^^^^^^^^ `common::types::CheckStatus` cannot be formatted with the default formatter
+    |                                              |
+    |                                              required by this formatting parameter
+    |
+help: the trait `std::fmt::Display` is not implemented for `common::types::CheckStatus`
+   --> audit\src\common\types.rs:33:1
+    |
+ 33 | pub enum CheckStatus {
+    | ^^^^^^^^^^^^^^^^^^^^
+    = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead
+
+error[E0277]: the trait bound `common::types::Severity: Hash` is not satisfied
+    --> audit\src\cve\database.rs:165:26
+     |
+ 165 |             *by_severity.entry(entry.severity).or_insert(0) += 1;
+     |                          ^^^^^ -------------- `common::types::Severity` doesn't satisfy the trait bound
+     |                          |
+     |                          the trait `Hash` is not implemented for `common::types::Severity`
+     |
+note: required by a bound in `HashMap::<K, V, S, A>::entry`
+    --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/std\src\collections\hash\map.rs:891:13
+     |
+ 889 | impl<K, V, S, A> HashMap<K, V, S, A>
+ 890 | where
+ 891 |     K: Eq + Hash,
+     |             ^^^^ required by this bound in `HashMap::<K, V, S, A>::entry`
+...
+1012 |     pub fn entry(&mut self, key: K) -> Entry<'_, K, V, A> {
+     |
+help: consider annotating `common::types::Severity` with `#[derive(Hash)]`
+    -->  audit\src\common\types.rs:9:1
+     |
+   9 + #[derive(Hash)]
+  10 | pub enum Severity {
+     |
+
+error[E0277]: the trait bound `common::types::Severity: Hash` is not satisfied
+    --> audit\src\cve\database.rs:179:22
+     |
+ 179 |     pub by_severity: HashMap<Severity, usize>,
+     |                      ^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Hash` is not implemented for `common::types::Severity`
+     |
+help: the trait `Deserialize<'_>` is conditionally implemented for `HashMap<K, V, S>`
+    --> C:\Users\pqcai\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_core-1.0.229\src\de\impls.rs:1509:9
+     |
+1509 | /         impl<'de, K, V $(, $typaram)*> Deserialize<'de> for $ty<K, V $(, $typaram)*>
+1510 | |         where
+1511 | |             K: Deserialize<'de> $(+ $kbound1 $(+ $kbound2)*)*,
+     | |                                                  -------- unsatisfied requirement introduced here: `common::types::Severity: Hash`
+1512 | |             V: Deserialize<'de>,
+1513 | |             $($typaram: $bound1 $(+ $bound2)*),*
+     | |___________________________________________^
+...
+1565 | / map_impl! {
+1566 | |     #[cfg(feature = "std")]
+1567 | |     #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
+1568 | |     HashMap<K: Eq + Hash, V, S: BuildHasher + Default>,
+1569 | |     map,
+1570 | |     HashMap::with_capacity_and_hasher(size_hint::cautious::<(K, V)>(map.size_hint()), S::default()),
+1571 | | }
+     | |_- in this macro invocation
+     = note: required for `HashMap<common::types::Severity, usize>` to implement `Deserialize<'_>`
+note: required by a bound in `next_element`
+    --> C:\Users\pqcai\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_core-1.0.229\src\de\mod.rs:1771:12
+     |
+1749 | pub trait SeqAccess<'de> {
+...
+1769 |     fn next_element<T>(&mut self) -> Result<Option<T>, Self::Error>
+1770 |     where
+1771 |         T: Deserialize<'de>,
+     |            ^^^^^^^^^^^^^^^^ required by this bound in `SeqAccess::next_element`
+     = note: this error originates in the macro `map_impl` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `common::types::Severity` with `#[derive(Hash)]`
+    -->  audit\src\common\types.rs:9:1
+     |
+   9 + #[derive(Hash)]
+  10 | pub enum Severity {
+     |
+
+error[E0277]: the trait bound `common::types::Severity: Hash` is not satisfied
+    --> audit\src\cve\database.rs:179:22
+     |
+ 179 |     pub by_severity: HashMap<Severity, usize>,
+     |                      ^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Hash` is not implemented for `common::types::Severity`
+     |
+help: the trait `Deserialize<'_>` is conditionally implemented for `HashMap<K, V, S>`
+    --> C:\Users\pqcai\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_core-1.0.229\src\de\impls.rs:1509:9
+     |
+1509 | /         impl<'de, K, V $(, $typaram)*> Deserialize<'de> for $ty<K, V $(, $typaram)*>
+1510 | |         where
+1511 | |             K: Deserialize<'de> $(+ $kbound1 $(+ $kbound2)*)*,
+     | |                                                  -------- unsatisfied requirement introduced here: `common::types::Severity: Hash`
+1512 | |             V: Deserialize<'de>,
+1513 | |             $($typaram: $bound1 $(+ $bound2)*),*
+     | |___________________________________________^
+...
+1565 | / map_impl! {
+1566 | |     #[cfg(feature = "std")]
+1567 | |     #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
+1568 | |     HashMap<K: Eq + Hash, V, S: BuildHasher + Default>,
+1569 | |     map,
+1570 | |     HashMap::with_capacity_and_hasher(size_hint::cautious::<(K, V)>(map.size_hint()), S::default()),
+1571 | | }
+     | |_- in this macro invocation
+     = note: required for `HashMap<common::types::Severity, usize>` to implement `Deserialize<'_>`
+note: required by a bound in `next_value`
+    --> C:\Users\pqcai\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_core-1.0.229\src\de\mod.rs:1916:12
+     |
+1837 | pub trait MapAccess<'de> {
+...
+1914 |     fn next_value<V>(&mut self) -> Result<V, Self::Error>
+1915 |     where
+1916 |         V: Deserialize<'de>,
+     |            ^^^^^^^^^^^^^^^^ required by this bound in `MapAccess::next_value`
+     = note: this error originates in the macro `map_impl` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `common::types::Severity` with `#[derive(Hash)]`
+    -->  audit\src\common\types.rs:9:1
+     |
+   9 + #[derive(Hash)]
+  10 | pub enum Severity {
+     |
+
+error[E0277]: the trait bound `common::types::Severity: Hash` is not satisfied
+    --> audit\src\cve\database.rs:176:35
+     |
+ 176 | #[derive(Debug, Clone, Serialize, Deserialize)]
+     |                                   ^^^^^^^^^^^ the trait `Hash` is not implemented for `common::types::Severity`
+     |
+help: the trait `Deserialize<'_>` is conditionally implemented for `HashMap<K, V, S>`
+    --> C:\Users\pqcai\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_core-1.0.229\src\de\impls.rs:1509:9
+     |
+1509 | /         impl<'de, K, V $(, $typaram)*> Deserialize<'de> for $ty<K, V $(, $typaram)*>
+1510 | |         where
+1511 | |             K: Deserialize<'de> $(+ $kbound1 $(+ $kbound2)*)*,
+     | |                                                  -------- unsatisfied requirement introduced here: `common::types::Severity: Hash`
+1512 | |             V: Deserialize<'de>,
+1513 | |             $($typaram: $bound1 $(+ $bound2)*),*
+     | |___________________________________________^
+...
+1565 | / map_impl! {
+1566 | |     #[cfg(feature = "std")]
+1567 | |     #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
+1568 | |     HashMap<K: Eq + Hash, V, S: BuildHasher + Default>,
+1569 | |     map,
+1570 | |     HashMap::with_capacity_and_hasher(size_hint::cautious::<(K, V)>(map.size_hint()), S::default()),
+1571 | | }
+     | |_- in this macro invocation
+     = note: required for `HashMap<common::types::Severity, usize>` to implement `Deserialize<'_>`
+note: required by a bound in `compliance::_::_serde::__private229::de::missing_field`
+    --> C:\Users\pqcai\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs:26:8
+     |
+  24 | pub fn missing_field<'de, V, E>(field: &'static str) -> Result<V, E>
+  25 | where
+  26 |     V: Deserialize<'de>,
+     |        ^^^^^^^^^^^^^^^^ required by this bound in `missing_field`
+     = note: this error originates in the derive macro `Deserialize` which comes from the expansion of the macro `map_impl` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `common::types::Severity` with `#[derive(Hash)]`
+    -->  audit\src\common\types.rs:9:1
+     |
+   9 + #[derive(Hash)]
+  10 | pub enum Severity {
+     |
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:26:62
+   |
+26 |         self.check_cve_map.insert("KH-001".to_string(), vec!["CVE-2014-5667", "CVE-2015-1328"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+26 |         self.check_cve_map.insert("KH-001".to_string(), vec!["CVE-2014-5667".to_string(), "CVE-2015-1328"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:27:62
+   |
+27 |         self.check_cve_map.insert("KH-002".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+27 |         self.check_cve_map.insert("KH-002".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:28:62
+   |
+28 |         self.check_cve_map.insert("KH-003".to_string(), vec!["CVE-2019-18683", "CVE-2020-14386"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+28 |         self.check_cve_map.insert("KH-003".to_string(), vec!["CVE-2019-18683".to_string(), "CVE-2020-14386"]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:29:62
+   |
+29 |         self.check_cve_map.insert("KH-004".to_string(), vec!["CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+29 |         self.check_cve_map.insert("KH-004".to_string(), vec!["CVE-2017-1000371".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:30:62
+   |
+30 |         self.check_cve_map.insert("KH-005".to_string(), vec!["CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+30 |         self.check_cve_map.insert("KH-005".to_string(), vec!["CVE-2017-1000371".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:31:62
+   |
+31 |         self.check_cve_map.insert("KH-006".to_string(), vec!["CVE-2019-18683"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+31 |         self.check_cve_map.insert("KH-006".to_string(), vec!["CVE-2019-18683".to_string()]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:32:62
+   |
+32 |         self.check_cve_map.insert("KH-007".to_string(), vec!["CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+32 |         self.check_cve_map.insert("KH-007".to_string(), vec!["CVE-2017-1000371".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:33:62
+   |
+33 |         self.check_cve_map.insert("KH-009".to_string(), vec!["CVE-2016-5343", "CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+33 |         self.check_cve_map.insert("KH-009".to_string(), vec!["CVE-2016-5343".to_string(), "CVE-2017-1000371"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:34:62
+   |
+34 |         self.check_cve_map.insert("KH-010".to_string(), vec!["CVE-2017-1000371", "CVE-2018-18710"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+34 |         self.check_cve_map.insert("KH-010".to_string(), vec!["CVE-2017-1000371".to_string(), "CVE-2018-18710"]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:35:62
+   |
+35 |         self.check_cve_map.insert("KH-011".to_string(), vec!["CVE-2016-0728", "CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+35 |         self.check_cve_map.insert("KH-011".to_string(), vec!["CVE-2016-0728".to_string(), "CVE-2017-1000371"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:36:62
+   |
+36 |         self.check_cve_map.insert("KH-013".to_string(), vec!["CVE-2014-3153", "CVE-2015-3290"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+36 |         self.check_cve_map.insert("KH-013".to_string(), vec!["CVE-2014-3153".to_string(), "CVE-2015-3290"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:37:62
+   |
+37 |         self.check_cve_map.insert("KH-014".to_string(), vec!["CVE-2015-3290"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+37 |         self.check_cve_map.insert("KH-014".to_string(), vec!["CVE-2015-3290".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:38:62
+   |
+38 |         self.check_cve_map.insert("KH-016".to_string(), vec!["CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+38 |         self.check_cve_map.insert("KH-016".to_string(), vec!["CVE-2017-1000371".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:39:62
+   |
+39 |         self.check_cve_map.insert("KH-018".to_string(), vec!["CVE-2016-0728"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+39 |         self.check_cve_map.insert("KH-018".to_string(), vec!["CVE-2016-0728".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:40:62
+   |
+40 |         self.check_cve_map.insert("KH-020".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+40 |         self.check_cve_map.insert("KH-020".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:43:62
+   |
+43 |         self.check_cve_map.insert("UH-001".to_string(), vec!["CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+43 |         self.check_cve_map.insert("UH-001".to_string(), vec!["CVE-2017-1000371".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:44:62
+   |
+44 |         self.check_cve_map.insert("UH-002".to_string(), vec!["CVE-2016-10277", "CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+44 |         self.check_cve_map.insert("UH-002".to_string(), vec!["CVE-2016-10277".to_string(), "CVE-2017-1000371"]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:45:62
+   |
+45 |         self.check_cve_map.insert("UH-003".to_string(), vec!["CVE-2016-5343", "CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+45 |         self.check_cve_map.insert("UH-003".to_string(), vec!["CVE-2016-5343".to_string(), "CVE-2017-1000371"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:46:62
+   |
+46 |         self.check_cve_map.insert("UH-004".to_string(), vec!["CVE-2017-1000371", "CVE-2018-18710"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+46 |         self.check_cve_map.insert("UH-004".to_string(), vec!["CVE-2017-1000371".to_string(), "CVE-2018-18710"]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:47:62
+   |
+47 |         self.check_cve_map.insert("UH-005".to_string(), vec!["CVE-2018-8897", "CVE-2019-11135"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+47 |         self.check_cve_map.insert("UH-005".to_string(), vec!["CVE-2018-8897".to_string(), "CVE-2019-11135"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:48:62
+   |
+48 |         self.check_cve_map.insert("UH-006".to_string(), vec!["CVE-2016-10277"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+48 |         self.check_cve_map.insert("UH-006".to_string(), vec!["CVE-2016-10277".to_string()]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:49:62
+   |
+49 |         self.check_cve_map.insert("UH-007".to_string(), vec!["CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+49 |         self.check_cve_map.insert("UH-007".to_string(), vec!["CVE-2017-1000371".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:50:62
+   |
+50 |         self.check_cve_map.insert("UH-008".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+50 |         self.check_cve_map.insert("UH-008".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:53:62
+   |
+53 |         self.check_cve_map.insert("MP-001".to_string(), vec!["CVE-2017-1000371", "CVE-2018-18710"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+53 |         self.check_cve_map.insert("MP-001".to_string(), vec!["CVE-2017-1000371".to_string(), "CVE-2018-18710"]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:54:62
+   |
+54 |         self.check_cve_map.insert("MP-002".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+54 |         self.check_cve_map.insert("MP-002".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:55:62
+   |
+55 |         self.check_cve_map.insert("MP-003".to_string(), vec!["CVE-2014-3153", "CVE-2015-3290"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+55 |         self.check_cve_map.insert("MP-003".to_string(), vec!["CVE-2014-3153".to_string(), "CVE-2015-3290"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:56:62
+   |
+56 |         self.check_cve_map.insert("MP-004".to_string(), vec!["CVE-2015-3290", "CVE-2016-1585"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+56 |         self.check_cve_map.insert("MP-004".to_string(), vec!["CVE-2015-3290".to_string(), "CVE-2016-1585"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:57:62
+   |
+57 |         self.check_cve_map.insert("MP-008".to_string(), vec!["CVE-2017-5754"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+57 |         self.check_cve_map.insert("MP-008".to_string(), vec!["CVE-2017-5754".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:58:62
+   |
+58 | ...   self.check_cve_map.insert("MP-009".to_string(), vec!["CVE-2017-5753", "CVE-2017-5715", "CVE-2018-3639", "CVE-2018-3646", "CVE-...
+   |                                                            ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+58 |         self.check_cve_map.insert("MP-009".to_string(), vec!["CVE-2017-5753".to_string(), "CVE-2017-5715", "CVE-2018-3639", "CVE-2018-3646", "CVE-2018-12130", "CVE-2019-11135"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:61:62
+   |
+61 |         self.check_cve_map.insert("NS-001".to_string(), vec!["CVE-2016-10277", "CVE-2017-1000371"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+61 |         self.check_cve_map.insert("NS-001".to_string(), vec!["CVE-2016-10277".to_string(), "CVE-2017-1000371"]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:62:62
+   |
+62 |         self.check_cve_map.insert("NS-005".to_string(), vec!["CVE-2016-10708", "CVE-2018-15473", "CVE-2019-6111"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+62 |         self.check_cve_map.insert("NS-005".to_string(), vec!["CVE-2016-10708".to_string(), "CVE-2018-15473", "CVE-2019-6111"]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:63:62
+   |
+63 |         self.check_cve_map.insert("NS-006".to_string(), vec!["CVE-2014-0224", "CVE-2015-0204", "CVE-2016-2107"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+63 |         self.check_cve_map.insert("NS-006".to_string(), vec!["CVE-2014-0224".to_string(), "CVE-2015-0204", "CVE-2016-2107"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:64:62
+   |
+64 |         self.check_cve_map.insert("NS-011".to_string(), vec!["CVE-2012-6639", "CVE-2016-5696"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+64 |         self.check_cve_map.insert("NS-011".to_string(), vec!["CVE-2012-6639".to_string(), "CVE-2016-5696"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:67:62
+   |
+67 |         self.check_cve_map.insert("CS-001".to_string(), vec!["CVE-2019-5736", "CVE-2019-14271"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+67 |         self.check_cve_map.insert("CS-001".to_string(), vec!["CVE-2019-5736".to_string(), "CVE-2019-14271"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:68:62
+   |
+68 |         self.check_cve_map.insert("CS-002".to_string(), vec!["CVE-2019-5736"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+68 |         self.check_cve_map.insert("CS-002".to_string(), vec!["CVE-2019-5736".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:69:62
+   |
+69 |         self.check_cve_map.insert("CS-005".to_string(), vec!["CVE-2016-10708"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+69 |         self.check_cve_map.insert("CS-005".to_string(), vec!["CVE-2016-10708".to_string()]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:70:62
+   |
+70 |         self.check_cve_map.insert("CS-007".to_string(), vec!["CVE-2019-5736", "CVE-2019-14271", "CVE-2020-15257"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+70 |         self.check_cve_map.insert("CS-007".to_string(), vec!["CVE-2019-5736".to_string(), "CVE-2019-14271", "CVE-2020-15257"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:71:62
+   |
+71 |         self.check_cve_map.insert("CS-008".to_string(), vec!["CVE-2019-5736"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+71 |         self.check_cve_map.insert("CS-008".to_string(), vec!["CVE-2019-5736".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:72:62
+   |
+72 |         self.check_cve_map.insert("CS-010".to_string(), vec!["CVE-2019-5736"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+72 |         self.check_cve_map.insert("CS-010".to_string(), vec!["CVE-2019-5736".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:75:62
+   |
+75 |         self.check_cve_map.insert("SC-001".to_string(), vec!["CVE-2018-1000877"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+75 |         self.check_cve_map.insert("SC-001".to_string(), vec!["CVE-2018-1000877".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:76:62
+   |
+76 |         self.check_cve_map.insert("SC-002".to_string(), vec!["CVE-2021-4104", "CVE-2021-44228"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+76 |         self.check_cve_map.insert("SC-002".to_string(), vec!["CVE-2021-4104".to_string(), "CVE-2021-44228"]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:77:62
+   |
+77 |         self.check_cve_map.insert("SC-003".to_string(), vec!["CVE-2018-1000877", "CVE-2020-10933"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+77 |         self.check_cve_map.insert("SC-003".to_string(), vec!["CVE-2018-1000877".to_string(), "CVE-2020-10933"]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:78:62
+   |
+78 |         self.check_cve_map.insert("SC-004".to_string(), vec!["CVE-2018-1000877"]);
+   |                                                              ^^^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+78 |         self.check_cve_map.insert("SC-004".to_string(), vec!["CVE-2018-1000877".to_string()]);
+   |                                                                                ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:79:62
+   |
+79 |         self.check_cve_map.insert("SC-006".to_string(), vec!["CVE-2021-44228"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+79 |         self.check_cve_map.insert("SC-006".to_string(), vec!["CVE-2021-44228".to_string()]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:80:62
+   |
+80 |         self.check_cve_map.insert("SC-007".to_string(), vec!["CVE-2021-4104"]);
+   |                                                              ^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+80 |         self.check_cve_map.insert("SC-007".to_string(), vec!["CVE-2021-4104".to_string()]);
+   |                                                                             ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:81:62
+   |
+81 |         self.check_cve_map.insert("SC-008".to_string(), vec!["CVE-2021-44228", "CVE-2021-4104"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+81 |         self.check_cve_map.insert("SC-008".to_string(), vec!["CVE-2021-44228".to_string(), "CVE-2021-4104"]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:82:62
+   |
+82 |         self.check_cve_map.insert("SC-009".to_string(), vec!["CVE-2021-44228"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+82 |         self.check_cve_map.insert("SC-009".to_string(), vec!["CVE-2021-44228".to_string()]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+  --> audit\src\cve\matcher.rs:83:62
+   |
+83 |         self.check_cve_map.insert("SC-010".to_string(), vec!["CVE-2021-44228", "CVE-2021-4104"]);
+   |                                                              ^^^^^^^^^^^^^^^^ expected `String`, found `&str`
+   |
+help: try using a conversion method
+   |
+83 |         self.check_cve_map.insert("SC-010".to_string(), vec!["CVE-2021-44228".to_string(), "CVE-2021-4104"]);
+   |                                                                              ++++++++++++
+
+error[E0308]: mismatched types
+   --> audit\src\cve\matcher.rs:151:31
+    |
+126 |                 keywords.extend(vec!["kernel", "linux", "hardening"]);
+    |                 --------        ------------------------------------ this argument has type `Vec<&str>`...
+    |                 |
+    |                 ... which causes `keywords` to have type `Vec<&str>`
+...
+151 |                 keywords.push(word.to_lowercase());
+    |                          ---- ^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`
+    |                          |
+    |                          arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try removing the method call
+    |
+151 -                 keywords.push(word.to_lowercase());
+151 +                 keywords.push(word);
+    |
+
+error[E0308]: mismatched types
+   --> audit\src\cve\matcher.rs:160:35
+    |
+126 |                 keywords.extend(vec!["kernel", "linux", "hardening"]);
+    |                 --------        ------------------------------------ this argument has type `Vec<&str>`...
+    |                 |
+    |                 ... which causes `keywords` to have type `Vec<&str>`
+...
+160 |                     keywords.push(pkg.to_string());
+    |                              ---- ^^^^^^^^^^^^^^^ expected `&str`, found `String`
+    |                              |
+    |                              arguments to this method are incorrect
+    |
+note: method defined here
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\vec\mod.rs:962:12
+    |
+962 |     pub fn push(&mut self, value: T) {
+    |            ^^^^
+help: try removing the method call
+    |
+160 -                     keywords.push(pkg.to_string());
+160 +                     keywords.push(pkg);
+    |
+
+error[E0308]: mismatched types
+   --> audit\src\cve\matcher.rs:166:9
+    |
+120 |     fn extract_keywords(&self, finding: &Finding) -> Vec<String> {
+    |                                                      ----------- expected `Vec<std::string::String>` because of return type
+...
+126 |                 keywords.extend(vec!["kernel", "linux", "hardening"]);
+    |                 --------        ------------------------------------ this argument has type `Vec<&str>`...
+    |                 |
+    |                 ... which causes `keywords` to have type `Vec<&str>`
+...
+166 |         keywords
+    |         ^^^^^^^^ expected `Vec<String>`, found `Vec<&str>`
+    |
+    = note: expected struct `Vec<std::string::String>`
+               found struct `Vec<&str>`
+
+error[E0599]: no method named `first` found for enum `std::option::Option<T>` in the current scope
+   --> audit\src\cve\osv.rs:209:56
+    |
+209 |         } else if let Some(severities) = vuln.severity.first() {
+    |                                                        ^^^^^ method not found in `std::option::Option<Vec<OsvSeverity>>`
+    |
+note: the method `first` exists on the type `Vec<OsvSeverity>`
+   --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/core\src\slice\mod.rs:157:5
+    |
+157 |     pub const fn first(&self) -> Option<&T> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: use the `?` operator to extract the `Vec<OsvSeverity>` value, propagating an `Option::None` value to the caller
+    |
+209 |         } else if let Some(severities) = vuln.severity?.first() {
+    |                                                       +
+
+error[E0382]: borrow of moved value: `evidence`
+    --> audit\src\checks\kernel_hardening.rs:456:69
+     |
+ 445 |     let evidence = if lockdown_path.exists() {
+     |         -------- move occurs because `evidence` has type `std::string::String`, which does not implement the `Copy` trait
+...
+ 455 |         evidence: Some(evidence),
+     |                        -------- value moved here
+ 456 |         metadata: [("lockdown_state".to_string(), serde_json::json!(evidence.trim()))].into(),
+     |                                                                     ^^^^^^^^ value borrowed here after move
+     |
+     = note: borrow occurs due to deref coercion to `str`
+note: deref defined here
+    --> C:\Users\pqcai\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/alloc\src\string.rs:2897:5
+     |
+2897 |     type Target = str;
+     |     ^^^^^^^^^^^
+help: consider cloning the value if the performance cost is acceptable
+     |
+ 455 |         evidence: Some(evidence.clone()),
+     |                                ++++++++
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\kernel_hardening.rs:443:26
+    |
+443 | fn check_kernel_lockdown(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                          ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:215:14
+    |
+215 | fn check_pie(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |              ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:282:16
+    |
+282 | fn check_relro(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:322:35
+    |
+322 | fn check_fortify_source_userspace(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                                   ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:376:26
+    |
+376 | fn check_stack_protector(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                          ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:412:14
+    |
+412 | fn check_cet(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |              ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:461:19
+    |
+461 | fn check_bind_now(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:497:17
+    |
+497 | fn check_nx_bit(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                 ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:568:15
+    |
+568 | fn check_aslr(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |               ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:636:29
+    |
+636 | fn check_hardened_allocator(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                             ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\userspace_hardening.rs:681:35
+    |
+681 | fn check_binary_hardening_summary(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                                   ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\memory_protection.rs:337:29
+    |
+337 | fn check_aslr_comprehensive(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                             ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\memory_protection.rs:518:19
+    |
+518 | fn check_apparmor(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: value assigned to `enabled` is never read
+   --> audit\src\checks\memory_protection.rs:520:23
+    |
+520 |     let mut enabled = false;
+    |                       ^^^^^ this value is reassigned later and never used
+...
+534 |     enabled = true;
+    |     -------------- `enabled` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\memory_protection.rs:873:24
+    |
+873 | fn check_mmap_min_addr(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                        ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:236:19
+    |
+236 | fn check_nftables(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:311:20
+    |
+311 | fn check_wireguard(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                    ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:387:18
+    |
+387 | fn check_doh_dot(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                  ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:450:23
+    |
+450 | fn check_cert_pinning(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                       ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:659:21
+    |
+659 | fn check_tls_config(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:743:21
+    |
+743 | fn check_open_ports(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:820:29
+    |
+820 | fn check_network_namespaces(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                             ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:858:24
+    |
+858 | fn check_ipv6_security(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                        ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:935:14
+    |
+935 | fn check_nts(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |              ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\network_security.rs:994:26
+    |
+994 | fn check_tcpip_hardening(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                          ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+    --> audit\src\checks\network_security.rs:1064:32
+     |
+1064 | fn check_firewall_default_deny(ctx: &mut AuditContext) -> Result<CheckResult> {
+     |                                ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\container_security.rs:259:30
+    |
+259 | fn check_rootless_containers(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                              ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\container_security.rs:359:28
+    |
+359 | fn check_container_seccomp(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                            ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\container_security.rs:616:39
+    |
+616 | fn check_container_image_verification(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                                       ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\container_security.rs:798:33
+    |
+798 | fn check_container_capabilities(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                                 ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\container_security.rs:891:37
+    |
+891 | fn check_container_network_policies(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                                     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\container_security.rs:959:32
+    |
+959 | fn check_container_readonly_fs(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                                ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+    --> audit\src\checks\container_security.rs:1046:36
+     |
+1046 | fn check_container_resource_limits(ctx: &mut AuditContext) -> Result<CheckResult> {
+     |                                    ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+    --> audit\src\checks\container_security.rs:1101:29
+     |
+1101 | fn check_container_scanning(ctx: &mut AuditContext) -> Result<CheckResult> {
+     |                             ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> audit\src\checks\supply_chain.rs:212:30
+    |
+212 | fn check_reproducible_builds(ctx: &mut AuditContext) -> Result<CheckResult> {
+    |                              ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+  --> audit\src\output\sarif.rs:22:13
+   |
+22 |         let mut rule_id = finding.check_id.clone();
+   |             ----^^^^^^^
+   |             |
+   |             help: remove this `mut`
+
+Some errors have detailed explanations: E0277, E0308, E0382, E0433, E0599.
+For more information about an error, try `rustc --explain E0277`.
+warning: `rustos-security-audit` (lib) generated 58 warnings
+error: could not compile `rustos-security-audit` (lib) due to 118 previous errors; 58 warnings emitted

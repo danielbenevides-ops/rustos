@@ -16,8 +16,8 @@ rustos-containerd-snapshots = { workspace = true }
 rustos-containerd-content = { workspace = true }
 rustos-containerd-metadata = { workspace = true }
 rustos-cni-plugins = { workspace = true }
-# CRI
-cri = { version = "0.1", features = ["server"] }
+# CRI - disabled, crate not found
+# cri = { version = "0.1", features = ["server"] }
 # OCI
 oci-spec = { workspace = true }
 oci-distribution = { workspace = true }

@@ -1,0 +1,38 @@
+#!/bin/sh
+# RUSTOS Cosign Service
+# Run script for runit
+# Cosign doesn't run as a daemon, but this service
+# provides a signing/verification daemon and key management
+
+# Set up environment
+export COSIGN_CONFIG="/etc/cosign/config.yaml"
+export COSIGN_KEY_DIR="/etc/cosign/keys"
+export COSIGN_CERT_DIR="/etc/cosign/certs"
+
+# Create required directories
+mkdir -p /etc/cosign/keys /etc/cosign/certs /var/log/rustos-cosign
+chown -R 1000:1000 /etc/cosign /var/log/rustos-cosign
+
+# Generate keys if not present
+if [ ! -f /etc/cosign/keys/cosign.key ]; then
+    cosign generate-key-pair \
+        --output-key-prefix /etc/cosign/keys/cosign \
+        --key-type ecdsa-p256 2>/dev/null || true
+    chown 1000:1000 /etc/cosign/keys/cosign.*
+fi
+
+# Generate self-signed certificate for keyless signing
+if [ ! -f /etc/cosign/certs/cosign.crt ]; then
+    openssl req -x509 -newkey ec \
+        -pkeyopt ec_paramgen_curve:P-256 \
+        -keyout /etc/cosign/certs/cosign.key \
+        -out /etc/cosign/certs/cosign.crt \
+        -days 365 -nodes \
+        -subj "/CN=rustos-release@rustos.local/O=RUSTOS" 2>/dev/null || true
+    chown 1000:1000 /etc/cosign/certs/cosign.*
+fi
+
+# Start cosign daemon (if available) or just keep service running
+# cosign doesn't have a daemon mode, so we run a simple HTTP server
+# for signature verification API
+exec sleep infinity 2>&1

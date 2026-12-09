@@ -1,0 +1,5 @@
+#!/bin/sh
+# RUSTOS Buildah Service
+# Log script for runit
+
+exec svlogd -tt /var/log/rustos-buildah

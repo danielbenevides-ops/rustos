@@ -599,7 +599,7 @@ impl InitramfsBuilder {
             let metadata = fs::metadata(path)?;
             
             // Write cpio newc header
-            write_cpio_header(&mut archive_data, &relative_str, &data, metadata)?;
+            Self::write_cpio_header(&mut archive_data, &relative_str, &data, &metadata)?;
             
             // Write file data
             archive_data.write_all(&data)?;
@@ -610,7 +610,7 @@ impl InitramfsBuilder {
         }
 
         // Write trailer (end of archive)
-        write_cpio_trailer(&mut archive_data)?;
+        Self::write_cpio_trailer(&mut archive_data)?;
 
         // Pad final archive to 512-byte boundary (traditional)
         let padding = (512 - (archive_data.len() % 512)) % 512;
@@ -626,54 +626,105 @@ impl InitramfsBuilder {
         archive: &mut Vec<u8>,
         name: &str,
         data: &[u8],
-        metadata: fs::Metadata,
+        metadata: &fs::Metadata,
     ) -> Result<()> {
-        use std::os::unix::fs::MetadataExt;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            
+            let name_bytes = name.as_bytes();
+            let name_len = name_bytes.len() + 1; // +1 for null terminator
+            
+            // newc header fields (all hex ASCII, 8 chars each except magic which is 6)
+            let magic = "070701";
+            let ino = 1u64;
+            let mode = metadata.mode() as u64;
+            let uid = metadata.uid();
+            let gid = metadata.gid();
+            let nlink = metadata.nlink() as u64;
+            let mtime = metadata.mtime() as u64;
+            let filesize = data.len() as u64;
+            let devmajor = 0u64;
+            let devminor = 0u64;
+            let rdevmajor = 0u64;
+            let rdevminor = 0u64;
+            let namesize = name_len as u64;
+            let check = 0u64;
+
+            // Write header fields as 8-char hex strings
+            archive.write_all(magic.as_bytes())?;
+            Self::write_hex8(archive, ino)?;
+            Self::write_hex8(archive, mode)?;
+            Self::write_hex8(archive, uid)?;
+            Self::write_hex8(archive, gid)?;
+            Self::write_hex8(archive, nlink)?;
+            Self::write_hex8(archive, mtime)?;
+            Self::write_hex8(archive, filesize)?;
+            Self::write_hex8(archive, devmajor)?;
+            Self::write_hex8(archive, devminor)?;
+            Self::write_hex8(archive, rdevmajor)?;
+            Self::write_hex8(archive, rdevminor)?;
+            Self::write_hex8(archive, namesize)?;
+            Self::write_hex8(archive, check)?;
+
+            // Write name + null terminator
+            archive.write_all(name_bytes)?;
+            archive.write_all(&[0])?;
+
+            // Pad header to 4-byte boundary
+            let header_padding = (4 - ((6 + 13 * 8 + name_len) % 4)) % 4;
+            archive.write_all(&vec![0u8; header_padding])?;
+
+            Ok(())
+        }
         
-        let name_bytes = name.as_bytes();
-        let name_len = name_bytes.len() + 1; // +1 for null terminator
-        
-        // newc header fields (all hex ASCII, 8 chars each except magic which is 6)
-        let magic = "070701";
-        let ino = 1u64;
-        let mode = metadata.mode() as u64;
-        let uid = metadata.uid();
-        let gid = metadata.gid();
-        let nlink = metadata.nlink() as u64;
-        let mtime = metadata.mtime() as u64;
-        let filesize = data.len() as u64;
-        let devmajor = 0u64;
-        let devminor = 0u64;
-        let rdevmajor = 0u64;
-        let rdevminor = 0u64;
-        let namesize = name_len as u64;
-        let check = 0u64;
+        #[cfg(not(unix))]
+        {
+            let name_bytes = name.as_bytes();
+            let name_len = name_bytes.len() + 1; // +1 for null terminator
+            
+            // newc header fields (all hex ASCII, 8 chars each except magic which is 6)
+            let magic = "070701";
+            let ino = 1u64;
+            let mode = 0o100644u64; // Regular file, rw-r--r--
+            let uid = 0u64;
+            let gid = 0u64;
+            let nlink = 1u64;
+            let mtime = 0u64;
+            let filesize = data.len() as u64;
+            let devmajor = 0u64;
+            let devminor = 0u64;
+            let rdevmajor = 0u64;
+            let rdevminor = 0u64;
+            let namesize = name_len as u64;
+            let check = 0u64;
 
-        // Write header fields as 8-char hex strings
-        archive.write_all(magic.as_bytes())?;
-        write_hex8(archive, ino)?;
-        write_hex8(archive, mode)?;
-        write_hex8(archive, uid)?;
-        write_hex8(archive, gid)?;
-        write_hex8(archive, nlink)?;
-        write_hex8(archive, mtime)?;
-        write_hex8(archive, filesize)?;
-        write_hex8(archive, devmajor)?;
-        write_hex8(archive, devminor)?;
-        write_hex8(archive, rdevmajor)?;
-        write_hex8(archive, rdevminor)?;
-        write_hex8(archive, namesize)?;
-        write_hex8(archive, check)?;
+            // Write header fields as 8-char hex strings
+            archive.write_all(magic.as_bytes())?;
+            Self::write_hex8(archive, ino)?;
+            Self::write_hex8(archive, mode)?;
+            Self::write_hex8(archive, uid)?;
+            Self::write_hex8(archive, gid)?;
+            Self::write_hex8(archive, nlink)?;
+            Self::write_hex8(archive, mtime)?;
+            Self::write_hex8(archive, filesize)?;
+            Self::write_hex8(archive, devmajor)?;
+            Self::write_hex8(archive, devminor)?;
+            Self::write_hex8(archive, rdevmajor)?;
+            Self::write_hex8(archive, rdevminor)?;
+            Self::write_hex8(archive, namesize)?;
+            Self::write_hex8(archive, check)?;
 
-        // Write name + null terminator
-        archive.write_all(name_bytes)?;
-        archive.write_all(&[0])?;
+            // Write name + null terminator
+            archive.write_all(name_bytes)?;
+            archive.write_all(&[0])?;
 
-        // Pad header to 4-byte boundary
-        let header_padding = (4 - ((6 + 13 * 8 + name_len) % 4)) % 4;
-        archive.write_all(&vec![0u8; header_padding])?;
+            // Pad header to 4-byte boundary
+            let header_padding = (4 - ((6 + 13 * 8 + name_len) % 4)) % 4;
+            archive.write_all(&vec![0u8; header_padding])?;
 
-        Ok(())
+            Ok(())
+        }
     }
 
     fn write_cpio_trailer(archive: &mut Vec<u8>) -> Result<()> {
@@ -698,19 +749,19 @@ impl InitramfsBuilder {
         let check = 0u64;
 
         archive.write_all(magic.as_bytes())?;
-        write_hex8(archive, ino)?;
-        write_hex8(archive, mode)?;
-        write_hex8(archive, uid)?;
-        write_hex8(archive, gid)?;
-        write_hex8(archive, nlink)?;
-        write_hex8(archive, mtime)?;
-        write_hex8(archive, filesize)?;
-        write_hex8(archive, devmajor)?;
-        write_hex8(archive, devminor)?;
-        write_hex8(archive, rdevmajor)?;
-        write_hex8(archive, rdevminor)?;
-        write_hex8(archive, namesize)?;
-        write_hex8(archive, check)?;
+        Self::write_hex8(archive, ino)?;
+        Self::write_hex8(archive, mode)?;
+        Self::write_hex8(archive, uid)?;
+        Self::write_hex8(archive, gid)?;
+        Self::write_hex8(archive, nlink)?;
+        Self::write_hex8(archive, mtime)?;
+        Self::write_hex8(archive, filesize)?;
+        Self::write_hex8(archive, devmajor)?;
+        Self::write_hex8(archive, devminor)?;
+        Self::write_hex8(archive, rdevmajor)?;
+        Self::write_hex8(archive, rdevminor)?;
+        Self::write_hex8(archive, namesize)?;
+        Self::write_hex8(archive, check)?;
 
         archive.write_all(name_bytes)?;
         archive.write_all(&[0])?;

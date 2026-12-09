@@ -1,0 +1,27 @@
+# Monitoring - Prometheus Node Exporter
+pkgname=node-exporter
+version=1.7.0
+revision=1
+build_style=go
+go_build_args="
+	-tags=netgo,osusergo
+	-ldflags=-w -s -extldflags=-static
+	-o ${DESTDIR}/usr/bin/node-exporter
+	./cmd/node-exporter
+"
+go_mod_vendor="no"
+hostmakedepends="
+	go
+"
+makedepends="
+"
+depends="
+"
+short_desc="Prometheus Node Exporter"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://github.com/prometheus/node_exporter"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/node-exporter.run ${DESTDIR}/etc/sv/node-exporter/run
+}

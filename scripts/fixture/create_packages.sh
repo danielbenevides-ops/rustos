@@ -5,6 +5,50 @@ REPO_DIR="/home/fixture/repo"
 BUILD_DIR="/home/fixture/build"
 mkdir -p "$REPO_DIR"
 
+# Package versions for versioned dependencies
+declare -A PKG_VERSIONS=(
+    ["base-files"]="3.0.14_1"
+    ["base-system"]="1.0_1"
+    ["linux"]="6.6.8_1"
+    ["linux-firmware"]="20240115_1"
+    ["glibc"]="2.38_1"
+    ["musl"]="1.2.4_1"
+    ["busybox"]="1.36.1_1"
+    ["runit"]="2.1.2_1"
+    ["runit-void"]="1.0_1"
+    ["xbps"]="0.60.7_1"
+    ["grub"]="2.12_1"
+    ["efibootmgr"]="18_1"
+    ["dhcpcd"]="10.0.1_1"
+    ["udevd"]="255_1"
+    ["kmod"]="31_1"
+    ["openssl"]="3.2.0_1"
+    ["initramfs"]="1.0_1"
+    ["libarchive"]="3.7.2_1"
+)
+
+# Convert unversioned deps to versioned (>=)
+versioned_deps() {
+    local deps="$1"
+    local result=""
+    IFS=',' read -ra DEPS <<< "$deps"
+    for dep in "${DEPS[@]}"; do
+        if [ -n "$dep" ]; then
+            if [[ "$dep" == *">="* ]] || [[ "$dep" == *"<"* ]] || [[ "$dep" == *"="* ]]; then
+                result="$result $dep"
+            else
+                local ver="${PKG_VERSIONS[$dep]}"
+                if [ -n "$ver" ]; then
+                    result="$result ${dep}>=${ver}"
+                else
+                    result="$result $dep"
+                fi
+            fi
+        fi
+    done
+    echo "$result" | sed 's/^ *//'
+}
+
 create_package() {
     local name=$1
     local version=$2
@@ -22,6 +66,8 @@ create_package() {
     mkdir -p "$pkgdir"/{etc,usr/bin,usr/lib,var/db/xbps/keys,usr/share/doc/$name}
     
     echo "# $name fixture package" > "$pkgdir/usr/share/doc/$name/README"
+    
+    local vdeps=$(versioned_deps "$depends")
     
     cat > "$pkgdir/props.plist" << PROPEOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -63,7 +109,7 @@ PROPEOF
     </array>
     <key>provides</key>
     <array>
-        <string>${name}=${version}</string>
+        <string>${name}-${version}_${revision}</string>
     </array>
     <key>conflicts</key>
     <array/>
@@ -83,9 +129,9 @@ PROPEOF
 </plist>
 PROPEOF
 
-    local provides="${name} ${name}-${version}_${revision}"
-    (cd "$REPO_DIR" && xbps-create -A "$arch" -n "$pkgver" -s "$desc" -D "$depends" -P "$provides" -m "$maintainer" -l "$license" -H "$homepage" "$pkgdir")
-    echo "Created package: $pkgver"
+    local provides="${name}-${version}_${revision}"
+    (cd "$REPO_DIR" && xbps-create -A "$arch" -n "$pkgver" -s "$desc" -D "$vdeps" -P "$provides" -m "$maintainer" -l "$license" -H "$homepage" "$pkgdir")
+    echo "Created package: $pkgver (deps: $vdeps)"
 }
 
 echo "Creating base packages..."
@@ -100,6 +146,7 @@ create_package "busybox" "1.36.1" "1" "Swiss Army Knife of Embedded Linux" "glib
 create_package "runit" "2.1.2" "1" "UNIX process supervision" "glibc"
 create_package "runit-void" "1.0" "1" "Void Linux runit integration" "runit,base-files"
 create_package "xbps" "0.60.7" "1" "X Binary Package System" "glibc,openssl,libarchive"
+create_package "libarchive" "3.7.2" "1" "Multi-format archive and compression library" ""
 create_package "grub" "2.12" "1" "GRand Unified Bootloader" "glibc,efibootmgr"
 create_package "efibootmgr" "18" "1" "EFI boot manager" "glibc"
 create_package "dhcpcd" "10.0.1" "1" "DHCP client daemon" "glibc"

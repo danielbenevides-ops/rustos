@@ -4,9 +4,10 @@ use flate2::Compression as GzipCompression;
 use flate2::write::GzEncoder;
 use rusqlite::{Connection, OpenFlags};
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use tar::Builder;
+use tracing::info;
 use uuid::Uuid;
 use zstd::stream::write::Encoder as ZstdEncoder;
 
@@ -61,18 +62,20 @@ impl Backup {
         Ok(())
     }
 
-    fn create_archive(&self) -> Result<Box<dyn Write + Send>> {
+    fn create_archive(&self) -> Result<Builder<Box<dyn Write + Send>>> {
         let file = File::create(&self.output_file)
             .context("Failed to create output file")?;
 
-        match self.compression {
-            Compression::None => Ok(Box::new(BufWriter::new(file))),
-            Compression::Gzip => Ok(Box::new(BufWriter::new(GzEncoder::new(file, GzipCompression::default())))),
+        let writer: Box<dyn Write + Send> = match self.compression {
+            Compression::None => Box::new(BufWriter::new(file)),
+            Compression::Gzip => Box::new(BufWriter::new(GzEncoder::new(file, GzipCompression::default()))),
             Compression::Zstd => {
                 let encoder = ZstdEncoder::new(file, 3).context("Failed to create zstd encoder")?;
-                Ok(Box::new(BufWriter::new(encoder)))
+                Box::new(BufWriter::new(encoder))
             }
-        }
+        };
+
+        Ok(Builder::new(writer))
     }
 
     fn backup_metadata(&self, archive: &mut Builder<Box<dyn Write + Send>>) -> Result<()> {
@@ -264,7 +267,7 @@ pub async fn verify_backup(backup_file: &Path, compression: Compression) -> Resu
     let mut has_packages = false;
     
     while let Some(entry) = entries.next() {
-        let entry = entry?;
+        let mut entry = entry?;
         let path = entry.path()?;
         
         if path.ends_with("metadata.json") {
@@ -305,7 +308,7 @@ pub async fn list_packages(backup_file: &Path, compression: Compression) -> Resu
     let mut entries = archive.entries()?;
     
     while let Some(entry) = entries.next() {
-        let entry = entry?;
+        let mut entry = entry?;
         let path = entry.path()?;
         
         if path.ends_with("packages.json") {

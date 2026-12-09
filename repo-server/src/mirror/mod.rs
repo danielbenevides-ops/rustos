@@ -9,7 +9,7 @@ use tokio::time::{interval, Duration};
 use tracing::{info, warn, error};
 
 pub struct MirrorManager {
-    config: MirrorConfig,
+    pub config: MirrorConfig,
     client: Client,
     repository: Arc<Repository>,
     running: Arc<RwLock<bool>>,

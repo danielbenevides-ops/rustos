@@ -1,0 +1,118 @@
+# Salt Master configuration
+interface: 0.0.0.0
+publish_port: 4505
+ret_port: 4506
+user: root
+pidfile: /run/salt-master.pid
+log_file: /var/log/salt/master
+log_level: info
+log_level_logfile: info
+
+# Authentication
+auto_accept: False
+autosign_file: /etc/salt/autosign.conf
+autoreject_file: /etc/salt/autoreject.conf
+keysize: 4096
+open_mode: False
+sign_pub_messages: True
+sign_pub_messages: True
+
+# Fileserver
+fileserver_backend:
+  - roots
+  - git
+
+file_roots:
+  base:
+    - /srv/salt
+  dev:
+    - /srv/salt/dev
+  prod:
+    - /srv/salt/prod
+
+gitfs_remotes:
+  - https://github.com/example/salt-states.git
+gitfs_base: main
+gitfs_ssl_verify: True
+gitfs_root: salt
+
+# Pillar
+pillar_roots:
+  base:
+    - /srv/pillar
+  dev:
+    - /srv/pillar/dev
+  prod:
+    - /srv/pillar/prod
+
+ext_pillar:
+  - git:
+      - main https://github.com/example/salt-pillar.git:
+        - root: pillar
+        - identity: /etc/salt/git_pillar_key
+
+# Reactor
+reactor:
+  - 'salt/minion/*/start':
+    - /srv/reactor/minion_start.sls
+
+# Syndic
+syndic_master: salt-master
+syndic_master_port: 4506
+
+# Peer communication
+peer:
+  .*:
+    - test.*
+    - grains.*
+    - pillar.*
+
+peer_run:
+  .*:
+    - manage.*
+
+# Mine
+mine_functions:
+  test.ping: []
+  network.ip_addrs: []
+  disk.usage: []
+  mem.info: []
+  cpu.info: []
+
+# SDB
+sdb:
+  vault:
+    driver: vault
+    vault.url: https://vault.example.com
+    vault.token: s.VAULT_TOKEN
+
+# Queue
+queue: True
+queue_dir: /var/cache/salt/master/queue
+
+# Event return
+event_return: postgres
+event_return_config:
+  - host: postgres.example.com
+    port: 5432
+    user: salt
+    pass: salt
+    db: salt
+
+# Returners
+return: postgres
+return_config:
+  - host: postgres.example.com
+    port: 5432
+    user: salt
+    pass: salt
+    db: salt
+
+# Encryption
+# encrypt_pillar: True
+
+# API
+rest_cherrypy:
+  port: 8000
+  ssl_crt: /etc/salt/api.crt
+  ssl_key: /etc/salt/api.key

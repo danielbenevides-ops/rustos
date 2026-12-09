@@ -15,17 +15,17 @@ panic = "abort"
 [dependencies]
 # gRPC
 tonic = { version = "0.10", features = ["tls", "transport"] }
-prost = { version = "0.12", features = ["std", "serde", "bytes"] }
-# LLB (Low-Level Build)
-llb = { version = "0.1", features = ["serde"] }
-# Dockerfile frontend
-dockerfile = { version = "0.1", features = ["parser"] }
-# Cache
-cache = { version = "0.1", features = ["redis", "s3", "local"] }
-# Executor
-containerd = { version = "0.1", features = ["grpc"] }
-# Session
-session = { version = "0.1", features = ["grpc"] }
+prost = { version = "0.12", features = ["std"] }
+# LLB (Low-Level Build) - disabled, crate not found
+# llb = { version = "0.1", features = ["serde"] }
+# Dockerfile frontend - disabled, crate not found
+# dockerfile = { version = "0.1", features = ["parser"] }
+# Cache - disabled due to yanked versions
+# cache = { version = "0.1", features = ["redis", "s3", "local"] }
+# Executor - disabled, crate not found
+# containerd = { version = "0.1", features = ["grpc"] }
+# Session - disabled, crate not found
+# session = { version = "0.1", features = ["grpc"] }
 # Logging
 tracing = { version = "0.1", features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
@@ -49,4 +49,4 @@ zstd = "0.13"
 tempfile = "3.8"
 walkdir = "2.5"
 # Metrics
-prometheus = { version = "0.13", features = ["process", "tokio"] }
+prometheus = { version = "0.13" }

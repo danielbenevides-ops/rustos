@@ -6,8 +6,8 @@ description = "Cgroups v2 management for rustos-runc (unified hierarchy, control
 license = "Apache-2.0 OR MIT"
 
 [dependencies]
-cgroups = { version = "0.3", features = ["v2"] }
-nix = { version = "0.28", features = ["cgroup", "sys", "unistd", "fcntl"] }
+cgroups = { version = "0.1" }
+nix = { version = "0.28", features = ["mount"] }
 libc = "0.2"
 thiserror = "1.0"
 anyhow = "1.0"

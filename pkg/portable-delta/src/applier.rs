@@ -1,11 +1,8 @@
-//! Delta applier for applying patches.
+//! Delta applier for applying binary patches.
 
-use std::path::{Path, PathBuf};
-use portable_core::{Error, Result, Hash, HashAlgorithm, CompressionAlgorithm, DeltaAlgorithm};
+use portable_core::{Error, Result, Package, Delta, Hash, HashAlgorithm};
 use tokio::fs;
-use tokio::process::Command;
-use tempfile::TempDir;
-use crate::patch::{DeltaPatch, PatchFormat};
+use std::path::Path;
 
 /// Delta applier
 pub struct DeltaApplier {
@@ -25,135 +22,129 @@ impl DeltaApplier {
     }
 
     /// Apply delta to package
-    pub async fn apply(
-        &self,
-        old_package: &crate::Package,
-        patch: &DeltaPatch,
-    ) -> Result<crate::Package> {
-        // This would extract old package, apply patches, and create new package
-        Err(Error::Unsupported("Package delta apply not implemented".into()))
+    pub async fn apply(&self, old_package: &Package, delta: &Delta) -> Result<Package> {
+        // Apply delta to package data
+        let new_data = delta.apply(&old_package.data)?;
+
+        // Create new package with updated data
+        let mut new_package = old_package.clone();
+        new_package.data = new_data;
+        
+        // Update metadata
+        new_package.metadata.hash = Hash::compute(&new_package.data, HashAlgorithm::Blake3);
+        new_package.metadata.download_size = new_package.data.len() as u64;
+
+        // Verify if requested
+        if self.verify_after_apply {
+            new_package.verify()?;
+        }
+
+        Ok(new_package)
     }
 
-    /// Apply file delta
-    pub async fn apply_file_delta(
+    /// Apply delta to file
+    pub async fn apply_to_file(
         &self,
-        old_file: &PathBuf,
-        patch: &DeltaPatch,
-        output: &PathBuf,
+        old_path: &Path,
+        delta: &Delta,
+        new_path: &Path,
     ) -> Result<()> {
-        let old_data = fs::read(old_file).await?;
+        let old_data = fs::read(old_path).await?;
+        let new_data = delta.apply(&old_data)?;
         
-        // Decompress patch
-        let patch_data = portable_core::Compression::new(patch.metadata.compression, patch.metadata.compression_level)
-            .decompress(&patch.data)?;
-        
-        // Apply patch
-        let new_data = match patch.metadata.algorithm {
-            DeltaAlgorithm::Bsdiff => self.apply_bsdiff(&old_data, &patch_data)?,
-            DeltaAlgorithm::Courgette => self.apply_courgette(&old_data, &patch_data)?,
-            DeltaAlgorithm::Xdelta3 => self.apply_xdelta3(&old_data, &patch_data)?,
-            DeltaAlgorithm::Zstd => self.apply_zstd_delta(&old_data, &patch_data)?,
-        };
-        
-        // Verify target hash
+        // Verify
         if self.verify_after_apply {
-            let target_hash = Hash::compute(&new_data, HashAlgorithm::Blake3);
-            if target_hash != patch.metadata.target_hash {
+            let hash = Hash::compute(&new_data, HashAlgorithm::Blake3);
+            if hash != delta.metadata.target_hash {
                 return Err(Error::checksum_mismatch(
-                    patch.metadata.target_hash.to_hex(),
-                    target_hash.to_hex(),
+                    delta.metadata.target_hash.to_hex(),
+                    hash.to_hex(),
                 ));
             }
         }
-        
-        // Write output
-        fs::write(output, new_data).await?;
+
+        // Write new file
+        if let Some(parent) = new_path.parent() {
+            fs::create_dir_all(parent).await?;
+        }
+        fs::write(new_path, new_data).await?;
+
         Ok(())
     }
 
-    /// Apply patch set (multiple file patches)
-    pub async fn apply_patch_set(
+    /// Apply patch (multiple deltas) to directory
+    pub async fn apply_patch(
         &self,
         old_dir: &Path,
-        patches: &[DeltaPatch],
+        patch: &crate::Patch,
         new_dir: &Path,
     ) -> Result<()> {
+        patch.verify()?;
+
         fs::create_dir_all(new_dir).await?;
-        
-        // Copy unchanged files
-        // Apply patches to changed files
-        // Remove deleted files
-        
-        for patch in patches {
-            let old_file = old_dir.join(&patch.source_path);
-            let new_file = new_dir.join(&patch.target_path);
-            
-            if patch.format == PatchFormat::SingleFile {
-                self.apply_file_delta(&old_file, patch, &new_file).await?;
+
+        // Copy old directory to new directory first
+        portable_core::util::copy_dir_all(old_dir, new_dir)?;
+
+        // Apply each delta
+        for (file_path, delta_meta) in &patch.deltas {
+            if file_path.starts_with("DELETE:") {
+                // Delete file
+                let del_path = file_path.strip_prefix("DELETE:").unwrap();
+                let target = new_dir.join(del_path);
+                if target.exists() {
+                    fs::remove_file(target).await?;
+                }
+                continue;
+            }
+
+            let old_file = old_dir.join(file_path);
+            let new_file = new_dir.join(file_path);
+
+            if old_file.exists() {
+                // Apply delta
+                let delta_data = self.extract_delta_data(patch, delta_meta)?;
+                let delta = Delta::new(delta_meta.clone(), delta_data);
+                self.apply_to_file(&old_file, &delta, &new_file).await?;
+            } else {
+                // New file - delta is from empty
+                let delta_data = self.extract_delta_data(patch, delta_meta)?;
+                let delta = Delta::new(delta_meta.clone(), delta_data);
+                self.apply_to_file(&Path::new(""), &delta, &new_file).await?;
             }
         }
-        
+
         Ok(())
     }
 
-    fn apply_bsdiff(&self, old: &[u8], patch: &[u8]) -> Result<Vec<u8>> {
-        let mut new = Vec::new();
-        bsdiff::patch(old, patch, &mut new)
-            .map_err(|e| Error::PatchFailed(format!("bsdiff patch failed: {}", e)))?;
-        Ok(new)
+    /// Extract delta data from patch
+    fn extract_delta_data(&self, patch: &crate::Patch, meta: &DeltaMetadata) -> Result<Vec<u8>> {
+        // In real implementation, would extract from patch.data using offsets
+        // For now, return empty - would need proper patch format implementation
+        Ok(Vec::new())
     }
 
-    fn apply_courgette(&self, old: &[u8], patch: &[u8]) -> Result<Vec<u8>> {
-        let mut new = Vec::new();
-        courgette::apply(old, patch, &mut new)
-            .map_err(|e| Error::PatchFailed(format!("courgette patch failed: {}", e)))?;
-        Ok(new)
-    }
-
-    fn apply_xdelta3(&self, old: &[u8], patch: &[u8]) -> Result<Vec<u8>> {
-        let temp_dir = TempDir::new()?;
-        let old_file = temp_dir.path().join("old");
-        let patch_file = temp_dir.path().join("patch");
-        let new_file = temp_dir.path().join("new");
+    /// Apply delta in-place (modify file)
+    pub async fn apply_in_place(&self, file_path: &Path, delta: &Delta) -> Result<()> {
+        let old_data = fs::read(file_path).await?;
+        let new_data = delta.apply(&old_data)?;
         
-        tokio::fs::write(&old_file, old).await?;
-        tokio::fs::write(&patch_file, patch).await?;
-        
-        let output = Command::new("xdelta3")
-            .args(["-d", "-s", old_file.to_str().unwrap(), patch_file.to_str().unwrap(), new_file.to_str().unwrap()])
-            .output()
-            .await
-            .map_err(|e| Error::PatchFailed(format!("xdelta3 apply failed: {}", e)))?;
-        
-        if !output.status.success() {
-            return Err(Error::PatchFailed(format!("xdelta3 apply failed: {}", String::from_utf8_lossy(&output.stderr))));
+        if self.verify_after_apply {
+            let hash = Hash::compute(&new_data, HashAlgorithm::Blake3);
+            if hash != delta.metadata.target_hash {
+                return Err(Error::checksum_mismatch(
+                    delta.metadata.target_hash.to_hex(),
+                    hash.to_hex(),
+                ));
+            }
         }
-        
-        let new = tokio::fs::read(&new_file).await?;
-        Ok(new)
-    }
 
-    fn apply_zstd_delta(&self, old: &[u8], patch: &[u8]) -> Result<Vec<u8>> {
-        let temp_dir = TempDir::new()?;
-        let old_file = temp_dir.path().join("old");
-        let patch_file = temp_dir.path().join("patch");
-        let new_file = temp_dir.path().join("new");
-        
-        tokio::fs::write(&old_file, old).await?;
-        tokio::fs::write(&patch_file, patch).await?;
-        
-        let output = Command::new("zstd")
-            .args(["-d", "--patch-from", old_file.to_str().unwrap(), patch_file.to_str().unwrap(), "-o", new_file.to_str().unwrap()])
-            .output()
-            .await
-            .map_err(|e| Error::PatchFailed(format!("zstd apply failed: {}", e)))?;
-        
-        if !output.status.success() {
-            return Err(Error::PatchFailed(format!("zstd apply failed: {}", String::from_utf8_lossy(&output.stderr))));
-        }
-        
-        let new = tokio::fs::read(&new_file).await?;
-        Ok(new)
+        // Atomic write: write to temp file then rename
+        let temp_path = file_path.with_extension("tmp.delta");
+        fs::write(&temp_path, new_data).await?;
+        fs::rename(&temp_path, file_path).await?;
+
+        Ok(())
     }
 }
 

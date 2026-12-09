@@ -14,11 +14,11 @@ panic = "abort"
 
 [dependencies]
 # CNI types
-cni = { version = "0.1", features = ["plugin"] }
+cni = { version = "0.1" }
 # Network
 ipnet = "2.8"
-nix = { version = "0.28", features = ["net", "if_", "sys", "unistd", "fcntl"] }
-rtnetlink = { version = "0.37", features = ["tokio"] }
+nix = { version = "0.28", features = ["net", "mount"] }
+rtnetlink = { version = "0.24", features = ["tokio"] }
 # Logging
 tracing = { version = "0.1", features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }

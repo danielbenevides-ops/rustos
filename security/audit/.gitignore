@@ -1,4 +1,4 @@
-# Build artifacts
+# Rust
 /target/
 **/*.rs.bk
 Cargo.lock
@@ -13,26 +13,18 @@ Cargo.lock
 .DS_Store
 Thumbs.db
 
+# Audit outputs
+audit-reports/
+*.db
+*.db-journal
+
 # Logs
 *.log
-/tmp/
 
-# Cache
-/cache/
-/.cargo/
+# Temporary files
+*.tmp
+*.temp
 
-# Output reports
-*.html
-*.json
-*.md
-*.csv
-*.sarif
-*.xml
-*.pdf
-
-# CVE cache
-cve_cache/
-*.db
-
-# Local config
+# Configuration (local overrides)
 config.local.toml
+.env

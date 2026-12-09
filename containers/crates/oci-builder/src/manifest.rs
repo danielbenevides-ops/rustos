@@ -1,120 +1,300 @@
-//! OCI image manifest creation
+//! OCI Manifest Management
 
-use anyhow::Result;
-use oci_spec::image::{ImageManifest, Descriptor, MediaType};
-use sha2::{Sha256, Digest};
+use std::path::PathBuf;
+use anyhow::{Result, Context};
+use tracing::{info, debug};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use sha2::{Sha256, Digest};
+use oci_spec::image::{ImageManifest, ImageIndex, ImageConfiguration, Descriptor, Platform};
 
-/// Manifest with additional metadata
-#[derive(Debug, Clone)]
-pub struct Manifest {
-    pub manifest: ImageManifest,
-    pub digest: String,
-    pub total_size: u64,
+/// Manifest manager for OCI images
+pub struct ManifestManager {
+    work_dir: PathBuf,
 }
 
-/// Create OCI image manifest
-pub async fn create_manifest(
-    config: &oci_spec::image::ImageConfiguration,
-    layers: &[crate::layer::Layer],
-    spec: &crate::ImageSpec,
-) -> Result<Manifest> {
-    let mut manifest = ImageManifest::default();
-    manifest.schema_version = 2;
-    manifest.media_type = Some(MediaType::ImageManifest.to_string());
+impl ManifestManager {
+    pub fn new(work_dir: PathBuf) -> Result<Self> {
+        std::fs::create_dir_all(&work_dir)
+            .context("Failed to create manifest work directory")?;
 
-    // Add config descriptor
-    let config_json = serde_json::to_vec(config)?;
-    let config_digest = format!("sha256:{}", hex::encode(Sha256::digest(&config_json)));
-    let config_size = config_json.len() as u64;
+        Ok(Self { work_dir })
+    }
 
-    manifest.config = Descriptor {
-        media_type: MediaType::ImageConfig.to_string(),
-        size: config_size,
-        digest: config_digest,
-        data: None,
-        urls: None,
-        annotations: None,
-        platform: None,
-    };
+    /// Create image configuration
+    pub fn create_config(
+        &self,
+        architecture: &str,
+        os: &str,
+        rootfs_diff_ids: Vec<String>,
+        env: Vec<String>,
+        entrypoint: Vec<String>,
+        cmd: Vec<String>,
+        working_dir: String,
+        user: String,
+        created: Option<String>,
+    ) -> Result<ConfigInfo> {
+        info!("Creating image configuration");
 
-    // Add layer descriptors
-    let mut total_size = config_size;
-    for layer in layers {
-        let descriptor = Descriptor {
-            media_type: layer.media_type.clone(),
-            size: layer.size,
-            digest: layer.digest.clone(),
-            data: None,
-            urls: None,
-            annotations: None,
-            platform: None,
+        let created = created.unwrap_or_else(|| {
+            chrono::Utc::now().to_rfc3339()
+        });
+
+        let config = ImageConfiguration {
+            created: Some(created.parse().unwrap()),
+            architecture: architecture.to_string(),
+            os: os.to_string(),
+            config: oci_spec::image::ImageConfigurationConfig {
+                env: Some(env),
+                entrypoint: Some(entrypoint),
+                cmd: Some(cmd),
+                working_dir: Some(working_dir),
+                user: Some(user),
+                ..Default::default()
+            },
+            rootfs: oci_spec::image::RootFS {
+                type_: "layers".to_string(),
+                diff_ids: rootfs_diff_ids,
+            },
+            history: vec![
+                oci_spec::image::History {
+                    created: Some(chrono::DateTime::parse_from_rfc3339(&created).unwrap()),
+                    created_by: Some("rustos-oci-builder".to_string()),
+                    comment: Some("Created by rustos OCI builder".to_string()),
+                    ..Default::default()
+                }
+            ],
+            ..Default::default()
         };
-        manifest.layers.push(descriptor);
-        total_size += layer.size;
+
+        // Serialize to JSON
+        let config_json = serde_json::to_vec_pretty(&config)
+            .context("Failed to serialize image config")?;
+
+        // Calculate digest
+        let mut hasher = Sha256::new();
+        hasher.update(&config_json);
+        let digest = format!("sha256:{:x}", hasher.finalize());
+        
+        let size = config_json.len() as u64;
+
+        // Write config to file
+        let config_path = self.work_dir.join(&digest[7..]);
+        std::fs::write(&config_path, &config_json)
+            .context("Failed to write image config")?;
+
+        debug!("Created image config: {} (size: {})", digest, size);
+
+        Ok(ConfigInfo {
+            digest,
+            size,
+            path: config_path,
+            media_type: "application/vnd.oci.image.config.v1+json".to_string(),
+            config,
+        })
     }
 
-    // Add annotations
-    let mut annotations = HashMap::new();
-    annotations.insert("org.opencontainers.image.title".to_string(), spec.name.clone());
-    annotations.insert("org.opencontainers.image.version".to_string(), spec.version.clone());
-    annotations.insert("org.opencontainers.image.created".to_string(), chrono::Utc::now().to_rfc3339());
-    
-    for (k, v) in &spec.annotations {
-        annotations.insert(k.clone(), v.clone());
+    /// Create image manifest
+    pub fn create_manifest(
+        &self,
+        config: &ConfigInfo,
+        layers: Vec<LayerRef>,
+        annotations: Option<std::collections::HashMap<String, String>>,
+    ) -> Result<ManifestInfo> {
+        info!("Creating image manifest");
+
+        let mut manifest = ImageManifest {
+            schema_version: 2,
+            media_type: Some("application/vnd.oci.image.manifest.v1+json".to_string()),
+            config: Descriptor {
+                media_type: config.media_type.clone(),
+                size: config.size,
+                digest: config.digest.clone(),
+                ..Default::default()
+            },
+            layers: layers.into_iter().map(|l| l.into()).collect(),
+            ..Default::default()
+        };
+
+        if let Some(annotations) = annotations {
+            manifest.annotations = Some(annotations);
+        }
+
+        // Serialize to JSON
+        let manifest_json = serde_json::to_vec_pretty(&manifest)
+            .context("Failed to serialize manifest")?;
+
+        // Calculate digest
+        let mut hasher = Sha256::new();
+        hasher.update(&manifest_json);
+        let digest = format!("sha256:{:x}", hasher.finalize());
+        
+        let size = manifest_json.len() as u64;
+
+        // Write manifest to file
+        let manifest_path = self.work_dir.join("manifest.json");
+        std::fs::write(&manifest_path, &manifest_json)
+            .context("Failed to write manifest")?;
+
+        debug!("Created image manifest: {} (size: {})", digest, size);
+
+        Ok(ManifestInfo {
+            digest,
+            size,
+            path: manifest_path,
+            media_type: "application/vnd.oci.image.manifest.v1+json".to_string(),
+            manifest,
+        })
     }
-    manifest.annotations = Some(annotations);
 
-    // Calculate manifest digest
-    let manifest_json = serde_json::to_vec(&manifest)?;
-    let manifest_digest = format!("sha256:{}", hex::encode(Sha256::digest(&manifest_json)));
+    /// Create image index (multi-platform)
+    pub fn create_index(
+        &self,
+        manifests: Vec<ManifestRef>,
+    ) -> Result<IndexInfo> {
+        info!("Creating image index");
 
-    Ok(Manifest {
-        manifest,
-        digest: manifest_digest,
-        total_size,
-    })
+        let index = ImageIndex {
+            schema_version: 2,
+            media_type: Some("application/vnd.oci.image.index.v1+json".to_string()),
+            manifests: manifests.into_iter().map(|m| m.into()).collect(),
+            ..Default::default()
+        };
+
+        // Serialize to JSON
+        let index_json = serde_json::to_vec_pretty(&index)
+            .context("Failed to serialize index")?;
+
+        // Calculate digest
+        let mut hasher = Sha256::new();
+        hasher.update(&index_json);
+        let digest = format!("sha256:{:x}", hasher.finalize());
+        
+        let size = index_json.len() as u64;
+
+        // Write index to file
+        let index_path = self.work_dir.join("index.json");
+        std::fs::write(&index_path, &index_json)
+            .context("Failed to write index")?;
+
+        // Create oci-layout
+        let layout = serde_json::json!({
+            "imageLayoutVersion": "1.0.0"
+        });
+        let layout_path = self.work_dir.join("oci-layout");
+        std::fs::write(&layout_path, serde_json::to_vec_pretty(&layout)?)
+            .context("Failed to write oci-layout")?;
+
+        debug!("Created image index: {} (size: {})", digest, size);
+
+        Ok(IndexInfo {
+            digest,
+            size,
+            path: index_path,
+            media_type: "application/vnd.oci.image.index.v1+json".to_string(),
+            index,
+        })
+    }
 }
 
-/// Create image index (multi-arch)
-pub fn create_index(manifests: &[Descriptor]) -> oci_spec::image::ImageIndex {
-    let mut index = oci_spec::image::ImageIndex::default();
-    index.schema_version = 2;
-    index.media_type = Some(MediaType::ImageIndex.to_string());
-    index.manifests = manifests.to_vec();
-    index
+/// Configuration information
+#[derive(Debug, Clone)]
+pub struct ConfigInfo {
+    pub digest: String,
+    pub size: u64,
+    pub path: PathBuf,
+    pub media_type: String,
+    pub config: ImageConfiguration,
+}
+
+/// Manifest information
+#[derive(Debug, Clone)]
+pub struct ManifestInfo {
+    pub digest: String,
+    pub size: u64,
+    pub path: PathBuf,
+    pub media_type: String,
+    pub manifest: ImageManifest,
+}
+
+/// Index information
+#[derive(Debug, Clone)]
+pub struct IndexInfo {
+    pub digest: String,
+    pub size: u64,
+    pub path: PathBuf,
+    pub media_type: String,
+    pub index: ImageIndex,
+}
+
+/// Layer reference for manifest
+#[derive(Debug, Clone)]
+pub struct LayerRef {
+    pub digest: String,
+    pub size: u64,
+    pub media_type: String,
+    pub annotations: Option<std::collections::HashMap<String, String>>,
+}
+
+impl From<LayerRef> for Descriptor {
+    fn from(layer: LayerRef) -> Self {
+        Descriptor {
+            media_type: layer.media_type,
+            size: layer.size,
+            digest: layer.digest,
+            annotations: layer.annotations,
+            ..Default::default()
+        }
+    }
+}
+
+/// Manifest reference for index
+#[derive(Debug, Clone)]
+pub struct ManifestRef {
+    pub digest: String,
+    pub size: u64,
+    pub media_type: String,
+    pub platform: Option<Platform>,
+    pub annotations: Option<std::collections::HashMap<String, String>>,
+}
+
+impl From<ManifestRef> for Descriptor {
+    fn from(manifest: ManifestRef) -> Self {
+        Descriptor {
+            media_type: manifest.media_type,
+            size: manifest.size,
+            digest: manifest.digest,
+            platform: manifest.platform,
+            annotations: manifest.annotations,
+            ..Default::default()
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oci_spec::image::ImageConfiguration;
+    use tempfile::TempDir;
 
     #[test]
-    fn test_create_manifest() {
-        let config = ImageConfiguration::default();
-        let layers = vec![];
-        let spec = crate::ImageSpec {
-            name: "test".to_string(),
-            version: "1.0".to_string(),
-            base: None,
-            packages: vec![],
-            runit_services: None,
-            layers: vec![],
-            config: crate::ConfigSpec {
-                entrypoint: None,
-                cmd: None,
-                env: std::collections::HashMap::new(),
-                working_dir: None,
-                user: None,
-                exposed_ports: vec![],
-                volumes: vec![],
-                labels: std::collections::HashMap::new(),
-            },
-            annotations: std::collections::HashMap::new(),
-        };
+    fn test_create_config() {
+        let temp_dir = TempDir::new().unwrap();
+        let work_dir = temp_dir.path().join("work");
+        
+        let manager = ManifestManager::new(work_dir).unwrap();
+        let config = manager.create_config(
+            "amd64",
+            "linux",
+            vec!["sha256:abc123".to_string()],
+            vec!["PATH=/usr/bin".to_string()],
+            vec!["/bin/sh".to_string()],
+            vec!["-l".to_string()],
+            "/".to_string(),
+            "root".to_string(),
+            None,
+        ).unwrap();
 
-        // Can't easily test async here without runtime
+        assert!(config.digest.starts_with("sha256:"));
+        assert_eq!(config.config.architecture, "amd64");
+        assert_eq!(config.config.os, "linux");
     }
 }

@@ -1,300 +1,180 @@
-//! Sticky Keys Service for RustOS
+//! RustOS Sticky Keys, Slow Keys, Bounce Keys
 //!
-//! Provides sticky keys, slow keys, bounce keys, mouse keys, and toggle keys
+//! Accessibility features for keyboard input modification.
 
-use std::collections::HashMap;
+pub mod config;
+pub mod sticky_keys;
+pub mod slow_keys;
+pub mod bounce_keys;
+pub mod key_filter;
+pub mod traits;
+pub mod types;
+pub mod wayland_integration;
+
+pub use config::StickyKeysConfig;
+pub use traits::{StickyKeysManager, StickyKeysEvent};
+pub use types::*;
+
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use tracing::{debug, info, warn};
+use a11y_core::{A11yContext, Result};
+use tracing::{info, error};
 
-use a11y_core::{A11yError, Result};
-use a11y_core::config::{StickyKeysConfig, StickyKeysDetail, SlowKeysDetail, BounceKeysDetail, MouseKeysDetail, ToggleKeysDetail};
-use a11y_core::events::{EventBus, A11yEvent};
-use a11y_core::registry::SharedServiceRegistry;
-use a11y_core::traits::{A11yService, StickyKeys, ServiceHealth, StickyKeysOptions, MouseKeysOptions};
-use a11y_core::utils::run_command;
-
-/// Sticky keys service implementation
+/// Main sticky keys service
 pub struct StickyKeysService {
-    config: StickyKeysConfig,
-    registry: Arc<SharedServiceRegistry>,
-    event_bus: Arc<EventBus>,
+    config: Arc<RwLock<StickyKeysConfig>>,
+    context: Option<Arc<A11yContext>>,
+    key_filter: Arc<key_filter::KeyFilter>,
+    sticky_keys: Arc<sticky_keys::StickyKeys>,
+    slow_keys: Arc<slow_keys::SlowKeys>,
+    bounce_keys: Arc<bounce_keys::BounceKeys>,
+    #[cfg(feature = "wayland")]
+    wayland: Option<Arc<wayland_integration::WaylandStickyKeys>>,
     running: Arc<RwLock<bool>>,
-    sticky_enabled: Arc<RwLock<bool>>,
-    slow_enabled: Arc<RwLock<bool>>,
-    bounce_enabled: Arc<RwLock<bool>>,
-    mouse_keys_enabled: Arc<RwLock<bool>>,
-    toggle_keys_enabled: Arc<RwLock<bool>>,
-    modifier_states: Arc<RwLock<HashMap<String, ModifierState>>>,
-}
-
-#[derive(Debug, Clone)]
-struct ModifierState {
-    pressed: bool,
-    locked: bool,
-    press_count: u32,
-    last_press: u64,
 }
 
 impl StickyKeysService {
     /// Create a new sticky keys service
-    pub async fn new(
-        config: serde_json::Value,
-        registry: Arc<SharedServiceRegistry>,
-        event_bus: Arc<EventBus>,
-    ) -> Result<Self> {
-        let sk_config: StickyKeysConfig = serde_json::from_value(config)?;
-
-        let mut modifier_states = HashMap::new();
-        for key in &sk_config.sticky_keys.modifier_keys {
-            modifier_states.insert(key.clone(), ModifierState {
-                pressed: false,
-                locked: false,
-                press_count: 0,
-                last_press: 0,
-            });
-        }
+    pub async fn new(config: StickyKeysConfig, context: Option<Arc<A11yContext>>) -> Result<Self> {
+        let config = Arc::new(RwLock::new(config));
+        let key_filter = Arc::new(key_filter::KeyFilter::new());
+        let sticky_keys = Arc::new(sticky_keys::StickyKeys::new(key_filter.clone()));
+        let slow_keys = Arc::new(slow_keys::SlowKeys::new(key_filter.clone()));
+        let bounce_keys = Arc::new(bounce_keys::BounceKeys::new(key_filter.clone()));
 
         Ok(Self {
-            config: sk_config,
-            registry,
-            event_bus,
+            config,
+            context,
+            key_filter,
+            sticky_keys,
+            slow_keys,
+            bounce_keys,
+            #[cfg(feature = "wayland")]
+            wayland: None,
             running: Arc::new(RwLock::new(false)),
-            sticky_enabled: Arc::new(RwLock::new(sk_config.sticky_keys.enabled)),
-            slow_enabled: Arc::new(RwLock::new(sk_config.slow_keys.enabled)),
-            bounce_enabled: Arc::new(RwLock::new(sk_config.bounce_keys.enabled)),
-            mouse_keys_enabled: Arc::new(RwLock::new(sk_config.mouse_keys.enabled)),
-            toggle_keys_enabled: Arc::new(RwLock::new(sk_config.toggle_keys.enabled)),
-            modifier_states: Arc::new(RwLock::new(modifier_states)),
         })
     }
 
-    /// Start the sticky keys service
-    pub async fn start(&self) -> Result<()> {
-        if *self.running.read().await {
-            return Ok(());
+    /// Initialize all components
+    pub async fn initialize(&mut self) -> Result<()> {
+        let cfg = self.config.read().await.clone();
+
+        // Initialize key filter
+        self.key_filter.initialize(&cfg.filter).await?;
+
+        // Initialize sticky keys
+        if cfg.sticky_keys.enabled {
+            self.sticky_keys.initialize(&cfg.sticky_keys).await?;
         }
 
-        // Apply XKB/AccessX settings
-        self.apply_accessx_settings().await?;
+        // Initialize slow keys
+        if cfg.slow_keys.enabled {
+            self.slow_keys.initialize(&cfg.slow_keys).await?;
+        }
 
+        // Initialize bounce keys
+        if cfg.bounce_keys.enabled {
+            self.bounce_keys.initialize(&cfg.bounce_keys).await?;
+        }
+
+        #[cfg(feature = "wayland")]
+        if cfg.wayland.enabled {
+            if let Some(ctx) = &self.context {
+                if let Some(wayland_mgr) = ctx.wayland() {
+                    let wayland = wayland_integration::WaylandStickyKeys::new(
+                        cfg.wayland.clone(),
+                        wayland_mgr,
+                        self.key_filter.clone(),
+                    ).await?;
+                    self.wayland = Some(Arc::new(wayland));
+                    info!("Wayland sticky keys initialized");
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Start the service
+    pub async fn start(&self) -> Result<()> {
         *self.running.write().await = true;
+
+        self.key_filter.start().await?;
+
+        let cfg = self.config.read().await;
+        if cfg.sticky_keys.enabled {
+            self.sticky_keys.start().await?;
+        }
+        if cfg.slow_keys.enabled {
+            self.slow_keys.start().await?;
+        }
+        if cfg.bounce_keys.enabled {
+            self.bounce_keys.start().await?;
+        }
+
+        #[cfg(feature = "wayland")]
+        if let Some(wayland) = &self.wayland {
+            wayland.start().await?;
+        }
+
         info!("Sticky keys service started");
         Ok(())
     }
 
-    /// Stop the sticky keys service
+    /// Stop the service
     pub async fn stop(&self) -> Result<()> {
-        if !*self.running.read().await {
-            return Ok(());
+        *self.running.write().await = false;
+
+        #[cfg(feature = "wayland")]
+        if let Some(wayland) = &self.wayland {
+            wayland.stop().await?;
         }
 
-        // Disable AccessX
-        run_command("xkbset", &["-accessx"]).ok();
+        let cfg = self.config.read().await;
+        if cfg.bounce_keys.enabled {
+            self.bounce_keys.stop().await?;
+        }
+        if cfg.slow_keys.enabled {
+            self.slow_keys.stop().await?;
+        }
+        if cfg.sticky_keys.enabled {
+            self.sticky_keys.stop().await?;
+        }
 
-        *self.running.write().await = false;
+        self.key_filter.stop().await?;
+
         info!("Sticky keys service stopped");
         Ok(())
     }
 
-    /// Apply AccessX settings
-    async fn apply_accessx_settings(&self) -> Result<()> {
-        let mut args = vec!["accessx"];
-
-        if *self.sticky_enabled.read().await {
-            args.push("sticky");
-            if self.config.sticky_keys.lock_modifier_on_double_press {
-                args.push("twokey");
-            }
-            if self.config.sticky_keys.unlock_modifier_on_key_press {
-                args.push("latchlock");
-            }
-        }
-
-        if *self.slow_enabled.read().await {
-            args.push("slow");
-            args.push(&format!("slowkeys={}", self.config.slow_keys.delay_ms));
-        }
-
-        if *self.bounce_enabled.read().await {
-            args.push("bounce");
-            args.push(&format!("bouncekeys={}", self.config.bounce_keys.delay_ms));
-        }
-
-        if *self.mouse_keys_enabled.read().await {
-            args.push("mousekeys");
-            if let Some(mod_key) = &self.config.mouse_keys.modifier_key {
-                args.push(&format!("modkey={}", mod_key.to_lowercase()));
-            }
-        }
-
-        if *self.toggle_keys_enabled.read().await {
-            args.push("togglekeys");
-        }
-
-        run_command("xkbset", &args).ok();
-
-        Ok(())
-    }
-
     /// Check if running
-    pub fn is_running(&self) -> bool {
-        *self.running.blocking_read()
+    pub async fn is_running(&self) -> bool {
+        *self.running.read().await
+    }
+
+    /// Get key filter
+    pub fn key_filter(&self) -> Arc<key_filter::KeyFilter> {
+        self.key_filter.clone()
+    }
+
+    /// Get sticky keys
+    pub fn sticky_keys(&self) -> Arc<sticky_keys::StickyKeys> {
+        self.sticky_keys.clone()
+    }
+
+    /// Get slow keys
+    pub fn slow_keys(&self) -> Arc<slow_keys::SlowKeys> {
+        self.slow_keys.clone()
+    }
+
+    /// Get bounce keys
+    pub fn bounce_keys(&self) -> Arc<bounce_keys::BounceKeys> {
+        self.bounce_keys.clone()
     }
 }
 
-impl A11yService for StickyKeysService {
-    fn name(&self) -> &str {
-        "sticky-keys"
-    }
-
-    fn version(&self) -> &str {
-        env!("CARGO_PKG_VERSION")
-    }
-
-    fn description(&self) -> &str {
-        "Sticky keys, slow keys, bounce keys, mouse keys, toggle keys"
-    }
-
-    async fn initialize(&mut self) -> Result<()> {
-        Ok(())
-    }
-
-    async fn start(&mut self) -> Result<()> {
-        self.start().await
-    }
-
-    async fn stop(&mut self) -> Result<()> {
-        self.stop().await
-    }
-
-    fn is_running(&self) -> bool {
-        self.is_running()
-    }
-
-    async fn health_check(&self) -> Result<ServiceHealth> {
-        if self.is_running() {
-            Ok(ServiceHealth::healthy("Sticky keys service running"))
-        } else {
-            Ok(ServiceHealth::unhealthy("Sticky keys service not running", HashMap::new()))
-        }
-    }
-
-    fn config_schema(&self) -> serde_json::Value {
-        serde_json::json!({
-            "type": "object",
-            "properties": {
-                "enabled": {"type": "boolean"},
-                "sticky_keys": {"type": "object"},
-                "slow_keys": {"type": "object"},
-                "bounce_keys": {"type": "object"},
-                "mouse_keys": {"type": "object"},
-                "toggle_keys": {"type": "object"},
-            }
-        })
-    }
-
-    async fn update_config(&mut self, config: serde_json::Value) -> Result<()> {
-        let new_config: StickyKeysConfig = serde_json::from_value(config)?;
-        self.config = new_config;
-        if self.is_running() {
-            self.apply_accessx_settings().await?;
-        }
-        Ok(())
-    }
-
-    fn event_filter(&self) -> a11y_core::events::EventFilter {
-        a11y_core::events::EventFilter::new()
-            .with_category(a11y_core::events::EventCategory::StickyKeys)
-    }
-
-    async fn handle_event(&mut self, _event: &A11yEvent) -> Result<()> {
-        Ok(())
-    }
-}
-
-impl StickyKeys for StickyKeysService {
-    async fn set_sticky_keys(&self, enabled: bool) -> Result<()> {
-        *self.sticky_enabled.write().await = enabled;
-        self.config.sticky_keys.enabled = enabled;
-        self.apply_accessx_settings().await?;
-        self.event_bus.emit_async(A11yEvent::StickyKeysToggled(enabled)).await;
-        Ok(())
-    }
-
-    async fn set_slow_keys(&self, enabled: bool) -> Result<()> {
-        *self.slow_enabled.write().await = enabled;
-        self.config.slow_keys.enabled = enabled;
-        self.apply_accessx_settings().await?;
-        self.event_bus.emit_async(A11yEvent::SlowKeysToggled(enabled)).await;
-        Ok(())
-    }
-
-    async fn set_bounce_keys(&self, enabled: bool) -> Result<()> {
-        *self.bounce_enabled.write().await = enabled;
-        self.config.bounce_keys.enabled = enabled;
-        self.apply_accessx_settings().await?;
-        self.event_bus.emit_async(A11yEvent::BounceKeysToggled(enabled)).await;
-        Ok(())
-    }
-
-    async fn set_mouse_keys(&self, enabled: bool) -> Result<()> {
-        *self.mouse_keys_enabled.write().await = enabled;
-        self.config.mouse_keys.enabled = enabled;
-        self.apply_accessx_settings().await?;
-        self.event_bus.emit_async(A11yEvent::MouseKeysToggled(enabled)).await;
-        Ok(())
-    }
-
-    async fn set_toggle_keys(&self, enabled: bool) -> Result<()> {
-        *self.toggle_keys_enabled.write().await = enabled;
-        self.config.toggle_keys.enabled = enabled;
-        self.apply_accessx_settings().await?;
-        self.event_bus.emit_async(A11yEvent::ToggleKeysToggled(enabled)).await;
-        Ok(())
-    }
-
-    async fn set_sticky_keys_options(&self, options: StickyKeysOptions) -> Result<()> {
-        self.config.sticky_keys.lock_modifier_on_double_press = options.lock_modifier_on_double_press;
-        self.config.sticky_keys.unlock_modifier_on_key_press = options.unlock_modifier_on_key_press;
-        self.config.sticky_keys.show_indicator = options.show_indicator;
-        self.config.sticky_keys.play_sound = options.play_sound;
-        self.config.sticky_keys.modifier_keys = options.modifier_keys;
-
-        // Update modifier states
-        let mut states = self.modifier_states.write().await;
-        for key in &options.modifier_keys {
-            states.entry(key.clone()).or_insert(ModifierState {
-                pressed: false,
-                locked: false,
-                press_count: 0,
-                last_press: 0,
-            });
-        }
-
-        self.apply_accessx_settings().await?;
-        Ok(())
-    }
-
-    async fn set_slow_keys_delay(&self, delay_ms: u32) -> Result<()> {
-        self.config.slow_keys.delay_ms = delay_ms;
-        self.apply_accessx_settings().await?;
-        Ok(())
-    }
-
-    async fn set_bounce_keys_delay(&self, delay_ms: u32) -> Result<()> {
-        self.config.bounce_keys.delay_ms = delay_ms;
-        self.apply_accessx_settings().await?;
-        Ok(())
-    }
-
-    async fn set_mouse_keys_options(&self, options: MouseKeysOptions) -> Result<()> {
-        self.config.mouse_keys.max_speed = options.max_speed;
-        self.config.mouse_keys.acceleration = options.acceleration;
-        self.config.mouse_keys.threshold = options.threshold;
-        self.config.mouse_keys.use_numpad = options.use_numpad;
-        self.config.mouse_keys.modifier_key = options.modifier_key;
-        self.apply_accessx_settings().await?;
-        Ok(())
+impl Drop for StickyKeysService {
+    fn drop(&mut self) {
+        // Note: stop() must be called explicitly
     }
 }

@@ -169,30 +169,19 @@ jobs:
           echo "size=$SIZE" >> $GITHUB_OUTPUT
           echo "size-human=$SIZE_HUMAN" >> $GITHUB_OUTPUT
           
-          # Create checksum file
-          cat > "${ISO_FILE}.sha256" << EOF
-${SHA256}  ${ISO_FILE}
-EOF
+          # Create checksum files using printf (avoids heredoc issues)
+          printf "%s  %s\n" "$SHA256" "$ISO_FILE" > "${ISO_FILE}.sha256"
+          printf "%s  %s\n" "$SHA512" "$ISO_FILE" > "${ISO_FILE}.sha512"
+          printf "%s  %s\n" "$MD5" "$ISO_FILE" > "${ISO_FILE}.md5"
           
-          cat > "${ISO_FILE}.sha512" << EOF
-${SHA512}  ${ISO_FILE}
-EOF
-          
-          cat > "${ISO_FILE}.md5" << EOF
-${MD5}  ${ISO_FILE}
-EOF
-          
-          # Create combined checksums
-          cat > "${ISO_FILE}.checksums" << EOF
-# RUSTOS ${PROFILE} ISO (${ARCH}) - Built on $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-# Git commit: ${{ github.sha }}
-# Git ref: ${{ github.ref_name }}
-
-SHA256: ${SHA256}
-SHA512: ${SHA512}
-MD5: ${MD5}
-Size: ${SIZE} bytes (${SIZE_HUMAN})
-EOF
+          # Create combined checksums using printf
+          printf "# RUSTOS %s ISO (%s) - Built on %s\n" "${PROFILE}" "${ARCH}" "$(date -u +"%Y-%m-%d %H:%M:%S UTC")" > "${ISO_FILE}.checksums"
+          printf "# Git commit: %s\n" "${{ github.sha }}" >> "${ISO_FILE}.checksums"
+          printf "# Git ref: %s\n\n" "${{ github.ref_name }}" >> "${ISO_FILE}.checksums"
+          printf "SHA256: %s\n" "${SHA256}" >> "${ISO_FILE}.checksums"
+          printf "SHA512: %s\n" "${SHA512}" >> "${ISO_FILE}.checksums"
+          printf "MD5: %s\n" "${MD5}" >> "${ISO_FILE}.checksums"
+          printf "Size: %s bytes (%s)\n" "${SIZE}" "${SIZE_HUMAN}" >> "${ISO_FILE}.checksums"
           
           echo "Built ISO: $ISO_FILE"
           echo "Size: $SIZE_HUMAN"
@@ -262,39 +251,29 @@ EOF
 
       - name: Generate build report
         run: |
-          cat > iso-build-report.md << EOF
-          # ISO Build Report
-          
-          **Profile**: ${{ matrix.profile }}
-          **Architecture**: ${{ matrix.arch }}
-          **Commit**: ${{ github.sha }}
-          **Ref**: ${{ github.ref_name }}
-          **Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-          
-          ## Artifacts
-          
-          | File | SHA256 | Size |
-          |------|--------|------|
-          | ${{ steps.build.outputs.iso-file }} | ${{ steps.build.outputs.sha256 }} | ${{ steps.build.outputs.size-human }} |
-          
-          ## Checksums
-          
-          \`\`\`
-          SHA256: ${{ steps.build.outputs.sha256 }}
-          SHA512: ${{ steps.build.outputs.sha512 }}
-          MD5: ${{ steps.build.outputs.md5 }}
-          \`\`\`
-          
-          ## Verification
-          
-          \`\`\`bash
-          # Verify SHA256
-          echo "${{ steps.build.outputs.sha256 }}  ${{ steps.build.outputs.iso-file }}" | sha256sum -c
-          
-          # Verify GPG signature (if available)
-          gpg --verify ${{ steps.build.outputs.iso-file }}.asc ${{ steps.build.outputs.iso-file }}
-          \`\`\`
-          EOF
+          printf "# ISO Build Report\n\n" > iso-build-report.md
+          printf "**Profile**: %s\n" "${{ matrix.profile }}" >> iso-build-report.md
+          printf "**Architecture**: %s\n" "${{ matrix.arch }}" >> iso-build-report.md
+          printf "**Commit**: %s\n" "${{ github.sha }}" >> iso-build-report.md
+          printf "**Ref**: %s\n" "${{ github.ref_name }}" >> iso-build-report.md
+          printf "**Date**: %s\n\n" "$(date -u +"%Y-%m-%d %H:%M:%S UTC")" >> iso-build-report.md
+          printf "## Artifacts\n\n" >> iso-build-report.md
+          printf "| File | SHA256 | Size |\n" >> iso-build-report.md
+          printf "|------|--------|------|\n" >> iso-build-report.md
+          printf "| %s | %s | %s |\n\n" "${{ steps.build.outputs.iso-file }}" "${{ steps.build.outputs.sha256 }}" "${{ steps.build.outputs.size-human }}" >> iso-build-report.md
+          printf "## Checksums\n\n" >> iso-build-report.md
+          printf "\`\`\`\n" >> iso-build-report.md
+          printf "SHA256: %s\n" "${{ steps.build.outputs.sha256 }}" >> iso-build-report.md
+          printf "SHA512: %s\n" "${{ steps.build.outputs.sha512 }}" >> iso-build-report.md
+          printf "MD5: %s\n" "${{ steps.build.outputs.md5 }}" >> iso-build-report.md
+          printf "\`\`\`\n\n" >> iso-build-report.md
+          printf "## Verification\n\n" >> iso-build-report.md
+          printf "\`\`\`bash\n" >> iso-build-report.md
+          printf "# Verify SHA256\n" >> iso-build-report.md
+          printf "echo \"%s  %s\" | sha256sum -c\n\n" "${{ steps.build.outputs.sha256 }}" "${{ steps.build.outputs.iso-file }}" >> iso-build-report.md
+          printf "# Verify GPG signature (if available)\n" >> iso-build-report.md
+          printf "gpg --verify %s.asc %s\n" "${{ steps.build.outputs.iso-file }}" "${{ steps.build.outputs.iso-file }}" >> iso-build-report.md
+          printf "\`\`\`\n" >> iso-build-report.md
           
           cat iso-build-report.md
 

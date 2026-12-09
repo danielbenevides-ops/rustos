@@ -1,0 +1,21 @@
+version: 5
+
+hierarchy:
+  - name: "Per-node data"
+    path: "nodes/%{trusted.certname}.yaml"
+
+  - name: "Per-role data"
+    path: "roles/%{facts.role}.yaml"
+
+  - name: "Per-environment data"
+    path: "environments/%{environment}.yaml"
+
+  - name: "Per-datacenter data"
+    path: "datacenters/%{facts.datacenter}.yaml"
+
+  - name: "Common data"
+    path: "common.yaml"
+
+defaults:
+  datadir: "data"
+  data_hash: yaml_data

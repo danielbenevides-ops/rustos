@@ -89,6 +89,11 @@ impl Hash {
         }
     }
 
+    /// Get the hash algorithm
+    pub fn algorithm(&self) -> HashAlgorithm {
+        self.algorithm
+    }
+
     /// Compute hash of data
     pub fn compute(data: &[u8], algorithm: HashAlgorithm) -> Self {
         let value = match algorithm {
@@ -143,18 +148,36 @@ impl Hash {
 
     /// Get hash as hex string
     pub fn to_hex(&self) -> String {
-        hex::encode(&self.value)
+        const HEX_CHARS: &[u8] = b"0123456789abcdef";
+        let mut result = String::with_capacity(self.value.len() * 2);
+        for &byte in &self.value {
+            result.push(HEX_CHARS[(byte >> 4) as usize] as char);
+            result.push(HEX_CHARS[(byte & 0x0f) as usize] as char);
+        }
+        result
     }
 
     /// Get short hash (first 8 bytes)
     pub fn short(&self) -> String {
-        hex::encode(&self.value[..8.min(self.value.len())])
+        const HEX_CHARS: &[u8] = b"0123456789abcdef";
+        let len = 8.min(self.value.len());
+        let mut result = String::with_capacity(len * 2);
+        for &byte in &self.value[..len] {
+            result.push(HEX_CHARS[(byte >> 4) as usize] as char);
+            result.push(HEX_CHARS[(byte & 0x0f) as usize] as char);
+        }
+        result
     }
 
     /// Create hash from hex string
-    pub fn from_hex(algorithm: HashAlgorithm, hex: &str) -> Result<Self> {
-        let value = hex::decode(hex)
-            .map_err(|e| Error::invalid_format(format!("Invalid hex: {}", e)))?;
+    pub fn from_hex(algorithm: HashAlgorithm, hex_str: &str) -> Result<Self> {
+        let mut value = Vec::with_capacity(hex_str.len() / 2);
+        let mut chars = hex_str.chars();
+        while let (Some(h), Some(l)) = (chars.next(), chars.next()) {
+            let high = h.to_digit(16).ok_or_else(|| Error::invalid_format("Invalid hex"))? as u8;
+            let low = l.to_digit(16).ok_or_else(|| Error::invalid_format("Invalid hex"))? as u8;
+            value.push((high << 4) | low);
+        }
         Self::new(algorithm, value)
     }
 
@@ -177,11 +200,7 @@ impl fmt::Display for Hash {
     }
 }
 
-impl StdHash for Hash {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.value.hash(state);
-    }
-}
+
 
 /// Streaming hasher
 pub struct Hasher {

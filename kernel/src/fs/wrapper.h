@@ -1,0 +1,35 @@
+// Wrapper header for filesystem bindings generation
+
+#include <linux/fs.h>
+#include <linux/fs_struct.h>
+#include <linux/fcntl.h>
+#include <linux/file.h>
+#include <linux/dcache.h>
+#include <linux/inode.h>
+#include <linux/mount.h>
+#include <linux/namei.h>
+#include <linux/namespace.h>
+#include <linux/fsnotify.h>
+#include <linux/quota.h>
+#include <linux/buffer_head.h>
+#include <linux/page-flags.h>
+#include <linux/writeback.h>
+#include <linux/mpage.h>
+#include <linux/fs_context.h>
+#include <linux/fscrypt.h>
+#include <linux/fsverity.h>
+#include <linux/fs_parser.h>
+#include <linux/vfs.h>
+#include <linux/seq_file.h>
+#include <linux/poll.h>
+#include <linux/aio.h>
+#include <linux/falloc.h>
+#include <linux/splice.h>
+#include <linux/magic.h>
+#include <linux/stat.h>
+#include <linux/statfs.h>
+#include <linux/fs_types.h>
+#include <linux/bio.h>
+#include <linux/blkdev.h>
+#include <linux/blk_types.h>
+#include <linux/blk-mq.h>

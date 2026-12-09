@@ -1,0 +1,20 @@
+[package]
+name = "portable-desktop"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+portable-core = { path = "../portable-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+dirs = { workspace = true }
+xdg = { workspace = true }
+# shared-mime-info = { workspace = true }
+desktop-entry = { workspace = true }
+tracing = { workspace = true }

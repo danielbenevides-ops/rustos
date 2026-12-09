@@ -19,9 +19,9 @@ rsa = { workspace = true }
 p256 = { workspace = true }
 x509-parser = { workspace = true }
 pem = "1.0"
-# Signature
-cosign = { version = "2.0", features = ["keyless", "verify"] }
-sigstore = { version = "0.1", features = ["verify"] }
+# Signature - disabled, crates not found
+# cosign = { version = "2.0", features = ["keyless", "verify"] }
+# sigstore = { version = "0.1", features = ["verify"] }
 # Serialization
 serde = { workspace = true }
 serde_json = { workspace = true }

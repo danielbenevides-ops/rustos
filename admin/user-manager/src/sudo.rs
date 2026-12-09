@@ -172,7 +172,7 @@ impl SudoManager {
 impl fmt::Display for SudoRule {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let np = if self.nopasswd { "NOPASSWD: " } else { "" };
-        write!(f, "{} {}={}({}) {}{}", self.user, self.host, self.runas, np, self.commands)
+        write!(f, "{} {}={}({}) {}{}", self.user, self.host, self.runas, np, self.commands, "")
     }
 }
 

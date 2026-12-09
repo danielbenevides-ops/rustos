@@ -1,0 +1,19 @@
+# Enterprise Meta-package - Active Directory/LDAP (SSSD, realmd)
+pkgname=rustos-enterprise-ldap
+version=1.0
+revision=1
+build_style=meta
+depends="
+	sssd
+	realmd
+	adcli
+	oddjob
+	oddjob-mkhomedir
+	krb5
+	openldap
+	samba
+"
+short_desc="RustOS Enterprise Active Directory/LDAP integration"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/enterprise"

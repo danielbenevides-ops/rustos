@@ -1,51 +1,54 @@
 //! runsvdir - Service directory supervisor for runit
 
 use std::path::PathBuf;
-use clap::Parser;
-use runit_core::{Config, ServiceDir, Supervisor, SupervisionTree, Service, ServiceState, ServiceStatus};
-use runit_deps::{DependencyResolver, StartupPlanner};
-use runit_health::HealthManager;
-use runit_cgroups::CgroupManager;
-use runit_log::LogManager;
-use runit_template::TemplateManager;
-use runit_activator::SocketActivator;
-use runit_timer::TimerManager;
-use runit_user::UserServiceManager;
-use runit_prometheus::PrometheusExporter;
-use anyhow::Result;
-use tracing::{info, error, warn, debug};
-use tokio::signal;
 use std::sync::Arc;
-use tokio::sync::RwLock;
+use std::time::Duration;
+use clap::Parser;
+use runit_core::{Config, Service, ServiceState, Error, Result};
+use runit_core::supervise::{Supervisor, SupervisionTree};
+use runit_core::config::ConfigManager;
+use runit_core::ipc::ControlSocket;
+use runit_deps::{DependencyResolver, StartupPlanner};
+use runit_health::{HealthManager, MonitorConfig, RestartConfig};
+use runit_cgroups::{CgroupManager, CgroupConfig};
+use runit_log::{LogManager, RotationConfig};
+use runit_prometheus::{PrometheusManager, ExporterConfig};
 use signal_hook::consts::{SIGTERM, SIGINT, SIGHUP, SIGCHLD};
 use signal_hook_tokio::Signals;
+use tokio::sync::{mpsc, RwLock};
+use tracing::{error, info, warn, Level};
+use tracing_subscriber::FmtSubscriber;
 
 #[derive(Parser)]
-#[command(name = "runsvdir", version, about = "Service directory supervisor")]
+#[command(name = "runsvdir", version, about = "Service directory supervisor for runit")]
 struct Cli {
     /// Service directory
     #[arg(short, long, default_value = "/etc/runit/sv")]
     service_dir: PathBuf,
 
     /// Log directory
-    #[arg(short, long, default_value = "/var/log/runit")]
+    #[arg(long, default_value = "/var/log/runit")]
     log_dir: PathBuf,
 
     /// Control socket
-    #[arg(short, long, default_value = "/run/runit/control")]
+    #[arg(long, default_value = "/run/runit/control")]
     control_socket: PathBuf,
 
     /// PID file
     #[arg(long, default_value = "/run/runit/runit.pid")]
     pid_file: PathBuf,
 
-    /// Enable parallel startup
+    /// Config file
+    #[arg(short, long)]
+    config: Option<PathBuf>,
+
+    /// Parallel startup
     #[arg(long, default_value = "true")]
     parallel: bool,
 
-    /// Max parallel services
-    #[arg(long, default_value = "0")]
-    max_parallel: usize,
+    /// Max parallel jobs
+    #[arg(long)]
+    max_parallel: Option<usize>,
 
     /// Enable cgroups v2
     #[arg(long, default_value = "true")]
@@ -53,284 +56,204 @@ struct Cli {
 
     /// Enable health checks
     #[arg(long, default_value = "true")]
-    health: bool,
+    health_checks: bool,
 
     /// Enable log rotation
     #[arg(long, default_value = "true")]
     log_rotation: bool,
 
     /// Enable Prometheus metrics
-    #[arg(long, default_value = "false")]
+    #[arg(long)]
     prometheus: bool,
 
     /// Prometheus address
     #[arg(long, default_value = "127.0.0.1:9090")]
     prometheus_addr: String,
 
+    /// Log level
+    #[arg(short, long, default_value = "info")]
+    log_level: Level,
+
     /// Run in foreground
     #[arg(short, long)]
     foreground: bool,
-
-    /// User mode (per-user services)
-    #[arg(long)]
-    user: bool,
-
-    /// Config file
-    #[arg(short, long)]
-    config: Option<PathBuf>,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    tracing_subscriber::fmt()
-        .with_env_filter("info")
-        .init();
-
-    info!("Starting runsvdir");
-    info!("Service directory: {:?}", cli.service_dir);
-    info!("Log directory: {:?}", cli.log_dir);
-
-    // Create runtime directories
-    std::fs::create_dir_all("/run/runit")?;
-    std::fs::create_dir_all("/run/runit/sockets")?;
-    std::fs::create_dir_all("/run/runit/timers")?;
-    std::fs::create_dir_all(&cli.log_dir)?;
-
-    // Write PID file
-    std::fs::write(&cli.pid_file, std::process::id().to_string())?;
+    let subscriber = FmtSubscriber::builder()
+        .with_max_level(cli.log_level)
+        .finish();
+    tracing::subscriber::set_global_default(subscriber)?;
 
     // Load configuration
     let config = if let Some(config_path) = cli.config {
-        load_config(&config_path)?
+        ConfigManager::new(config_path).await?.get().await
     } else {
         Config {
             service_dir: cli.service_dir.clone(),
             log_dir: cli.log_dir.clone(),
             control_socket: cli.control_socket.clone(),
+            pid_file: cli.pid_file.clone(),
             parallel_startup: cli.parallel,
-            max_parallel: if cli.max_parallel > 0 { cli.max_parallel } else { num_cpus::get() },
+            max_parallel: cli.max_parallel.unwrap_or_else(num_cpus::get),
             cgroups_v2: cli.cgroups,
-            health_checks: cli.health,
+            health_checks: cli.health_checks,
             log_rotation: cli.log_rotation,
-            prometheus: runit_prometheus::ExporterConfig {
-                enabled: cli.prometheus,
-                address: cli.prometheus_addr.parse().unwrap(),
-                ..Default::default()
-            },
             ..Default::default()
         }
     };
 
-    // Initialize components
-    let service_dir = ServiceDir::new(config.service_dir.clone());
-    service_dir.scan()?;
+    // Write PID file
+    if !cli.foreground {
+        runit_core::util::write_pid_file(&cli.pid_file)?;
+    }
 
-    let log_manager = LogManager::new(config.log_dir.clone(), config.log_rotation_config.clone());
-    
+    info!("Starting runsvdir with service directory: {:?}", cli.service_dir);
+
+    // Create supervision tree
+    let tree = SupervisionTree::new(cli.service_dir.clone());
+
+    // Load services
+    tree.root().load_services().await?;
+
+    // Create health manager
+    let health_manager = Arc::new(HealthManager::new(
+        MonitorConfig::default(),
+        RestartConfig::default(),
+    ));
+
+    // Register services for health monitoring
+    let services = tree.root().list_services().await;
+    for name in &services {
+        if let Some(svc) = tree.root().get_service(name).await {
+            health_manager.register(&svc.service.read().await).await?;
+        }
+    }
+
+    // Start health monitoring
+    if config.health_checks {
+        health_manager.start_monitoring().await?;
+    }
+
+    // Create cgroup manager
     let cgroup_manager = if config.cgroups_v2 {
-        Some(CgroupManager::new(runit_cgroups::CgroupConfig {
-            root_path: config.cgroups_root.clone(),
-            enabled: true,
-            ..Default::default()
-        })?)
+        Some(Arc::new(CgroupManager::new(CgroupConfig::default())?))
     } else {
         None
     };
 
-    let template_manager = TemplateManager::new(
-        config.templates_dir.clone(),
-        config.service_dir.join("enabled"),
-    )?;
+    // Create log manager
+    let log_manager = if config.log_rotation {
+        Some(Arc::new(LogManager::new(
+            config.log_dir.clone(),
+            RotationConfig::default(),
+        )))
+    } else {
+        None
+    };
 
-    let socket_activator = SocketActivator::new(runit_activator::ActivationConfig {
-        socket_dir: config.socket_dir.clone(),
-        ..Default::default()
-    })?;
+    // Create Prometheus manager
+    let prometheus_manager = if cli.prometheus {
+        Some(Arc::new(PrometheusManager::new(ExporterConfig {
+            address: cli.prometheus_addr.parse().unwrap(),
+            ..Default::default()
+        })?))
+    } else {
+        None
+    };
 
-    let timer_manager = TimerManager::new(runit_timer::TimerConfig {
-        timer_dir: config.timer_dir.clone(),
-        ..Default::default()
-    })?;
+    // Start Prometheus
+    if let Some(prom) = &prometheus_manager {
+        prom.start().await?;
+    }
 
-    let health_manager = HealthManager::new(
-        runit_health::MonitorConfig::default(),
-        runit_health::RestartConfig::default(),
+    // Create startup planner
+    let planner = StartupPlanner::new(
+        config.max_parallel,
+        Duration::from_secs(30),
     );
 
-    let prometheus_exporter = if config.prometheus.enabled {
-        Some(PrometheusExporter::new(config.prometheus.clone())?)
-    } else {
-        None
-    };
-
-    // Build dependency graph
-    let mut resolver = DependencyResolver::new();
-    for (name, service) in &service_dir.services {
-        resolver.add_service(service.clone())?;
-        
-        // Initialize logs
-        log_manager.init_service_logs(service).await?;
-        
-        // Register health checks
-        health_manager.register(service)?;
-        
-        // Register sockets
-        socket_activator.register_service_sockets(service).await?;
-        
-        // Create cgroup
-        if let Some(ref cgroup_mgr) = cgroup_manager {
-            cgroup_mgr.create_service_cgroup(service).await?;
+    // Add services to planner
+    for name in &services {
+        if let Some(svc) = tree.root().get_service(name).await {
+            planner.add_service(svc.service.read().await.clone())?;
         }
     }
 
-    // Load templates
-    template_manager.load_templates().await?;
+    // Generate startup plan
+    let plan = planner.plan()?;
+    info!("Startup plan: {} stages", plan.stages.len());
 
-    // Load timers
-    timer_manager.load_timers().await?;
+    // Execute startup plan
+    let started = planner.execute(&plan, |name| async move {
+        tree.root().start_service(name).await
+    }).await?;
 
-    // Start Prometheus exporter
-    if let Some(mut exporter) = prometheus_exporter {
-        exporter.start().await?;
-    }
+    info!("Started {} services", started.len());
 
-    // Plan startup
-    let planner = StartupPlanner::new(config.max_parallel, config.default_start_timeout);
-    for (_, service) in &service_dir.services {
-        planner.add_service(service.clone())?;
-    }
-    
-    let startup_plan = planner.plan()?;
+    // Start control socket
+    let mut control_socket = ControlSocket::new(&config.control_socket);
+    control_socket.start().await?;
 
-    // Start services in parallel stages
-    info!("Starting services in {} stages", startup_plan.stages.len());
-    for (stage_idx, stage) in startup_plan.stages.iter().enumerate() {
-        info!("Starting stage {} with {} services", stage_idx + 1, stage.services.len());
-        
-        let mut handles = Vec::new();
-        for service_name in &stage.services {
-            if let Some(service) = service_dir.services.get(service_name) {
-                if service.enabled || service.static_service {
-                    let handle = start_service_with_deps(
-                        service.clone(),
-                        &service_dir,
-                        &log_manager,
-                        cgroup_manager.as_ref(),
-                        &socket_activator,
-                        &health_manager,
-                    );
-                    handles.push(handle);
+    let (cmd_tx, mut cmd_rx) = mpsc::channel(100);
+    let control_socket_handle = tokio::spawn(async move {
+        control_socket.run(cmd_rx).await
+    });
+
+    // Set up signal handling
+    let signals = Signals::new([SIGTERM, SIGINT, SIGHUP, SIGCHLD])?;
+    let mut signals = signals.fuse();
+
+    let (shutdown_tx, mut shutdown_rx) = mpsc::channel(1);
+
+    // Handle signals
+    tokio::spawn(async move {
+        while let Some(signal) = signals.next().await {
+            match signal {
+                SIGTERM | SIGINT => {
+                    info!("Received shutdown signal");
+                    let _ = shutdown_tx.send(()).await;
                 }
-            }
-        }
-        
-        // Wait for all services in this stage
-        for handle in handles {
-            if let Err(e) = handle.await {
-                error!("Service start failed: {}", e);
-                if stage.critical {
-                    error!("Critical service failed, stopping");
-                    break;
+                SIGHUP => {
+                    info!("Received SIGHUP, reloading configuration");
+                    // Would reload config
                 }
+                SIGCHLD => {
+                    // Child process exited - handled by tokio
+                }
+                _ => {}
             }
         }
+    });
+
+    // Wait for shutdown
+    shutdown_rx.recv().await;
+
+    info!("Shutting down runsvdir...");
+
+    // Stop all services
+    tree.stop_all(true).await?;
+
+    // Stop health monitoring
+    health_manager.stop_monitoring().await?;
+
+    // Stop Prometheus
+    if let Some(prom) = prometheus_manager {
+        prom.stop().await?;
     }
 
-    // Start timers
-    timer_manager.start_all().await?;
-
-    info!("All services started, entering supervision loop");
-
-    // Setup signal handling
-    let mut signals = Signals::new([SIGTERM, SIGINT, SIGHUP, SIGCHLD])?;
-    
-    // Supervision loop
-    loop {
-        tokio::select! {
-            _ = signals.next() => {
-                // Handle signals
-            }
-            _ = signal::ctrl_c() => {
-                info!("Received Ctrl+C, shutting down");
-                break;
-            }
-        }
-    }
-
-    // Shutdown
-    info!("Shutting down services");
-    
-    // Stop timers
-    timer_manager.stop_all().await?;
-    
-    // Stop services in reverse order
-    let shutdown_planner = runit_deps::ShutdownPlanner::new(config.max_parallel, config.default_stop_timeout);
-    for (_, service) in &service_dir.services {
-        shutdown_planner.add_service(service.clone())?;
-    }
-    
-    let running: Vec<String> = service_dir.services.keys().cloned().collect();
-    let shutdown_plan = shutdown_planner.plan(&running)?;
-    
-    for stage in shutdown_plan.stages {
-        let mut handles = Vec::new();
-        for service_name in &stage.services {
-            let handle = stop_service(service_name, &service_dir, true);
-            handles.push(handle);
-        }
-        
-        for handle in handles {
-            let _ = handle.await;
-        }
-    }
-
-    // Cleanup
-    if let Some(cgroup_mgr) = cgroup_manager {
-        for service_name in service_dir.services.keys() {
-            cgroup_mgr.remove_service_cgroup(service_name).await?;
-        }
-    }
+    // Stop control socket
+    control_socket.shutdown();
+    control_socket_handle.abort();
 
     // Remove PID file
-    let _ = std::fs::remove_file(&cli.pid_file);
+    if !cli.foreground {
+        runit_core::util::remove_pid_file(&cli.pid_file)?;
+    }
 
     info!("runsvdir stopped");
     Ok(())
-}
-
-async fn start_service_with_deps(
-    service: Service,
-    service_dir: &ServiceDir,
-    log_manager: &LogManager,
-    cgroup_manager: Option<&CgroupManager>,
-    socket_activator: &SocketActivator,
-    health_manager: &HealthManager,
-) -> Result<()> {
-    // This would actually spawn the service process
-    // For now, just log
-    info!("Starting service: {}", service.name);
-    
-    // Activate sockets if needed
-    if service.service_type == runit_core::ServiceType::Socket {
-        // Get sockets and pass FDs to service
-    }
-    
-    // Add to cgroup
-    if let Some(cgroup_mgr) = cgroup_manager {
-        cgroup_mgr.add_process(&service.name, 0).await?; // PID would be actual
-    }
-    
-    Ok(())
-}
-
-async fn stop_service(name: &str, service_dir: &ServiceDir, force: bool) -> Result<()> {
-    info!("Stopping service: {}", name);
-    Ok(())
-}
-
-fn load_config(path: &PathBuf) -> Result<Config> {
-    let content = std::fs::read_to_string(path)?;
-    Ok(toml::from_str(&content)?)
 }

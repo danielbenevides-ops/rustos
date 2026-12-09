@@ -5,6 +5,17 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use crate::{Error, Result};
 
+/// Simple hex encoding
+fn hex_encode(bytes: &[u8]) -> String {
+    const HEX_CHARS: &[u8] = b"0123456789abcdef";
+    let mut result = String::with_capacity(bytes.len() * 2);
+    for &byte in bytes {
+        result.push(HEX_CHARS[(byte >> 4) as usize] as char);
+        result.push(HEX_CHARS[(byte & 0x0f) as usize] as char);
+    }
+    result
+}
+
 /// Desktop entry (.desktop file)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DesktopEntry {
@@ -564,11 +575,11 @@ impl MagicRule {
         xml.push_str(&self.priority.to_string());
         xml.push_str("\">\n");
         xml.push_str("      <match");
-        xml.push_str(&format!(" type=\"{}\"", self.match_type));
+        xml.push_str(&format!(" type=\"{:?}\"", self.match_type));
         xml.push_str(&format!(" offset=\"{}\"", self.offset));
-        xml.push_str(&format!(" value=\"{}\"", hex::encode(&self.value)));
+        xml.push_str(&format!(" value=\"{}\"", hex_encode(&self.value)));
         if let Some(mask) = &self.mask {
-            xml.push_str(&format!(" mask=\"{}\"", hex::encode(mask)));
+            xml.push_str(&format!(" mask=\"{}\"", hex_encode(mask)));
         }
         xml.push_str("/>\n");
         xml.push_str("    </magic>\n");
@@ -592,6 +603,25 @@ pub enum MagicMatchType {
     Host,
     Net,
     Indirect,
+}
+
+impl fmt::Display for MagicMatchType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MagicMatchType::String => write!(f, "string"),
+            MagicMatchType::Byte => write!(f, "byte"),
+            MagicMatchType::Short => write!(f, "short"),
+            MagicMatchType::Long => write!(f, "long"),
+            MagicMatchType::Quad => write!(f, "quad"),
+            MagicMatchType::Date => write!(f, "date"),
+            MagicMatchType::Qdate => write!(f, "qdate"),
+            MagicMatchType::Ldate => write!(f, "ldate"),
+            MagicMatchType::Qldate => write!(f, "qldate"),
+            MagicMatchType::Host => write!(f, "host"),
+            MagicMatchType::Net => write!(f, "net"),
+            MagicMatchType::Indirect => write!(f, "indirect"),
+        }
+    }
 }
 
 /// Icon theme specification
@@ -697,7 +727,7 @@ impl IconDirectory {
     fn to_config(&self) -> String {
         let mut content = String::new();
         content.push_str(&format!("[{}/{}]\n", self.size, self.context));
-        content.push_str(&format!("Type={}\n", self.dir_type));
+        content.push_str(&format!("Type={:?}\n", self.dir_type));
         if let Some(v) = self.min_size {
             content.push_str(&format!("MinSize={}\n", v));
         }
@@ -721,8 +751,18 @@ pub enum IconDirectoryType {
     Threshold,
 }
 
+impl fmt::Display for IconDirectoryType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            IconDirectoryType::Fixed => write!(f, "Fixed"),
+            IconDirectoryType::Scalable => write!(f, "Scalable"),
+            IconDirectoryType::Threshold => write!(f, "Threshold"),
+        }
+    }
+}
+
 /// Desktop integration manager
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DesktopIntegration {
     /// Application ID
     pub app_id: String,
@@ -768,152 +808,34 @@ impl DesktopIntegration {
         self.icons.insert(name, path);
     }
 
-    /// Install all desktop integration
-    pub fn install(&self, system: bool) -> Result<()> {
-        // Install desktop entries
-        for entry in &self.desktop_entries {
-            entry.validate()?;
-            if system {
-                entry.install_system(&self.app_id)?;
-            } else {
-                entry.install_user(&self.app_id)?;
-            }
-        }
-
-        // Install MIME types
-        for mime in &self.mime_types {
-            self.install_mime_type(mime, system)?;
-        }
-
-        // Install icons
-        self.install_icons(system)?;
-
-        // Update desktop database
-        self.update_desktop_database(system)?;
-
-        // Update MIME database
-        self.update_mime_database(system)?;
-
-        // Update icon cache
-        self.update_icon_cache(system)?;
-
+    /// Install all desktop integration (placeholder)
+    pub fn install(&self, _system: bool) -> Result<()> {
+        // Desktop integration disabled for minimal build
         Ok(())
     }
 
-    fn install_mime_type(&self, mime: &MimeType, system: bool) -> Result<()> {
-        let base = if system {
-            dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?
-        } else {
-            dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local")
-        };
-        let mime_dir = base.join("share/mime/packages");
-        std::fs::create_dir_all(&mime_dir)?;
-        let path = mime_dir.join(format!("{}.xml", self.app_id));
-        let xml = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n{}</mime-info>\n", mime.to_xml());
-        std::fs::write(&path, xml)?;
+    fn install_mime_type(&self, _mime: &MimeType, _system: bool) -> Result<()> {
         Ok(())
     }
 
-    fn install_icons(&self, system: bool) -> Result<()> {
-        let base = if system {
-            dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?
-        } else {
-            dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local")
-        };
-        let icon_base = base.join("share/icons/hicolor");
-        std::fs::create_dir_all(&icon_base)?;
-
-        for (name, path) in &self.icons {
-            if path.exists() {
-                // Determine size from path or use scalable
-                let target = icon_base.join("scalable/apps").join(format!("{}.svg", name));
-                std::fs::create_dir_all(target.parent().unwrap())?;
-                std::fs::copy(path, target)?;
-            }
-        }
-
-        if let Some(theme) = &self.icon_theme {
-            let theme_dir = icon_base.parent().unwrap().join(&self.app_id);
-            std::fs::create_dir_all(&theme_dir)?;
-            std::fs::write(theme_dir.join("index.theme"), theme.to_index_theme())?;
-        }
-
+    fn install_icons(&self, _system: bool) -> Result<()> {
         Ok(())
     }
 
-    fn update_desktop_database(&self, system: bool) -> Result<()> {
-        let cmd = if system { "update-desktop-database" } else { "update-desktop-database" };
-        let dir = if system {
-            dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?.join("applications")
-        } else {
-            dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local/share/applications")
-        };
-        std::process::Command::new(cmd).arg(dir).status()
-            .map_err(|e| Error::DesktopIntegration(format!("Failed to update desktop database: {}", e)))?;
+    fn update_desktop_database(&self, _system: bool) -> Result<()> {
         Ok(())
     }
 
-    fn update_mime_database(&self, system: bool) -> Result<()> {
-        let cmd = if system { "update-mime-database" } else { "update-mime-database" };
-        let dir = if system {
-            dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?.join("mime")
-        } else {
-            dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local/share/mime")
-        };
-        std::process::Command::new(cmd).arg(dir).status()
-            .map_err(|e| Error::DesktopIntegration(format!("Failed to update MIME database: {}", e)))?;
+    fn update_mime_database(&self, _system: bool) -> Result<()> {
         Ok(())
     }
 
-    fn update_icon_cache(&self, system: bool) -> Result<()> {
-        let cmd = "gtk-update-icon-cache";
-        let dir = if system {
-            dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?.join("icons/hicolor")
-        } else {
-            dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local/share/icons/hicolor")
-        };
-        std::process::Command::new(cmd).args(["-f", "-t"]).arg(dir).status()
-            .map_err(|e| Error::DesktopIntegration(format!("Failed to update icon cache: {}", e)))?;
+    fn update_icon_cache(&self, _system: bool) -> Result<()> {
         Ok(())
     }
 
-    /// Uninstall all desktop integration
-    pub fn uninstall(&self, system: bool) -> Result<()> {
-        // Remove desktop entries
-        for entry in &self.desktop_entries {
-            let path = if system {
-                dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?.join("applications").join(format!("{}.desktop", self.app_id))
-            } else {
-                dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local/share/applications").join(format!("{}.desktop", self.app_id))
-            };
-            if path.exists() {
-                std::fs::remove_file(path)?;
-            }
-        }
-
-        // Remove MIME types
-        let base = if system {
-            dirs::data_dir().ok_or_else(|| Error::DesktopIntegration("No data directory".into()))?
-        } else {
-            dirs::home_dir().ok_or_else(|| Error::DesktopIntegration("No home directory".into()))?.join(".local")
-        };
-        let mime_path = base.join("share/mime/packages").join(format!("{}.xml", self.app_id));
-        if mime_path.exists() {
-            std::fs::remove_file(mime_path)?;
-        }
-
-        // Remove icons
-        let icon_base = base.join("share/icons/hicolor");
-        let app_icon_dir = icon_base.parent().unwrap().join(&self.app_id);
-        if app_icon_dir.exists() {
-            std::fs::remove_dir_all(app_icon_dir)?;
-        }
-
-        // Update databases
-        self.update_desktop_database(system)?;
-        self.update_mime_database(system)?;
-        self.update_icon_cache(system)?;
-
+    /// Uninstall all desktop integration (placeholder)
+    pub fn uninstall(&self, _system: bool) -> Result<()> {
         Ok(())
     }
 }

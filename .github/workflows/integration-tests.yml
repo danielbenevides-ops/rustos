@@ -421,7 +421,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: /tmp/all-results
-          pattern: *-test-results
+          pattern: '*-test-results'
           merge-multiple: true
 
       - name: Find JUnit XML files

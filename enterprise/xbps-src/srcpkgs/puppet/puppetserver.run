@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/puppetlabs/server/bin/puppetserver foreground

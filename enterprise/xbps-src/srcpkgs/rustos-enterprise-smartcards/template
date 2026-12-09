@@ -1,0 +1,14 @@
+# Enterprise Meta-package - Smart cards (PC/SC, opensc, coolkey)
+pkgname=rustos-enterprise-smartcards
+version=1.0
+revision=1
+build_style=meta
+depends="
+	pcsc-lite
+	opensc
+	coolkey
+"
+short_desc="RustOS Enterprise Smart Card support"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="LGPL-2.1-or-later"
+homepage="https://rustos.org/enterprise"

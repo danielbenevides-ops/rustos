@@ -1,0 +1,22 @@
+#!/bin/sh
+# RUSTOS Wasmtime Service
+# Run script for runit
+
+# Set up environment
+export WASMTIME_BACKTRACE_DETAILS=1
+export WASMTIME_WASI=preview1
+export WASMTIME_COMPONENT_MODEL=true
+
+# Create required directories
+mkdir -p /run/user/1000/wasmtime/cache
+mkdir -p /home/wasm
+chown -R 1000:1000 /run/user/1000/wasmtime /home/wasm
+
+# Start Wasmtime server
+exec wasmtime serve \
+    --addr 0.0.0.0:8080 \
+    --dir /:/ \
+    --wasi=preview1 \
+    --wasi=preview2 \
+    --cranelift-opt-level=speed \
+    2>&1

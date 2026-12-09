@@ -6,6 +6,7 @@ use axum::{
     middleware::Next,
     response::Response,
 };
+use base64::{engine::general_purpose, Engine as _};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -77,7 +78,7 @@ impl AuthManager {
         }
         
         let encoded = &auth_header[6..];
-        let decoded = base64::decode(encoded)
+        let decoded = general_purpose::STANDARD.decode(encoded)
             .map_err(|e| RepoError::Auth(format!("Base64 decode failed: {}", e)))?;
         
         let credentials = String::from_utf8(decoded)
@@ -160,7 +161,7 @@ pub async fn auth_middleware(
     }
 }
 
-pub fn optional_auth_middleware(
+pub async fn optional_auth_middleware(
     State(auth_manager): State<Arc<AuthManager>>,
     headers: HeaderMap,
     mut request: Request,

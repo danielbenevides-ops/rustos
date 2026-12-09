@@ -1,0 +1,548 @@
+#!/usr/bin/env node
+
+/**
+ * Generate release automation configuration for rustOS projects
+ * Supports cargo-release, git-cliff (changelog), and XBPS package publishing
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+function ensureDir(dir) {
+    if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+    }
+}
+
+function generateCargoReleaseConfig(projectName) {
+    const config = `[workspace.metadata.release]
+# cargo-release configuration for ${projectName}
+
+# Version manifest files to update
+manifests = [
+    "Cargo.toml",
+]
+
+# Tag configuration
+tag-name = "{{version}}"
+tag-prefix = "v"
+tag-message = "Release {{version}}"
+
+# Commit configuration
+commit-message = "chore(release): prepare for {{version}}"
+commit-author = "rustOS Bot <bot@rustos.org>"
+sign-commit = true
+
+# Pre-release hooks
+pre-release-replacements = [
+    { file = "README.md", search = "version = \"{{version}}\"", replace = "version = \"{{next_version}}\"" },
+    { file = "docs/source/conf.py", search = "version = '{{version}}'", replace = "version = '{{next_version}}'" },
+    { file = "docs/source/conf.py", search = "release = '{{version}}'", replace = "release = '{{next_version}}'" },
+]
+
+# Post-release hooks
+post-release-replacements = [
+    { file = "README.md", search = "version = \"{{version}}\"", replace = "version = \"{{next_version}}\"" },
+    { file = "docs/source/conf.py", search = "version = '{{version}}'", replace = "version = '{{next_version}}'" },
+    { file = "docs/source/conf.py", search = "release = '{{version}}'", replace = "release = '{{next_version}}'" },
+]
+
+# Changelog
+changelog = "CHANGELOG.md"
+changelog-header = "# Changelog\\n\\nAll notable changes to ${projectName} will be documented in this file.\\n\\nThe format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),\\nand this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)."
+
+# Publish configuration
+publish = false
+no-publish = true
+no-verify = false
+
+# Git configuration
+push = true
+push-remote = "origin"
+push-tags = true
+
+# Release notes
+generate-release-notes = true
+release-notes-template = """
+{{#each commits}}
+## {{this.scope}}
+{{#each this.notes}}
+- {{this}}
+{{/each}}
+{{/each}}
+"""
+
+# Workspace configuration
+workspace = true
+dependent-version = true
+
+# Dry run
+dry-run = false
+
+# Color output
+color = "auto"
+
+# Verbose
+verbose = false
+`;
+
+    fs.writeFileSync('release.toml', config);
+    console.log('Generated release.toml');
+}
+
+function generateGitCliffConfig(projectName) {
+    const config = `# git-cliff configuration for ${projectName}
+# Changelog generator following Conventional Commits
+
+[changelog]
+# Header for the changelog
+header = """
+# Changelog
+
+All notable changes to ${projectName} will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+"""
+
+# Template for the changelog body
+body = """
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | upper_first }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message }}{% if commit.hash %} ({{ commit.hash | truncate(length=7, end="") }}){% endif %}
+{% endfor %}
+{% endfor %}
+"""
+
+# Trim the changelog
+trim = true
+
+# Sort commits
+sort = "oldest"
+
+[git]
+# Conventional commit parsing
+conventional_commits = true
+
+# Filter commits
+filter_unconventional = true
+
+# Commit parsing
+commit_parsers = [
+    { message = "^feat\\((.*)\\):\\s(.*)$", group = "Features" },
+    { message = "^fix\\((.*)\\):\\s(.*)$", group = "Bug Fixes" },
+    { message = "^docs\\((.*)\\):\\s(.*)$", group = "Documentation" },
+    { message = "^style\\((.*)\\):\\s(.*)$", group = "Styles" },
+    { message = "^refactor\\((.*)\\):\\s(.*)$", group = "Refactoring" },
+    { message = "^perf\\((.*)\\):\\s(.*)$", group = "Performance" },
+    { message = "^test\\((.*)\\):\\s(.*)$", group = "Testing" },
+    { message = "^chore\\((.*)\\):\\s(.*)$", group = "Chores" },
+    { message = "^build\\((.*)\\):\\s(.*)$", group = "Build System" },
+    { message = "^ci\\((.*)\\):\\s(.*)$", group = "CI" },
+    { message = "^revert\\s(.*)$", group = "Reverts" },
+]
+
+# Tag pattern
+tag_pattern = "v[0-9]+.*"
+
+# Sort tags
+sort_tags = "semver"
+
+# Limit tags
+limit_tags = 0
+
+[changelog.template]
+# Custom template for each version
+version = """
+## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{{ body }}
+"""
+
+# Template for unreleased changes
+unreleased = """
+## [Unreleased]
+{{ body }}
+"""
+
+# Link references
+link_parsers = [
+    { regex = "\\\\#([0-9]+)", href = "https://github.com/rustos/${projectName}/issues/{{1}}" },
+    { regex = "\\\\(#[0-9]+\\)", href = "https://github.com/rustos/${projectName}/issues/{{1}}" },
+]
+
+# Footer
+footer = """
+---
+
+*Generated by [git-cliff](https://github.com/orhun/git-cliff)*
+"""
+`;
+
+    fs.writeFileSync('.cliff.toml', config);
+    console.log('Generated .cliff.toml');
+}
+
+function generateXbpsPublishScript(projectName) {
+    const script = `#!/usr/bin/env node
+/**
+ * XBPS package publishing script for ${projectName}
+ * Publishes built packages to rustOS repository
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const REPO_HOST = process.env.XBPS_REPO_HOST || 'repo.rustos.org';
+const REPO_USER = process.env.XBPS_REPO_USER || 'rustos';
+const REPO_PATH = process.env.XBPS_REPO_PATH || '/var/www/repo';
+const VOID_PACKAGES_DIR = '/tmp/void-packages';
+
+async function publishXbps() {
+    console.log('Publishing XBPS packages for ${projectName}...');
+    
+    // Find built packages
+    const hostdir = path.join(VOID_PACKAGES_DIR, 'hostdir', 'binpkgs');
+    const packages = findPackages(hostdir);
+    
+    if (packages.length === 0) {
+        console.error('No packages found to publish');
+        process.exit(1);
+    }
+    
+    console.log(\`Found \${packages.length} package(s):\`);
+    packages.forEach(p => console.log(\`  \${p.name}-\${p.version}_\${p.arch}.xbps\`));
+    
+    // Sign packages if GPG key is available
+    if (process.env.XBPS_GPG_KEY) {
+        await signPackages(packages);
+    }
+    
+    // Create repository index
+    await createRepoIndex(packages);
+    
+    // Upload to repository
+    await uploadPackages(packages);
+    
+    console.log('XBPS packages published successfully!');
+}
+
+function findPackages(dir) {
+    if (!fs.existsSync(dir)) {
+        return [];
+    }
+    
+    const packages = [];
+    const archs = fs.readdirSync(dir);
+    
+    for (const arch of archs) {
+        const archDir = path.join(dir, arch);
+        if (!fs.statSync(archDir).isDirectory()) continue;
+        
+        const files = fs.readdirSync(archDir);
+        for (const file of files) {
+            if (file.endsWith('.xbps')) {
+                const match = file.match(/^(.+)-([\\d.]+)_(\\d+)_(\\w+)\\.xbps$/);
+                if (match) {
+                    packages.push({
+                        name: match[1],
+                        version: match[2],
+                        revision: match[3],
+                        arch: match[4],
+                        path: path.join(archDir, file)
+                    });
+                }
+            }
+        }
+    }
+    
+    return packages;
+}
+
+async function signPackages(packages) {
+    console.log('Signing packages...');
+    
+    for (const pkg of packages) {
+        try {
+            execSync(\`gpg --detach-sign --armor "\${pkg.path}"\`, { stdio: 'inherit' });
+            console.log(\`  Signed \${pkg.name}\`);
+        } catch (error) {
+            console.error(\`Failed to sign \${pkg.name}:\`, error.message);
+        }
+    }
+}
+
+async function createRepoIndex(packages) {
+    console.log('Creating repository index...');
+    
+    const repoDir = path.join(VOID_PACKAGES_DIR, 'hostdir', 'binpkgs');
+    
+    try {
+        execSync('xbps-rindex -a ' + packages.map(p => p.path).join(' '), { 
+            cwd: repoDir,
+            stdio: 'inherit' 
+        });
+        
+        execSync('xbps-rindex -s ' + packages.map(p => p.path.replace('.xbps', '.xbps.sig')).join(' '), {
+            cwd: repoDir,
+            stdio: 'inherit'
+        });
+        
+        console.log('Repository index created');
+    } catch (error) {
+        console.error('Failed to create repository index:', error.message);
+    }
+}
+
+async function uploadPackages(packages) {
+    console.log(\`Uploading to \${REPO_USER}@\${REPO_HOST}:\${REPO_PATH}...\`);
+    
+    const files = packages.flatMap(p => [
+        p.path,
+        p.path + '.sig'
+    ]).filter(f => fs.existsSync(f));
+    
+    if (files.length === 0) {
+        console.log('No files to upload');
+        return;
+    }
+    
+    try {
+        // Create remote directory
+        execSync(\`ssh \${REPO_USER}@\${REPO_HOST} "mkdir -p \${REPO_PATH}"\`, { stdio: 'inherit' });
+        
+        // Upload with rsync
+        execSync(\`rsync -avz --progress \${files.join(' ')} \${REPO_USER}@\${REPO_HOST}:\${REPO_PATH}/\`, { 
+            stdio: 'inherit' 
+        });
+        
+        // Update remote repository index
+        execSync(\`ssh \${REPO_USER}@\${REPO_HOST} "cd \${REPO_PATH} && xbps-rindex -a *.xbps && xbps-rindex -s *.xbps.sig"\`, {
+            stdio: 'inherit'
+        });
+        
+        console.log('Packages uploaded successfully');
+    } catch (error) {
+        console.error('Failed to upload packages:', error.message);
+        process.exit(1);
+    }
+}
+
+if (require.main === module) {
+    publishXbps().catch(console.error);
+}
+
+module.exports = { publishXbps };
+`;
+
+    fs.writeFileSync('publish-xbps.js', script);
+    console.log('Generated publish-xbps.js');
+}
+
+function generateBuildXbpsScript(projectName) {
+    const script = `#!/usr/bin/env node
+/**
+ * XBPS package build script for ${projectName}
+ * Builds packages using xbps-src
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const VOID_PACKAGES_DIR = '/tmp/void-packages';
+
+async function buildXbps() {
+    console.log('Building XBPS packages for ${projectName}...');
+    
+    // Ensure void-packages is set up
+    if (!fs.existsSync(VOID_PACKAGES_DIR)) {
+        console.log('Cloning void-packages...');
+        execSync('git clone https://github.com/void-linux/void-packages.git ' + VOID_PACKAGES_DIR, { stdio: 'inherit' });
+        
+        console.log('Bootstrapping xbps-src...');
+        execSync('./xbps-src binary-bootstrap', { cwd: VOID_PACKAGES_DIR, stdio: 'inherit' });
+    }
+    
+    // Copy template
+    const templateSrc = path.join(process.cwd(), 'xbps', '${projectName}.template');
+    const templateDst = path.join(VOID_PACKAGES_DIR, 'srcpkgs', '${projectName}', 'template');
+    
+    if (!fs.existsSync(templateSrc)) {
+        console.error('Template not found:', templateSrc);
+        process.exit(1);
+    }
+    
+    fs.mkdirSync(path.dirname(templateDst), { recursive: true });
+    fs.copyFileSync(templateSrc, templateDst);
+    console.log('Copied template to void-packages');
+    
+    // Build package
+    console.log('Building package...');
+    try {
+        execSync('./xbps-src pkg ${projectName}', { 
+            cwd: VOID_PACKAGES_DIR, 
+            stdio: 'inherit' 
+        });
+        console.log('Package built successfully!');
+    } catch (error) {
+        console.error('Build failed:', error.message);
+        process.exit(1);
+    }
+    
+    // List built packages
+    const hostdir = path.join(VOID_PACKAGES_DIR, 'hostdir', 'binpkgs');
+    if (fs.existsSync(hostdir)) {
+        const archs = fs.readdirSync(hostdir);
+        for (const arch of archs) {
+            const archDir = path.join(hostdir, arch);
+            if (fs.statSync(archDir).isDirectory()) {
+                const files = fs.readdirSync(archDir);
+                for (const file of files) {
+                    if (file.endsWith('.xbps')) {
+                        console.log(\`Built: \${arch}/\${file}\`);
+                    }
+                }
+            }
+        }
+    }
+}
+
+if (require.main === module) {
+    buildXbps().catch(console.error);
+}
+
+module.exports = { buildXbps };
+`;
+
+    fs.writeFileSync('build-xbps.js', script);
+    console.log('Generated build-xbps.js');
+}
+
+function generateReleaseWorkflow(projectName) {
+    const workflow = `name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version bump type'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      dry_run:
+        description: 'Dry run (no push)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: \${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      
+      - name: Install cargo-release
+        run: cargo install cargo-release
+      
+      - name: Install git-cliff
+        run: cargo install git-cliff
+      
+      - name: Configure Git
+        run: |
+          git config user.name "rustOS Bot"
+          git config user.email "bot@rustos.org"
+      
+      - name: Generate changelog
+        run: git-cliff --config .cliff.toml -o CHANGELOG.md
+      
+      - name: Release (dry run)
+        if: inputs.dry_run == 'true'
+        run: |
+          cargo release \${{ inputs.version }} \\
+            --no-dev-version \\
+            --no-publish \\
+            --dry-run
+      
+      - name: Release (execute)
+        if: inputs.dry_run != 'true'
+        run: |
+          cargo release \${{ inputs.version }} \\
+            --no-dev-version \\
+            --no-publish \\
+            --execute
+      
+      - name: Build XBPS packages
+        if: inputs.dry_run != 'true'
+        run: |
+          sudo xbps-install -Sy xbps xbps-src
+          git clone https://github.com/void-linux/void-packages.git /tmp/void-packages
+          cd /tmp/void-packages
+          ./xbps-src binary-bootstrap
+          mkdir -p srcpkgs/\${{ github.event.repository.name }}
+          cp xbps/*.template srcpkgs/\${{ github.event.repository.name }}/template
+          ./xbps-src pkg \${{ github.event.repository.name }}
+      
+      - name: Upload XBPS artifacts
+        if: inputs.dry_run != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbps-packages
+          path: /tmp/void-packages/hostdir/binpkgs/**/*.xbps
+      
+      - name: Create GitHub Release
+        if: inputs.dry_run != 'true'
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            CHANGELOG.md
+            /tmp/void-packages/hostdir/binpkgs/**/*.xbps
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+`;
+
+    fs.writeFileSync('.github/workflows/release.yml', workflow);
+    console.log('Generated .github/workflows/release.yml');
+}
+
+function generateAll() {
+    const projectName = process.argv[2] || 'my-project';
+    
+    console.log(`Generating release automation for ${projectName}...`);
+    
+    generateCargoReleaseConfig(projectName);
+    generateGitCliffConfig(projectName);
+    generateXbpsPublishScript(projectName);
+    generateBuildXbpsScript(projectName);
+    generateReleaseWorkflow(projectName);
+    
+    console.log('Release automation configuration complete!');
+}
+
+if (require.main === module) {
+    generateAll();
+}
+
+module.exports = {
+    generateCargoReleaseConfig,
+    generateGitCliffConfig,
+    generateXbpsPublishScript,
+    generateBuildXbpsScript,
+    generateReleaseWorkflow
+};

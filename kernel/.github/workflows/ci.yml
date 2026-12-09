@@ -1,0 +1,582 @@
+# CI Pipeline for Rust Kernel Modules
+# This workflow builds, tests, and validates Rust kernel modules
+
+name: Rust Kernel Modules CI
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Makefile'
+      - 'Kbuild'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Makefile'
+      - 'Kbuild'
+      - '.github/workflows/ci.yml'
+  schedule:
+    - cron: '0 2 * * 1'  # Weekly on Monday 2 AM
+  workflow_dispatch:
+
+env:
+  RUST_VERSION: nightly-2024-01-15
+  KERNEL_VERSION: "6.6"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Lint and format check
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy, rust-src
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Check docs
+        run: cargo doc --workspace --no-deps --document-private-items
+
+  # Build for x86_64
+  build-x86_64:
+    name: Build (x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        kernel: ["6.1", "6.6", "6.8"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libssl-dev \
+            libelf-dev \
+            bc \
+            flex \
+            bison \
+            dwarves \
+            pahole \
+            clang \
+            llvm \
+            lld \
+            qemu-system-x86 \
+            qemu-utils
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+          target: x86_64-unknown-linux-gnu
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-x86_64-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Download kernel source
+        run: |
+          wget -q https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${{ matrix.kernel }}.tar.xz
+          tar -xf linux-${{ matrix.kernel }}.tar.xz
+          echo "KDIR=$(pwd)/linux-${{ matrix.kernel }}" >> $GITHUB_ENV
+
+      - name: Configure kernel
+        run: |
+          cd linux-${{ matrix.kernel }}
+          make defconfig
+          scripts/config --enable CONFIG_RUST
+          scripts/config --enable CONFIG_DEBUG_INFO
+          scripts/config --enable CONFIG_DEBUG_INFO_DWARF5
+          scripts/config --enable CONFIG_DEBUG_INFO_BTF
+          scripts/config --enable CONFIG_KGDB
+          scripts/config --enable CONFIG_KGDB_SERIAL_CONSOLE
+          scripts/config --enable CONFIG_KGDB_KDB
+          scripts/config --enable CONFIG_MAGIC_SYSRQ
+          scripts/config --enable CONFIG_KALLSYMS
+          scripts/config --enable CONFIG_KALLSYMS_ALL
+          make olddefconfig
+
+      - name: Build kernel
+        run: |
+          cd linux-${{ matrix.kernel }}
+          make -j$(nproc) Image
+
+      - name: Build modules
+        run: |
+          make modules KDIR=${{ env.KDIR }} ARCH=x86_64
+
+      - name: Test module loading
+        run: |
+          # This would run in QEMU - skipping for now
+          echo "Module build successful"
+
+  # Build for aarch64
+  build-aarch64:
+    name: Build (aarch64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libssl-dev \
+            libelf-dev \
+            bc \
+            flex \
+            bison \
+            dwarves \
+            pahole \
+            clang \
+            llvm \
+            lld \
+            gcc-aarch64-linux-gnu \
+            qemu-system-arm \
+            qemu-utils
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+          target: aarch64-unknown-linux-gnu
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-aarch64-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Download kernel source
+        run: |
+          wget -q https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${{ env.KERNEL_VERSION }}.tar.xz
+          tar -xf linux-${{ env.KERNEL_VERSION }}.tar.xz
+          echo "KDIR=$(pwd)/linux-${{ env.KERNEL_VERSION }}" >> $GITHUB_ENV
+
+      - name: Configure kernel
+        run: |
+          cd linux-${{ env.KERNEL_VERSION }}
+          make ARCH=arm64 defconfig
+          scripts/config --enable CONFIG_RUST
+          scripts/config --enable CONFIG_DEBUG_INFO
+          scripts/config --enable CONFIG_DEBUG_INFO_DWARF5
+          scripts/config --enable CONFIG_DEBUG_INFO_BTF
+          make ARCH=arm64 olddefconfig
+
+      - name: Build kernel
+        run: |
+          cd linux-${{ env.KERNEL_VERSION }}
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) Image
+
+      - name: Build modules
+        run: |
+          make modules KDIR=${{ env.KDIR }} ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+
+  # Build for riscv64
+  build-riscv64:
+    name: Build (riscv64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libssl-dev \
+            libelf-dev \
+            bc \
+            flex \
+            bison \
+            dwarves \
+            pahole \
+            clang \
+            llvm \
+            lld \
+            gcc-riscv64-linux-gnu \
+            qemu-system-riscv64 \
+            qemu-utils
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+          target: riscv64gc-unknown-linux-gnu
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-riscv64-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Download kernel source
+        run: |
+          wget -q https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${{ env.KERNEL_VERSION }}.tar.xz
+          tar -xf linux-${{ env.KERNEL_VERSION }}.tar.xz
+          echo "KDIR=$(pwd)/linux-${{ env.KERNEL_VERSION }}" >> $GITHUB_ENV
+
+      - name: Configure kernel
+        run: |
+          cd linux-${{ env.KERNEL_VERSION }}
+          make ARCH=riscv defconfig
+          scripts/config --enable CONFIG_RUST
+          scripts/config --enable CONFIG_DEBUG_INFO
+          scripts/config --enable CONFIG_DEBUG_INFO_DWARF5
+          scripts/config --enable CONFIG_DEBUG_INFO_BTF
+          make ARCH=riscv olddefconfig
+
+      - name: Build kernel
+        run: |
+          cd linux-${{ env.KERNEL_VERSION }}
+          make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- -j$(nproc) Image
+
+      - name: Build modules
+        run: |
+          make modules KDIR=${{ env.KDIR }} ARCH=riscv64 CROSS_COMPILE=riscv64-linux-gnu-
+
+  # Run ktest framework tests
+  ktest:
+    name: KTest Framework
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [build-x86_64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-ktest-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run ktest
+        run: |
+          cargo test --package ktest --lib
+
+  # Run kselftest integration
+  kselftest:
+    name: KSelftest Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [build-x86_64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-kselftest-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build kselftest
+        run: |
+          cargo build --package kselftest --release
+
+  # Generate bindgen bindings
+  bindgen:
+    name: Bindgen Generation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libssl-dev \
+            libelf-dev \
+            bc \
+            flex \
+            bison \
+            clang \
+            llvm
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-bindgen-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Download kernel headers
+        run: |
+          wget -q https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${{ env.KERNEL_VERSION }}.tar.xz
+          tar -xf linux-${{ env.KERNEL_VERSION }}.tar.xz
+          echo "KDIR=$(pwd)/linux-${{ env.KERNEL_VERSION }}" >> $GITHUB_ENV
+
+      - name: Generate bindings
+        run: |
+          make bindgen KDIR=${{ env.KDIR }}
+
+      - name: Verify bindings
+        run: |
+          # Check that bindings were generated
+          ls -la src/*/bindings.rs
+          # Verify they compile
+          cargo check --workspace
+
+  # Module signing test
+  signing:
+    name: Module Signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build-x86_64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            openssl \
+            build-essential \
+            libssl-dev \
+            linux-headers-$(uname -r)
+
+      - name: Generate MOK keys
+        run: |
+          chmod +x signing/generate_mok.sh
+          ./signing/generate_mok.sh
+
+      - name: Sign modules
+        run: |
+          # Build modules first
+          make modules KDIR=/lib/modules/$(uname -r)/build
+          # Sign them
+          make sign KDIR=/lib/modules/$(uname -r)/build
+
+      - name: Verify signatures
+        run: |
+          for mod in build/target/x86_64-unknown-linux-gnu/release/*.ko; do
+            if [ -f "$mod" ]; then
+              modinfo -F signer "$mod"
+              modinfo -F sig_key "$mod"
+            fi
+          done
+
+  # Cross-compilation test
+  cross-compile:
+    name: Cross-compilation Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, riscv64gc-unknown-linux-gnu]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install cross-compilation toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-x86-64-linux-gnu \
+            gcc-aarch64-linux-gnu \
+            gcc-riscv64-linux-gnu \
+            qemu-user-static
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+          target: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Cross-compile
+        run: |
+          cargo build --target ${{ matrix.target }} --workspace --release
+
+  # Security audit
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          components: rust-src
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit
+
+      - name: Run security audit
+        run: cargo audit --workspace
+
+      - name: Check for unsafe code
+        run: |
+          # Count unsafe blocks
+          UNSAFE_COUNT=$(grep -r "unsafe" src/ --include="*.rs" | grep -v "// " | grep -v "#\[" | wc -l)
+          echo "Unsafe blocks found: $UNSAFE_COUNT"
+          if [ "$UNSAFE_COUNT" -gt 50 ]; then
+            echo "Warning: High number of unsafe blocks"
+          fi
+
+  # Documentation
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src, rustfmt
+
+      - name: Generate documentation
+        run: cargo doc --workspace --no-deps --document-private-items
+
+      - name: Check for missing docs
+        run: |
+          MISSING=$(cargo doc --workspace --no-deps 2>&1 | grep "warning:.*missing documentation" | wc -l)
+          echo "Missing documentation warnings: $MISSING"
+
+  # Release artifacts
+  release:
+    name: Create Release Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [build-x86_64, build-aarch64, build-riscv64, lint, bindgen, signing, security]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rust-src
+
+      - name: Build release artifacts
+        run: |
+          # Build for all architectures
+          make cross-x86_64
+          make cross-aarch64
+          make cross-riscv64
+
+      - name: Package artifacts
+        run: |
+          mkdir -p release
+          cp build/target/x86_64-unknown-linux-gnu/release/*.ko release/ 2>/dev/null || true
+          cp build/target/aarch64-unknown-linux-gnu/release/*.ko release/ 2>/dev/null || true
+          cp build/target/riscv64gc-unknown-linux-gnu/release/*.ko release/ 2>/dev/null || true
+          tar -czf rust-kernel-modules-${{ github.ref_name }}.tar.gz release/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-kernel-modules
+          path: rust-kernel-modules-*.tar.gz
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: rust-kernel-modules-*.tar.gz
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Notify on failure
+  notify-failure:
+    name: Notify Failure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [lint, build-x86_64, build-aarch64, build-riscv64, ktest, kselftest, bindgen, signing, cross-compile, security, docs]
+    if: failure()
+    steps:
+      - name: Send failure notification
+        run: |
+          echo "CI pipeline failed!"
+          echo "Check the workflow run for details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # Add notification logic here (Slack, email, etc.)

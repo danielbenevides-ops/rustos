@@ -4,9 +4,12 @@ use crate::common::error::*;
 use anyhow::Result;
 use std::path::Path;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
 
 /// Register all network security checks
 pub fn register_checks(checks: &mut Vec<Check>) {
+    // Register common checks
     checks.extend(vec![
         Check {
             id: "NS-001".to_string(),
@@ -231,8 +234,40 @@ pub fn register_checks(checks: &mut Vec<Check>) {
             run: check_firewall_default_deny,
         },
     ]);
-}
 
+    // Register Unix-specific checks
+    #[cfg(unix)]
+    register_unix_checks(checks);
+}
+ 
+#[cfg(unix)]
+fn register_unix_checks(checks: &mut Vec<Check>) {
+    checks.extend(vec![
+        Check {
+            id: "NS-005".to_string(),
+            name: "SSH Hardening".to_string(),
+            category: CheckCategory::NetworkSecurity,
+            severity: Severity::Critical,
+            description: "Checks SSH daemon configuration for security best practices".to_string(),
+            references: vec![
+                Reference {
+                    title: "SSH Hardening Guide".to_string(),
+                    url: "https://www.ssh.com/ssh/hardening/".to_string(),
+                    source: ReferenceSource::Vendor,
+                },
+            ],
+            compliance_refs: vec![
+                ComplianceRef {
+                    framework: ComplianceFramework::Cis,
+                    control_id: "3.4.2".to_string(),
+                    title: "Ensure SSH is hardened".to_string(),
+                },
+            ],
+            run: check_ssh_hardening,
+        },
+    ]);
+}
+ 
 fn check_nftables(ctx: &mut AuditContext) -> Result<CheckResult> {
     let mut evidence = Vec::new();
     let mut nftables_active = false;
@@ -524,6 +559,14 @@ fn check_cert_pinning(ctx: &mut AuditContext) -> Result<CheckResult> {
 }
 
 fn check_ssh_hardening(ctx: &mut AuditContext) -> Result<CheckResult> {
+    #[cfg(not(unix))]
+    {
+        return Ok(CheckResult {
+            status: CheckStatus::Skip,
+            evidence: Some("SSH hardening check skipped on non-Unix systems".to_string()),
+            metadata: [].into(),
+        });
+    }
     let mut evidence = Vec::new();
     let mut issues = Vec::new();
     
@@ -594,9 +637,18 @@ fn check_ssh_hardening(ctx: &mut AuditContext) -> Result<CheckResult> {
         if Path::new(key).exists() {
             let perms = std::fs::metadata(key).map(|m| m.permissions()).ok();
             if let Some(p) = perms {
-                let mode = p.mode() & 0o777;
-                if mode != 0o600 {
-                    issues.push(format!("{}: Incorrect permissions ({:o})", key, mode));
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt;
+                    let mode = p.mode() & 0o777;
+                    if mode != 0o600 {
+                        issues.push(format!("{}: Incorrect permissions ({:o})", key, mode));
+                    }
+                }
+                #[cfg(not(unix))]
+                {
+                    // On non-Unix, we can't check permissions
+                    evidence.push(format!("{}: Permissions check skipped on non-Unix", key));
                 }
             }
             evidence.push(format!("Host key exists: {}", key));
@@ -613,9 +665,17 @@ fn check_ssh_hardening(ctx: &mut AuditContext) -> Result<CheckResult> {
         let stdout = String::from_utf8_lossy(&output.stdout);
         for line in stdout.lines() {
             if let Ok(meta) = std::fs::metadata(line) {
-                let mode = meta.permissions().mode() & 0o777;
-                if mode != 0o600 {
-                    issues.push(format!("{}: Incorrect permissions ({:o})", line, mode));
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt;
+                    let mode = meta.permissions().mode() & 0o777;
+                    if mode != 0o600 {
+                        issues.push(format!("{}: Incorrect permissions ({:o})", line, mode));
+                    }
+                }
+                #[cfg(not(unix))]
+                {
+                    evidence.push(format!("{}: Permissions check skipped on non-Unix", line));
                 }
             }
         }
@@ -647,7 +707,8 @@ fn extract_ssh_config(content: &str, key: &str) -> Option<String> {
         if line.starts_with('#') || line.is_empty() {
             continue;
         }
-        if let Some((k, v)) = line.split_once_whitespace() {
+        let mut parts = line.split_whitespace();
+        if let (Some(k), Some(v)) = (parts.next(), parts.next()) {
             if k.eq_ignore_ascii_case(key) {
                 return Some(v.to_string());
             }
@@ -727,6 +788,7 @@ fn check_tls_config(ctx: &mut AuditContext) -> Result<CheckResult> {
     
     let status = if issues.is_empty() { CheckStatus::Pass } else { CheckStatus::Warn };
     
+    let issues_count = issues.len();
     if !issues.is_empty() {
         evidence.push("\nIssues:".to_string());
         evidence.extend(issues);
@@ -735,7 +797,7 @@ fn check_tls_config(ctx: &mut AuditContext) -> Result<CheckResult> {
     Ok(CheckResult {
         status,
         evidence: Some(evidence.join("\n")),
-        metadata: [("issues_count".to_string(), serde_json::json!(issues.len()))].into(),
+        metadata: [("issues_count".to_string(), serde_json::json!(issues_count))].into(),
     })
 }
 
@@ -800,6 +862,7 @@ fn check_open_ports(ctx: &mut AuditContext) -> Result<CheckResult> {
         CheckStatus::Fail
     };
     
+    let suspicious_count = suspicious_ports.len();
     if !suspicious_ports.is_empty() {
         evidence.push("\nSuspicious ports:".to_string());
         evidence.extend(suspicious_ports);
@@ -809,7 +872,7 @@ fn check_open_ports(ctx: &mut AuditContext) -> Result<CheckResult> {
         status,
         evidence: Some(evidence.join("\n")),
         metadata: [
-            ("suspicious_count".to_string(), serde_json::json!(suspicious_ports.len())),
+            ("suspicious_count".to_string(), serde_json::json!(suspicious_count)),
             ("all_interfaces".to_string(), serde_json::json!(all_interfaces)),
         ].into(),
     })
@@ -917,6 +980,7 @@ fn check_ipv6_security(ctx: &mut AuditContext) -> Result<CheckResult> {
     
     let status = if issues.is_empty() { CheckStatus::Pass } else if issues.len() <= 2 { CheckStatus::Warn } else { CheckStatus::Fail };
     
+    let issues_count = issues.len();
     if !issues.is_empty() {
         evidence.push("\nIssues:".to_string());
         evidence.extend(issues);
@@ -925,7 +989,7 @@ fn check_ipv6_security(ctx: &mut AuditContext) -> Result<CheckResult> {
     Ok(CheckResult {
         status,
         evidence: Some(evidence.join("\n")),
-        metadata: [("issues_count".to_string(), serde_json::json!(issues.len()))].into(),
+        metadata: [("issues_count".to_string(), serde_json::json!(issues_count))].into(),
     })
 }
 
@@ -1045,6 +1109,7 @@ fn check_tcpip_hardening(ctx: &mut AuditContext) -> Result<CheckResult> {
     
     let status = if issues.is_empty() { CheckStatus::Pass } else if issues.len() <= 3 { CheckStatus::Warn } else { CheckStatus::Fail };
     
+    let issues_count = issues.len();
     if !issues.is_empty() {
         evidence.push("\nIssues:".to_string());
         evidence.extend(issues);
@@ -1053,7 +1118,7 @@ fn check_tcpip_hardening(ctx: &mut AuditContext) -> Result<CheckResult> {
     Ok(CheckResult {
         status,
         evidence: Some(evidence.join("\n")),
-        metadata: [("issues_count".to_string(), serde_json::json!(issues.len()))].into(),
+        metadata: [("issues_count".to_string(), serde_json::json!(issues_count))].into(),
     })
 }
 

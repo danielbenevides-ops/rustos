@@ -6,7 +6,7 @@ description = "Linux namespace management for rustos-runc (user, pid, net, mnt, 
 license = "Apache-2.0 OR MIT"
 
 [dependencies]
-nix = { version = "0.28", features = ["process", "sys", "unistd", "sched", "mount", "cgroup"] }
+nix = { version = "0.28", features = ["process", "sched", "mount"] }
 libc = "0.2"
 thiserror = "1.0"
 anyhow = "1.0"

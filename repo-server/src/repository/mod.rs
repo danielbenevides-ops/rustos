@@ -1,4 +1,5 @@
 use crate::error::{RepoError, Result};
+use blake3;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -32,7 +33,7 @@ pub struct Package {
     pub signature: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Dependency {
     pub name: String,
     pub version: Option<String>,
@@ -77,10 +78,10 @@ pub struct SearchResult {
 }
 
 pub struct Repository {
-    root_path: PathBuf,
-    index_path: PathBuf,
-    architectures: Vec<String>,
-    components: Vec<String>,
+    pub root_path: PathBuf,
+    pub index_path: PathBuf,
+    pub architectures: Vec<String>,
+    pub components: Vec<String>,
 }
 
 impl Repository {
@@ -193,12 +194,14 @@ impl Repository {
         let pkg1 = self.get_package(name, Some(version1), arch, component).await?;
         let pkg2 = self.get_package(name, Some(version2), arch, component).await?;
         
-        let cmp = self.compare_version_strings(&pkg1.version, &pkg2.version);
+        let version1 = pkg1.version.clone();
+        let version2 = pkg2.version.clone();
+        let cmp = self.compare_version_strings(&version1, &version2);
         
         Ok(VersionComparison {
             package: name.to_string(),
-            version1: pkg1.version,
-            version2: pkg2.version,
+            version1,
+            version2,
             comparison: cmp,
             differences: self.find_differences(&pkg1, &pkg2),
         })
@@ -226,7 +229,7 @@ impl Repository {
             install_date: None,
             size: data.len() as u64,
             installed_size: data.len() as u64 * 2,
-            checksum: format!("{:x}", blake3::hash(&data)),
+            checksum: hex::encode(blake3::hash(&data).as_bytes()),
             checksum_type: "blake3".to_string(),
             dependencies: vec![],
             provides: vec![],
@@ -240,7 +243,7 @@ impl Repository {
         Ok(package)
     }
 
-    async fn load_index(&self, arch: &str, component: &str) -> Result<RepositoryIndex> {
+    pub async fn load_index(&self, arch: &str, component: &str) -> Result<RepositoryIndex> {
         let index_file = self.index_path.join(arch).join(component).join("repodata.json.zst");
         
         if !index_file.exists() {
@@ -260,7 +263,7 @@ impl Repository {
         Ok(index)
     }
 
-    async fn update_index(&self, arch: &str, component: &str) -> Result<()> {
+    pub async fn update_index(&self, arch: &str, component: &str) -> Result<()> {
         let package_dir = self.root_path.join(arch).join(component);
         let mut packages = HashMap::new();
         

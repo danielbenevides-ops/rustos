@@ -1,0 +1,52 @@
+# WireGuard Client Configuration Example
+# Save as /etc/wireguard/wg0.conf on client
+# Run: wg-quick up wg0
+
+[Interface]
+# Client private key (generate with: wg genkey)
+PrivateKey = CLIENT_PRIVATE_KEY_HERE
+
+# Client IP addresses (assigned by server)
+Address = 10.0.0.2/32, fd00::2/128
+
+# DNS servers to use when VPN is active
+DNS = 1.1.1.1, 1.0.0.1
+
+# MTU (optional)
+MTU = 1420
+
+# =============================================
+# SERVER (PEER) CONFIGURATION
+# =============================================
+
+[Peer]
+# Server public key
+PublicKey = SERVER_PUBLIC_KEY_HERE
+
+# Preshared key (optional, for additional security)
+PresharedKey = PRESHARED_KEY_HERE
+
+# Traffic to route through VPN
+# 0.0.0.0/0, ::/0 = all traffic (full tunnel)
+# 10.0.0.0/24, 192.168.1.0/24 = split tunnel (only these networks)
+AllowedIPs = 0.0.0.0/0, ::/0
+
+# Server endpoint (public IP or hostname:port)
+Endpoint = vpn.example.com:51820
+
+# Keepalive to maintain connection through NAT (seconds)
+# 25 = send keepalive every 25 seconds
+PersistentKeepalive = 25
+
+# =============================================
+# ALTERNATIVE: SPLIT TUNNEL CONFIGURATION
+# =============================================
+# Uncomment below and comment above AllowedIPs for split tunneling
+#
+# [Peer]
+# PublicKey = SERVER_PUBLIC_KEY_HERE
+# PresharedKey = PRESHARED_KEY_HERE
+# # Only route specific networks through VPN
+# AllowedIPs = 10.0.0.0/24, 192.168.1.0/24, fd00::/64
+# Endpoint = vpn.example.com:51820
+# PersistentKeepalive = 25

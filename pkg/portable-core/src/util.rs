@@ -3,10 +3,12 @@
 use std::fmt;
 use std::fs;
 use std::io;
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crate::{Error, Result};
+use serde::{Serialize, Deserialize};
 
 /// Human-readable byte size
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -148,7 +150,7 @@ impl TempDir {
 
     pub fn keep(mut self) -> PathBuf {
         self.keep = true;
-        self.path
+        std::mem::take(&mut self.path)
     }
 
     pub fn close(self) -> Result<()> {
@@ -247,7 +249,7 @@ impl FileLock {
         Ok(Some(Self { file, path: path.to_path_buf() }))
     }
 
-    pub fn unlock(self) -> Result<()> {
+    pub fn unlock(&mut self) -> Result<()> {
         #[cfg(unix)]
         {
             use fs2::FileExt;
@@ -267,7 +269,20 @@ impl Drop for FileLock {
 /// Get file modification time as Unix timestamp
 pub fn file_mtime(path: &Path) -> Result<u64> {
     let metadata = fs::metadata(path)?;
-    Ok(metadata.mtime() as u64)
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Ok(metadata.mtime() as u64)
+    }
+    #[cfg(not(unix))]
+    {
+        use std::time::SystemTime;
+        Ok(metadata.modified()
+            .unwrap_or(SystemTime::UNIX_EPOCH)
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs())
+    }
 }
 
 /// Get file size
@@ -479,7 +494,8 @@ pub fn dir_size(path: &Path) -> Result<u64> {
     let mut size = 0;
     for entry in walkdir::WalkDir::new(path) {
         let entry = entry?;
-        if entry.file_type().is_file() {
+        let ft = entry.file_type();
+        if ft.is_file() {
             size += entry.metadata()?.len();
         }
     }

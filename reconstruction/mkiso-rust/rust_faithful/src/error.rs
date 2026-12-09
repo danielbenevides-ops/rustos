@@ -85,9 +85,6 @@ pub enum MkisoError {
     #[error("CPIO error: {0}")]
     Cpio(String),
 
-    #[error("GPG error: {0}")]
-    Gpg(#[from] sequoia_openpgp::Error),
-
     #[error("UUID error: {0}")]
     Uuid(#[from] uuid::Error),
 

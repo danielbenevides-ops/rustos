@@ -1,0 +1,11 @@
+#!/bin/sh
+# btrfs monitoring daemon
+
+exec 2>&1
+
+echo "Starting btrfs monitoring daemon..."
+
+/usr/bin/btrfs-monitor.sh
+
+echo "btrfs monitoring daemon stopped."
+exit 0

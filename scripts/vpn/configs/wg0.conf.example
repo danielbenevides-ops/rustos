@@ -1,0 +1,52 @@
+# WireGuard Server Configuration Example
+# Save as /etc/wireguard/wg0.conf
+# Run: wg-quick up wg0
+
+[Interface]
+# Server private key (generate with: wg genkey)
+PrivateKey = SERVER_PRIVATE_KEY_HERE
+
+# Server IP addresses (CIDR notation)
+Address = 10.0.0.1/24, fd00::1/64
+
+# Listen port (default: 51820)
+ListenPort = 51820
+
+# MTU (optional, default: auto)
+MTU = 1420
+
+# DNS servers for clients (pushed via DHCP option)
+DNS = 1.1.1.1, 1.0.0.1
+
+# PostUp: Commands to run after interface is up
+# Enable IP forwarding and NAT
+PostUp = sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE; ip6tables -A FORWARD -i %i -j ACCEPT; ip6tables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+
+# PreDown: Commands to run before interface is down
+PreDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE; ip6tables -D FORWARD -i %i -j ACCEPT; ip6tables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+
+# Routing table (optional: main, off, or table number)
+# Table = off
+
+# =============================================
+# PEER CONFIGURATIONS
+# =============================================
+# Each peer needs a [Peer] section
+# For persistent peers, add directly to this file
+# For dynamic peers, use: wg-peer add wg0 peer_name --allowed-ips 10.0.0.2/32 --persistent
+
+# Example persistent peer:
+#[Peer]
+## Client: phone
+#PublicKey = CLIENT_PUBLIC_KEY_HERE
+#PresharedKey = PRESHARED_KEY_HERE
+#AllowedIPs = 10.0.0.2/32, fd00::2/128
+## Endpoint = client.example.com:51820  # Optional: if client has static IP
+#PersistentKeepalive = 25
+
+#[Peer]
+## Client: laptop
+#PublicKey = CLIENT_PUBLIC_KEY_HERE
+#PresharedKey = PRESHARED_KEY_HERE
+#AllowedIPs = 10.0.0.3/32, fd00::3/128
+#PersistentKeepalive = 25

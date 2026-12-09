@@ -1,0 +1,14 @@
+# Enterprise Meta-package - Config management (Ansible, Salt, Puppet)
+pkgname=rustos-enterprise-configmgmt
+version=1.0
+revision=1
+build_style=meta
+depends="
+	ansible
+	salt
+	puppet
+"
+short_desc="RustOS Enterprise Configuration Management"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://rustos.org/enterprise"

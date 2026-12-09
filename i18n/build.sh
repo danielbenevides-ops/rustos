@@ -1,6 +1,6 @@
 #!/bin/bash
-# rustOS i18n Build Script
-# Builds and deploys all internationalization components
+# Main i18n Build Script for rustOS
+# Coordinates all i18n components
 
 set -euo pipefail
 
@@ -12,7 +12,6 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-CYAN='\033[0;36m'
 NC='\033[0m'
 
 log() {
@@ -31,270 +30,201 @@ error() {
     echo -e "${RED}[i18n-build]${NC} $*" >&2
 }
 
-# Build Rust i18n crate
-build_rust_i18n() {
-    log "Building rust-i18n crate..."
-    cd "$SCRIPT_DIR/rust-i18n"
+# Component scripts
+GETTEXT_BUILD="$SCRIPT_DIR/gettext/build.sh"
+FONTS_INSTALL="$SCRIPT_DIR/fonts/install.sh"
+INPUT_METHODS_INSTALL="$SCRIPT_DIR/input-methods/install.sh"
+LOCALE_GENERATE="$SCRIPT_DIR/locale/generate.sh"
+TIMEZONE_SETUP="$SCRIPT_DIR/timezone/setup.sh"
+KEYBOARD_SETUP="$SCRIPT_DIR/keyboard/setup.sh"
+RTL_SETUP="$SCRIPT_DIR/rtl/setup.sh"
+QA_CHECK="$SCRIPT_DIR/qa/check.sh"
+TRANSLATION_SYNC="$SCRIPT_DIR/translation-management/sync.sh"
+
+# Check if all component scripts exist
+check_components() {
+    local components=(
+        "gettext: $GETTEXT_BUILD"
+        "fonts: $FONTS_INSTALL"
+        "input-methods: $INPUT_METHODS_INSTALL"
+        "locale: $LOCALE_GENERATE"
+        "timezone: $TIMEZONE_SETUP"
+        "keyboard: $KEYBOARD_SETUP"
+        "rtl: $RTL_SETUP"
+        "qa: $QA_CHECK"
+        "translation-management: $TRANSLATION_SYNC"
+    )
     
-    if command -v cargo &> /dev/null; then
-        cargo build --release --workspace
-        success "rust-i18n crate built"
-    else
-        warn "cargo not found, skipping Rust build"
+    local missing=()
+    
+    for comp in "${components[@]}"; do
+        local name="${comp%%:*}"
+        local path="${comp#*: }"
+        if [[ ! -f "$path" ]]; then
+            missing+=("$name")
+        fi
+    done
+    
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        error "Missing component scripts: ${missing[*]}"
+        return 1
     fi
+    
+    success "All component scripts found"
+    return 0
 }
 
 # Build gettext translations
 build_gettext() {
     log "Building gettext translations..."
-    cd "$SCRIPT_DIR/gettext"
-    
-    if [[ -f "build.sh" ]]; then
-        ./build.sh compile
-        success "Gettext translations compiled"
-    else
-        warn "gettext build.sh not found"
-    fi
+    "$GETTEXT_BUILD" all
 }
 
 # Install fonts
 install_fonts() {
     log "Installing fonts..."
-    cd "$SCRIPT_DIR/fonts"
-    
-    if [[ -f "install.sh" ]]; then
-        ./install.sh install
-        success "Fonts installed"
-    else
-        warn "fonts install.sh not found"
-    fi
+    "$FONTS_INSTALL" all
 }
 
 # Install input methods
 install_input_methods() {
     log "Installing input methods..."
-    cd "$SCRIPT_DIR/input-methods"
-    
-    if [[ -f "install.sh" ]]; then
-        ./install.sh install
-        success "Input methods installed"
-    else
-        warn "input-methods install.sh not found"
-    fi
+    "$INPUT_METHODS_INSTALL" all
 }
 
 # Generate locales
 generate_locales() {
     log "Generating locales..."
-    cd "$SCRIPT_DIR/locale"
-    
-    if [[ -f "generate.sh" ]]; then
-        ./generate.sh generate
-        success "Locales generated"
-    else
-        warn "locale generate.sh not found"
-    fi
+    "$LOCALE_GENERATE" all
 }
 
 # Setup timezone
 setup_timezone() {
     log "Setting up timezone..."
-    cd "$SCRIPT_DIR/timezone"
-    
-    if [[ -f "setup.sh" ]]; then
-        ./setup.sh all
-        success "Timezone configured"
-    else
-        warn "timezone setup.sh not found"
-    fi
+    "$TIMEZONE_SETUP" all
 }
 
-# Install keyboard
-install_keyboard() {
-    log "Installing keyboard configuration..."
-    cd "$SCRIPT_DIR/keyboard"
-    
-    if [[ -f "install.sh" ]]; then
-        ./install.sh install
-        success "Keyboard configured"
-    else
-        warn "keyboard install.sh not found"
-    fi
+# Setup keyboard
+setup_keyboard() {
+    log "Setting up keyboard..."
+    "$KEYBOARD_SETUP" all
+}
+
+# Setup RTL
+setup_rtl() {
+    log "Setting up RTL support..."
+    "$RTL_SETUP" all
+}
+
+# Run QA checks
+run_qa() {
+    log "Running QA checks..."
+    "$QA_CHECK" all
 }
 
 # Sync translations
 sync_translations() {
     log "Syncing translations..."
-    cd "$SCRIPT_DIR/translation-management"
-    
-    if [[ -f "sync.sh" ]]; then
-        ./sync.sh all
-        success "Translations synced"
-    else
-        warn "translation-management sync.sh not found"
-    fi
+    "$TRANSLATION_SYNC" all
 }
 
-# Create mkiso overlay
-create_overlay() {
-    log "Creating mkiso overlay..."
+# Create all overlays
+create_overlays() {
+    log "Creating mkiso overlays..."
     
-    local overlay_dir="$PROJECT_ROOT/i18n/mkiso-overlay"
-    mkdir -p "$overlay_dir"
+    # Each component creates its own overlay
+    "$GETTEXT_BUILD" overlay
+    "$FONTS_INSTALL" overlay
+    "$INPUT_METHODS_INSTALL" overlay
+    "$LOCALE_GENERATE" overlay
+    "$TIMEZONE_SETUP" overlay
+    "$KEYBOARD_SETUP" overlay
+    "$RTL_SETUP" overlay
     
-    # Run overlay creation for each component
-    log "Creating font overlay..."
-    cd "$SCRIPT_DIR/fonts"
-    [[ -f "install.sh" ]] && ./install.sh overlay
+    success "All overlays created"
+}
+
+# Full build
+full_build() {
+    log "Starting full i18n build..."
     
-    log "Creating input method overlay..."
-    cd "$SCRIPT_DIR/input-methods"
-    [[ -f "install.sh" ]] && ./install.sh overlay
+    check_components || exit 1
     
-    log "Creating locale overlay..."
-    cd "$SCRIPT_DIR/locale"
-    [[ -f "generate.sh" ]] && ./generate.sh overlay
+    # Install system dependencies first
+    install_fonts
+    install_input_methods
     
-    log "Creating timezone overlay..."
-    cd "$SCRIPT_DIR/timezone"
-    [[ -f "setup.sh" ]] && ./setup.sh overlay
+    # Generate locales
+    generate_locales
     
-    log "Creating keyboard overlay..."
-    cd "$SCRIPT_DIR/keyboard"
-    [[ -f "install.sh" ]] && ./install.sh overlay
+    # Setup system configuration
+    setup_timezone
+    setup_keyboard
+    setup_rtl
     
-    log "Creating gettext overlay..."
-    cd "$SCRIPT_DIR/gettext"
-    [[ -f "build.sh" ]] && ./build.sh overlay
+    # Build translations
+    build_gettext
     
-    log "Creating translation management overlay..."
-    cd "$SCRIPT_DIR/translation-management"
-    [[ -f "sync.sh" ]] && ./sync.sh overlay
+    # Run QA
+    run_qa
     
-    # Create a manifest of what's in the overlay
-    cat > "$overlay_dir/MANIFEST.md" << EOF
-# rustOS i18n Overlay Manifest
-Generated on: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+    # Create overlays
+    create_overlays
+    
+    success "Full i18n build completed successfully!"
+}
 
-## Contents
+# Clean build artifacts
+clean() {
+    log "Cleaning build artifacts..."
+    
+    # Clean gettext
+    rm -rf "$SCRIPT_DIR/gettext/po"
+    
+    # Clean locale
+    rm -rf /usr/lib/locale/*
+    
+    # Clean font cache
+    fc-cache -f -v 2>/dev/null || true
+    
+    # Clean QA reports
+    rm -rf "$SCRIPT_DIR/qa/reports"
+    
+    # Clean overlays
+    rm -rf "$SCRIPT_DIR/mkiso-overlay"
+    
+    success "Clean completed"
+}
 
-### Fonts
-- Noto Sans, Noto Serif, Noto Sans Mono (all scripts)
-- Noto Sans CJK SC/TC/JP/KR
-- Noto Sans Arabic, Hebrew, Devanagari, Thai
-- Noto Color Emoji
-- DejaVu Sans, Serif, Sans Mono
-- Liberation Sans, Serif, Mono
-- Fontconfig configuration: /etc/fonts/conf.d/99-rustos-fonts.conf
+# Show help
+show_help() {
+    cat << EOF
+rustOS i18n Build Script
 
-### Input Methods
-- fcitx5 with Rime, Chewing, Hangul, Mozc, Anthy, KKC, SKK, Table, Pinyin, Bamboo, CloudPinyin, Unikey
-- IBus with Rime, Mozc, Anthy, Hangul, Chewing, Bamboo, Unikey, Table, Typing Booster
-- Environment variables: /etc/profile.d/rustos-im.sh
-- Autostart: /etc/xdg/autostart/fcitx5.desktop
+Usage: $0 <command>
 
-### Locales
-- 100+ locales generated with glibc localedef
-- Locale archive: /usr/lib/locale/locale-archive
-- Configuration: /etc/locale.conf, /etc/locale.gen
-- Profile: /etc/profile.d/locale.sh
+Commands:
+    all              Full build (default)
+    gettext          Build gettext translations only
+    fonts            Install fonts only
+    input-methods    Install input methods only
+    locale           Generate locales only
+    timezone         Setup timezone only
+    keyboard         Setup keyboard only
+    rtl              Setup RTL support only
+    qa               Run QA checks only
+    sync             Sync translations only
+    overlay          Create all overlays only
+    clean            Clean build artifacts
+    help             Show this help
 
-### Timezone
-- Full tzdata: /usr/share/zoneinfo
-- System timezone: /etc/localtime, /etc/timezone
-- NTP configuration: /etc/systemd/timesyncd.conf, /etc/chrony.conf
-- Profile: /etc/profile.d/timezone.sh
-
-### Keyboard
-- XKB: /etc/X11/xorg.conf.d/00-keyboard.conf
-- Console: /etc/default/keyboard, /etc/default/console-setup, /etc/vconsole.conf
-- 100+ layouts with variants and options
-
-### Gettext
-- Compiled MO files: /usr/share/locale/*/LC_MESSAGES/rustos.mo
-- 30+ target languages
-
-### Translation Management
-- Weblate configuration: weblate.yml
-- Crowdin configuration: crowdin.yml
-- Sync script: sync.sh
-
-## Deployment
-
-Copy the contents of this directory to the target system root:
-
-\`\`\`bash
-cp -r i18n/mkiso-overlay/* /target/root/
-\`\`\`
-
-Or use with mkiso:
-
-\`\`\`toml
-[profiles.base.overlays]
-source = "i18n/mkiso-overlay"
-destination = "/"
-preserve_permissions = true
-preserve_ownership = true
-\`\`\`
+Examples:
+    $0                    # Full build
+    $0 gettext            # Only build translations
+    $0 fonts              # Only install fonts
+    $0 qa                 # Only run QA checks
+    $0 clean              # Clean artifacts
 EOF
-    
-    success "mkiso overlay created at $overlay_dir"
-}
-
-# Verify all components
-verify_all() {
-    log "Verifying all i18n components..."
-    
-    local errors=0
-    
-    # Check Rust crate
-    if [[ -f "$SCRIPT_DIR/rust-i18n/target/release/librustos_i18n.rlib" ]] || [[ -f "$SCRIPT_DIR/rust-i18n/target/release/librustos_i18n.so" ]] || [[ -f "$SCRIPT_DIR/rust-i18n/target/release/rustos_i18n.dll" ]]; then
-        success "rust-i18n crate: OK"
-    else
-        warn "rust-i18n crate: Not built"
-    fi
-    
-    # Check fonts
-    if command -v fc-list &> /dev/null && fc-list | grep -q "Noto Sans"; then
-        success "Fonts: OK"
-    else
-        warn "Fonts: Not verified"
-    fi
-    
-    # Check input methods
-    if command -v fcitx5 &> /dev/null; then
-        success "Input methods: OK"
-    else
-        warn "Input methods: Not installed"
-    fi
-    
-    # Check locales
-    if locale -a 2>/dev/null | grep -q "en_US.utf8"; then
-        success "Locales: OK"
-    else
-        warn "Locales: Not generated"
-    fi
-    
-    # Check timezone
-    if [[ -f /usr/share/zoneinfo/zone.tab ]]; then
-        success "Timezone: OK"
-    else
-        warn "Timezone: Not configured"
-    fi
-    
-    # Check keyboard
-    if [[ -f /etc/X11/xorg.conf.d/00-keyboard.conf ]]; then
-        success "Keyboard: OK"
-    else
-        warn "Keyboard: Not configured"
-    fi
-    
-    # Check gettext
-    if [[ -f /usr/share/locale/en_US/LC_MESSAGES/rustos.mo ]] || [[ -f /usr/share/locale/en/LC_MESSAGES/rustos.mo ]]; then
-        success "Gettext: OK"
-    else
-        warn "Gettext: Not compiled"
-    fi
 }
 
 # Main
@@ -302,63 +232,48 @@ main() {
     local action="${1:-all}"
     
     case "$action" in
-        rust)
-            build_rust_i18n
+        all)
+            full_build
             ;;
         gettext)
-            build_gettext
+            check_components && build_gettext
             ;;
         fonts)
-            install_fonts
+            check_components && install_fonts
             ;;
         input-methods)
-            install_input_methods
+            check_components && install_input_methods
             ;;
         locale)
-            generate_locales
+            check_components && generate_locales
             ;;
         timezone)
-            setup_timezone
+            check_components && setup_timezone
             ;;
         keyboard)
-            install_keyboard
+            check_components && setup_keyboard
+            ;;
+        rtl)
+            check_components && setup_rtl
+            ;;
+        qa)
+            check_components && run_qa
             ;;
         sync)
-            sync_translations
+            check_components && sync_translations
             ;;
         overlay)
-            create_overlay
+            check_components && create_overlays
             ;;
-        verify)
-            verify_all
+        clean)
+            clean
             ;;
-        all)
-            build_rust_i18n
-            build_gettext
-            install_fonts
-            install_input_methods
-            generate_locales
-            setup_timezone
-            install_keyboard
-            sync_translations
-            create_overlay
-            verify_all
+        help|--help|-h)
+            show_help
             ;;
         *)
-            echo "Usage: $0 {rust|gettext|fonts|input-methods|locale|timezone|keyboard|sync|overlay|verify|all}"
-            echo ""
-            echo "Actions:"
-            echo "  rust           - Build rust-i18n crate"
-            echo "  gettext        - Compile gettext PO/MO files"
-            echo "  fonts          - Install Noto, DejaVu, Liberation fonts"
-            echo "  input-methods  - Install fcitx5, IBus, Rime"
-            echo "  locale         - Generate glibc locales"
-            echo "  timezone       - Configure tzdata and NTP"
-            echo "  keyboard       - Configure XKB and console-setup"
-            echo "  sync           - Sync translations with Weblate/Crowdin"
-            echo "  overlay        - Create mkiso overlay"
-            echo "  verify         - Verify all components"
-            echo "  all            - Run all actions (default)"
+            error "Unknown command: $action"
+            show_help
             exit 1
             ;;
     esac

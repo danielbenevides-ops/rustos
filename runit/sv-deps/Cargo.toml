@@ -2,7 +2,7 @@
 name = "sv-deps"
 version = "0.1.0"
 edition = "2021"
-description = "Service dependency graph visualization for runit"
+description = "Service dependency analysis for runit"
 license = "MIT OR Apache-2.0"
 
 [[bin]]
@@ -12,13 +12,9 @@ path = "src/main.rs"
 [dependencies]
 runit-core = { path = "../runit-core" }
 runit-deps = { path = "../runit-deps" }
-anyhow = { workspace = true }
 clap = { workspace = true }
-clap_complete = { workspace = true }
+anyhow = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-petgraph = { workspace = true }
-dot = "0.1"

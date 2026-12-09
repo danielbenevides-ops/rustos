@@ -1,0 +1,13 @@
+# Enterprise Meta-package - Kerberos (MIT, Heimdal)
+pkgname=rustos-enterprise-kerberos
+version=1.0
+revision=1
+build_style=meta
+depends="
+	krb5
+	heimdal
+"
+short_desc="RustOS Enterprise Kerberos authentication"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="MIT"
+homepage="https://rustos.org/enterprise"

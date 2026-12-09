@@ -885,7 +885,7 @@ impl LintFixer {
         Ok(lines.join("\n"))
     }
 
-    fn apply_fix(&self, lines: &mut [String], issue: &LintIssue, fix: &str) -> Result<()> {
+    fn apply_fix(&self, lines: &mut [String], issue: &LintIssue, _fix: &str) -> Result<()> {
         match issue.code.as_str() {
             "BASHISM_DOUBLE_BRACKETS" => {
                 if let Some(line_num) = issue.line {

@@ -1,0 +1,22 @@
+# Enterprise Meta-package - Common Criteria (EAL4+)
+pkgname=rustos-enterprise-cc
+version=1.0
+revision=1
+build_style=meta
+depends="
+	cc-eal4
+	libcap-ng
+	libseccomp
+	hardening-check
+	libhardening
+	keylime
+	tpm2-tools
+	tpm2-tss
+	trousers
+	libstap
+	ima-evm-utils
+"
+short_desc="RustOS Enterprise Common Criteria EAL4+ certification"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="GPL-2.0-or-later"
+homepage="https://rustos.org/enterprise"

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
-use crate::{Error, Result, Hash, HashAlgorithm, Signature, PackageFormat, PackageMetadata, PackageRef, PublicKey, VerificationPolicy};
+use crate::{Error, Result, Hash, HashAlgorithm, Signature, PackageFormat, PackageMetadata, PublicKey, VerificationPolicy};
 
 /// Package repository
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -102,8 +102,9 @@ impl Repository {
 
     /// Update repository from remote
     pub async fn update(&mut self) -> Result<()> {
-        if let Some(url) = &self.remote_url {
-            self.fetch_index(url).await?;
+        let url = self.remote_url.clone();
+        if let Some(url) = url {
+            self.fetch_index(&url).await?;
         }
         Ok(())
     }
@@ -207,7 +208,7 @@ impl RepositoryMetadata {
 }
 
 /// Repository channel
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
     Stable,

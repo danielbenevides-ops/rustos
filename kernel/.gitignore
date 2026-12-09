@@ -4,34 +4,40 @@ target/
 Cargo.lock
 
 # Build artifacts
-*.o
+build/
 *.ko
 *.mod.c
 *.mod.o
-*.symvers
-*.order
-*.cmd
+*.o
+.cmd
+.tmp_versions/
 Module.symvers
 modules.order
+*.symvers
+
+# Bindgen generated
+src/*/bindings.rs
 
 # Kernel build
-build/
-.kernel/
-*.ko.unsigned
-*.ko.signed
+*.cmd
+*.ko
+*.mod.c
+*.mod.o
+*.o
+*.order
+*.symvers
+.tmp_versions/
 
-# Bindgen
-bindings.rs
-wrapper.h
+# Module signing
+signing/MOK.priv
+signing/MOK.der
+signing/MOK.pem
+signing/*.key
+signing/*.crt
 
-# Signing
-signing/keys/
-*.pem
-*.der
-
-# Debugging
+# Debug
 *.gdb
-*.pyc
+*.gdbinit
 
 # IDE
 .vscode/
@@ -44,16 +50,17 @@ signing/keys/
 .DS_Store
 Thumbs.db
 
-# Distribution
-dist/
-release/
-*.tar.gz
-*.sha256
-
 # Logs
 *.log
+dmesg.txt
 
-# Temporary
-tmp/
-temp/
-*.tmp
+# Coverage
+*.gcno
+*.gcda
+*.gcov
+coverage/
+
+# Release artifacts
+release/
+*.tar.gz
+*.zip

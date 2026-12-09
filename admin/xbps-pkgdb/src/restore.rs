@@ -6,6 +6,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use tar::Archive;
+use tracing::info;
 use zstd::stream::read::Decoder as ZstdDecoder;
 
 use super::Compression;
@@ -62,7 +63,7 @@ impl Restore {
         let mut metadata_json = None;
 
         for entry in entries.by_ref() {
-            let entry = entry?;
+            let mut entry = entry?;
             let path = entry.path()?;
             
             if path.ends_with("packages.json") {
@@ -97,8 +98,8 @@ impl Restore {
         let entries = archive.entries()?;
 
         for entry in entries {
-            let entry = entry?;
-            let path = entry.path()?;
+            let mut entry = entry?;
+            let path = entry.path()?.to_path_buf();
             
             if path.starts_with("config/") {
                 let config_name = path.strip_prefix("config/")?;

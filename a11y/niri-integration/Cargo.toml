@@ -4,9 +4,13 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Niri Wayland compositor integration for RustOS accessibility"
+repository = "https://github.com/rustos/rustos"
 
 [dependencies]
 a11y-core = { path = "../a11y-core" }
+wayland-client = { workspace = true, optional = true }
+wayland-protocols = { workspace = true, optional = true }
+smithay-client-toolkit = { workspace = true, optional = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
@@ -14,4 +18,13 @@ serde_json = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+clap = { workspace = true }
 config = { workspace = true }
+dirs = { workspace = true }
+notify = { workspace = true }
+
+[features]
+default = ["ipc", "commands"]
+wayland = ["dep:wayland-client", "dep:wayland-protocols", "dep:smithay-client-toolkit", "a11y-core/wayland"]
+ipc = []
+commands = []

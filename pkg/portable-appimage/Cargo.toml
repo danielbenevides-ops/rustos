@@ -19,6 +19,6 @@ walkdir = { workspace = true }
 tempfile = { workspace = true }
 dirs = { workspace = true }
 desktop-entry = { workspace = true }
-shared-mime-info = { workspace = true }
+# shared-mime-info = { workspace = true }
 xdg = { workspace = true }
 tracing = { workspace = true }

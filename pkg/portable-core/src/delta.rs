@@ -108,7 +108,7 @@ impl DeltaMetadata {
 }
 
 /// Delta patch
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Delta {
     /// Metadata
     pub metadata: DeltaMetadata,
@@ -165,12 +165,9 @@ impl Delta {
     }
 
     /// Generate courgette patch
-    fn generate_courgette(source: &[u8], target: &[u8]) -> Result<Vec<u8>> {
-        // Use courgette crate
-        let mut patch = Vec::new();
-        courgette::generate(source, target, &mut patch)
-            .map_err(|e| Error::Delta(format!("courgette failed: {}", e)))?;
-        Ok(patch)
+    fn generate_courgette(_source: &[u8], _target: &[u8]) -> Result<Vec<u8>> {
+        // courgette API not available in current version
+        Err(Error::Unsupported("courgette not implemented".into()))
     }
 
     /// Generate xdelta3 patch
@@ -213,17 +210,16 @@ impl Delta {
     /// Apply bsdiff patch
     fn apply_bsdiff(source: &[u8], patch: &[u8]) -> Result<Vec<u8>> {
         let mut target = Vec::new();
-        bsdiff::patch(source, patch, &mut target)
+        let mut patch_reader = std::io::Cursor::new(patch);
+        bsdiff::patch(source, &mut patch_reader, &mut target)
             .map_err(|e| Error::PatchFailed(format!("bsdiff patch failed: {}", e)))?;
         Ok(target)
     }
 
     /// Apply courgette patch
-    fn apply_courgette(source: &[u8], patch: &[u8]) -> Result<Vec<u8>> {
-        let mut target = Vec::new();
-        courgette::apply(source, patch, &mut target)
-            .map_err(|e| Error::PatchFailed(format!("courgette patch failed: {}", e)))?;
-        Ok(target)
+    fn apply_courgette(_source: &[u8], _patch: &[u8]) -> Result<Vec<u8>> {
+        // courgette API not available in current version
+        Err(Error::Unsupported("courgette not implemented".into()))
     }
 
     /// Apply xdelta3 patch
@@ -239,7 +235,7 @@ impl Delta {
     /// Save delta to file
     pub fn save(&self, path: &PathBuf) -> Result<()> {
         let data = bincode::serialize(self)
-            .map_err(|e| Error::Serialization(e.into()))?;
+            .map_err(|e| Error::Bincode(format!("bincode serialize: {}", e)))?;
         std::fs::write(path, data)?;
         Ok(())
     }
@@ -248,7 +244,7 @@ impl Delta {
     pub fn load(path: &PathBuf) -> Result<Self> {
         let data = std::fs::read(path)?;
         bincode::deserialize(&data)
-            .map_err(|e| Error::Serialization(e.into()))
+            .map_err(|e| Error::Bincode(format!("bincode deserialize: {}", e)))
     }
 
     /// Verify delta can be applied to source

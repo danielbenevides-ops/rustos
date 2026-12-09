@@ -1,14 +1,14 @@
-pub mod runner;
-pub mod collector;
-
 use crate::common::types::*;
 use crate::common::error::*;
 use crate::common::utils::*;
 use crate::checks;
 use anyhow::Result;
+use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tracing::{info, warn, error};
+use chrono::{Utc, Duration};
+use uuid::Uuid;
 
 pub struct Scanner {
     config: AuditConfig,
@@ -95,7 +95,7 @@ impl Scanner {
                                 id: Uuid::new_v4(),
                                 check_id: "UNKNOWN".to_string(),
                                 category: CheckCategory::Compliance,
-                                severity: Severity::Error,
+                                severity: Severity::Critical,
                                 status: CheckStatus::Error,
                                 title: "Check Execution Error".to_string(),
                                 description: e.to_string(),
@@ -184,7 +184,7 @@ async fn run_check(check: &Check, context: &mut AuditContext) -> Result<Finding>
                 id: Uuid::new_v4(),
                 check_id: check.id.clone(),
                 category: check.category,
-                severity: Severity::Error,
+                severity: Severity::Critical,
                 status: CheckStatus::Error,
                 title: check.name.clone(),
                 description: format!("Check execution failed: {}", e),

@@ -1,0 +1,16 @@
+#!/bin/sh
+# RUSTOS youki Runtime Service
+# Run script for runit
+# youki doesn't run as a daemon, but this service
+# ensures the runtime environment is set up
+
+# Create runtime root directory
+mkdir -p /run/user/1000/youki
+chown -R 1000:1000 /run/user/1000/youki
+
+# Setup cgroup v2 delegation for rootless
+mkdir -p /sys/fs/cgroup/user.slice/user-1000@.service
+echo '+cpuset +cpu +io +memory +pids' > /sys/fs/cgroup/user.slice/user-1000@.service/cgroup.subtree_control
+
+# Keep service running (youki is invoked on-demand)
+exec sleep infinity 2>&1

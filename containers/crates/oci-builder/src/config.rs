@@ -1,151 +1,121 @@
-//! OCI image configuration
+//! OCI Builder Configuration
 
-use std::path::Path;
+use std::path::PathBuf;
 use anyhow::Result;
-use oci_spec::image::{ImageConfiguration, ImageOS, ImageArch, Platform};
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use tokio::fs;
+use tracing::info;
 
-/// Config specification from user
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct ConfigSpec {
-    pub entrypoint: Option<Vec<String>>,
-    pub cmd: Option<Vec<String>>,
-    pub env: HashMap<String, String>,
-    pub working_dir: Option<String>,
-    pub user: Option<String>,
-    pub exposed_ports: Vec<String>,
-    pub volumes: Vec<String>,
-    pub labels: HashMap<String, String>,
+/// OCI Builder configuration
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct OciBuilderConfig {
+    pub xbps: XbpsConfig,
+    pub output: OutputConfig,
+    pub build: BuildConfig,
+    pub runit: RunitConfig,
 }
 
-/// Create OCI image configuration
-pub async fn create_config(spec: &crate::ImageSpec, rootfs: &Path) -> Result<ImageConfiguration> {
-    let mut config = ImageConfiguration::default();
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct XbpsConfig {
+    pub arch: String,
+    pub repository: String,
+    pub cachedir: PathBuf,
+    pub keysdir: PathBuf,
+}
 
-    // Set architecture and OS
-    config.architecture = Some(ImageArch::Amd64);
-    config.os = Some(ImageOS::Linux);
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct OutputConfig {
+    pub directory: PathBuf,
+    pub format: ImageFormat,
+    pub compress: bool,
+    pub compression_level: u32,
+}
 
-    // Set entrypoint
-    if let Some(entrypoint) = &spec.config.entrypoint {
-        config.entrypoint = Some(entrypoint.clone());
-    }
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub enum ImageFormat {
+    Oci,
+    Docker,
+}
 
-    // Set default command
-    if let Some(cmd) = &spec.config.cmd {
-        config.cmd = Some(cmd.clone());
-    } else if spec.config.entrypoint.is_none() {
-        // Default to runit init
-        config.cmd = Some(vec!["/sbin/runit-init".to_string()]);
-    }
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct BuildConfig {
+    pub work_dir: PathBuf,
+    pub default_packages: Vec<String>,
+    pub timeout: u64,
+    pub parallel: usize,
+}
 
-    // Set environment variables
-    let mut env = vec![
-        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin".to_string(),
-        "TERM=xterm".to_string(),
-    ];
-    
-    for (k, v) in &spec.config.env {
-        env.push(format!("{}={}", k, v));
-    }
-    config.env = Some(env);
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct RunitConfig {
+    pub enabled: bool,
+    pub sv_dir: PathBuf,
+    pub service_dir: PathBuf,
+}
 
-    // Set working directory
-    if let Some(wd) = &spec.config.working_dir {
-        config.working_dir = Some(wd.clone());
-    } else {
-        config.working_dir = Some("/".to_string());
-    }
-
-    // Set user
-    if let Some(user) = &spec.config.user {
-        config.user = Some(user.clone());
-    }
-
-    // Set exposed ports
-    if !spec.config.exposed_ports.is_empty() {
-        let mut ports = oci_spec::image::ExposedPorts::new();
-        for port in &spec.config.exposed_ports {
-            if let Ok(parsed) = port.parse::<oci_spec::image::Port>() {
-                ports.insert(parsed);
-            }
+impl Default for OciBuilderConfig {
+    fn default() -> Self {
+        Self {
+            xbps: XbpsConfig {
+                arch: "x86_64-musl".to_string(),
+                repository: "https://repo-default.voidlinux.org/current".to_string(),
+                cachedir: "/var/cache/xbps".into(),
+                keysdir: "/var/db/xbps/keys".into(),
+            },
+            output: OutputConfig {
+                directory: "/var/lib/containers/storage/oci-images".into(),
+                format: ImageFormat::Oci,
+                compress: true,
+                compression_level: 3,
+            },
+            build: BuildConfig {
+                work_dir: "/var/tmp/oci-build".into(),
+                default_packages: vec![
+                    "base-files".to_string(),
+                    "busybox".to_string(),
+                    "musl".to_string(),
+                    "ca-certificates".to_string(),
+                    "tzdata".to_string(),
+                ],
+                timeout: 3600,
+                parallel: 4,
+            },
+            runit: RunitConfig {
+                enabled: true,
+                sv_dir: "/etc/runit/sv".into(),
+                service_dir: "/run/runit/service".into(),
+            },
         }
-        config.exposed_ports = Some(ports);
     }
+}
 
-    // Set volumes
-    if !spec.config.volumes.is_empty() {
-        let mut vols = HashMap::new();
-        for vol in &spec.config.volumes {
-            vols.insert(vol.clone(), serde_json::Value::Object(serde_json::Map::new()));
-        }
-        config.volumes = Some(vols);
-    }
-
-    // Set labels
-    let mut labels = HashMap::new();
-    labels.insert("org.opencontainers.image.title".to_string(), spec.name.clone());
-    labels.insert("org.opencontainers.image.version".to_string(), spec.version.clone());
-    labels.insert("org.opencontainers.image.created".to_string(), chrono::Utc::now().to_rfc3339());
-    labels.insert("org.rust.os".to_string(), "rustos".to_string());
-    labels.insert("org.rust.init".to_string(), "runit".to_string());
-    
-    for (k, v) in &spec.config.labels {
-        labels.insert(k.clone(), v.clone());
-    }
-    config.labels = Some(labels);
-
-    // Save config to rootfs for reference
-    let config_path = rootfs.join(".oci-config.json");
-    let config_json = serde_json::to_vec_pretty(&config)?;
-    fs::write(&config_path, config_json).await?;
-
+/// Load OCI builder configuration from file
+pub fn load_config(path: &PathBuf) -> Result<OciBuilderConfig> {
+    let content = std::fs::read_to_string(path)?;
+    let config: OciBuilderConfig = toml::from_str(&content)?;
+    info!("Loaded OCI builder config from {:?}", path);
     Ok(config)
 }
 
-/// Create platform specification
-pub fn create_platform() -> Platform {
-    Platform {
-        architecture: ImageArch::Amd64,
-        os: ImageOS::Linux,
-        os_version: None,
-        os_features: None,
-        variant: None,
-        features: None,
-    }
+/// Save OCI builder configuration to file
+pub fn save_config(config: &OciBuilderConfig, path: &PathBuf) -> Result<()> {
+    let content = toml::to_string_pretty(config)?;
+    std::fs::write(path, content)?;
+    info!("Saved OCI builder config to {:?}", path);
+    Ok(())
+}
+
+/// Generate default OCI builder configuration
+pub fn generate_default_config() -> String {
+    let config = OciBuilderConfig::default();
+    toml::to_string_pretty(&config).unwrap()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[tokio::test]
-    async fn test_create_config() {
-        let spec = crate::ImageSpec {
-            name: "test".to_string(),
-            version: "1.0".to_string(),
-            base: None,
-            packages: vec![],
-            runit_services: None,
-            layers: vec![],
-            config: ConfigSpec {
-                entrypoint: None,
-                cmd: None,
-                env: HashMap::new(),
-                working_dir: None,
-                user: None,
-                exposed_ports: vec![],
-                volumes: vec![],
-                labels: HashMap::new(),
-            },
-            annotations: HashMap::new(),
-        };
-
-        let temp = tempfile::tempdir().unwrap();
-        let config = create_config(&spec, temp.path()).await.unwrap();
-        assert_eq!(config.os, Some(ImageOS::Linux));
-        assert_eq!(config.architecture, Some(ImageArch::Amd64));
+    #[test]
+    fn test_default_config() {
+        let config = OciBuilderConfig::default();
+        assert_eq!(config.xbps.arch, "x86_64-musl");
+        assert!(config.build.default_packages.contains(&"base-files".to_string()));
     }
 }

@@ -1,0 +1,5 @@
+#!/bin/sh
+# RUSTOS containerd Service
+# Log script for runit
+
+exec svlogd -tt /var/log/rustos-containerd

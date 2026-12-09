@@ -2,88 +2,96 @@
 
 use std::path::PathBuf;
 use clap::{Parser, Subcommand, ValueEnum};
-use runit_core::{ControlCommand, ServiceState, Config, ServiceDir};
-use runit_deps::DependencyResolver;
-use anyhow::Result;
-use tracing::{info, error};
+use clap_complete::Shell;
+use runit_core::{ControlCommand, Error, Result, ServiceState};
+use runit_core::ipc::ControlClient;
+use tracing::{error, info, Level};
+use tracing_subscriber::FmtSubscriber;
 
 #[derive(Parser)]
-#[command(name = "sv", version, about = "Service control for runit")]
+#[command(name = "sv", version, about = "Service control for runit", long_about = None)]
 struct Cli {
-    #[command(subcommand)]
-    command: Commands,
-
-    /// Service directory
-    #[arg(short, long, default_value = "/etc/runit/sv")]
-    service_dir: PathBuf,
-
-    /// Control socket
-    #[arg(short, long, default_value = "/run/runit/control")]
+    /// Control socket path
+    #[arg(short, long, global = true, default_value = "/run/runit/control")]
     socket: PathBuf,
 
+    /// Service directory
+    #[arg(short, long, global = true, default_value = "/etc/runit/sv")]
+    service_dir: PathBuf,
+
+    /// Log level
+    #[arg(short, long, global = true, default_value = "info")]
+    log_level: Level,
+
     /// Output format
-    #[arg(short, long, value_enum, default_value = "text")]
+    #[arg(short, long, global = true, default_value = "text")]
     format: OutputFormat,
 
-    /// Verbose output
-    #[arg(short, long)]
-    verbose: bool,
+    /// Subcommand
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(ValueEnum, Clone, Copy)]
+enum OutputFormat {
+    Text,
+    Json,
+    Yaml,
 }
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Start service(s)
+    /// Start a service
     Start {
+        /// Service name(s)
         services: Vec<String>,
-        /// Wait for service to be ready
-        #[arg(short, long)]
-        wait: bool,
-        /// Timeout in seconds
-        #[arg(short, long, default_value = "30")]
-        timeout: u64,
     },
-    /// Stop service(s)
+    /// Stop a service
     Stop {
+        /// Service name(s)
         services: Vec<String>,
-        /// Force stop (SIGKILL)
+        /// Force stop (send SIGKILL)
         #[arg(short, long)]
         force: bool,
-        /// Timeout in seconds
-        #[arg(short, long, default_value = "10")]
-        timeout: u64,
     },
-    /// Restart service(s)
+    /// Restart a service
     Restart {
+        /// Service name(s)
         services: Vec<String>,
-        /// Timeout in seconds
-        #[arg(short, long, default_value = "30")]
-        timeout: u64,
     },
-    /// Show service status
+    /// Send signal to service
+    Signal {
+        /// Signal to send
+        signal: SignalType,
+        /// Service name(s)
+        services: Vec<String>,
+    },
+    /// Get service status
     Status {
+        /// Service name(s) (empty for all)
         services: Vec<String>,
         /// Show detailed status
         #[arg(short, long)]
-        detailed: bool,
+        verbose: bool,
     },
-    /// Enable service(s) (create symlink)
-    Enable { services: Vec<String> },
-    /// Disable service(s) (remove symlink)
-    Disable { services: Vec<String> },
+    /// Enable a service
+    Enable {
+        /// Service name(s)
+        services: Vec<String>,
+    },
+    /// Disable a service
+    Disable {
+        /// Service name(s)
+        services: Vec<String>,
+    },
     /// Reload service configuration
-    Reload { services: Vec<String> },
-    /// Show service log
-    Log {
-        service: String,
-        /// Follow log
-        #[arg(short, long)]
-        follow: bool,
-        /// Number of lines
-        #[arg(short, long, default_value = "100")]
-        lines: usize,
+    Reload {
+        /// Service name(s)
+        services: Vec<String>,
     },
     /// Check service health
     Health {
+        /// Service name(s)
         services: Vec<String>,
     },
     /// List services
@@ -94,65 +102,61 @@ enum Commands {
         /// Show only running services
         #[arg(short, long)]
         running: bool,
-        /// Show all services
-        #[arg(short, long)]
-        all: bool,
     },
-    /// Show dependency tree
+    /// Show service dependencies
     Deps {
-        service: Option<String>,
+        /// Service name
+        service: String,
         /// Show reverse dependencies
         #[arg(short, long)]
         reverse: bool,
-        /// Show as tree
+    },
+    /// Show service tree
+    Tree {
+        /// Root service
+        service: Option<String>,
+    },
+    /// Follow service logs
+    Logs {
+        /// Service name
+        service: String,
+        /// Number of lines to show
+        #[arg(short, long, default_value = "100")]
+        lines: usize,
+        /// Follow output
         #[arg(short, long)]
-        tree: bool,
+        follow: bool,
     },
-    /// Send signal to service
-    Signal {
-        service: String,
-        signal: Signal,
-    },
-    /// Pause service
-    Pause { services: Vec<String> },
-    /// Resume service
-    Resume { services: Vec<String> },
-    /// Show service PID
-    Pid { services: Vec<String> },
-    /// Wait for service state
-    Wait {
-        service: String,
-        state: WaitState,
-        /// Timeout in seconds
-        #[arg(short, long, default_value = "30")]
-        timeout: u64,
+    /// Generate shell completions
+    Completions {
+        /// Shell type
+        shell: Shell,
     },
 }
 
 #[derive(ValueEnum, Clone, Copy)]
-enum OutputFormat {
-    Text,
-    Json,
-    Yaml,
-}
-
-#[derive(ValueEnum, Clone, Copy)]
-enum Signal {
+enum SignalType {
     Term,
     Kill,
     Hup,
     Usr1,
     Usr2,
-    Stop,
-    Cont,
+    Pause,
+    Resume,
 }
 
-#[derive(ValueEnum, Clone, Copy)]
-enum WaitState {
-    Up,
-    Down,
-    Running,
-    Stopped,
+impl SignalType {
+    fn to_control_command(self) -> ControlCommand {
+        match self {
+            SignalType::Term => ControlCommand::Term,
+            SignalType::Kill => ControlCommand::Kill,
+            SignalType::Hup => ControlCommand::Hup,
+            SignalType::Usr1 => ControlCommand::Usr1,
+            SignalType::Usr2 => ControlCommand::Usr2,
+            SignalType::Pause => ControlCommand::Pause,
+            SignalType::Resume => ControlCommand::Resume,
+        }
+    }
 }
 
 #[tokio::main]
@@ -160,227 +164,201 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     // Initialize tracing
-    let level = if cli.verbose { "debug" } else { "info" };
-    tracing_subscriber::fmt()
-        .with_env_filter(level)
-        .init();
+    let subscriber = FmtSubscriber::builder()
+        .with_max_level(cli.log_level)
+        .finish();
+    tracing::subscriber::set_global_default(subscriber)
+        .expect("Failed to set tracing subscriber");
 
-    let config = Config {
-        service_dir: cli.service_dir.clone(),
-        ..Default::default()
-    };
+    // Handle completions
+    if let Commands::Completions { shell } = cli.command {
+        let mut cmd = Cli::command();
+        clap_complete::generate(shell, &mut cmd, "sv", &mut std::io::stdout());
+        return Ok(());
+    }
 
-    let service_dir = ServiceDir::new(cli.service_dir);
-    // service_dir.scan()?;
+    // Create control client
+    let mut client = ControlClient::new(&cli.socket);
 
+    // Execute command
     match cli.command {
-        Commands::Start { services, wait, timeout } => {
+        Commands::Start { services } => {
             for service in services {
-                start_service(&service_dir, &service, wait, timeout).await?;
+                match client.start(&service).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to start {}: {}", service, e),
+                }
             }
         }
-        Commands::Stop { services, force, timeout } => {
+        Commands::Stop { services, force } => {
             for service in services {
-                stop_service(&service_dir, &service, force, timeout).await?;
+                match client.stop(&service, force).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to stop {}: {}", service, e),
+                }
             }
         }
-        Commands::Restart { services, timeout } => {
+        Commands::Restart { services } => {
             for service in services {
-                restart_service(&service_dir, &service, timeout).await?;
+                match client.restart(&service).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to restart {}: {}", service, e),
+                }
             }
         }
-        Commands::Status { services, detailed } => {
+        Commands::Signal { signal, services } => {
+            let cmd = signal.to_control_command();
             for service in services {
-                show_status(&service_dir, &service, detailed).await?;
+                match client.signal(&service, cmd).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to send signal to {}: {}", service, e),
+                }
+            }
+        }
+        Commands::Status { services, verbose } => {
+            if services.is_empty() {
+                // List all
+                match client.list().await {
+                    Ok(list) => print_service_list(&list, cli.format),
+                    Err(e) => error!("Failed to list services: {}", e),
+                }
+            } else {
+                for service in services {
+                    match client.status(&service).await {
+                        Ok(status) => print_status(&status, verbose, cli.format),
+                        Err(e) => error!("Failed to get status for {}: {}", service, e),
+                    }
+                }
             }
         }
         Commands::Enable { services } => {
             for service in services {
-                enable_service(&service_dir, &service).await?;
+                match client.enable(&service).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to enable {}: {}", service, e),
+                }
             }
         }
         Commands::Disable { services } => {
             for service in services {
-                disable_service(&service_dir, &service).await?;
+                match client.disable(&service).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to disable {}: {}", service, e),
+                }
             }
         }
         Commands::Reload { services } => {
             for service in services {
-                reload_service(&service_dir, &service).await?;
+                match client.reload(&service).await {
+                    Ok(resp) => print_response(&resp, cli.format),
+                    Err(e) => error!("Failed to reload {}: {}", service, e),
+                }
             }
-        }
-        Commands::Log { service, follow, lines } => {
-            show_log(&service_dir, &service, follow, lines).await?;
         }
         Commands::Health { services } => {
             for service in services {
-                check_health(&service_dir, &service).await?;
+                // Would call health check endpoint
+                info!("Health check for {}", service);
             }
         }
-        Commands::List { enabled, running, all } => {
-            list_services(&service_dir, enabled, running, all).await?;
-        }
-        Commands::Deps { service, reverse, tree } => {
-            show_deps(&service_dir, service.as_deref(), reverse, tree).await?;
-        }
-        Commands::Signal { service, signal } => {
-            send_signal(&service_dir, &service, signal).await?;
-        }
-        Commands::Pause { services } => {
-            for service in services {
-                pause_service(&service_dir, &service).await?;
+        Commands::List { enabled, running } => {
+            match client.list().await {
+                Ok(list) => {
+                    let filtered: Vec<_> = list.into_iter()
+                        .filter(|s| {
+                            // Would filter based on flags
+                            true
+                        })
+                        .collect();
+                    print_service_list(&filtered, cli.format);
+                }
+                Err(e) => error!("Failed to list services: {}", e),
             }
         }
-        Commands::Resume { services } => {
-            for service in services {
-                resume_service(&service_dir, &service).await?;
-            }
+        Commands::Deps { service, reverse } => {
+            // Would query dependency graph
+            info!("Dependencies for {} (reverse: {})", service, reverse);
         }
-        Commands::Pid { services } => {
-            for service in services {
-                show_pid(&service_dir, &service).await?;
-            }
+        Commands::Tree { service } => {
+            // Would show service tree
+            info!("Service tree for {:?}", service);
         }
-        Commands::Wait { service, state, timeout } => {
-            wait_for_state(&service_dir, &service, state, timeout).await?;
+        Commands::Logs { service, lines, follow } => {
+            // Would tail logs
+            info!("Logs for {} (lines: {}, follow: {})", service, lines, follow);
         }
+        Commands::Completions { .. } => unreachable!(),
     }
 
     Ok(())
 }
 
-async fn start_service(service_dir: &ServiceDir, name: &str, wait: bool, timeout: u64) -> Result<()> {
-    // TODO: Implement actual service start via control socket
-    info!("Starting service: {}", name);
-    
-    if wait {
-        info!("Waiting for service {} to be ready (timeout: {}s)", name, timeout);
-    }
-    
-    println!("ok: {}", name);
-    Ok(())
-}
-
-async fn stop_service(service_dir: &ServiceDir, name: &str, force: bool, timeout: u64) -> Result<()> {
-    info!("Stopping service: {} (force: {})", name, force);
-    println!("ok: {}", name);
-    Ok(())
-}
-
-async fn restart_service(service_dir: &ServiceDir, name: &str, timeout: u64) -> Result<()> {
-    info!("Restarting service: {}", name);
-    println!("ok: {}", name);
-    Ok(())
-}
-
-async fn show_status(service_dir: &ServiceDir, name: &str, detailed: bool) -> Result<()> {
-    // TODO: Get actual status
-    println!("{}", name);
-    
-    if detailed {
-        println!("  State: down");
-        println!("  PID: -");
-        println!("  Uptime: -");
-    }
-    Ok(())
-}
-
-async fn enable_service(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    service_dir.enable(name)?;
-    println!("Enabled: {}", name);
-    Ok(())
-}
-
-async fn disable_service(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    service_dir.disable(name)?;
-    println!("Disabled: {}", name);
-    Ok(())
-}
-
-async fn reload_service(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    info!("Reloading service: {}", name);
-    println!("ok: {}", name);
-    Ok(())
-}
-
-async fn show_log(service_dir: &ServiceDir, name: &str, follow: bool, lines: usize) -> Result<()> {
-    let log_path = service_dir.path.join(name).join("log").join("current");
-    // TODO: Implement log reading
-    println!("Log for {} (follow: {}, lines: {})", name, follow, lines);
-    Ok(())
-}
-
-async fn check_health(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    // TODO: Implement health check
-    println!("Health check for {}: healthy", name);
-    Ok(())
-}
-
-async fn list_services(service_dir: &ServiceDir, enabled: bool, running: bool, all: bool) -> Result<()> {
-    // TODO: Implement listing
-    println!("Services:");
-    println!("  (no services found)");
-    Ok(())
-}
-
-async fn show_deps(service_dir: &ServiceDir, service: Option<&str>, reverse: bool, tree: bool) -> Result<()> {
-    let mut resolver = DependencyResolver::new();
-    
-    // Load services into resolver
-    // TODO: Load actual services
-    
-    if let Some(name) = service {
-        if reverse {
-            println!("Reverse dependencies for {}:", name);
-            // let deps = resolver.transitive_dependents(name)?;
-            println!("  (none)");
-        } else {
-            println!("Dependencies for {}:", name);
-            // let deps = resolver.transitive_dependencies(name)?;
-            println!("  (none)");
+fn print_response(resp: &runit_core::ipc::ControlResponse, format: OutputFormat) {
+    match format {
+        OutputFormat::Json => {
+            println!("{}", serde_json::to_string_pretty(resp).unwrap());
         }
-    } else {
-        println!("All service dependencies:");
+        OutputFormat::Yaml => {
+            println!("{}", serde_yaml::to_string(resp).unwrap());
+        }
+        OutputFormat::Text => {
+            if resp.success {
+                println!("OK");
+                if let Some(data) = &resp.data {
+                    println!("{}", serde_json::to_string_pretty(data).unwrap());
+                }
+            } else {
+                eprintln!("ERROR: {}", resp.error.as_deref().unwrap_or("Unknown error"));
+            }
+        }
     }
-    Ok(())
 }
 
-async fn send_signal(service_dir: &ServiceDir, name: &str, signal: Signal) -> Result<()> {
-    let sig = match signal {
-        Signal::Term => nix::sys::signal::Signal::SIGTERM,
-        Signal::Kill => nix::sys::signal::Signal::SIGKILL,
-        Signal::Hup => nix::sys::signal::Signal::SIGHUP,
-        Signal::Usr1 => nix::sys::signal::Signal::SIGUSR1,
-        Signal::Usr2 => nix::sys::signal::Signal::SIGUSR2,
-        Signal::Stop => nix::sys::signal::Signal::SIGSTOP,
-        Signal::Cont => nix::sys::signal::Signal::SIGCONT,
-    };
-    
-    info!("Sending signal {:?} to service: {}", sig, name);
-    println!("ok: {}", name);
-    Ok(())
+fn print_status(status: &runit_core::ServiceStatus, verbose: bool, format: OutputFormat) {
+    match format {
+        OutputFormat::Json => {
+            println!("{}", serde_json::to_string_pretty(status).unwrap());
+        }
+        OutputFormat::Yaml => {
+            println!("{}", serde_yaml::to_string(status).unwrap());
+        }
+        OutputFormat::Text => {
+            println!("Service: {}", status.name);
+            println!("State: {}", status.state);
+            if let Some(pid) = status.pid {
+                println!("PID: {}", pid);
+            }
+            if let Some(code) = status.exit_code {
+                println!("Exit code: {}", code);
+            }
+            if let Some(started) = status.started_at {
+                println!("Started: {}", started.format("%Y-%m-%d %H:%M:%S UTC"));
+            }
+            if let Some(uptime) = status.uptime {
+                println!("Uptime: {}s", uptime);
+            }
+            println!("Restarts: {}", status.restart_count);
+            println!("Enabled: {}", status.enabled);
+            println!("Supervised: {}", status.supervised);
+            if verbose {
+                println!("Dependencies: {:?}", status.dependencies);
+            }
+        }
+    }
 }
 
-async fn pause_service(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    info!("Pausing service: {}", name);
-    println!("ok: {}", name);
-    Ok(())
-}
-
-async fn resume_service(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    info!("Resuming service: {}", name);
-    println!("ok: {}", name);
-    Ok(())
-}
-
-async fn show_pid(service_dir: &ServiceDir, name: &str) -> Result<()> {
-    // TODO: Get actual PID
-    println!("-");
-    Ok(())
-}
-
-async fn wait_for_state(service_dir: &ServiceDir, name: &str, state: WaitState, timeout: u64) -> Result<()> {
-    info!("Waiting for service {} to reach state {:?} (timeout: {}s)", name, state, timeout);
-    println!("ok: {}", name);
-    Ok(())
+fn print_service_list(list: &[String], format: OutputFormat) {
+    match format {
+        OutputFormat::Json => {
+            println!("{}", serde_json::to_string_pretty(list).unwrap());
+        }
+        OutputFormat::Yaml => {
+            println!("{}", serde_yaml::to_string(list).unwrap());
+        }
+        OutputFormat::Text => {
+            for service in list {
+                println!("{}", service);
+            }
+        }
+    }
 }

@@ -1,0 +1,38 @@
+# Quadlet service definition for CRI-O - adapted for runit
+
+[Unit]
+Description=CRI-O Kubernetes Container Runtime
+Documentation=https://cri-o.io
+Requires=containerd.service network-online.target
+After=containerd.service network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/crio \
+    --config /etc/crio/crio.conf \
+    --runtime-config /etc/crio/crio.conf.d
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=1048576
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+
+# Rootless settings
+User=1000
+Group=1000
+RuntimeDirectory=crio
+RuntimeDirectoryMode=0755
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/user/1000/crio /var/lib/crio /var/log/crio
+
+[Install]
+WantedBy=multi-user.target

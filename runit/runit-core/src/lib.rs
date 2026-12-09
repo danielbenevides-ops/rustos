@@ -16,6 +16,8 @@ pub use service::{Service, ServiceState, ServiceType, RunScript, FinishScript};
 pub use supervise::{Supervisor, SupervisionTree};
 pub use ipc::{ControlSocket, ControlMessage, ControlResponse};
 pub use config::{Config, ServiceDir, LogDir};
+
+#[cfg(unix)]
 pub use signal::{Signal, SignalHandler};
 
 /// Runit core version

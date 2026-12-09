@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/salt-api --config-dir=/etc/salt

@@ -1,0 +1,15 @@
+#!/bin/sh
+# RUSTOS Container Network Service
+# Finish script for runit
+
+# Cleanup network on shutdown
+ip link delete cni0 2>/dev/null || true
+iptables -t nat -D POSTROUTING -s 10.88.0.0/16 ! -o cni0 -j MASQUERADE 2>/dev/null || true
+iptables -D FORWARD -i cni0 -j ACCEPT 2>/dev/null || true
+iptables -D FORWARD -o cni0 -j ACCEPT 2>/dev/null || true
+ip6tables -t nat -D POSTROUTING -s fd00:88::/64 ! -o cni0 -j MASQUERADE 2>/dev/null || true
+ip6tables -D FORWARD -i cni0 -j ACCEPT 2>/dev/null || true
+ip6tables -D FORWARD -o cni0 -j ACCEPT 2>/dev/null || true
+
+echo "Network service stopped with code $1"
+exit 0

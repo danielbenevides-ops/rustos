@@ -1,0 +1,73 @@
+# Config management - Puppet
+pkgname=puppet
+version=8.5.1
+revision=1
+build_style=ruby-gem
+hostmakedepends="
+	ruby
+	ruby-bundler
+	ruby-rake
+"
+makedepends="
+	ruby
+	ruby-facter
+	ruby-hiera
+	ruby-cfpropertylist
+	ruby-deep_merge
+	ruby-gettext
+	ruby-httpclient
+	ruby-json
+	ruby-locale
+	ruby-minitar
+	ruby-multi_json
+	ruby-net-ssh
+	ruby-net-scp
+	ruby-net-sftp
+	ruby-net-http-persistent
+	ruby-net-http-digest_auth
+	ruby-rgen
+	ruby-ruby-augeas
+	ruby-semantic_puppet
+	ruby-sync
+	ruby-thread_safe
+	ruby-tzinfo
+	ruby-xmlrpc
+	ruby-yard
+"
+depends="
+	ruby
+	ruby-facter
+	ruby-hiera
+	ruby-cfpropertylist
+	ruby-deep_merge
+	ruby-gettext
+	ruby-httpclient
+	ruby-json
+	ruby-locale
+	ruby-minitar
+	ruby-multi_json
+	ruby-net-ssh
+	ruby-net-scp
+	ruby-net-sftp
+	ruby-net-http-persistent
+	ruby-net-http-digest_auth
+	ruby-rgen
+	ruby-ruby-augeas
+	ruby-semantic_puppet
+	ruby-sync
+	ruby-thread_safe
+	ruby-tzinfo
+	ruby-xmlrpc
+	ruby-yard
+"
+short_desc="Puppet configuration management"
+maintainer="RustOS Enterprise <enterprise@rustos.org>"
+license="Apache-2.0"
+homepage="https://puppet.com/"
+
+post_install() {
+	install -Dm755 ${FILESDIR}/puppetserver.run ${DESTDIR}/etc/sv/puppetserver/run
+	install -Dm755 ${FILESDIR}/puppet-agent.run ${DESTDIR}/etc/sv/puppet-agent/run
+	install -Dm644 ${FILESDIR}/puppet.conf ${DESTDIR}/etc/puppetlabs/puppet/puppet.conf
+	install -Dm644 ${FILESDIR}/hiera.yaml ${DESTDIR}/etc/puppetlabs/puppet/hiera.yaml
+}

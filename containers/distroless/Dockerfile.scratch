@@ -1,0 +1,46 @@
+# Distroless base image: scratch (empty)
+# For completely static binaries that need nothing from the base
+
+# Stage 1: Create minimal structure (using a temporary builder)
+FROM voidlinux/voidlinux-musl:latest AS builder
+
+# Just create the minimal directory structure
+RUN mkdir -p /proc /sys /dev /run /tmp /home /root \
+    && chmod 1777 /tmp
+
+# Create minimal passwd/group
+RUN echo 'root:x:0:0:root:/root:/bin/sh' > /etc/passwd \
+    && echo 'nobody:x:65534:65534:nobody:/:/bin/false' >> /etc/passwd \
+    && echo 'root:x:0:' > /etc/group \
+    && echo 'nobody:x:65534:' >> /etc/group
+
+# Create resolv.conf
+RUN echo 'nameserver 1.1.1.1' > /etc/resolv.conf \
+    && echo 'nameserver 8.8.8.8' >> /etc/resolv.conf
+
+# Stage 2: Completely empty base
+FROM scratch
+
+# Copy only the minimal structure
+COPY --from=builder /etc/passwd /etc/passwd
+COPY --from=builder /etc/group /etc/group
+COPY --from=builder /etc/resolv.conf /etc/resolv.conf
+
+# Create directory structure
+# Note: These directories won't exist in scratch, but we can create them
+# at runtime via the container runtime
+
+# Set environment
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    TERM=xterm \
+    HOME=/root
+
+# No entrypoint - must be provided by the application
+# ENTRYPOINT []
+
+# Labels
+LABEL org.opencontainers.image.title="rustos/distroless-scratch" \
+      org.opencontainers.image.description="Completely empty distroless base image for static binaries" \
+      org.opencontainers.image.vendor="rustos" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.source="https://github.com/rustos/containers"

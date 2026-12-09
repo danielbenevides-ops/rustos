@@ -434,7 +434,7 @@ pub enum Condition {
 }
 
 /// Notify type for service readiness
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum NotifyType {
     /// No notification
@@ -997,7 +997,7 @@ impl RunScript {
         content.push_str(&self.command);
         if !self.args.is_empty() {
             content.push(' ');
-            content.push_str(&shell_escape::escape(self.args.join(" ")).to_string());
+            content.push_str(&shell_escape(&self.args.join(" ")));
         }
         content.push('\n');
         std::fs::write(path, content)?;
@@ -1010,6 +1010,14 @@ impl RunScript {
             std::fs::set_permissions(path, perms)?;
         }
         Ok(())
+    }
+
+    fn shell_escape(s: &str) -> String {
+        if s.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | ':' | '@')) {
+            s.to_string()
+        } else {
+            format!("'{}'", s.replace('\'', "'\\''"))
+        }
     }
 
     fn to_conf(&self) -> RunConf {
@@ -1067,7 +1075,7 @@ impl FinishScript {
         content.push_str(&self.command);
         if !self.args.is_empty() {
             content.push(' ');
-            content.push_str(&shell_escape::escape(self.args.join(" ")).to_string());
+            content.push_str(&shell_escape(&self.args.join(" ")));
         }
         content.push('\n');
         std::fs::write(path, content)?;

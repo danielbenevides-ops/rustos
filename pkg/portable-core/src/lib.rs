@@ -21,11 +21,11 @@ pub use manifest::{Manifest, ManifestEntry, FileEntry, DirectoryEntry, SymlinkEn
 pub use signature::{Signature, SignatureAlgorithm, PublicKey, PrivateKey, KeyPair, SignedData, VerificationPolicy};
 pub use hash::{Hash, HashAlgorithm, Hasher, HashVerify};
 pub use compression::{Compression, CompressionAlgorithm, CompressionLevel};
-pub use sandbox::{SandboxProfile, SandboxRule, SandboxAction, NetworkAccess, FilesystemAccess, IpcAccess};
+pub use sandbox::{SandboxProfile, SandboxAction, NetworkAccess, FilesystemAccess, IpcAccess};
 pub use desktop::{DesktopEntry, MimeType, IconTheme, DesktopIntegration};
 pub use repository::{Repository, RepositoryIndex, RepositoryMetadata, PackageRef, Channel};
-pub use delta::{Delta, DeltaAlgorithm, DeltaMetadata, Patch, PatchFormat};
-pub use atomic::{AtomicUpdate, Partition, PartitionLayout, Bootloader, RollbackManager};
+pub use delta::{Delta, DeltaAlgorithm, DeltaMetadata, Patch};
+pub use atomic::{AtomicUpdate, PartitionId, PartitionLayout, Bootloader, RollbackManager};
 pub use installer::{Installer, InstallConfig, InstallProgress, InstallHook, HookStage};
 pub use util::{ByteSize, ProgressReporter, TempDir, AtomicWrite, FileLock};
 

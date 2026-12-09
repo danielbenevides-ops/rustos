@@ -3,6 +3,8 @@ use crate::common::utils::*;
 use crate::common::error::*;
 use anyhow::Result;
 use std::path::Path;
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
 
 /// Register all userspace hardening checks
 pub fn register_checks(checks: &mut Vec<Check>) {
@@ -231,9 +233,12 @@ fn check_pie(ctx: &mut AuditContext) -> Result<CheckResult> {
         }
     }
     
-    // Also check random sample of binaries
-    let sample_results = check_pie_sample();
-    results.extend(sample_results);
+    // Also check random sample of binaries (Unix only)
+    #[cfg(unix)]
+    {
+        let sample_results = check_pie_sample();
+        results.extend(sample_results);
+    }
     
     Ok(CheckResult {
         status: if all_pie { CheckStatus::Pass } else { CheckStatus::Fail },
@@ -254,7 +259,9 @@ fn check_binary_pie(binary: &str) -> bool {
     false
 }
 
+#[cfg(unix)]
 fn check_pie_sample() -> Vec<String> {
+    // Unix implementation
     let mut results = Vec::new();
     let dirs = ["/bin", "/usr/bin", "/sbin", "/usr/sbin"];
     
@@ -266,17 +273,28 @@ fn check_pie_sample() -> Vec<String> {
                 let path = entry.path();
                 if path.is_file() {
                     if let Ok(metadata) = path.metadata() {
-                        if metadata.permissions().mode() & 0o111 != 0 {
-                            let is_pie = check_binary_pie(&path.to_string_lossy());
-                            results.push(format!("{}: {}", path.display(), if is_pie { "PIE" } else { "NOT PIE" }));
-                            count += 1;
+                        #[cfg(unix)]
+                        {
+                            use std::os::unix::fs::MetadataExt;
+                            if metadata.permissions().mode() & 0o111 != 0 {
+                                let is_pie = check_binary_pie(&path.to_string_lossy());
+                                results.push(format!("{}: {}", path.display(), if is_pie { "PIE" } else { "NOT PIE" }));
+                                count += 1;
+                            }
                         }
                     }
                 }
             }
         }
     }
+    
     results
+}
+
+#[cfg(not(unix))]
+fn check_pie_sample() -> Vec<String> {
+    // Non-Unix implementation - return empty
+    Vec::new()
 }
 
 fn check_relro(ctx: &mut AuditContext) -> Result<CheckResult> {

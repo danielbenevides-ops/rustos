@@ -1,0 +1,37 @@
+# Quadlet service definition for crun - adapted for runit
+# crun doesn't run as a daemon, but this service ensures
+# the runtime environment is set up
+
+[Unit]
+Description=crun OCI Runtime
+Documentation=https://github.com/containers/crun
+Requires=containerd.service
+After=containerd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '\
+    mkdir -p /run/user/1000/crun && \
+    chown -R 1000:1000 /run/user/1000/crun && \
+    # Setup cgroup v2 delegation for rootless \
+    mkdir -p /sys/fs/cgroup/user.slice/user-1000@.service && \
+    echo "+cpuset +cpu +io +memory +pids" > /sys/fs/cgroup/user.slice/user-1000@.service/cgroup.subtree_control && \
+    echo "crun environment ready"'
+ExecStop=/bin/sh -c '\
+    crun list --quiet 2>/dev/null | xargs -r crun delete --force 2>/dev/null || true && \
+    echo "crun cleanup complete"'
+
+# Rootless settings
+User=1000
+Group=1000
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/user/1000/crun
+
+[Install]
+WantedBy=multi-user.target

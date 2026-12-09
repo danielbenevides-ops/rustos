@@ -2,6 +2,7 @@ use crate::common::types::*;
 use crate::common::utils::*;
 use crate::common::error::*;
 use anyhow::Result;
+use std::path::Path;
 
 /// Register all kernel hardening checks
 pub fn register_checks(checks: &mut Vec<Check>) {
@@ -407,7 +408,7 @@ fn check_kpti(ctx: &mut AuditContext) -> Result<CheckResult> {
         || is_kernel_config_enabled(config, "CONFIG_X86_PTI");
     
     // Also check runtime via CPU vulnerabilities
-    let runtime_pti = check_kpti_runtime();
+    let runtime_pti = check_kpti_runtime(ctx);
     
     let evidence = format!(
         "CONFIG_PAGE_TABLE_ISOLATION={}, Runtime KPTI: {}",
@@ -425,7 +426,7 @@ fn check_kpti(ctx: &mut AuditContext) -> Result<CheckResult> {
     })
 }
 
-fn check_kpti_runtime() -> bool {
+fn check_kpti_runtime(ctx: &AuditContext) -> bool {
     // Check /sys/devices/system/cpu/vulnerabilities/meltdown
     if let Ok(content) = std::fs::read_to_string("/sys/devices/system/cpu/vulnerabilities/meltdown") {
         return content.trim() != "Vulnerable";
@@ -448,11 +449,12 @@ fn check_kernel_lockdown(ctx: &mut AuditContext) -> Result<CheckResult> {
     };
     
     let enabled = evidence.contains("confidentiality") || evidence.contains("integrity");
+    let lockdown_state = evidence.trim().to_string();
     
     Ok(CheckResult {
         status: if enabled { CheckStatus::Pass } else { CheckStatus::Fail },
         evidence: Some(evidence),
-        metadata: [("lockdown_state".to_string(), serde_json::json!(evidence.trim()))].into(),
+        metadata: [("lockdown_state".to_string(), serde_json::json!(lockdown_state))].into(),
     })
 }
 
@@ -759,7 +761,7 @@ fn check_kaslr(ctx: &mut AuditContext) -> Result<CheckResult> {
     })
 }
 
-fn check_kaslr_runtime() -> bool {
+pub fn check_kaslr_runtime() -> bool {
     // Check kernel command line for kaslr
     if let Some(cmdline) = std::fs::read_to_string("/proc/cmdline").ok() {
         if cmdline.contains("nokaslr") {

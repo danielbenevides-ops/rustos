@@ -23,64 +23,64 @@ impl CveMatcher {
     
     fn load_mappings(&mut self) {
         // Kernel hardening CVEs
-        self.check_cve_map.insert("KH-001".to_string(), vec!["CVE-2014-5667", "CVE-2015-1328"]);
-        self.check_cve_map.insert("KH-002".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
-        self.check_cve_map.insert("KH-003".to_string(), vec!["CVE-2019-18683", "CVE-2020-14386"]);
-        self.check_cve_map.insert("KH-004".to_string(), vec!["CVE-2017-1000371"]);
-        self.check_cve_map.insert("KH-005".to_string(), vec!["CVE-2017-1000371"]);
-        self.check_cve_map.insert("KH-006".to_string(), vec!["CVE-2019-18683"]);
-        self.check_cve_map.insert("KH-007".to_string(), vec!["CVE-2017-1000371"]);
-        self.check_cve_map.insert("KH-009".to_string(), vec!["CVE-2016-5343", "CVE-2017-1000371"]);
-        self.check_cve_map.insert("KH-010".to_string(), vec!["CVE-2017-1000371", "CVE-2018-18710"]);
-        self.check_cve_map.insert("KH-011".to_string(), vec!["CVE-2016-0728", "CVE-2017-1000371"]);
-        self.check_cve_map.insert("KH-013".to_string(), vec!["CVE-2014-3153", "CVE-2015-3290"]);
-        self.check_cve_map.insert("KH-014".to_string(), vec!["CVE-2015-3290"]);
-        self.check_cve_map.insert("KH-016".to_string(), vec!["CVE-2017-1000371"]);
-        self.check_cve_map.insert("KH-018".to_string(), vec!["CVE-2016-0728"]);
-        self.check_cve_map.insert("KH-020".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
+        self.check_cve_map.insert("KH-001".to_string(), vec!["CVE-2014-5667".to_string(), "CVE-2015-1328".to_string()]);
+        self.check_cve_map.insert("KH-002".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646".to_string()]);
+        self.check_cve_map.insert("KH-003".to_string(), vec!["CVE-2019-18683".to_string(), "CVE-2020-14386".to_string()]);
+        self.check_cve_map.insert("KH-004".to_string(), vec!["CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("KH-005".to_string(), vec!["CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("KH-006".to_string(), vec!["CVE-2019-18683".to_string()]);
+        self.check_cve_map.insert("KH-007".to_string(), vec!["CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("KH-009".to_string(), vec!["CVE-2016-5343".to_string(), "CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("KH-010".to_string(), vec!["CVE-2017-1000371".to_string(), "CVE-2018-18710".to_string()]);
+        self.check_cve_map.insert("KH-011".to_string(), vec!["CVE-2016-0728".to_string(), "CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("KH-013".to_string(), vec!["CVE-2014-3153".to_string(), "CVE-2015-3290".to_string()]);
+        self.check_cve_map.insert("KH-014".to_string(), vec!["CVE-2015-3290".to_string()]);
+        self.check_cve_map.insert("KH-016".to_string(), vec!["CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("KH-018".to_string(), vec!["CVE-2016-0728".to_string()]);
+        self.check_cve_map.insert("KH-020".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646".to_string()]);
         
         // Userspace hardening CVEs
-        self.check_cve_map.insert("UH-001".to_string(), vec!["CVE-2017-1000371"]);
-        self.check_cve_map.insert("UH-002".to_string(), vec!["CVE-2016-10277", "CVE-2017-1000371"]);
-        self.check_cve_map.insert("UH-003".to_string(), vec!["CVE-2016-5343", "CVE-2017-1000371"]);
-        self.check_cve_map.insert("UH-004".to_string(), vec!["CVE-2017-1000371", "CVE-2018-18710"]);
-        self.check_cve_map.insert("UH-005".to_string(), vec!["CVE-2018-8897", "CVE-2019-11135"]);
-        self.check_cve_map.insert("UH-006".to_string(), vec!["CVE-2016-10277"]);
-        self.check_cve_map.insert("UH-007".to_string(), vec!["CVE-2017-1000371"]);
-        self.check_cve_map.insert("UH-008".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
+        self.check_cve_map.insert("UH-001".to_string(), vec!["CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("UH-002".to_string(), vec!["CVE-2016-10277".to_string(), "CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("UH-003".to_string(), vec!["CVE-2016-5343".to_string(), "CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("UH-004".to_string(), vec!["CVE-2017-1000371".to_string(), "CVE-2018-18710".to_string()]);
+        self.check_cve_map.insert("UH-005".to_string(), vec!["CVE-2018-8897".to_string(), "CVE-2019-11135".to_string()]);
+        self.check_cve_map.insert("UH-006".to_string(), vec!["CVE-2016-10277".to_string()]);
+        self.check_cve_map.insert("UH-007".to_string(), vec!["CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("UH-008".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646".to_string()]);
         
         // Memory protection CVEs
-        self.check_cve_map.insert("MP-001".to_string(), vec!["CVE-2017-1000371", "CVE-2018-18710"]);
-        self.check_cve_map.insert("MP-002".to_string(), vec!["CVE-2017-5754", "CVE-2018-3646"]);
-        self.check_cve_map.insert("MP-003".to_string(), vec!["CVE-2014-3153", "CVE-2015-3290"]);
-        self.check_cve_map.insert("MP-004".to_string(), vec!["CVE-2015-3290", "CVE-2016-1585"]);
-        self.check_cve_map.insert("MP-008".to_string(), vec!["CVE-2017-5754"]);
-        self.check_cve_map.insert("MP-009".to_string(), vec!["CVE-2017-5753", "CVE-2017-5715", "CVE-2018-3639", "CVE-2018-3646", "CVE-2018-12130", "CVE-2019-11135"]);
+        self.check_cve_map.insert("MP-001".to_string(), vec!["CVE-2017-1000371".to_string(), "CVE-2018-18710".to_string()]);
+        self.check_cve_map.insert("MP-002".to_string(), vec!["CVE-2017-5754".to_string(), "CVE-2018-3646".to_string()]);
+        self.check_cve_map.insert("MP-003".to_string(), vec!["CVE-2014-3153".to_string(), "CVE-2015-3290".to_string()]);
+        self.check_cve_map.insert("MP-004".to_string(), vec!["CVE-2015-3290".to_string(), "CVE-2016-1585".to_string()]);
+        self.check_cve_map.insert("MP-008".to_string(), vec!["CVE-2017-5754".to_string()]);
+        self.check_cve_map.insert("MP-009".to_string(), vec!["CVE-2017-5753".to_string(), "CVE-2017-5715".to_string(), "CVE-2018-3639".to_string(), "CVE-2018-3646".to_string(), "CVE-2018-12130".to_string(), "CVE-2019-11135".to_string()]);
         
         // Network security CVEs
-        self.check_cve_map.insert("NS-001".to_string(), vec!["CVE-2016-10277", "CVE-2017-1000371"]);
-        self.check_cve_map.insert("NS-005".to_string(), vec!["CVE-2016-10708", "CVE-2018-15473", "CVE-2019-6111"]);
-        self.check_cve_map.insert("NS-006".to_string(), vec!["CVE-2014-0224", "CVE-2015-0204", "CVE-2016-2107"]);
-        self.check_cve_map.insert("NS-011".to_string(), vec!["CVE-2012-6639", "CVE-2016-5696"]);
+        self.check_cve_map.insert("NS-001".to_string(), vec!["CVE-2016-10277".to_string(), "CVE-2017-1000371".to_string()]);
+        self.check_cve_map.insert("NS-005".to_string(), vec!["CVE-2016-10708".to_string(), "CVE-2018-15473".to_string(), "CVE-2019-6111".to_string()]);
+        self.check_cve_map.insert("NS-006".to_string(), vec!["CVE-2014-0224".to_string(), "CVE-2015-0204".to_string(), "CVE-2016-2107".to_string()]);
+        self.check_cve_map.insert("NS-011".to_string(), vec!["CVE-2012-6639".to_string(), "CVE-2016-5696".to_string()]);
         
         // Container security CVEs
-        self.check_cve_map.insert("CS-001".to_string(), vec!["CVE-2019-5736", "CVE-2019-14271"]);
-        self.check_cve_map.insert("CS-002".to_string(), vec!["CVE-2019-5736"]);
-        self.check_cve_map.insert("CS-005".to_string(), vec!["CVE-2016-10708"]);
-        self.check_cve_map.insert("CS-007".to_string(), vec!["CVE-2019-5736", "CVE-2019-14271", "CVE-2020-15257"]);
-        self.check_cve_map.insert("CS-008".to_string(), vec!["CVE-2019-5736"]);
-        self.check_cve_map.insert("CS-010".to_string(), vec!["CVE-2019-5736"]);
+        self.check_cve_map.insert("CS-001".to_string(), vec!["CVE-2019-5736".to_string(), "CVE-2019-14271".to_string()]);
+        self.check_cve_map.insert("CS-002".to_string(), vec!["CVE-2019-5736".to_string()]);
+        self.check_cve_map.insert("CS-005".to_string(), vec!["CVE-2016-10708".to_string()]);
+        self.check_cve_map.insert("CS-007".to_string(), vec!["CVE-2019-5736".to_string(), "CVE-2019-14271".to_string(), "CVE-2020-15257".to_string()]);
+        self.check_cve_map.insert("CS-008".to_string(), vec!["CVE-2019-5736".to_string()]);
+        self.check_cve_map.insert("CS-010".to_string(), vec!["CVE-2019-5736".to_string()]);
         
         // Supply chain CVEs
-        self.check_cve_map.insert("SC-001".to_string(), vec!["CVE-2018-1000877"]);
-        self.check_cve_map.insert("SC-002".to_string(), vec!["CVE-2021-4104", "CVE-2021-44228"]);
-        self.check_cve_map.insert("SC-003".to_string(), vec!["CVE-2018-1000877", "CVE-2020-10933"]);
-        self.check_cve_map.insert("SC-004".to_string(), vec!["CVE-2018-1000877"]);
-        self.check_cve_map.insert("SC-006".to_string(), vec!["CVE-2021-44228"]);
-        self.check_cve_map.insert("SC-007".to_string(), vec!["CVE-2021-4104"]);
-        self.check_cve_map.insert("SC-008".to_string(), vec!["CVE-2021-44228", "CVE-2021-4104"]);
-        self.check_cve_map.insert("SC-009".to_string(), vec!["CVE-2021-44228"]);
-        self.check_cve_map.insert("SC-010".to_string(), vec!["CVE-2021-44228", "CVE-2021-4104"]);
+        self.check_cve_map.insert("SC-001".to_string(), vec!["CVE-2018-1000877".to_string()]);
+        self.check_cve_map.insert("SC-002".to_string(), vec!["CVE-2021-4104".to_string(), "CVE-2021-44228".to_string()]);
+        self.check_cve_map.insert("SC-003".to_string(), vec!["CVE-2018-1000877".to_string(), "CVE-2020-10933".to_string()]);
+        self.check_cve_map.insert("SC-004".to_string(), vec!["CVE-2018-1000877".to_string()]);
+        self.check_cve_map.insert("SC-006".to_string(), vec!["CVE-2021-44228".to_string()]);
+        self.check_cve_map.insert("SC-007".to_string(), vec!["CVE-2021-4104".to_string()]);
+        self.check_cve_map.insert("SC-008".to_string(), vec!["CVE-2021-44228".to_string(), "CVE-2021-4104".to_string()]);
+        self.check_cve_map.insert("SC-009".to_string(), vec!["CVE-2021-44228".to_string()]);
+        self.check_cve_map.insert("SC-010".to_string(), vec!["CVE-2021-44228".to_string(), "CVE-2021-4104".to_string()]);
     }
     
     pub async fn match_finding(&self, finding: &Finding) -> Result<Vec<CveEntry>> {
@@ -118,30 +118,30 @@ impl CveMatcher {
     }
     
     fn extract_keywords(&self, finding: &Finding) -> Vec<String> {
-        let mut keywords = Vec::new();
+        let mut keywords: Vec<String> = Vec::new();
         
         // Add category-based keywords
         match finding.category {
             CheckCategory::KernelHardening => {
-                keywords.extend(vec!["kernel", "linux", "hardening"]);
+                keywords.extend(vec!["kernel".to_string(), "linux".to_string(), "hardening".to_string()]);
             }
             CheckCategory::UserspaceHardening => {
-                keywords.extend(vec!["userspace", "binary", "hardening", "pie", "relro", "fortify", "stack protector"]);
+                keywords.extend(vec!["userspace".to_string(), "binary".to_string(), "hardening".to_string(), "pie".to_string(), "relro".to_string(), "fortify".to_string(), "stack protector".to_string()]);
             }
             CheckCategory::MemoryProtection => {
-                keywords.extend(vec!["memory", "aslr", "selinux", "apparmor", "seccomp", "landlock", "kpti", "spectre", "meltdown"]);
+                keywords.extend(vec!["memory".to_string(), "aslr".to_string(), "selinux".to_string(), "apparmor".to_string(), "seccomp".to_string(), "landlock".to_string(), "kpti".to_string(), "spectre".to_string(), "meltdown".to_string()]);
             }
             CheckCategory::NetworkSecurity => {
-                keywords.extend(vec!["network", "firewall", "ssh", "tls", "ssl", "dns", "wireguard"]);
+                keywords.extend(vec!["network".to_string(), "firewall".to_string(), "ssh".to_string(), "tls".to_string(), "ssl".to_string(), "dns".to_string(), "wireguard".to_string()]);
             }
             CheckCategory::ContainerSecurity => {
-                keywords.extend(vec!["container", "docker", "podman", "kubernetes", "crio", "containerd"]);
+                keywords.extend(vec!["container".to_string(), "docker".to_string(), "podman".to_string(), "kubernetes".to_string(), "crio".to_string(), "containerd".to_string()]);
             }
             CheckCategory::SupplyChain => {
-                keywords.extend(vec!["supply chain", "sbom", "provenance", "signature", "dependency", "build"]);
+                keywords.extend(vec!["supply chain".to_string(), "sbom".to_string(), "provenance".to_string(), "signature".to_string(), "dependency".to_string(), "build".to_string()]);
             }
             CheckCategory::Compliance => {
-                keywords.extend(vec!["compliance", "cis", "stig"]);
+                keywords.extend(vec!["compliance".to_string(), "cis".to_string(), "stig".to_string()]);
             }
         }
         

@@ -1,198 +1,189 @@
-//! svlogd - Log daemon for runit services
+//! svlogd - Log daemon for runit
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use clap::Parser;
-use runit_log::{LogManager, LogRotationConfig, RotationInterval};
-use anyhow::Result;
-use tracing::{info, error, warn};
-use tokio::signal;
-use std::fs::File;
-use std::io::{BufRead, BufReader, Write};
-use flate2::write::GzEncoder;
-use flate2::Compression;
-use chrono::Local;
+use runit_log::{Svlogd, SvlogdConfig, LogRotator, RotationConfig, RotationPolicy};
+use signal_hook::consts::{SIGTERM, SIGINT, SIGHUP, SIGUSR1};
+use signal_hook_tokio::Signals;
+use tokio::sync::mpsc;
+use tracing::{error, info, Level};
+use tracing_subscriber::FmtSubscriber;
 
 #[derive(Parser)]
 #[command(name = "svlogd", version, about = "Log daemon for runit")]
 struct Cli {
     /// Log directory
-    #[arg(default_value = "/var/log/runit")]
+    #[arg(short, long, default_value = "/var/log/runit")]
     log_dir: PathBuf,
 
-    /// Service name (for service-specific logging)
+    /// Service name (for per-service logging)
     #[arg(short, long)]
     service: Option<String>,
 
-    /// Rotation interval
-    #[arg(short, long, value_enum, default_value = "daily")]
-    interval: RotationIntervalArg,
-
-    /// Max log file size
-    #[arg(short, long, default_value = "100M")]
+    /// Maximum log file size
+    #[arg(long, default_value = "100M")]
     max_size: String,
 
-    /// Max rotated files
-    #[arg(short, long, default_value = "10")]
+    /// Maximum number of rotated files
+    #[arg(long, default_value = "10")]
     max_files: u32,
 
+    /// Rotate interval
+    #[arg(long, default_value = "daily")]
+    rotate_interval: RotationInterval,
+
     /// Compress rotated files
-    #[arg(short, long, default_value = "true")]
+    #[arg(long, default_value = "true")]
     compress: bool,
 
-    /// Date format
-    #[arg(long, default_value = "%Y-%m-%d")]
-    date_format: String,
+    /// Timestamp format
+    #[arg(long, default_value = "%Y-%m-%d_%H-%M-%S")]
+    timestamp_format: String,
 
-    /// Run in foreground
-    #[arg(short, long)]
-    foreground: bool,
+    /// Log prefix
+    #[arg(long)]
+    prefix: Option<String>,
 
-    /// Config file
-    #[arg(short, long)]
-    config: Option<PathBuf>,
+    /// Filter script
+    #[arg(long)]
+    filter: Option<String>,
+
+    /// Processor script
+    #[arg(long)]
+    processor: Option<String>,
+
+    /// Log level
+    #[arg(short, long, default_value = "info")]
+    log_level: Level,
 }
 
 #[derive(clap::ValueEnum, Clone, Copy)]
-enum RotationIntervalArg {
+enum RotationInterval {
     Hourly,
     Daily,
     Weekly,
     Monthly,
-    Yearly,
 }
 
-impl From<RotationIntervalArg> for RotationInterval {
-    fn from(arg: RotationIntervalArg) -> Self {
-        match arg {
-            RotationIntervalArg::Hourly => RotationInterval::Hourly,
-            RotationIntervalArg::Daily => RotationInterval::Daily,
-            RotationIntervalArg::Weekly => RotationInterval::Weekly,
-            RotationIntervalArg::Monthly => RotationInterval::Monthly,
-            RotationIntervalArg::Yearly => RotationInterval::Yearly,
+impl From<RotationInterval> for RotationPolicy {
+    fn from(v: RotationInterval) -> Self {
+        match v {
+            RotationInterval::Hourly => RotationPolicy::Hourly,
+            RotationInterval::Daily => RotationPolicy::Daily,
+            RotationInterval::Weekly => RotationPolicy::Weekly,
+            RotationInterval::Monthly => RotationPolicy::Monthly,
         }
-    }
-}
-
-fn parse_size(size: &str) -> u64 {
-    let size = size.trim().to_uppercase();
-    if size.ends_with('K') {
-        size.trim_end_matches('K').parse::<u64>().unwrap_or(0) * 1024
-    } else if size.ends_with('M') {
-        size.trim_end_matches('M').parse::<u64>().unwrap_or(0) * 1024 * 1024
-    } else if size.ends_with('G') {
-        size.trim_end_matches('G').parse::<u64>().unwrap_or(0) * 1024 * 1024 * 1024
-    } else {
-        size.parse::<u64>().unwrap_or(100 * 1024 * 1024)
     }
 }
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
-    tracing_subscriber::fmt()
-        .with_env_filter("info")
-        .init();
+    let subscriber = FmtSubscriber::builder()
+        .with_max_level(cli.log_level)
+        .finish();
+    tracing::subscriber::set_global_default(subscriber)?;
 
-    let rotation_config = LogRotationConfig {
-        interval: cli.interval.into(),
-        max_size: parse_size(&cli.max_size),
+    // Parse max size
+    let max_size = parse_size(&cli.max_size)?;
+
+    // Create log directory
+    let log_dir = if let Some(service) = &cli.service {
+        cli.log_dir.join(service)
+    } else {
+        cli.log_dir
+    };
+    tokio::fs::create_dir_all(&log_dir).await?;
+
+    // Create svlogd config
+    let config = SvlogdConfig {
+        log_dir: log_dir.clone(),
+        max_size,
         max_files: cli.max_files,
+        rotate_interval: std::time::Duration::from_secs(match cli.rotate_interval {
+            RotationInterval::Hourly => 3600,
+            RotationInterval::Daily => 86400,
+            RotationInterval::Weekly => 604800,
+            RotationInterval::Monthly => 2592000,
+        }),
         compress: cli.compress,
-        date_format: cli.date_format,
-        ..Default::default()
+        timestamp_format: cli.timestamp_format,
+        prefix: cli.prefix,
+        filter_script: cli.filter,
+        processor_script: cli.processor,
+        notify_on_rotate: false,
     };
 
-    let log_manager = LogManager::new(cli.log_dir.clone(), rotation_config);
+    // Create and start svlogd
+    let mut svlogd = Svlogd::new(config)?;
+    svlogd.start().await?;
 
-    // Initialize service logs if service specified
-    if let Some(service) = &cli.service {
-        let service_obj = runit_core::Service::new(service);
-        log_manager.init_service_logs(&service_obj).await?;
-    }
+    info!("svlogd started for {:?}", log_dir);
 
-    info!("svlogd started for log directory: {:?}", cli.log_dir);
+    // Set up signal handling
+    let signals = Signals::new([SIGTERM, SIGINT, SIGHUP, SIGUSR1])?;
+    let mut signals = signals.fuse();
 
-    if cli.foreground {
-        run_foreground(&log_manager, cli.service.as_deref()).await?;
-    } else {
-        run_daemon(&log_manager, cli.service.as_deref()).await?;
-    }
+    let (shutdown_tx, mut shutdown_rx) = mpsc::channel(1);
+    let svlogd = Arc::new(tokio::sync::Mutex::new(svlogd));
 
-    Ok(())
-}
-
-async fn run_foreground(log_manager: &LogManager, service: Option<&str>) -> Result<()> {
-    let mut interval = tokio::time::interval(log_manager.rotation_config.interval.duration().to_std().unwrap());
-    
-    loop {
-        tokio::select! {
-            _ = interval.tick() => {
-                if let Err(e) = log_manager.rotate_all().await {
-                    error!("Log rotation failed: {}", e);
+    // Handle signals
+    tokio::spawn(async move {
+        while let Some(signal) = signals.next().await {
+            match signal {
+                SIGTERM | SIGINT => {
+                    info!("Received shutdown signal");
+                    let _ = shutdown_tx.send(()).await;
                 }
-            }
-            _ = signal::ctrl_c() => {
-                info!("Shutting down svlogd");
-                break;
+                SIGHUP => {
+                    info!("Received SIGHUP, rotating logs");
+                    let svlogd = svlogd.lock().await;
+                    if let Err(e) = svlogd.rotate().await {
+                        error!("Failed to rotate logs: {}", e);
+                    }
+                }
+                SIGUSR1 => {
+                    info!("Received SIGUSR1, flushing logs");
+                    // Flush would be implemented
+                }
+                _ => {}
             }
         }
-    }
-    
+    });
+
+    // Wait for shutdown
+    shutdown_rx.recv().await;
+
+    // Stop svlogd
+    let mut svlogd = svlogd.lock().await;
+    svlogd.stop().await?;
+
+    info!("svlogd stopped");
     Ok(())
 }
 
-async fn run_daemon(log_manager: &LogManager, service: Option<&str>) -> Result<()> {
-    // In daemon mode, we'd fork and run in background
-    // For simplicity, run similar to foreground but detached
-    run_foreground(log_manager, service).await
-}
+fn parse_size(s: &str) -> anyhow::Result<u64> {
+    let s = s.trim().to_uppercase();
+    let (num_str, unit) = if s.ends_with("KB") || s.ends_with("MB") || s.ends_with("GB") || s.ends_with("TB") || s.ends_with("PB") {
+        (&s[..s.len()-2], &s[s.len()-2..])
+    } else if s.ends_with('B') || s.ends_with('K') || s.ends_with('M') || s.ends_with('G') || s.ends_with('T') || s.ends_with('P') {
+        (&s[..s.len()-1], &s[s.len()-1..])
+    } else {
+        return Err(anyhow::anyhow!("Invalid size format: {}", s));
+    };
 
-// Standalone log processor (for pipe input)
-async fn process_stdin_logs(service: &str, log_dir: &PathBuf, rotation_config: LogRotationConfig) -> Result<()> {
-    let service_log = log_dir.join(service);
-    std::fs::create_dir_all(&service_log)?;
-    
-    let current_log = service_log.join("current");
-    let mut current_file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&current_log)?;
-    
-    let stdin = std::io::stdin();
-    let reader = BufReader::new(stdin.lock());
-    
-    for line in reader.lines() {
-        let line = line?;
-        let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string();
-        let log_line = format!("{} {}\n", timestamp, line);
-        
-        current_file.write_all(log_line.as_bytes())?;
-        current_file.flush()?;
-        
-        // Check rotation
-        let metadata = current_file.metadata()?;
-        if metadata.len() > rotation_config.max_size {
-            current_file.flush()?;
-            drop(current_file);
-            
-            // Rotate
-            let timestamp = Local::now().format(&rotation_config.date_format).to_string();
-            let rotated = service_log.join(format!("current.{}", timestamp));
-            std::fs::rename(&current_log, &rotated)?;
-            
-            if rotation_config.compress {
-                let input = File::open(&rotated)?;
-                let output = File::create(format!("{}.gz", rotated.display()))?;
-                let mut encoder = GzEncoder::new(output, Compression::default());
-                std::io::copy(&mut BufReader::new(input), &mut encoder)?;
-                encoder.finish()?;
-                std::fs::remove_file(&rotated)?;
-            }
-            
-            current_file = File::create(&current_log)?;
-        }
-    }
-    
-    Ok(())
+    let num: f64 = num_str.parse()?;
+    let multiplier = match unit {
+        "B" => 1.0,
+        "K" | "KB" => 1024.0,
+        "M" | "MB" => 1024.0 * 1024.0,
+        "G" | "GB" => 1024.0 * 1024.0 * 1024.0,
+        "T" | "TB" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        "P" | "PB" => 1024.0 * 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        _ => return Err(anyhow::anyhow!("Invalid unit: {}", unit)),
+    };
+
+    Ok((num * multiplier) as u64)
 }

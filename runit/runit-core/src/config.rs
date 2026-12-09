@@ -372,8 +372,11 @@ impl ServiceDir {
         let service_path = self.path.join(name);
         let link_path = enabled_dir.join(name);
         
-        if !link_path.exists() {
-            std::os::unix::fs::symlink(&service_path, &link_path)?;
+        #[cfg(unix)]
+        {
+            if !link_path.exists() {
+                std::os::unix::fs::symlink(&service_path, &link_path)?;
+            }
         }
         
         if !self.enabled.contains(&name.to_string()) {
@@ -568,7 +571,7 @@ impl ConfigManager {
         let config_path = self.config_path.clone();
         let change_tx = self.change_tx.clone();
         
-        let mut watcher = notify::recommended_watcher(move |res: Result<Event, notify::Error>| {
+        let mut watcher = notify::recommended_watcher(move |res: std::result::Result<Event, notify::Error>| {
             if let Ok(event) = res {
                 if matches!(event.kind, EventKind::Modify(_) | EventKind::Create(_) | EventKind::Remove(_)) {
                     if let Some(path) = event.paths.first() {

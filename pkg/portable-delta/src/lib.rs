@@ -2,139 +2,100 @@
 
 pub mod generator;
 pub mod applier;
+pub mod manager;
 pub mod patch;
-pub mod courgette_delta;
 
 pub use generator::DeltaGenerator;
 pub use applier::DeltaApplier;
-pub use patch::{DeltaPatch, PatchFormat, PatchMetadata};
-pub use courgette_delta::CourgetteDelta;
+pub use manager::DeltaManager;
+pub use patch::{Patch, PatchFormat, PatchMetadata};
 
-use portable_core::{Error, Result, Package, Hash, HashAlgorithm, CompressionAlgorithm};
+use portable_core::{Error, Result, Package, Delta, DeltaAlgorithm, DeltaMetadata, Hash, HashAlgorithm, CompressionAlgorithm};
 use std::path::PathBuf;
 
-/// Delta manager
-pub struct DeltaManager {
-    generator: DeltaGenerator,
-    applier: DeltaApplier,
-    cache_dir: PathBuf,
-}
+/// Delta format handler
+pub struct DeltaFormat;
 
-impl DeltaManager {
-    pub fn new(cache_dir: PathBuf) -> Self {
-        Self {
-            generator: DeltaGenerator::new(),
-            applier: DeltaApplier::new(),
-            cache_dir,
-        }
-    }
-
-    /// Generate delta between two package versions
-    pub async fn generate_delta(
-        &self,
+impl DeltaFormat {
+    /// Generate delta between two packages
+    pub async fn generate(
         old_package: &Package,
         new_package: &Package,
-        algorithm: portable_core::DeltaAlgorithm,
-    ) -> Result<DeltaPatch> {
-        self.generator.generate(old_package, new_package, algorithm).await
+        algorithm: DeltaAlgorithm,
+    ) -> Result<Delta> {
+        let generator = DeltaGenerator::new(algorithm);
+        generator.generate(old_package, new_package).await
     }
 
-    /// Apply delta to old package to get new package
-    pub async fn apply_delta(
-        &self,
+    /// Apply delta to package
+    pub async fn apply(
         old_package: &Package,
-        patch: &DeltaPatch,
+        delta: &Delta,
     ) -> Result<Package> {
-        self.applier.apply(old_package, patch).await
+        let applier = DeltaApplier::new();
+        applier.apply(old_package, delta).await
     }
 
-    /// Generate delta for specific files
-    pub async fn generate_file_delta(
-        &self,
-        old_file: &PathBuf,
-        new_file: &PathBuf,
-        algorithm: portable_core::DeltaAlgorithm,
-    ) -> Result<DeltaPatch> {
-        self.generator.generate_file_delta(old_file, new_file, algorithm).await
-    }
-
-    /// Apply file delta
-    pub async fn apply_file_delta(
-        &self,
-        old_file: &PathBuf,
-        patch: &DeltaPatch,
-        output: &PathBuf,
-    ) -> Result<()> {
-        self.applier.apply_file_delta(old_file, patch, output).await
-    }
-}
-
-/// Delta format for distribution
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct DeltaPackage {
-    pub format_version: u32,
-    pub package_name: String,
-    pub from_version: String,
-    pub to_version: String,
-    pub architecture: String,
-    pub algorithm: portable_core::DeltaAlgorithm,
-    pub patches: Vec<DeltaPatch>,
-    pub metadata: PackageDeltaMetadata,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct PackageDeltaMetadata {
-    pub source_hash: Hash,
-    pub target_hash: Hash,
-    pub total_patch_size: u64,
-    pub compression: CompressionAlgorithm,
-    pub created: chrono::DateTime<chrono::Utc>,
-    pub signatures: Vec<portable_core::Signature>,
-}
-
-impl DeltaPackage {
-    pub fn new(package_name: String, from_version: String, to_version: String, architecture: String) -> Self {
-        Self {
-            format_version: 1,
-            package_name,
-            from_version,
-            to_version,
-            architecture,
-            algorithm: portable_core::DeltaAlgorithm::Bsdiff,
-            patches: Vec::new(),
-            metadata: PackageDeltaMetadata {
-                source_hash: Hash::empty(),
-                target_hash: Hash::empty(),
-                total_patch_size: 0,
-                compression: CompressionAlgorithm::Zstd,
-                created: chrono::Utc::now(),
-                signatures: Vec::new(),
-            },
+    /// Create patch from multiple deltas
+    pub fn create_patch(
+        package_name: String,
+        from_version: String,
+        to_version: String,
+        architecture: String,
+        deltas: Vec<(String, Delta)>,
+    ) -> Result<Patch> {
+        let mut patch = Patch::new(package_name, from_version, to_version, architecture);
+        for (file_path, delta) in deltas {
+            patch.add_delta(file_path, delta);
         }
+        patch.finalize()?;
+        Ok(patch)
     }
 
-    pub fn add_patch(&mut self, patch: DeltaPatch) {
-        self.metadata.total_patch_size += patch.metadata.patch_size;
-        self.patches.push(patch);
+    /// Verify delta can be applied
+    pub fn verify_delta(delta: &Delta, source_data: &[u8]) -> Result<bool> {
+        delta.verify(source_data)
+    }
+}
+
+/// Generate delta between two byte arrays
+pub async fn generate_delta(
+    algorithm: DeltaAlgorithm,
+    source: &[u8],
+    target: &[u8],
+    compression: CompressionAlgorithm,
+    compression_level: u32,
+) -> Result<Delta> {
+    Delta::generate(algorithm, source, target, compression, compression_level)
+}
+
+/// Apply delta to source data
+pub fn apply_delta(delta: &Delta, source: &[u8]) -> Result<Vec<u8>> {
+    delta.apply(source)
+}
+
+/// Delta file format
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DeltaFile {
+    pub metadata: DeltaMetadata,
+    pub data: Vec<u8>,
+}
+
+impl DeltaFile {
+    pub fn new(metadata: DeltaMetadata, data: Vec<u8>) -> Self {
+        Self { metadata, data }
     }
 
-    pub fn finalize(&mut self, source_hash: Hash, target_hash: Hash) -> Result<()> {
-        self.metadata.source_hash = source_hash;
-        self.metadata.target_hash = target_hash;
+    pub fn save(&self, path: &PathBuf) -> Result<()> {
+        let data = bincode::serialize(self)
+            .map_err(|e| Error::Serialization(std::io::Error::new(std::io::ErrorKind::Other, e.to_string())))?;
+        std::fs::write(path, data)?;
         Ok(())
     }
 
-    pub fn sign(&mut self, private_key: &portable_core::PrivateKey) -> Result<()> {
-        let data = serde_json::to_vec(self)?;
-        self.metadata.signatures.push(private_key.sign(&data)?);
-        Ok(())
-    }
-
-    pub fn verify(&self) -> Result<()> {
-        // Verify all patches
-        for patch in &self.patches {
-            patch.verify()?;
-        }
-        Ok(())
+    pub fn load(path: &PathBuf) -> Result<Self> {
+        let data = std::fs::read(path)?;
+        bincode::deserialize(&data)
+            .map_err(|e| Error::Serialization(std::io::Error::new(std::io::ErrorKind::Other, e.to_string())))
     }
 }

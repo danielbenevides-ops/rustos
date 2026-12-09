@@ -1,360 +1,246 @@
-# rustos Container Integration
+# RUSTOS Container Integration
 
-Complete container infrastructure for rustos, integrating Podman, containerd, CRI-O, Buildah, and more with runit service supervision.
-
-## Architecture Overview
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      runit Service Supervision                   │
-├─────────────────────────────────────────────────────────────────┤
-│  fuse-overlayfs │ containerd │ podman │ crio │ registry │ ...   │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-        ┌─────────────────────┼─────────────────────┐
-        ▼                     ▼                     ▼
-   ┌─────────┐           ┌─────────┐           ┌─────────┐
-   │  OCI    │           │  CRI    │           │  WASM   │
-   │ Runtime │           │ Runtime │           │ Runtime │
-   │ (crun/  │           │ (CRI-O) │           │(wasmtime)│
-   │ youki)  │           │         │           │         │
-   └─────────┘           └─────────┘           └─────────┘
-        │                     │                     │
-        └─────────────────────┼─────────────────────┘
-                              ▼
-                    ┌─────────────────┐
-                    │  xbps-packages  │
-                    │  (Void Linux)   │
-                    └─────────────────┘
-```
+Comprehensive container infrastructure for RUSTOS with runit service supervision.
 
 ## Components
 
-### 1. Podman/containerd Rootless Setup
-- **containerd**: Rootless container runtime with CRI plugin
-- **Podman**: Rootless container engine with Docker-compatible API
-- **fuse-overlayfs**: Rootless overlay filesystem for storage
+### 1. Rootless Container Support (`crates/rootless`)
+- User namespace management
+- Cgroup v2 delegation
+- Rootless networking (CNI, Netavark, Pasta, slirp4netns)
+- Storage drivers (overlay, vfs, btrfs, zfs)
+- Runit service integration
 
-### 2. Quadlet (systemd-native) Service Definitions
-- Adapted for runit supervision
-- Socket activation for Podman API and Docker-compatible API
-- Service dependencies managed by runit
+### 2. Containerd (`containerd/`)
+- Rootless containerd configuration
+- CRI plugin for Kubernetes
+- Multiple runtime support (runc, crun, youki, wasmtime)
+- Quadlet service definitions
 
-### 3. OCI Image Builder (from xbps packages)
-- Builds OCI-compliant images directly from Void Linux xbps packages
-- Uses xbps-src for reproducible package builds
-- Creates minimal distroless images
+### 3. Podman (`podman/`)
+- Rootless Podman configuration
+- Buildah integration
+- CNI networking
+- Quadlet service definitions
 
-### 4. Distroless Base Images (musl + busybox)
-- Minimal base image: ~5MB compressed
-- musl libc + busybox only
-- No shell, no package manager, no unnecessary binaries
-- Optimized for security and size
+### 4. CRI-O (`crio/`)
+- Kubernetes Container Runtime Interface implementation
+- Multiple runtime support (crun, youki, wasmtime)
+- Sandbox and container management
+- Metrics and monitoring
+- Runit service integration
 
-### 5. Buildah Integration for xbps-src
-- Build container images using xbps-src packages
-- Integrates with existing Void Linux package workflow
-- Supports multi-stage builds
+### 5. OCI Image Builder (`crates/oci-builder`)
+- Build OCI images from xbps packages
+- Multi-architecture support (x86_64, aarch64)
+- Layer and manifest management
+- Runit service integration
 
-### 6. Container Registry Server
-- Distribution/Registry v2 implementation
-- TLS termination with self-signed certs (configurable)
-- Token-based authentication
+### 6. Distroless Base Images (`crates/distroless`)
+- musl + busybox (minimal)
+- glibc + busybox (compatibility)
+- Static binary support (scratch-based)
+- ARM64 variants
+
+### 7. Buildah (`crates/buildah`)
+- xbps-src integration
+- Containerfile generation
+- Registry push support
+
+### 8. Container Registry (`crates/registry`)
+- OCI Distribution Spec compliant
+- Authentication (token, htpasswd)
 - Webhook notifications
 - Prometheus metrics
+- TLS support
 
-### 7. Image Signing/Verification (cosign)
-- Sigstore/cosign integration
-- Keyless signing with Fulcio/Re/Rekor
+### 9. Cosign (`crates/cosign`)
+- Image signing and verification
+- Keyless signing (OIDC)
+- Hardware security module support
 - SLSA provenance attestation
-- Signature verification in CRI-O and Podman
+- SBOM generation
 
-### 8. Kubernetes CRI-O Integration
-- CRI-O configured for rootless operation
-- Compatible with Kubernetes kubelet
-- Supports crun, youki, and wasmtime runtimes
-- Image signature verification
-
-### 9. WASM/WASI Support (wasmtime)
-- wasmtime as OCI runtime for WebAssembly workloads
+### 10. WASM/WASI (`crates/wasmtime`)
+- Wasmtime OCI runtime integration
 - Component model support
 - WASI preview1/preview2
-- Integration with containerd and CRI-O
+- Runit service integration
 
-### 10. Systemd-free Container Runtime (crun, youki)
-- **crun**: Fast, lightweight OCI runtime (C)
-- **youki**: Rust-based OCI runtime
-- **runc**: Fallback reference implementation
-- All configured for rootless, systemd-free operation
+### 11. Alternative Runtimes
+- **crun** (`runtimes/crun`) - Fast C-based OCI runtime
+- **youki** (`runtimes/youki`) - Rust-based OCI runtime
+
+### 12. Runit Service Supervision (`runit-services/`)
+All components integrate with runit:
+- `rustos-containerd` - Containerd daemon
+- `rustos-podman` - Podman API service
+- `rustos-crio` - CRI-O Kubernetes runtime
+- `rustos-registry` - Container registry
+- `rustos-buildah` - Build environment
+- `rustos-wasmtime` - WASM runtime
+- `rustos-crun` - crun runtime environment
+- `rustos-youki` - youki runtime environment
+- `rustos-network` - Container networking
+- `rustos-storage` - Container storage
+- `rustos-cosign` - Signing/verification
+- `rustos-oci-builder` - Image builder
+
+### 13. Quadlet Definitions (`quadlet/`)
+Systemd-native service definitions adapted for runit:
+- `containerd.service`
+- `podman.service`
+- `crio.service`
+- `registry.service`
+- `buildah.service`
+- `wasmtime.service`
+- `crun.service`
+- `youki.service`
 
 ## Quick Start
 
-### Prerequisites
-- Linux kernel 5.15+ with user namespace support
-- runit service supervision
-- Void Linux (for xbps-src) or compatible distribution
-- uid/gid mapping configured in `/etc/subuid` and `/etc/subgid`
-
-### Installation
-
+### 1. Setup (run as root)
 ```bash
-# Clone and setup
-git clone https://github.com/rustos/containers.git
-cd containers
+./scripts/setup-containers.sh
+```
 
-# Run setup (requires root for runit service installation)
-sudo ./scripts/container-manager.sh setup
-
-# Enable all services
-sudo ./scripts/container-manager.sh enable all
-
-# Start all services
-sudo ./scripts/container-manager.sh start all
+### 2. Start Services
+```bash
+# Start all container services
+sv up rustos-*
 
 # Check status
-./scripts/container-manager.sh status all
-
-# Health check
-./scripts/container-manager.sh health
+sv status rustos-*
 ```
 
-### Building Container Images
-
+### 3. Build an Image
 ```bash
-# Build distroless base image
-./scripts/xbps-container-build.sh build-base
+# Using OCI builder from xbps packages
+oci-builder build myapp nginx curl
 
-# Build image from xbps package
-./scripts/xbps-container-build.sh build-package nginx
-
-# Build custom image with multiple packages
-./scripts/xbps-container-build.sh build-custom "nginx curl vim" myapp:latest
-
-# Push and sign
-./scripts/xbps-container-build.sh -p --sign build-package nginx registry.example.com/nginx:1.24
+# Using Buildah with xbps-src
+xbps-buildah.sh nginx myapp:latest
 ```
 
-### Using the Container Runtime
-
+### 4. Run Containers
 ```bash
-# Podman (Docker-compatible)
-podman --url unix:///run/user/1000/podman/podman.sock run -it rustos/distroless-musl-busybox:latest
+# With Podman
+podman run -it rustos/distroless-musl-busybox:latest
 
-# Buildah
-buildah bud -t myapp:latest -f Containerfile .
+# With CRI-O (Kubernetes)
+crictl pull rustos/distroless-musl-busybox:latest
+crictl run pod.yaml container.yaml
+```
 
-# CRI-O (for Kubernetes)
-crictl --runtime-endpoint unix:///run/user/1000/crio/crio.sock pull registry.rustos.local/nginx:latest
+### 5. Sign and Verify Images
+```bash
+# Sign an image
+cosign sign --key /etc/cosign/keys/cosign.key registry.rustos.local/myapp:latest
 
-# Registry
-curl https://registry.rustos.local:5000/v2/_catalog
+# Verify an image
+cosign verify --key /etc/cosign/keys/cosign.pub registry.rustos.local/myapp:latest
+```
+
+### 6. Run WASM Workloads
+```bash
+# Run a WASM module
+wasmtime run --dir /:/ myapp.wasm
+
+# Or via container runtime
+podman run --runtime=wasmtime --annotation module.wasm.image/variant=wasm myapp.wasm
+```
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    RUSTOS Container Stack                    │
+├─────────────────────────────────────────────────────────────┤
+│  Orchestration: Kubernetes (CRI-O) / Podman / Buildah       │
+├─────────────────────────────────────────────────────────────┤
+│  Runtime: containerd → crun / youki / wasmtime              │
+├─────────────────────────────────────────────────────────────┤
+│  Images: OCI Builder (xbps) → Registry → Cosign             │
+├─────────────────────────────────────────────────────────────┤
+│  Base: Distroless (musl/glibc/scratch)                      │
+├─────────────────────────────────────────────────────────────┤
+│  Network: CNI / Netavark / Pasta                            │
+│  Storage: OverlayFS (fuse-overlayfs)                        │
+│  Supervision: runit                                         │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ## Configuration
 
-### Main Configuration Files
+All components are configured via TOML/YAML files in `config/`:
 
-| Component | Config File | Description |
-|-----------|-------------|-------------|
-| containerd | `/etc/containerd/config.toml` | Rootless containerd config |
-| Podman | `/etc/containers/containers.conf` | Rootless Podman config |
-| CRI-O | `/etc/crio/crio.conf` | Kubernetes CRI runtime config |
-| Registry | `/etc/registry/config.yml` | Distribution registry config |
-| wasmtime | `/etc/wasmtime/config.toml` | WASM runtime config |
-| Runtimes | `/etc/containers/runtimes.conf` | crun/youki/runc config |
+- `containerd.toml` - containerd configuration
+- `podman-containers.conf` - Podman configuration
+- `registry.yml` - Registry configuration
+- `wasmtime.toml` - Wasmtime configuration
+- `cosign.yaml` - Cosign configuration
+- `oci-builder.toml` - OCI builder configuration
 
-### Runit Services
-
-Services are installed to `/etc/runit/sv/containers/` and linked to `/etc/runit/runsvdir/default/`:
-
-```
-containers/
-├── fuse-overlayfs    # Overlay filesystem daemon
-├── containerd        # Containerd runtime
-├── podman            # Podman REST API socket
-├── podman-docker     # Podman Docker-compatible socket
-├── crio              # CRI-O Kubernetes runtime
-├── registry          # Container registry
-├── buildah           # Buildah environment
-└── wasmtime          # WASM runtime
-```
-
-### Service Management
+## Building from Source
 
 ```bash
-# Start specific services
-sudo ./scripts/container-manager.sh start containerd podman
+# Build all components
+cargo build --release --workspace
 
-# Stop services
-sudo ./scripts/container-manager.sh stop registry
-
-# Restart services
-sudo ./scripts/container-manager.sh restart crio
-
-# View logs
-./scripts/container-manager.sh logs containerd
+# Build specific component
+cargo build --release -p rustos-oci-builder
+cargo build --release -p rustos-crio
+cargo build --release -p rustos-wasmtime
 ```
 
-## Rootless Configuration
-
-### User Namespace Setup
+## Testing
 
 ```bash
-# /etc/subuid
-user:100000:65536
+# Run unit tests
+cargo test --workspace
 
-# /etc/subgid
-user:100000:65536
+# Run integration tests (requires root)
+sudo ./scripts/test-containers.sh
 ```
-
-### Kernel Parameters
-
-```bash
-# /etc/sysctl.d/99-containers.conf
-user.max_user_namespaces=28633
-kernel.unprivileged_userns_clone=1
-```
-
-## Image Signing
-
-### Generate Keys
-
-```bash
-./cosign/cosign.sh generate-key
-```
-
-### Sign Images
-
-```bash
-./cosign/cosign.sh sign -i registry.rustos.local/nginx:latest
-```
-
-### Verify Images
-
-```bash
-./cosign/cosign.sh verify -i registry.rustos.local/nginx:latest
-```
-
-## WASM/WASI Workloads
-
-```bash
-# Build WASM module
-rustup target add wasm32-wasi
-cargo build --target wasm32-wasi --release
-
-# Run with wasmtime
-wasmtime run target/wasm32-wasi/release/app.wasm
-
-# Run as container (requires containerd with wasmtime runtime)
-nerdctl --address /run/user/1000/containerd/containerd.sock \
-    run --runtime=io.containerd.wasmtime.v1 \
-    --platform=wasi/wasm32 \
-    my-wasm-app:latest
-```
-
-## Kubernetes Integration
-
-### Configure kubelet for CRI-O
-
-```yaml
-# /var/lib/kubelet/config.yaml
-containerRuntimeEndpoint: "unix:///run/user/1000/crio/crio.sock"
-imageServiceEndpoint: "unix:///run/user/1000/crio/crio.sock"
-```
-
-### RuntimeClass for WASM
-
-```yaml
-apiVersion: node.k8s.io/v1
-kind: RuntimeClass
-metadata:
-  name: wasmtime
-handler: wasmtime
-```
-
-## Security Features
-
-- **Rootless**: All services run as non-root user
-- **User Namespaces**: Full UID/GID mapping isolation
-- **Seccomp**: Default deny profiles for all runtimes
-- **Capabilities**: Minimal capability sets
-- **Read-only RootFS**: Distroless images are immutable
-- **Image Signing**: Cosign/Sigstore verification
-- **No systemd**: Pure runit supervision
 
 ## Directory Structure
 
 ```
-/home/user/rustos/containers/
-├── config/              # Configuration files
-│   ├── containerd.toml
-│   ├── podman-containers.conf
-│   └── ...
-├── quadlet/             # Quadlet service definitions
-├── oci-builder/         # OCI image builder scripts
-├── distroless/          # Distroless base images
-├── buildah/             # Buildah integration
-├── registry/            # Registry server config
-├── cosign/              # Image signing scripts
-├── crio/                # CRI-O config
-├── wasm/                # WASM/WASI config
-├── runtimes/            # Runtime configs (crun, youki)
-├── runit-services/      # Runit service definitions
-├── scripts/             # Management scripts
-└── README.md
+containers/
+├── config/                 # Configuration files
+├── quadlet/               # Quadlet service definitions
+├── runit-services/        # Runit service definitions
+├── scripts/               # Setup and utility scripts
+├── distroless/            # Distroless Dockerfiles
+├── oci-builder/           # OCI builder scripts
+├── buildah/               # Buildah integration scripts
+├── wasm/                  # Wasmtime configuration
+├── cosign/                # Cosign configuration
+├── crio/                  # CRI-O implementation
+├── runtimes/
+│   ├── crun/              # crun integration
+│   └── youki/             # youki integration
+└── crates/
+    ├── rootless/          # Rootless container support
+    ├── oci-builder/       # OCI image builder
+    ├── distroless/        # Distroless base images
+    ├── buildah/           # Buildah integration
+    ├── registry/          # Container registry
+    ├── cosign/            # Image signing
+    └── wasmtime/          # WASM runtime
 ```
 
-## Troubleshooting
+## Security Features
 
-### Check Service Status
-
-```bash
-./scripts/container-manager.sh status all
-./scripts/container-manager.sh health
-```
-
-### View Logs
-
-```bash
-# Service logs via svlogd
-tail -f /etc/runit/sv/containers/containerd/log/main/current
-
-# Or via container-manager
-./scripts/container-manager.sh logs containerd
-```
-
-### Common Issues
-
-1. **fuse-overlayfs not starting**: Check kernel FUSE support and user permissions
-2. **containerd socket missing**: Verify fuse-overlayfs is running first
-3. **Permission denied**: Check `/etc/subuid` and `/etc/subgid` mappings
-4. **Registry TLS errors**: Regenerate certificates or configure CA trust
-
-## Development
-
-### Adding New Runtimes
-
-1. Add runtime config to `runtimes/runtimes.conf`
-2. Create runit service in `runit-services/`
-3. Register with containerd/CRI-O in their configs
-4. Run `container-manager.sh setup` to install
-
-### Extending Base Images
-
-Edit `distroless/Dockerfile.musl-busybox` or use `oci-builder/build-oci-image.sh` with custom packages.
+- **Rootless by default** - All containers run without root privileges
+- **User namespaces** - UID/GID mapping for isolation
+- **Cgroup v2** - Resource limits and delegation
+- **Seccomp profiles** - Syscall filtering
+- **Image signing** - Cosign with keyless and key-based signing
+- **SBOM generation** - Software Bill of Materials
+- **SLSA provenance** - Supply chain attestation
+- **TLS everywhere** - Registry, API, and inter-service communication
 
 ## License
 
-MIT License - see LICENSE file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create feature branch
-3. Make changes with tests
-4. Submit pull request
-
-## Support
-
-- Issues: https://github.com/rustos/containers/issues
-- Documentation: https://docs.rustos.local/containers
+Apache-2.0 OR MIT

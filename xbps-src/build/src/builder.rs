@@ -477,7 +477,7 @@ impl Builder {
         ]).await?;
 
         // Install binaries
-        let target_dir = if let Some(ref target) = self.config.target {
+        let _target_dir = if let Some(ref target) = self.config.target {
             format!("target/{}/{}", target, profile)
         } else {
             format!("target/{}", profile)
@@ -494,7 +494,7 @@ impl Builder {
     }
 
     /// Run Go build
-    async fn run_go_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    async fn run_go_build(&self, chroot: &Chroot, _template: &Template) -> Result<()> {
         chroot.run_command("go", &["build", "-v", "./..."]).await?;
 
         // Install
@@ -504,7 +504,7 @@ impl Builder {
     }
 
     /// Run Python build
-    async fn run_python_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    async fn run_python_build(&self, chroot: &Chroot, _template: &Template) -> Result<()> {
         // Check for pyproject.toml or setup.py
         let has_pyproject = chroot.config.build_dir.join("pyproject.toml").exists();
         let has_setup = chroot.config.build_dir.join("setup.py").exists();
@@ -521,7 +521,7 @@ impl Builder {
     }
 
     /// Run Perl build
-    async fn run_perl_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    async fn run_perl_build(&self, chroot: &Chroot, _template: &Template) -> Result<()> {
         if chroot.config.build_dir.join("Makefile.PL").exists() {
             chroot.run_command("perl", &["Makefile.PL", "INSTALLDIRS=vendor"]).await?;
             chroot.run_command("make", &["-j", &self.config.jobs.to_string()]).await?;
@@ -812,7 +812,7 @@ impl Builder {
         let lines: Vec<&str> = content.lines().collect();
         let mut new_lines = Vec::new();
         let mut in_checksums = false;
-        let mut checksum_idx = 0;
+        let _checksum_idx = 0;
 
         for line in lines {
             let trimmed = line.trim();
