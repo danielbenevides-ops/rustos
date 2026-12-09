@@ -115,7 +115,7 @@ jobs:
         run: |
           cd xbps-src
           # Run binary-bootstrap using the built binary directly (built in xbps-src/build/)
-          ../build/target/release/xbps-src binary-bootstrap
+          build/target/release/xbps-src binary-bootstrap
           
       - name: Build packages
         id: build
