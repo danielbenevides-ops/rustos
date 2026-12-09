@@ -1,0 +1,279 @@
+# uefi-boot.yml - GitHub Actions workflow for UEFI boot testing
+# Place in .github/workflows/uefi-boot.yml
+
+name: UEFI Boot Test
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '**.iso'
+      - 'tests/qemu/**'
+      - '.github/workflows/uefi-boot.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '**.iso'
+      - 'tests/qemu/**'
+      - '.github/workflows/uefi-boot.yml'
+  workflow_dispatch:
+    inputs:
+      iso_path:
+        description: 'Path to ISO file (relative to repo root)'
+        required: false
+        default: 'rustos.iso'
+      timeout:
+        description: 'Boot timeout in seconds'
+        required: false
+        default: '180'
+
+env:
+  QEMU_BIN: qemu-system-x86_64
+  TEST_DIR: tests/qemu
+  ARTIFACT_DIR: test-results
+
+jobs:
+  uefi-boot-test:
+    name: UEFI Boot Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up QEMU/KVM
+        uses: vatertot/qemu-action@v1
+        with:
+          platform: linux/amd64
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-system-x86 \
+            qemu-utils \
+            ovmf \
+            netcat-openbsd \
+            python3 \
+            python3-pip \
+            ffmpeg
+          
+          pip3 install --user pillow vncdotool || true
+      
+      - name: Verify KVM and OVMF
+        run: |
+          echo "=== KVM Status ==="
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM available"
+            ls -la /dev/kvm
+          else
+            echo "KVM not available, will use TCG"
+          fi
+          
+          echo ""
+          echo "=== OVMF Files ==="
+          ls -la /usr/share/OVMF/ 2>/dev/null || echo "OVMF not in /usr/share/OVMF/"
+          ls -la /usr/share/edk2/ovmf/ 2>/dev/null || echo "OVMF not in /usr/share/edk2/ovmf/"
+          ls -la /usr/share/qemu/OVMF* 2>/dev/null || echo "OVMF not in /usr/share/qemu/"
+      
+      - name: Get ISO path
+        id: iso
+        run: |
+          ISO="${{ github.event.inputs.iso_path || 'rustos.iso' }}"
+          if [ ! -f "$ISO" ] && [ -f "rustos.iso" ]; then
+            ISO="rustos.iso"
+          fi
+          echo "iso_path=$ISO" >> $GITHUB_OUTPUT
+          echo "Using ISO: $ISO"
+          ls -lh "$ISO"
+      
+      - name: Make test scripts executable
+        run: |
+          chmod +x ${{ env.TEST_DIR }}/*.sh
+          chmod +x ${{ env.TEST_DIR }}/scripts/boot/*.py
+      
+      - name: Run UEFI boot test (Shell)
+        id: test_shell
+        run: |
+          ISO="${{ steps.iso.outputs.iso_path }}"
+          TIMEOUT="${{ github.event.inputs.timeout || 180 }}"
+          
+          echo "Running UEFI boot test with shell script..."
+          echo "ISO: $ISO, Timeout: ${TIMEOUT}s"
+          
+          cd ${{ env.TEST_DIR }}
+          if timeout $((TIMEOUT + 60)) bash "./uefi_boot_test.sh" "$ISO" "$TIMEOUT"; then
+            echo "status=passed" >> $GITHUB_OUTPUT
+            TEST_RESULT=0
+          else
+            TEST_RESULT=$?
+            echo "status=failed" >> $GITHUB_OUTPUT
+          fi
+          
+          exit $TEST_RESULT
+        env:
+          QEMU_BIN: ${{ env.QEMU_BIN }}
+      
+      - name: Run UEFI boot test (Python)
+        id: test_python
+        if: always() && steps.test_shell.outputs.status == 'failed'
+        run: |
+          ISO="${{ steps.iso.outputs.iso_path }}"
+          TIMEOUT="${{ github.event.inputs.timeout || 180 }}"
+          
+          echo "Shell test failed, trying Python implementation..."
+          echo "ISO: $ISO, Timeout: ${TIMEOUT}s"
+          
+          cd ${{ env.TEST_DIR }}
+          python3 scripts/boot/uefi_boot.py "$ISO" \
+            --timeout "$TIMEOUT" \
+            --artifacts "../${{ env.ARTIFACT_DIR }}" \
+            --verbose || true
+      
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uefi-boot-artifacts
+          path: |
+            ${{ env.ARTIFACT_DIR }}/**
+            ${{ env.TEST_DIR }}/*.log
+          retention-days: 7
+      
+      - name: Upload serial logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uefi-boot-serial
+          path: |
+            **/serial.log
+            **/*serial*.log
+          retention-days: 7
+      
+      - name: Capture screenshot on failure
+        if: failure()
+        run: |
+          echo "Test failed, capturing screenshot..."
+          python3 ${{ env.TEST_DIR }}/screenshot.py 5900 ${{ env.ARTIFACT_DIR }} \
+            --test "uefi-boot" --status FAILED --timeout 15 || true
+      
+      - name: Summary
+        if: always()
+        run: |
+          STATUS="${{ steps.test_shell.outputs.status }}"
+          echo "## UEFI Boot Test Result" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Test | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| UEFI Boot | $STATUS |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "$STATUS" = "passed" ]; then
+            echo "✅ **UEFI Boot test passed!**" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **UEFI Boot test failed**" >> $GITHUB_STEP_SUMMARY
+          fi
+
+
+  # Windows-specific UEFI test
+  windows-uefi-test:
+    name: Windows UEFI Boot Test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: rustos
+      
+      - name: Install QEMU on Windows
+        run: |
+          choco install qemu -y --version 8.2.0
+          echo "C:\Program Files\qemu" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      
+      - name: Get ISO path
+        id: iso
+        run: |
+          $ISO = "${{ github.event.inputs.iso_path }}"
+          if (-not (Test-Path $ISO) -and (Test-Path "rustos.iso")) {
+            $ISO = "rustos.iso"
+          }
+          echo "iso_path=$ISO" >> $env:GITHUB_OUTPUT
+      
+      - name: Run UEFI boot test on Windows
+        run: |
+          cd rustos/tests/qemu
+          $env:QEMU_BIN = "qemu-system-x86_64.exe"
+          $env:OVMF_CODE = "C:\Program Files\qemu\share\qemu\OVMF_CODE.fd"
+          $env:OVMF_VARS = "C:\Program Files\qemu\share\qemu\OVMF_VARS.fd"
+          bash ./uefi_boot_test.sh "${{ steps.iso.outputs.iso_path }}" 180
+      
+      - name: Upload Windows test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-uefi-test-logs
+          path: rustos/tests/qemu/*.log
+          retention-days: 7
+
+
+# Reusable workflow for external use
+# Place in .github/workflows/uefi-boot-reusable.yml
+---
+name: Reusable UEFI Boot Test
+
+on:
+  workflow_call:
+    inputs:
+      iso_path:
+        description: 'Path to ISO file'
+        required: true
+        type: string
+      timeout:
+        description: 'Boot timeout in seconds'
+        required: false
+        default: '180'
+        type: string
+    outputs:
+      test_status:
+        description: 'Test status (passed/failed)'
+        value: ${{ jobs.uefi-boot.outputs.status }}
+    secrets:
+      GH_TOKEN:
+        required: false
+
+jobs:
+  uefi-boot:
+    name: UEFI Boot Test
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.test.outputs.status }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Set up QEMU
+        uses: vatertot/qemu-action@v1
+      
+      - name: Install deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y \
+            qemu-system-x86 qemu-utils ovmf netcat-openbsd python3 python3-pip ffmpeg
+      
+      - name: Run UEFI boot test
+        id: test
+        run: |
+          cd ${{ github.workspace }}/tests/qemu
+          chmod +x uefi_boot_test.sh
+          if timeout $(( ${{ inputs.timeout }} + 60 )) bash ./uefi_boot_test.sh "${{ inputs.iso_path }}" "${{ inputs.timeout }}"; then
+            echo "status=passed" >> $GITHUB_OUTPUT
+          else
+            echo "status=failed" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: uefi-boot-results
+          path: tests/qemu/artifacts/**

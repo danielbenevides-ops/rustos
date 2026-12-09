@@ -11,6 +11,8 @@ mod lint;
 
 use template::Template;
 use builder::{Builder, BuildConfig, BuildResult};
+use chroot::Chroot;
+use repo::{Repository, RepoConfig};
 use lint::{Linter, LintConfig};
 use num_cpus;
 

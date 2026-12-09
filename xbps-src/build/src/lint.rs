@@ -2,6 +2,8 @@ use anyhow::Result;
 use regex::Regex;
 use std::collections::HashSet;
 
+use crate::template::Template;
+
 /// Lint configuration
 #[derive(Debug, Clone)]
 pub struct LintConfig {

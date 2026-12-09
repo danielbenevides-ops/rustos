@@ -1,96 +1,62 @@
-# Initramfs Generator Profile
-# This is a TOML configuration file for initramfs-rust
-
 name = "default"
 version = "1.0"
-description = "Default initramfs profile for general-purpose systems"
+description = "Default initramfs profile"
 
-# Kernel configuration
 [kernel]
-# Kernel version (auto-detect if not specified)
-# version = "6.5.0-arch1-1"
-# Kernel command line parameters
-# command_line = "quiet splash"
-# Additional module directories
-module_dirs = ["/lib/modules", "/usr/lib/modules"]
-# Built-in kernel modules (always included)
+module_dirs = [
+    "/lib/modules",
+    "/usr/lib/modules",
+]
 builtin_modules = []
 
-# Module configuration
 [modules]
-# Modules to include by name
-include = ["base", "busybox", "kmod", "udevd"]
-# Modules to exclude
+include = [
+    "base",
+    "busybox",
+    "kmod",
+]
 exclude = []
-# Module categories to include
-categories = ["base", "busybox", "kmod", "udevd"]
-# Extra binaries to include
+categories = [
+    "base",
+    "busybox",
+    "kmod",
+]
 extra_binaries = []
-# Extra libraries to include
 extra_libraries = []
-# Extra config files/directories to include
-extra_configs = ["/etc/modprobe.d", "/etc/modules-load.d"]
+extra_configs = []
 
-# Firmware configuration
 [firmware]
-# Specific firmware files to include
 include = []
-# Firmware files to exclude
 exclude = []
-# Firmware packages to include (see known_firmware.rs)
-packages = ["intel-wifi", "amd-gpu", "ethernet", "bluetooth", "storage"]
-# Extra firmware directories
+packages = [
+    "intel-wifi",
+    "amd-gpu",
+    "ethernet",
+]
 extra_dirs = []
 
-# Compression configuration
 [compression]
-# Algorithm: zstd, gzip, xz, lz4, none
 algorithm = "zstd"
-# Compression level (algorithm-specific)
-# level = 3
-# Number of threads (0 = auto)
-# threads = 0
 
-# Microcode configuration
 [microcode]
-# Enable microcode loading
 enabled = true
-# Vendor: "intel", "amd", "auto"
 vendor = "auto"
-# Create early initrd with microcode
 early_initrd = true
-# Extra microcode paths
 extra_paths = []
 
-# Hook configuration
 [hooks]
-# Built-in hook sets to enable
 builtin = ["default"]
-# Custom hooks
 custom = []
-# Hook script directories
 directories = ["/etc/initramfs/hooks"]
 
-# Output configuration
 [output]
-# Output filename pattern (variables: {kernel}, {version}, {date})
 filename = "initramfs-{kernel}.img"
-# Output directory
 directory = "."
-# Create symlinks
 create_symlinks = true
-# Symlink names
 symlink_names = ["initramfs.img"]
 
-# Build configuration
 [build]
-# Parallel build
 parallel = true
-# Number of jobs (0 = auto)
-# jobs = 0
-# Verbose output
 verbose = false
-# Dry run (don't create output)
 dry_run = false
-# Keep temporary files
 keep_temp = false

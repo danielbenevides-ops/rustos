@@ -53,8 +53,16 @@ BUILTIN_TESTS = {
     "boot": TestConfig(
         name="boot_test",
         script="boot_test.sh",
-        description="Boot ISO and wait for login prompt",
+        description="Boot ISO and wait for login prompt (BIOS)",
         timeout=120,
+        requires_network=False,
+        requires_storage=False,
+    ),
+    "uefi-boot": TestConfig(
+        name="uefi_boot_test",
+        script="uefi_boot_test.sh",
+        description="Boot ISO with OVMF UEFI firmware and wait for login prompt",
+        timeout=180,
         requires_network=False,
         requires_storage=False,
     ),

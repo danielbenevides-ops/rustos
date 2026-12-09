@@ -1,0 +1,117 @@
+name = "rustos"
+version = "1.0"
+description = "RUSTOS initramfs profile with full kernel support"
+
+[kernel]
+version = "6.12.11"
+command_line = "root=LABEL=RUSTOS_ROOT rw quiet initrd=initramfs-linux.img"
+module_dirs = [
+    "/lib/modules",
+    "/usr/lib/modules",
+    "H:/rustos/target/kernel/6.12.11",
+]
+builtin_modules = []
+
+[modules]
+include = [
+    "base",
+    "busybox",
+    "kmod",
+    "udev",
+    "filesystem",
+    "network",
+    "crypto",
+]
+exclude = []
+categories = [
+    "base",
+    "busybox",
+    "kmod",
+    "udev",
+    "filesystem",
+    "network",
+    "crypto",
+]
+extra_binaries = [
+    "busybox",
+    "sh",
+    "mount",
+    "umount",
+    "switch_root",
+    "cryptsetup",
+    "dmsetup",
+    "mdadm",
+    "iscsistart",
+    "udevd",
+    "udevadm",
+    "modprobe",
+    "lsmod",
+    "insmod",
+    "rmmod",
+    "blkid",
+    "findfs",
+    "fsck",
+    "fsck.ext4",
+    "fsck.xfs",
+    "fsck.btrfs",
+    "kexec",
+    "reboot",
+    "poweroff",
+]
+extra_libraries = []
+extra_configs = []
+
+[firmware]
+include = []
+exclude = []
+packages = [
+    "intel-wifi",
+    "amd-gpu",
+    "ethernet",
+]
+extra_dirs = [
+    "/usr/lib/firmware",
+    "/lib/firmware",
+]
+
+[compression]
+algorithm = "zstd"
+level = 19
+threads = 0
+
+[microcode]
+enabled = true
+vendor = "auto"
+early_initrd = true
+extra_paths = []
+
+[hooks]
+builtin = [
+    "base",
+    "udevd",
+    "autodetect",
+    "modconf",
+    "block",
+    "filesystems",
+    "keyboard",
+    "fsck",
+    "resume",
+]
+custom = []
+directories = [
+    "/usr/lib/dracut/modules.d",
+    "/lib/dracut/modules.d",
+]
+
+[output]
+filename = "initramfs-{kernel}.img"
+directory = "H:/rustos/dist/initramfs"
+create_symlinks = true
+symlink_names = ["initramfs.img"]
+
+[build]
+parallel = true
+jobs = 4
+verbose = true
+dry_run = false
+keep_temp = false
