@@ -62,12 +62,13 @@ impl Chroot {
         // Install base packages if needed
         Self::install_base_packages(&config).await?;
 
+        let build_dir = config.build_dir.clone();
         Ok(Self {
             config,
             destdir,
             entered: false,
             env: Vec::new(),
-            workdir: config.build_dir.clone(),
+            workdir: build_dir,
         })
     }
 

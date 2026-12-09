@@ -152,6 +152,15 @@ impl TemplateParser {
                 continue;
             }
 
+            // Handle multi-line quoted variable assignments:
+            //   var="line one
+            //   line two"
+            if let Some((key, value, consumed)) = self.parse_multiline_assignment(&lines, i) {
+                self.set_variable(template, &key, &value)?;
+                i += consumed;
+                continue;
+            }
+
             // Handle multi-line variable assignments
             if let Some((key, value)) = self.parse_assignment(line) {
                 self.set_variable(template, &key, &value)?;
@@ -210,6 +219,45 @@ impl TemplateParser {
         None
     }
 
+    /// Parse a quoted assignment whose value spans multiple lines:
+    /// `var="...` on `start`, accumulating lines until the matching closing quote.
+    /// Returns (key, value, lines_consumed) if `start` opens an unterminated quoted
+    /// value; returns None for single-line or non-quoted assignments (handled by
+    /// `parse_assignment`).
+    fn parse_multiline_assignment(
+        &self,
+        lines: &[&str],
+        start: usize,
+    ) -> Option<(String, String, usize)> {
+        let line = lines[start].trim();
+        let re = Regex::new(r#"^(\w+)=["'](.*)$"#).unwrap();
+        let caps = re.captures(line)?;
+        let key = caps[1].to_string();
+        let mut value = caps[2].to_string();
+        let quote = if line.contains('"') { '"' } else { '\'' };
+
+        // Already closed on the same line -> not multiline, let parse_assignment handle it.
+        if value.ends_with(quote) {
+            return None;
+        }
+
+        let mut i = start + 1;
+        while i < lines.len() {
+            let next = lines[i].trim();
+            if next.ends_with(quote) {
+                value.push('\n');
+                value.push_str(&next[..next.len() - 1]);
+                i += 1;
+                break;
+            }
+            value.push('\n');
+            value.push_str(next);
+            i += 1;
+        }
+
+        Some((key, value, i - start))
+    }
+
     /// Check if line starts a function definition
     fn is_function_start(&self, line: &str) -> bool {
         line.ends_with("() {") || line.ends_with("() { ")
@@ -247,7 +295,11 @@ impl TemplateParser {
     }
 
     /// Parse a named function
-    fn parse_named_function(&self, lines: &[&str], start: usize) -> Result<(String, String, usize)> {
+    fn parse_named_function(
+        &self,
+        lines: &[&str],
+        start: usize,
+    ) -> Result<(String, String, usize)> {
         let line = lines[start].trim();
         let func_name = line.split("()").next().unwrap_or("").trim().to_string();
 
@@ -272,7 +324,10 @@ impl TemplateParser {
             "build_prefix" => template.build_prefix = Some(value.to_string()),
             "noarch" => template.noarch = value == "yes" || value == "true" || value == "1",
             "restricted" => template.restricted = value == "yes" || value == "true" || value == "1",
-            _ if key.ends_with("depends") || key.ends_with("makedepends") || key.ends_with("hostmakedepends") => {
+            _ if key.ends_with("depends")
+                || key.ends_with("makedepends")
+                || key.ends_with("hostmakedepends") =>
+            {
                 let items = self.parse_array(value);
                 match key {
                     "depends" => template.depends = items,
@@ -291,6 +346,7 @@ impl TemplateParser {
             _ if key == "build_wrapper" => template.build_wrapper = self.parse_array(value),
             _ if key == "distfiles" => template.distfiles = self.parse_array(value),
             _ if key == "checksums" => template.checksums = self.parse_array(value),
+            _ if key == "checksum" => template.checksums.push(value.to_string()),
             _ if key == "source" => {
                 // Handle source array
                 let items = self.parse_array(value);
@@ -324,6 +380,11 @@ impl TemplateParser {
             "post_install" => template.post_install = Some(script),
             "pre_remove" => template.pre_remove = Some(script),
             "post_remove" => template.post_remove = Some(script),
+            // xbps-src real phase hooks: preserved verbatim (and later variable-
+            // resolved) in env so builder.rs can pick them up unchanged.
+            "do_configure" | "do_build" | "do_install" => {
+                template.env.insert(format!("func_{}", name), script);
+            }
             _ => {
                 // Store as env or custom
                 template.env.insert(format!("func_{}", name), script);
@@ -343,6 +404,31 @@ impl TemplateParser {
         let vars = self.extract_variables(template);
         self.resolve_variables(template, &vars)?;
 
+        // Map distfiles into sources, associating checksums by index.
+        // Both `distfiles`/`checksums` (xbps-style) and `source`/`checksums`
+        // contribute to the same ordered source list.
+        if !template.distfiles.is_empty() {
+            for (idx, url) in template.distfiles.iter().enumerate() {
+                let filename = url.split('/').last().map(|s| s.to_string());
+                let checksum = template.checksums.get(idx).cloned();
+                template.sources.push(Source {
+                    url: url.clone(),
+                    checksum,
+                    filename,
+                });
+            }
+        }
+
+        // Associate checksums with explicit `source` entries by index when the
+        // source itself has no checksum yet.
+        if template.distfiles.is_empty() && !template.checksums.is_empty() {
+            for (idx, source) in template.sources.iter_mut().enumerate() {
+                if source.checksum.is_none() {
+                    source.checksum = template.checksums.get(idx).cloned();
+                }
+            }
+        }
+
         Ok(())
     }
 
@@ -352,7 +438,10 @@ impl TemplateParser {
         vars.insert("pkgname".to_string(), template.pkgname.clone());
         vars.insert("version".to_string(), template.version.clone());
         vars.insert("revision".to_string(), template.revision.clone());
-        vars.insert("build_prefix".to_string(), template.build_prefix.clone().unwrap_or_default());
+        vars.insert(
+            "build_prefix".to_string(),
+            template.build_prefix.clone().unwrap_or_default(),
+        );
 
         // Add env vars
         for (k, v) in &template.env {
@@ -363,36 +452,105 @@ impl TemplateParser {
     }
 
     /// Resolve ${var} and $var in template strings
-    fn resolve_variables(&self, template: &mut Template, vars: &HashMap<String, String>) -> Result<()> {
+    fn resolve_variables(
+        &self,
+        template: &mut Template,
+        vars: &HashMap<String, String>,
+    ) -> Result<()> {
         let re = Regex::new(r"\$\{(\w+)\}|\$(\w+)").unwrap();
 
         let resolve = |s: &mut String| {
-            *s = re.replace_all(s, |caps: &regex::Captures| {
-                let var_name = caps.get(1).or_else(|| caps.get(2)).map(|m| m.as_str()).unwrap_or("");
-                vars.get(var_name).cloned().unwrap_or_default()
-            }).to_string();
+            *s = re
+                .replace_all(s, |caps: &regex::Captures| {
+                    let var_name = caps
+                        .get(1)
+                        .or_else(|| caps.get(2))
+                        .map(|m| m.as_str())
+                        .unwrap_or("");
+                    // Only substitute variables the template itself defines.
+                    // Unknown `$var`/`${var}` references (DESTDIR, JOBS,
+                    // FILESDIR, MAKE, shell loop variables such as `$d`/`$bin`,
+                    // ...) must survive verbatim so the build shell expands
+                    // them from its environment when the phase hook runs.
+                    // Erasing them here silently corrupted base-files and other
+                    // do_* scripts before they ever reached the shell.
+                    match vars.get(var_name) {
+                        Some(value) => value.clone(),
+                        None => caps[0].to_string(),
+                    }
+                })
+                .to_string();
         };
 
         resolve(&mut template.short_desc);
-        if let Some(ref mut s) = template.long_desc { resolve(s); }
-        if let Some(ref mut s) = template.homepage { resolve(s); }
-        if let Some(ref mut s) = template.build_script { resolve(s); }
-        if let Some(ref mut s) = template.pre_build { resolve(s); }
-        if let Some(ref mut s) = template.post_build { resolve(s); }
-        if let Some(ref mut s) = template.pre_install { resolve(s); }
-        if let Some(ref mut s) = template.post_install { resolve(s); }
-        if let Some(ref mut s) = template.pre_remove { resolve(s); }
-        if let Some(ref mut s) = template.post_remove { resolve(s); }
-        if let Some(ref mut s) = template.configure_script { resolve(s); }
+        if let Some(ref mut s) = template.long_desc {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.homepage {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.build_script {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.pre_build {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.post_build {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.pre_install {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.post_install {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.pre_remove {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.post_remove {
+            resolve(s);
+        }
+        if let Some(ref mut s) = template.configure_script {
+            resolve(s);
+        }
 
         for source in &mut template.sources {
             resolve(&mut source.url);
         }
+        for distfile in &mut template.distfiles {
+            resolve(distfile);
+        }
 
-        for dep in &mut template.depends { resolve(dep); }
-        for dep in &mut template.makedepends { resolve(dep); }
-        for dep in &mut template.hostmakedepends { resolve(dep); }
-        for dep in &mut template.checkdepends { resolve(dep); }
+        for dep in &mut template.depends {
+            resolve(dep);
+        }
+        for dep in &mut template.makedepends {
+            resolve(dep);
+        }
+        for dep in &mut template.hostmakedepends {
+            resolve(dep);
+        }
+        for dep in &mut template.checkdepends {
+            resolve(dep);
+        }
+
+        // Resolve variables inside preserved env values that carry build
+        // arguments/targets or do_* phase hooks, so they are not left with
+        // literal ${...} after parsing. They are kept verbatim otherwise.
+        for (key, value) in template.env.iter_mut() {
+            let should_resolve = key.starts_with("func_do_")
+                || matches!(
+                    key.as_str(),
+                    "configure_args"
+                        | "make_build_args"
+                        | "make_install_args"
+                        | "make_build_target"
+                        | "make_install_target"
+                );
+            if should_resolve {
+                resolve(value);
+            }
+        }
 
         Ok(())
     }
@@ -485,7 +643,11 @@ impl std::fmt::Display for Template {
             writeln!(f, "Homepage: {}", hp)?;
         }
         writeln!(f, "License: {}", self.license.join(", "))?;
-        writeln!(f, "Build Style: {}", self.build_style.as_deref().unwrap_or("custom"))?;
+        writeln!(
+            f,
+            "Build Style: {}",
+            self.build_style.as_deref().unwrap_or("custom")
+        )?;
         writeln!(f, "Host Build Deps: {}", self.hostmakedepends.join(", "))?;
         writeln!(f, "Build Deps: {}", self.makedepends.join(", "))?;
         writeln!(f, "Run Deps: {}", self.depends.join(", "))?;
@@ -496,5 +658,183 @@ impl std::fmt::Display for Template {
         }
         writeln!(f, "Options: {}", self.options.join(", "))?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parser() -> TemplateParser {
+        TemplateParser::new(TemplateParserConfig {
+            templates_dir: PathBuf::from("templates"),
+        })
+    }
+
+    fn parse_str(content: &str) -> Template {
+        let p = parser();
+        let mut t = Template::default();
+        p.parse_content(content, &mut t).expect("parse_content");
+        t
+    }
+
+    #[test]
+    fn multiline_quoted_assignment_is_accumulated() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.0\nshort_desc=\"First line\nsecond line\nthird line\"\n",
+        );
+        assert_eq!(t.pkgname, "foo");
+        assert!(t.short_desc.contains("First line"));
+        assert!(t.short_desc.contains("second line"));
+        assert!(t.short_desc.contains("third line"));
+        assert_eq!(t.short_desc, "First line\nsecond line\nthird line");
+    }
+
+    #[test]
+    fn single_line_quoted_assignment_unchanged() {
+        let t = parse_str("pkgname=foo\nversion=1.0\nshort_desc=\"Single line desc\"\n");
+        assert_eq!(t.short_desc, "Single line desc");
+    }
+
+    #[test]
+    fn checksum_singular_is_accepted() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.0\ndistfiles=https://example.com/foo-1.0.tar.gz\nchecksum=sha256:deadbeef\n",
+        );
+        assert_eq!(t.checksums, vec!["sha256:deadbeef".to_string()]);
+        assert_eq!(t.sources.len(), 1);
+        assert_eq!(t.sources[0].checksum.as_deref(), Some("sha256:deadbeef"));
+    }
+
+    #[test]
+    fn distfiles_map_to_sources_with_checksums_by_index() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.0\n\
+             distfiles=\"https://example.com/a.tar.gz https://example.com/b.tar.gz\"\n\
+             checksums=\"sha256:aaa sha256:bbb\"\n",
+        );
+        assert_eq!(t.sources.len(), 2);
+        assert_eq!(t.sources[0].url, "https://example.com/a.tar.gz");
+        assert_eq!(t.sources[1].url, "https://example.com/b.tar.gz");
+        assert_eq!(t.sources[0].checksum.as_deref(), Some("sha256:aaa"));
+        assert_eq!(t.sources[1].checksum.as_deref(), Some("sha256:bbb"));
+        assert_eq!(t.sources[0].filename.as_deref(), Some("a.tar.gz"));
+        assert_eq!(t.sources[1].filename.as_deref(), Some("b.tar.gz"));
+    }
+
+    #[test]
+    fn source_checksums_associated_by_index_when_no_distfiles() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.0\n\
+             source=\"https://example.com/a.tar.gz https://example.com/b.tar.gz\"\n\
+             checksums=\"sha256:aaa sha256:bbb\"\n",
+        );
+        assert_eq!(t.sources.len(), 2);
+        assert_eq!(t.sources[0].checksum.as_deref(), Some("sha256:aaa"));
+        assert_eq!(t.sources[1].checksum.as_deref(), Some("sha256:bbb"));
+    }
+
+    #[test]
+    fn do_build_and_do_install_are_preserved_in_env() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.0\n\
+             do_configure() {\n    ./configure --prefix=/usr\n}\n\
+             do_build() {\n    make VERSION=${version}\n}\n\
+             do_install() {\n    make install\n}\n",
+        );
+        let cfg = t.env.get("func_do_configure").expect("func_do_configure");
+        let build = t.env.get("func_do_build").expect("func_do_build");
+        let install = t.env.get("func_do_install").expect("func_do_install");
+        assert!(cfg.contains("./configure --prefix=/usr"));
+        assert!(build.contains("make VERSION=1.0"));
+        assert!(install.contains("make install"));
+    }
+
+    #[test]
+    fn build_args_and_targets_preserved_in_env_without_truncation() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.0\n\
+             configure_args=\"--prefix=/usr --sysconfdir=/etc --disable-static\"\n\
+             make_build_args=\"-j4 all\"\n\
+             make_install_args=\"DESTDIR=/destdir install\"\n\
+             make_build_target=all\n\
+             make_install_target=install\n",
+        );
+        assert_eq!(
+            t.env.get("configure_args").map(String::as_str),
+            Some("--prefix=/usr --sysconfdir=/etc --disable-static")
+        );
+        assert_eq!(
+            t.env.get("make_build_args").map(String::as_str),
+            Some("-j4 all")
+        );
+        assert_eq!(
+            t.env.get("make_install_args").map(String::as_str),
+            Some("DESTDIR=/destdir install")
+        );
+        assert_eq!(
+            t.env.get("make_build_target").map(String::as_str),
+            Some("all")
+        );
+        assert_eq!(
+            t.env.get("make_install_target").map(String::as_str),
+            Some("install")
+        );
+    }
+
+    #[test]
+    fn distfiles_urls_resolved_with_version_variable() {
+        let t = parse_str(
+            "pkgname=foo\nversion=1.2\ndistfiles=https://example.com/foo-${version}.tar.gz\nchecksum=sha256:abc\n",
+        );
+        assert_eq!(t.sources.len(), 1);
+        assert_eq!(t.sources[0].url, "https://example.com/foo-1.2.tar.gz");
+    }
+
+    #[test]
+    fn phase_hooks_preserve_runtime_shell_variables() {
+        let t = parse_str(
+            "pkgname=base-files\nversion=1.0\n\
+             make_build_args=\"-j${JOBS}\"\n\
+             do_install() {\n    for d in bin etc; do\n        install -d -m 755 $DESTDIR/$d\n    done\n    ln -sf usr/bin ${DESTDIR}/bin\n    cp ${FILESDIR}/config ${DESTDIR}/etc/\n    make ${make_build_args} DESTDIR=${DESTDIR}\n}\n",
+        );
+        let install = t.env.get("func_do_install").expect("func_do_install");
+        assert!(
+            install.contains("$DESTDIR/$d"),
+            "DESTDIR/loop variable erased: {install}"
+        );
+        assert!(install.contains("${DESTDIR}/bin"), "{install}");
+        assert!(install.contains("${FILESDIR}/config"), "{install}");
+        // Template-known variables expand at parse time; runtime ${JOBS} and
+        // ${DESTDIR} stay literal for the build shell.
+        assert!(
+            install.contains("make -j${JOBS} DESTDIR=${DESTDIR}"),
+            "{install}"
+        );
+        assert_eq!(
+            t.env.get("make_build_args").map(String::as_str),
+            Some("-j${JOBS}")
+        );
+    }
+
+    #[test]
+    fn post_install_preserves_loop_and_destdir_variables() {
+        let t = parse_str(
+            "pkgname=kmod\nversion=1.0\n\
+             post_install() {\n    for tool in lsmod insmod; do\n        ln -sf kmod ${DESTDIR}/usr/bin/${tool}\n    done\n}\n",
+        );
+        let script = t.post_install.expect("post_install");
+        assert!(script.contains("${DESTDIR}/usr/bin/${tool}"), "{script}");
+    }
+
+    #[test]
+    fn known_template_variables_still_expand_in_phase_hooks() {
+        let t = parse_str(
+            "pkgname=foo\nversion=2.5\n\
+             do_build() {\n    make VERSION=${version} DESTDIR=${DESTDIR}\n}\n",
+        );
+        let build = t.env.get("func_do_build").expect("func_do_build");
+        assert!(build.contains("VERSION=2.5"), "{build}");
+        assert!(build.contains("DESTDIR=${DESTDIR}"), "{build}");
     }
 }

@@ -43,7 +43,11 @@ impl std::fmt::Display for LintIssue {
         } else {
             String::new()
         };
-        write!(f, "[{}] {}{}: {}", severity_str, self.code, loc, self.message)?;
+        write!(
+            f,
+            "[{}] {}{}: {}",
+            severity_str, self.code, loc, self.message
+        )?;
         if let Some(ref fix) = self.fix {
             write!(f, " (fix: {})", fix)?;
         }
@@ -195,13 +199,29 @@ impl Linter {
 
         // Known SPDX licenses
         let known_licenses = [
-            "MIT", "BSD-2-Clause", "BSD-3-Clause", "BSD-4-Clause",
-            "GPL-1.0-only", "GPL-2.0-only", "GPL-3.0-only",
-            "GPL-2.0-or-later", "GPL-3.0-or-later",
-            "LGPL-2.0-only", "LGPL-2.1-only", "LGPL-3.0-only",
-            "LGPL-2.0-or-later", "LGPL-2.1-or-later", "LGPL-3.0-or-later",
-            "Apache-2.0", "MPL-2.0", "CDDL-1.0", "EPL-2.0",
-            "ISC", "Zlib", "Unlicense", "Public Domain",
+            "MIT",
+            "BSD-2-Clause",
+            "BSD-3-Clause",
+            "BSD-4-Clause",
+            "GPL-1.0-only",
+            "GPL-2.0-only",
+            "GPL-3.0-only",
+            "GPL-2.0-or-later",
+            "GPL-3.0-or-later",
+            "LGPL-2.0-only",
+            "LGPL-2.1-only",
+            "LGPL-3.0-only",
+            "LGPL-2.0-or-later",
+            "LGPL-2.1-or-later",
+            "LGPL-3.0-or-later",
+            "Apache-2.0",
+            "MPL-2.0",
+            "CDDL-1.0",
+            "EPL-2.0",
+            "ISC",
+            "Zlib",
+            "Unlicense",
+            "Public Domain",
         ];
 
         for license in &template.license {
@@ -242,7 +262,10 @@ impl Linter {
                 issues.push(LintIssue {
                     severity: Severity::Warning,
                     code: "DUPLICATE_DEPENDENCY".to_string(),
-                    message: format!("Dependency '{}' listed in both depends and makedepends", dep),
+                    message: format!(
+                        "Dependency '{}' listed in both depends and makedepends",
+                        dep
+                    ),
                     line: None,
                     column: None,
                     fix: Some("Remove from makedepends if only needed at runtime".to_string()),
@@ -260,7 +283,9 @@ impl Linter {
                     message: format!("Versioned dependency '{}' not recommended in xbps", dep),
                     line: None,
                     column: None,
-                    fix: Some("Use virtual packages or minimum version via package revision".to_string()),
+                    fix: Some(
+                        "Use virtual packages or minimum version via package revision".to_string(),
+                    ),
                 });
             }
         }
@@ -311,9 +336,12 @@ impl Linter {
 
         for source in &template.sources {
             // Check URL format
-            if !source.url.starts_with("http://") && !source.url.starts_with("https://") &&
-               !source.url.starts_with("ftp://") && !source.url.starts_with("git://") &&
-               !source.url.starts_with("git+") {
+            if !source.url.starts_with("http://")
+                && !source.url.starts_with("https://")
+                && !source.url.starts_with("ftp://")
+                && !source.url.starts_with("git://")
+                && !source.url.starts_with("git+")
+            {
                 issues.push(LintIssue {
                     severity: Severity::Warning,
                     code: "UNUSUAL_SOURCE_URL".to_string(),
@@ -374,7 +402,8 @@ impl Linter {
                 code: "CHECKSUM_COUNT_MISMATCH".to_string(),
                 message: format!(
                     "Number of checksums ({}) doesn't match number of sources ({})",
-                    template.checksums.len(), template.sources.len()
+                    template.checksums.len(),
+                    template.sources.len()
                 ),
                 line: None,
                 column: None,
@@ -405,8 +434,17 @@ impl Linter {
         let mut issues = Vec::new();
 
         let valid_styles = [
-            "gnu", "gnu-configure", "meson", "cmake", "cargo", "go",
-            "python", "python3", "perl", "make", "custom",
+            "gnu",
+            "gnu-configure",
+            "meson",
+            "cmake",
+            "cargo",
+            "go",
+            "python",
+            "python3",
+            "perl",
+            "make",
+            "custom",
         ];
 
         if let Some(ref style) = template.build_style {
@@ -428,7 +466,8 @@ impl Linter {
                         issues.push(LintIssue {
                             severity: Severity::Warning,
                             code: "MISSING_MESON_DEP".to_string(),
-                            message: "Meson build style requires 'meson' in hostmakedepends".to_string(),
+                            message: "Meson build style requires 'meson' in hostmakedepends"
+                                .to_string(),
                             line: None,
                             column: None,
                             fix: Some("Add meson to hostmakedepends".to_string()),
@@ -438,7 +477,8 @@ impl Linter {
                         issues.push(LintIssue {
                             severity: Severity::Warning,
                             code: "MISSING_NINJA_DEP".to_string(),
-                            message: "Meson build style requires 'ninja' in hostmakedepends".to_string(),
+                            message: "Meson build style requires 'ninja' in hostmakedepends"
+                                .to_string(),
                             line: None,
                             column: None,
                             fix: Some("Add ninja to hostmakedepends".to_string()),
@@ -450,7 +490,8 @@ impl Linter {
                         issues.push(LintIssue {
                             severity: Severity::Warning,
                             code: "MISSING_CMAKE_DEP".to_string(),
-                            message: "CMake build style requires 'cmake' in hostmakedepends".to_string(),
+                            message: "CMake build style requires 'cmake' in hostmakedepends"
+                                .to_string(),
                             line: None,
                             column: None,
                             fix: Some("Add cmake to hostmakedepends".to_string()),
@@ -458,8 +499,9 @@ impl Linter {
                     }
                 }
                 "cargo" => {
-                    if !template.hostmakedepends.contains(&"rust".to_string()) &&
-                       !template.makedepends.contains(&"rust".to_string()) {
+                    if !template.hostmakedepends.contains(&"rust".to_string())
+                        && !template.makedepends.contains(&"rust".to_string())
+                    {
                         issues.push(LintIssue {
                             severity: Severity::Warning,
                             code: "MISSING_RUST_DEP".to_string(),
@@ -530,7 +572,10 @@ impl Linter {
                 issues.push(LintIssue {
                     severity: Severity::Style,
                     code: "BASHISM_DOUBLE_BRACKETS".to_string(),
-                    message: format!("{}:{} - Use single brackets [ ] for POSIX compliance", name, line_num),
+                    message: format!(
+                        "{}:{} - Use single brackets [ ] for POSIX compliance",
+                        name, line_num
+                    ),
                     line: Some(line_num),
                     column: None,
                     fix: Some("Replace [[ ]] with [ ]".to_string()),
@@ -543,7 +588,10 @@ impl Linter {
                     issues.push(LintIssue {
                         severity: Severity::Style,
                         code: "BASHISM_DOUBLE_EQUALS".to_string(),
-                        message: format!("{}:{} - Use single = for string comparison in [ ]", name, line_num),
+                        message: format!(
+                            "{}:{} - Use single = for string comparison in [ ]",
+                            name, line_num
+                        ),
                         line: Some(line_num),
                         column: None,
                         fix: Some("Replace == with =".to_string()),
@@ -573,7 +621,12 @@ impl Linter {
                 });
             }
 
-            if trimmed.contains("${") && (trimmed.contains("##") || trimmed.contains("%%") || trimmed.contains("#") || trimmed.contains("%")) {
+            if trimmed.contains("${")
+                && (trimmed.contains("##")
+                    || trimmed.contains("%%")
+                    || trimmed.contains("#")
+                    || trimmed.contains("%"))
+            {
                 // Parameter expansion is OK in POSIX but some forms are bash-specific
             }
 
@@ -581,7 +634,10 @@ impl Linter {
                 issues.push(LintIssue {
                     severity: Severity::Style,
                     code: "BASHISM_FUNCTION_KEYWORD".to_string(),
-                    message: format!("{}:{} - 'function' keyword is bash-specific", name, line_num),
+                    message: format!(
+                        "{}:{} - 'function' keyword is bash-specific",
+                        name, line_num
+                    ),
                     line: Some(line_num),
                     column: None,
                     fix: Some("Use 'func_name() {' instead".to_string()),
@@ -605,7 +661,10 @@ impl Linter {
                     issues.push(LintIssue {
                         severity: Severity::Style,
                         code: "BASHISM_SOURCE".to_string(),
-                        message: format!("{}:{} - 'source' is bash-specific, use '.'", name, line_num),
+                        message: format!(
+                            "{}:{} - 'source' is bash-specific, use '.'",
+                            name, line_num
+                        ),
                         line: Some(line_num),
                         column: None,
                         fix: Some("Replace 'source' with '.'".to_string()),
@@ -617,17 +676,44 @@ impl Linter {
             let var_re = Regex::new(r"\$(\w+)").unwrap();
             for cap in var_re.captures_iter(trimmed) {
                 let var = &cap[1];
-                if var.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) {
+                if var
+                    .chars()
+                    .next()
+                    .map(|c| c.is_uppercase())
+                    .unwrap_or(false)
+                {
                     // Check if it's a known environment variable
-                    let known_vars = ["PATH", "HOME", "USER", "SHELL", "TERM", "PWD", "OLDPWD",
-                        "CC", "CXX", "AR", "RANLIB", "STRIP", "PKG_CONFIG",
-                        "CFLAGS", "CXXFLAGS", "LDFLAGS", "CPPFLAGS",
-                        "MAKEFLAGS", "JOBS", "DESTDIR", "PREFIX"];
+                    let known_vars = [
+                        "PATH",
+                        "HOME",
+                        "USER",
+                        "SHELL",
+                        "TERM",
+                        "PWD",
+                        "OLDPWD",
+                        "CC",
+                        "CXX",
+                        "AR",
+                        "RANLIB",
+                        "STRIP",
+                        "PKG_CONFIG",
+                        "CFLAGS",
+                        "CXXFLAGS",
+                        "LDFLAGS",
+                        "CPPFLAGS",
+                        "MAKEFLAGS",
+                        "JOBS",
+                        "DESTDIR",
+                        "PREFIX",
+                    ];
                     if !known_vars.contains(&var) && !trimmed.contains(&format!("${}=", var)) {
                         issues.push(LintIssue {
                             severity: Severity::Info,
                             code: "POTENTIALLY_UNSET_VAR".to_string(),
-                            message: format!("{}:{} - Variable ${} may be unset", name, line_num, var),
+                            message: format!(
+                                "{}:{} - Variable ${} may be unset",
+                                name, line_num, var
+                            ),
                             line: Some(line_num),
                             column: None,
                             fix: Some("Use ${var:-default} or check if set".to_string()),
@@ -649,11 +735,17 @@ impl Linter {
             }
 
             // Check for rm -rf without caution
-            if trimmed.contains("rm -rf") && !trimmed.contains("DESTDIR") && !trimmed.contains("destdir") {
+            if trimmed.contains("rm -rf")
+                && !trimmed.contains("DESTDIR")
+                && !trimmed.contains("destdir")
+            {
                 issues.push(LintIssue {
                     severity: Severity::Warning,
                     code: "DANGEROUS_RM_RF".to_string(),
-                    message: format!("{}:{} - 'rm -rf' without DESTDIR is dangerous", name, line_num),
+                    message: format!(
+                        "{}:{} - 'rm -rf' without DESTDIR is dangerous",
+                        name, line_num
+                    ),
                     line: Some(line_num),
                     column: None,
                     fix: Some("Use 'rm -rf ${DESTDIR}/path' or verify path".to_string()),
@@ -669,9 +761,23 @@ impl Linter {
         let mut issues = Vec::new();
 
         let valid_options = [
-            "debug", "strip", "static", "shared", "docs", "man", "html",
-            "tests", "check", "bootstrap", "noarch", "keepempty", "nolibtool",
-            "noautoconf", "noautomake", "noreconf", "nopkgconfig",
+            "debug",
+            "strip",
+            "static",
+            "shared",
+            "docs",
+            "man",
+            "html",
+            "tests",
+            "check",
+            "bootstrap",
+            "noarch",
+            "keepempty",
+            "nolibtool",
+            "noautoconf",
+            "noautomake",
+            "noreconf",
+            "nopkgconfig",
         ];
 
         for option in &template.options {
@@ -688,7 +794,9 @@ impl Linter {
         }
 
         // Check for conflicting options
-        if template.options.contains(&"static".to_string()) && template.options.contains(&"shared".to_string()) {
+        if template.options.contains(&"static".to_string())
+            && template.options.contains(&"shared".to_string())
+        {
             issues.push(LintIssue {
                 severity: Severity::Warning,
                 code: "CONFLICTING_OPTIONS".to_string(),
@@ -712,7 +820,10 @@ impl Linter {
             issues.push(LintIssue {
                 severity: Severity::Warning,
                 code: "INVALID_PKGNAME".to_string(),
-                message: format!("Package name '{}' should be lowercase with hyphens/underscores", template.pkgname),
+                message: format!(
+                    "Package name '{}' should be lowercase with hyphens/underscores",
+                    template.pkgname
+                ),
                 line: None,
                 column: None,
                 fix: None,
@@ -772,7 +883,10 @@ impl Linter {
             ("post_install", template.post_install.as_deref()),
         ] {
             if let Some(script) = script {
-                if script.contains("chmod +s") || script.contains("chmod 4755") || script.contains("chmod 2755") {
+                if script.contains("chmod +s")
+                    || script.contains("chmod 4755")
+                    || script.contains("chmod 2755")
+                {
                     issues.push(LintIssue {
                         severity: Severity::Warning,
                         code: "SETUID_IN_SCRIPT".to_string(),
@@ -830,12 +944,31 @@ impl Linter {
 
         // Check for unused variables
         let used_vars: HashSet<String> = [
-            "pkgname", "version", "revision", "build_style", "short_desc",
-            "homepage", "license", "maintainer", "depends", "makedepends",
-            "hostmakedepends", "checkdepends", "sources", "checksums",
-            "options", "build_prefix", "configure_script", "make_cmd",
-            "make_install_cmd", "noarch", "archs",
-        ].iter().map(|s| s.to_string()).collect();
+            "pkgname",
+            "version",
+            "revision",
+            "build_style",
+            "short_desc",
+            "homepage",
+            "license",
+            "maintainer",
+            "depends",
+            "makedepends",
+            "hostmakedepends",
+            "checkdepends",
+            "sources",
+            "checksums",
+            "options",
+            "build_prefix",
+            "configure_script",
+            "make_cmd",
+            "make_install_cmd",
+            "noarch",
+            "archs",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
 
         for var in template.env.keys() {
             if !used_vars.contains(var) && !var.starts_with("func_") {
@@ -872,7 +1005,9 @@ impl LintFixer {
         // Sort issues by line number (descending) so fixes don't shift line numbers
         let mut sorted_issues = issues.to_vec();
         sorted_issues.sort_by(|a, b| {
-            b.line.unwrap_or(usize::MAX).cmp(&a.line.unwrap_or(usize::MAX))
+            b.line
+                .unwrap_or(usize::MAX)
+                .cmp(&a.line.unwrap_or(usize::MAX))
         });
 
         for issue in sorted_issues {

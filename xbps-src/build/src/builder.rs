@@ -146,8 +146,10 @@ impl Builder {
             return Ok(BuildResult::Skipped);
         }
 
-        // Build dependencies first
-        if !ignore_deps && !deps_only {
+        // Build dependencies first. `deps_only` still resolves and builds the
+        // dependency closure; it only skips building the requested package
+        // itself.
+        if !ignore_deps {
             Box::pin(self.build_dependencies(&template)).await?;
         }
 
@@ -185,16 +187,16 @@ impl Builder {
         Ok(())
     }
 
-    /// Check if a package is virtual (provided by system)
+    /// Check if a package is virtual (provided by the build host).
     fn is_virtual_package(&self, name: &str) -> bool {
-        // Common virtual packages
+        // Only host-provided toolchain packages and conventional virtual names
+        // belong here. Target packages such as `musl`, `glibc`, `base-files`,
+        // `base-system` and `linux-headers` are intentionally NOT listed:
+        // treating them as virtual silently dropped them from the minimal
+        // x86_64 closure (e.g. `base-files -> musl` was reduced to `base-files`
+        // alone).
         let virtual_pkgs = [
-            "base-files",
-            "base-system",
             "filesystem",
-            "glibc",
-            "linux-headers",
-            "musl",
             "gcc",
             "binutils",
             "make",
@@ -249,6 +251,11 @@ impl Builder {
         ));
         env.push(("JOBS".to_string(), self.config.jobs.to_string()));
         env.push(("MAKEFLAGS".to_string(), format!("-j{}", self.config.jobs)));
+        // xbps-src compatibility: templates invoke `${MAKE} ${MAKEJOBS}`
+        // directly (e.g. grub). The parser preserves these runtime references,
+        // so the phase environment must provide them.
+        env.push(("MAKE".to_string(), "make".to_string()));
+        env.push(("MAKEJOBS".to_string(), format!("-j{}", self.config.jobs)));
         env.push((
             "PATH".to_string(),
             "/usr/bin:/bin:/usr/sbin:/sbin".to_string(),
@@ -1507,6 +1514,14 @@ impl Builder {
             temp.insert(pkg.to_string());
 
             if let Some(template) = builder.templates.get(pkg) {
+                // Runtime dependencies must precede the package that needs them,
+                // otherwise a meta-package such as base-system/base-files could
+                // be emitted before its runtime payload (musl, runit, ...).
+                for dep in &template.depends {
+                    if all_deps.contains(dep) {
+                        visit(dep, all_deps, builder, order, temp, perm)?;
+                    }
+                }
                 for dep in &template.makedepends {
                     if all_deps.contains(dep) {
                         visit(dep, all_deps, builder, order, temp, perm)?;
@@ -1525,7 +1540,12 @@ impl Builder {
             Ok(())
         }
 
-        for pkg in &all_deps {
+        // Iterate in a deterministic (sorted) order: `all_deps` is a HashSet,
+        // so iterating it directly made the emitted build order nondeterministic
+        // for independent packages.
+        let mut roots: Vec<&String> = all_deps.iter().collect();
+        roots.sort();
+        for pkg in roots {
             if !perm.contains(pkg) {
                 visit(pkg, &all_deps, self, &mut order, &mut temp, &mut perm)?;
             }
@@ -1547,6 +1567,15 @@ impl Builder {
         all_deps.insert(package.to_string());
 
         let template = self.load_template_sync(package)?;
+        // Runtime dependencies are part of the install/build closure too. Without
+        // them `compute_build_order(["base-system"])` contained only the
+        // meta-package itself and none of its runtime payload (base-files,
+        // musl, runit, busybox, ...).
+        for dep in &template.depends {
+            if !self.is_virtual_package(dep) {
+                self.collect_dependencies(dep, all_deps, visited)?;
+            }
+        }
         for dep in &template.makedepends {
             if !self.is_virtual_package(dep) {
                 self.collect_dependencies(dep, all_deps, visited)?;
@@ -1559,5 +1588,175 @@ impl Builder {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    /// Hermetic template tree used to exercise the dependency graph without
+    /// touching the host or the real srcpkgs directory.
+    struct Fixture {
+        root: PathBuf,
+        config: BuildConfig,
+    }
+
+    impl Fixture {
+        fn new(tag: &str) -> Self {
+            let root = std::env::temp_dir().join(format!(
+                "xbps-src-builder-test-{tag}-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            let templates_dir = root.join("srcpkgs");
+            fs::create_dir_all(&templates_dir).unwrap();
+            let config = BuildConfig {
+                templates_dir,
+                build_dir: root.join("builddir"),
+                host_dir: root.join("hostdir"),
+                repo_dir: root.join("repo"),
+                jobs: 1,
+                target: None,
+                arch: Some("x86_64".to_string()),
+                lint: false,
+                keep_build_dir: false,
+            };
+            Fixture { root, config }
+        }
+
+        fn add_template(&self, name: &str, extra: &str) {
+            let dir = self.config.templates_dir.join(name);
+            fs::create_dir_all(&dir).unwrap();
+            let content = format!(
+                "pkgname={name}\nversion=1.0\nrevision=1\nbuild_style=meta\nshort_desc=\"{name}\"\n{extra}"
+            );
+            fs::write(dir.join("template"), content).unwrap();
+        }
+
+        async fn builder(&self) -> Builder {
+            Builder::new(self.config.clone()).await.unwrap()
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.root);
+        }
+    }
+
+    #[tokio::test]
+    async fn build_order_includes_runtime_dependencies() {
+        let fx = Fixture::new("runtime-deps");
+        fx.add_template("app", "depends=\"libfoo libbar\"\n");
+        fx.add_template("libfoo", "depends=\"libbase\"\n");
+        fx.add_template("libbar", "");
+        fx.add_template("libbase", "");
+        let builder = fx.builder().await;
+        let order = builder
+            .compute_build_order(&["app".to_string()])
+            .await
+            .unwrap();
+        assert_eq!(order, vec!["libbase", "libfoo", "libbar", "app"]);
+    }
+
+    #[tokio::test]
+    async fn build_order_is_deterministic() {
+        let fx = Fixture::new("deterministic");
+        for name in ["a", "b", "c", "d"] {
+            fx.add_template(name, "");
+        }
+        let builder = fx.builder().await;
+        let packages: Vec<String> = ["d", "c", "b", "a"].iter().map(|s| s.to_string()).collect();
+        let first = builder.compute_build_order(&packages).await.unwrap();
+        let second = builder.compute_build_order(&packages).await.unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first, vec!["a", "b", "c", "d"]);
+    }
+
+    #[tokio::test]
+    async fn host_toolchain_dependencies_are_not_scheduled() {
+        let fx = Fixture::new("host-tools");
+        fx.add_template("app", "hostmakedepends=\"gcc make\"\n");
+        let builder = fx.builder().await;
+        let order = builder
+            .compute_build_order(&["app".to_string()])
+            .await
+            .unwrap();
+        assert_eq!(order, vec!["app"]);
+    }
+
+    #[tokio::test]
+    async fn target_libc_and_base_packages_are_not_virtual() {
+        let fx = Fixture::new("virtuals");
+        let builder = fx.builder().await;
+        for name in [
+            "musl",
+            "glibc",
+            "base-files",
+            "base-system",
+            "linux-headers",
+        ] {
+            assert!(
+                !builder.is_virtual_package(name),
+                "{name} is a target package and must be buildable"
+            );
+        }
+        for name in ["gcc", "make", "python3"] {
+            assert!(builder.is_virtual_package(name), "{name} is host-provided");
+        }
+    }
+
+    #[tokio::test]
+    async fn circular_runtime_dependencies_are_detected() {
+        let fx = Fixture::new("cycle");
+        fx.add_template("a", "depends=\"b\"\n");
+        fx.add_template("b", "depends=\"a\"\n");
+        let builder = fx.builder().await;
+        let err = builder
+            .compute_build_order(&["a".to_string()])
+            .await
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("Circular dependency"),
+            "{err:#}"
+        );
+    }
+
+    #[tokio::test]
+    async fn deps_only_still_processes_dependencies() {
+        let fx = Fixture::new("deps-only");
+        fx.add_template("app", "makedepends=\"missing-dep\"\n");
+        let builder = fx.builder().await;
+        // Previously `deps_only` returned before resolving dependencies, so this
+        // used to succeed without ever noticing the missing build dependency.
+        let err = builder
+            .build_package("app", false, false, true)
+            .await
+            .unwrap_err();
+        assert!(format!("{err:#}").contains("missing-dep"), "{err:#}");
+    }
+
+    #[tokio::test]
+    async fn phase_environment_exports_make_and_runtime_vars() {
+        let fx = Fixture::new("build-env");
+        let builder = fx.builder().await;
+        let template = Template::default();
+        let env = builder.build_env(
+            &template,
+            Path::new("/tmp/destdir"),
+            Path::new("/tmp/filesdir"),
+        );
+        let get = |key: &str| env.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
+        assert_eq!(get("MAKE"), Some("make"));
+        assert_eq!(get("MAKEJOBS"), Some("-j1"));
+        assert_eq!(get("MAKEFLAGS"), Some("-j1"));
+        assert_eq!(get("JOBS"), Some("1"));
+        assert_eq!(get("DESTDIR"), Some("/tmp/destdir"));
+        assert_eq!(get("FILESDIR"), Some("/tmp/filesdir"));
     }
 }

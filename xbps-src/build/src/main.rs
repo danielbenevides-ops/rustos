@@ -1,23 +1,27 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
-use tracing::{info, error};
+use tracing::{error, info};
 
-mod template;
 mod builder;
 mod chroot;
-mod repo;
 mod lint;
+mod repo;
+mod template;
 
-use template::Template;
-use builder::{Builder, BuildConfig, BuildResult};
+use builder::{BuildConfig, BuildResult, Builder};
 use chroot::Chroot;
-use repo::{Repository, RepoConfig};
-use lint::{Linter, LintConfig};
+use lint::{LintConfig, Linter};
 use num_cpus;
+use repo::{RepoConfig, Repository};
+use template::Template;
 
 #[derive(Parser)]
-#[command(name = "xbps-src", version, about = "Rust implementation of xbps-src package build system")]
+#[command(
+    name = "xbps-src",
+    version,
+    about = "Rust implementation of xbps-src package build system"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -93,9 +97,7 @@ enum Commands {
     },
 
     /// Show package information
-    Show {
-        package: String,
-    },
+    Show { package: String },
 
     /// Lint a template
     Lint {
@@ -141,14 +143,10 @@ enum Commands {
     },
 
     /// Update checksums for a package
-    Checksum {
-        package: String,
-    },
+    Checksum { package: String },
 
     /// Show build order for packages
-    BuildOrder {
-        packages: Vec<String>,
-    },
+    BuildOrder { packages: Vec<String> },
 }
 
 #[tokio::main]
@@ -156,14 +154,8 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     // Initialize tracing
-    let filter = if cli.verbose {
-        "debug"
-    } else {
-        "info"
-    };
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .init();
+    let filter = if cli.verbose { "debug" } else { "info" };
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 
     let config = BuildConfig {
         templates_dir: cli.templates_dir,
@@ -180,13 +172,20 @@ async fn main() -> Result<()> {
     let builder = Builder::new(config.clone()).await?;
 
     match cli.command {
-        Commands::Build { packages, deps_only, force, ignore_deps } => {
+        Commands::Build {
+            packages,
+            deps_only,
+            force,
+            ignore_deps,
+        } => {
             if packages.is_empty() {
                 error!("No packages specified");
                 std::process::exit(1);
             }
             for pkg in packages {
-                let result = builder.build_package(&pkg, force, ignore_deps, deps_only).await?;
+                let result = builder
+                    .build_package(&pkg, force, ignore_deps, deps_only)
+                    .await?;
                 match result {
                     BuildResult::Success => info!("Successfully built {}", pkg),
                     BuildResult::Skipped => info!("Skipped {} (already built)", pkg),
@@ -227,7 +226,11 @@ async fn main() -> Result<()> {
             let repo = Repository::new(RepoConfig { repo_dir, sign });
             repo.generate_index().await?;
         }
-        Commands::DepGraph { package, reverse, format } => {
+        Commands::DepGraph {
+            package,
+            reverse,
+            format,
+        } => {
             builder.show_dep_graph(&package, reverse, &format).await?;
         }
         Commands::Checksum { package } => {
