@@ -40,3 +40,4 @@ path = "src/main.rs"
 [[bin]]
 name = "build_windows"
 path = "build_windows.rs"# cache bust 12/09/2026 10:22:03
+# trigger
