@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 #[cfg(target_family = "unix")]
 use nix::mount::{mount, umount2, MsFlags, MntFlags};
 #[cfg(target_family = "unix")]
@@ -10,10 +10,10 @@ use nix::unistd::{chdir, chroot, fork, getpid, ForkResult, Pid, Uid, Gid};
 use std::fs;
 #[cfg(target_family = "unix")]
 use std::os::unix::process::CommandExt;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::path::PathBuf;
+use std::process::Command;
 use tokio::process::Command as TokioCommand;
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 /// Chroot configuration
 #[derive(Debug, Clone)]

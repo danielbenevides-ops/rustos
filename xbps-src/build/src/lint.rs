@@ -1,9 +1,6 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use regex::Regex;
 use std::collections::HashSet;
-use std::path::Path;
-
-use crate::template::{Template, Source};
 
 /// Lint configuration
 #[derive(Debug, Clone)]

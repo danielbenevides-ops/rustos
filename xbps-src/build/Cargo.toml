@@ -28,6 +28,10 @@ bzip2 = "0.4"
 zip = "0.6"
 rusqlite = { version = "0.31", features = ["bundled"] }
 num_cpus = "1.16"
+nix = { version = "0.28", optional = true }
+
+[target.'cfg(target_family = "unix")'.dependencies]
+nix = { version = "0.28" }
 
 [[bin]]
 name = "xbps-src-build"

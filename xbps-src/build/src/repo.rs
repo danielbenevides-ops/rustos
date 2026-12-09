@@ -1,10 +1,9 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use tracing::{debug, info, warn};
+use std::path::PathBuf;
+use tracing::{info, warn};
 
 /// Repository configuration
 #[derive(Debug, Clone)]

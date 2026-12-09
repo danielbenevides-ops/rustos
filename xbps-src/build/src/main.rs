@@ -1,7 +1,7 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use clap::{Parser, Subcommand};
-use std::path::{Path, PathBuf};
-use tracing::{info, warn, error};
+use std::path::PathBuf;
+use tracing::{info, error};
 
 mod template;
 mod builder;
@@ -9,10 +9,8 @@ mod chroot;
 mod repo;
 mod lint;
 
-use template::{Template, TemplateParser};
+use template::Template;
 use builder::{Builder, BuildConfig, BuildResult};
-use chroot::{Chroot, ChrootConfig};
-use repo::{Repository, RepoConfig};
 use lint::{Linter, LintConfig};
 use num_cpus;
 
