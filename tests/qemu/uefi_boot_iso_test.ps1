@@ -86,10 +86,11 @@ function Find-Ovmf {
     
     # Check environment variable
     $envVar = "OVMF_" + $Name.Split('_')[-1]
-    $envPath = Get-Item env:$envVar -ErrorAction SilentlyContinue
+    $envPath = Get-Item "env:$envVar" -ErrorAction SilentlyContinue
     if ($envPath -and (Test-Path $envPath.Value)) {
-        Write-Log "INFO" "Using $Name from env $envVar: $envPath.Value"
-        return $envPath.Value
+        $val = $envPath.Value
+        Write-Log "INFO" ("Using {0} from env {1}: {2}" -f $Name, $envVar, $val)
+        return $val
     }
     
     # Check common paths
@@ -106,9 +107,9 @@ function Find-Ovmf {
     if ($envPath) { $attempted += $envPath.Value }
     $attempted += $Paths
     
-    Write-Log "ERROR" "$Name not found. Tried paths:"
-    $attempted | ForEach-Object { Write-Log "ERROR" "  $_" }
-    Write-Log "ERROR" "Set $envVar environment variable or install QEMU with OVMF"
+    Write-Log "ERROR" ("{0} not found. Tried paths:" -f $Name)
+    $attempted | ForEach-Object { Write-Log "ERROR" ("  {0}" -f $_) }
+    Write-Log "ERROR" ("Set {0} environment variable or install QEMU with OVMF" -f $envVar)
     exit 1
 }
 
@@ -163,7 +164,8 @@ try {
     }
 } catch {
     $KvmFlag = "-accel tcg,thread=multi"
-    Write-Log "WARN" "Could not detect accelerators, using TCG: $_"
+    $errMsg = $_.ToString()
+    Write-Log "WARN" ("Could not detect accelerators, using TCG: {0}" -f $errMsg)
 }
 
 # Create test directory

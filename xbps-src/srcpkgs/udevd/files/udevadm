@@ -1,0 +1,5 @@
+#!/bin/sh
+# udevadm - udev administration tool (placeholder)
+# This is a placeholder; the real binary is built in the chroot
+echo "udevadm placeholder - real binary built in chroot"
+exit 0

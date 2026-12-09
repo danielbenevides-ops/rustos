@@ -129,8 +129,8 @@ fn initialize_build(ctx: &mut BuildContext) -> Result<()> {
         .map_err(|e| MkisoError::Io(e))?;
     
     // Check disk space (estimate 8GB needed for full desktop, less for base profile)
-    let required_space = if ctx.profile.name == "base" {
-        2 * 1024 * 1024 * 1024  // 2GB for base profile
+    let required_space = if ctx.profile.name == "base" || ctx.profile.name == "test-minimal" {
+        2 * 1024 * 1024 * 1024  // 2GB for base and test profiles
     } else {
         8 * 1024 * 1024 * 1024  // 8GB for desktop/dev profiles
     };

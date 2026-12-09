@@ -17,7 +17,7 @@ include = [
     "base",
     "busybox",
     "kmod",
-    "udev",
+    "udevd",
     "filesystem",
     "network",
     "crypto",
@@ -27,37 +27,12 @@ categories = [
     "base",
     "busybox",
     "kmod",
-    "udev",
+    "udevd",
     "filesystem",
     "network",
     "crypto",
 ]
-extra_binaries = [
-    "busybox",
-    "sh",
-    "mount",
-    "umount",
-    "switch_root",
-    "cryptsetup",
-    "dmsetup",
-    "mdadm",
-    "iscsistart",
-    "udevd",
-    "udevadm",
-    "modprobe",
-    "lsmod",
-    "insmod",
-    "rmmod",
-    "blkid",
-    "findfs",
-    "fsck",
-    "fsck.ext4",
-    "fsck.xfs",
-    "fsck.btrfs",
-    "kexec",
-    "reboot",
-    "poweroff",
-]
+extra_binaries = []
 extra_libraries = []
 extra_configs = []
 

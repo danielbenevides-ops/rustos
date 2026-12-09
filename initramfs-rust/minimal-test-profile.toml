@@ -1,0 +1,53 @@
+name = "minimal"
+version = "1.0"
+description = "Minimal initramfs for embedded systems"
+
+[kernel]
+module_dirs = [
+    "/lib/modules",
+    "/usr/lib/modules",
+]
+builtin_modules = []
+
+[modules]
+include = ["base"]
+categories = ["base"]
+exclude = []
+extra_binaries = []
+extra_libraries = []
+extra_configs = []
+
+[firmware]
+include = []
+exclude = []
+packages = []
+extra_dirs = []
+
+[compression]
+algorithm = "zstd"
+level = 3
+threads = 1
+
+[microcode]
+enabled = false
+vendor = "auto"
+early_initrd = false
+extra_paths = []
+
+[hooks]
+builtin = ["minimal"]
+custom = []
+directories = ["/etc/initramfs/hooks"]
+
+[output]
+filename = "initramfs-{kernel}.img"
+directory = "H:/rustos/dist/initramfs"
+create_symlinks = true
+symlink_names = ["initramfs.img"]
+
+[build]
+parallel = true
+jobs = 1
+verbose = true
+dry_run = false
+keep_temp = false

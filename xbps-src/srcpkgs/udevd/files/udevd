@@ -1,0 +1,5 @@
+#!/bin/sh
+# udevd - Rust udev device manager (placeholder)
+# This is a placeholder; the real binary is built in the chroot
+echo "udevd placeholder - real binary built in chroot"
+exit 0
