@@ -60,7 +60,7 @@ jobs:
             ffmpeg
           
           pip3 install --user pillow vncdotool || true
-      
+       
       - name: Verify KVM and OVMF
         run: |
           echo "=== KVM Status ==="
@@ -216,64 +216,3 @@ jobs:
           name: windows-uefi-test-logs
           path: rustos/tests/qemu/*.log
           retention-days: 7
-
-
-# Reusable workflow for external use
-# Place in .github/workflows/uefi-boot-reusable.yml
----
-name: Reusable UEFI Boot Test
-
-on:
-  workflow_call:
-    inputs:
-      iso_path:
-        description: 'Path to ISO file'
-        required: true
-        type: string
-      timeout:
-        description: 'Boot timeout in seconds'
-        required: false
-        default: '180'
-        type: string
-    outputs:
-      test_status:
-        description: 'Test status (passed/failed)'
-        value: ${{ jobs.uefi-boot.outputs.status }}
-    secrets:
-      GH_TOKEN:
-        required: false
-
-jobs:
-  uefi-boot:
-    name: UEFI Boot Test
-    runs-on: ubuntu-latest
-    outputs:
-      status: ${{ steps.test.outputs.status }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      
-      - name: Set up QEMU
-        uses: vatertot/qemu-action@v1
-      
-      - name: Install deps
-        run: |
-          sudo apt-get update && sudo apt-get install -y \
-            qemu-system-x86 qemu-utils ovmf netcat-openbsd python3 python3-pip ffmpeg
-      
-      - name: Run UEFI boot test
-        id: test
-        run: |
-          cd ${{ github.workspace }}/tests/qemu
-          chmod +x uefi_boot_test.sh
-          if timeout $(( ${{ inputs.timeout }} + 60 )) bash ./uefi_boot_test.sh "${{ inputs.iso_path }}" "${{ inputs.timeout }}"; then
-            echo "status=passed" >> $GITHUB_OUTPUT
-          else
-            echo "status=failed" >> $GITHUB_OUTPUT
-          fi
-      
-      - name: Upload results
-        uses: actions/upload-artifact@v4
-        with:
-          name: uefi-boot-results
-          path: tests/qemu/artifacts/**

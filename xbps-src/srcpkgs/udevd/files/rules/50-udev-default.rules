@@ -1,0 +1,33 @@
+# Basic udev rules for RUSTOS
+
+# Input devices
+SUBSYSTEM=="input", KERNEL=="event*", MODE="0660", GROUP="input"
+
+# Video devices
+SUBSYSTEM=="drm", KERNEL=="card*", MODE="0660", GROUP="video"
+SUBSYSTEM=="drm", KERNEL=="renderD*", MODE="0660", GROUP="video"
+
+# Sound devices
+SUBSYSTEM=="sound", MODE="0660", GROUP="audio"
+
+# TTY devices
+SUBSYSTEM=="tty", KERNEL=="tty[0-9]*", MODE="0660", GROUP="tty"
+SUBSYSTEM=="tty", KERNEL=="ptmx", MODE="0666"
+SUBSYSTEM=="tty", KERNEL=="pts/*", MODE="0660", GROUP="tty"
+
+# Block devices
+SUBSYSTEM=="block", MODE="0660", GROUP="disk"
+
+# USB devices
+SUBSYSTEM=="usb", MODE="0660", GROUP="plugdev"
+
+# Network devices
+SUBSYSTEM=="net", KERNEL=="*", NAME=""
+
+# Random devices
+KERNEL=="random", MODE="0666"
+KERNEL=="urandom", MODE="0666"
+
+# PTY devices
+KERNEL=="ptmx", MODE="0666"
+KERNEL=="pts/*", MODE="0660", GROUP="tty"

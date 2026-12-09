@@ -1,13 +1,13 @@
 use anyhow::{Context, Result};
 use dashmap::DashMap;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tracing::{info, warn};
 
 use crate::template::{Template, TemplateParser, TemplateParserConfig};
-use crate::chroot::Chroot;
+use crate::chroot::{Chroot, ChrootConfig};
 use crate::lint::{Linter, LintConfig};
 
 /// Build configuration

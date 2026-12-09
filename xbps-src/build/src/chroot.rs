@@ -1,4 +1,9 @@
 use anyhow::Result;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use tokio::process::Command as TokioCommand;
+use tracing::{info, warn};
+
 #[cfg(target_family = "unix")]
 use nix::mount::{mount, umount2, MsFlags, MntFlags};
 #[cfg(target_family = "unix")]
@@ -7,15 +12,12 @@ use nix::sched::{clone, CloneFlags};
 use nix::sys::signal::Signal;
 #[cfg(target_family = "unix")]
 use nix::unistd::{chdir, chroot, fork, getpid, ForkResult, Pid, Uid, Gid};
+#[cfg(target_family = "unix")]
 use std::fs;
 #[cfg(target_family = "unix")]
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
-use std::process::Command;
-use tokio::process::Command as TokioCommand;
-use tracing::{info, warn};
 
-/// Chroot configuration
+/// Chroot configuration (available on all platforms)
 #[derive(Debug, Clone)]
 pub struct ChrootConfig {
     pub build_dir: PathBuf,

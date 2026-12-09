@@ -36,7 +36,3 @@ nix = { version = "0.28" }
 [[bin]]
 name = "xbps-src-build"
 path = "src/main.rs"
-
-[[bin]]
-name = "build_windows"
-path = "build_windows.rs"

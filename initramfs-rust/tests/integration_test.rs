@@ -1,7 +1,7 @@
 //! Integration Tests for initramfs-rust
 
 use anyhow::Result;
-use initramfs_rust::{Profile, ProfileManager, InitramfsBuilder, templates, Algorithm};
+use initramfs_rust::{Profile, ProfileManager, InitramfsBuilder, templates, Algorithm, HooksHookPoint, Hook, HookManager, HookContext, builtin, HookScriptGenerator, WindowsBuilder};
 use std::path::PathBuf;
 use tempfile::TempDir;
 
@@ -186,40 +186,40 @@ async fn test_microcode_collection() -> Result<()> {
 
 #[tokio::test]
 async fn test_hook_system() -> Result<()> {
-    let mut manager = initramfs_rust::HookManager::new();
+    let mut manager = HookManager::new();
     
     // Add test hooks
-    manager.add_hook(initramfs_rust::Hook::new(
+    manager.add_hook(Hook::new(
         "test-pre-mount",
-        initramfs_rust::HookPoint::PreMount,
+        HooksHookPoint::PreMount,
         "echo"
     ).with_args(vec!["pre-mount".to_string()]));
     
-    manager.add_hook(initramfs_rust::Hook::new(
+    manager.add_hook(Hook::new(
         "test-mount",
-        initramfs_rust::HookPoint::Mount,
+        HooksHookPoint::Mount,
         "echo"
     ).with_args(vec!["mount".to_string()]));
     
-    manager.add_hook(initramfs_rust::Hook::new(
+    manager.add_hook(Hook::new(
         "test-cleanup",
-        initramfs_rust::HookPoint::Cleanup,
+        HooksHookPoint::Cleanup,
         "echo"
     ).with_args(vec!["cleanup".to_string()]));
 
     let temp_dir = TempDir::new()?;
-    let context = initramfs_rust::HookContext::new(temp_dir.path(), "6.5.0-test");
+    let context = HookContext::new(temp_dir.path(), "6.5.0-test");
 
     // Execute hooks
-    manager.execute_hooks(initramfs_rust::HookPoint::PreMount, &context)?;
-    manager.execute_hooks(initramfs_rust::HookPoint::Mount, &context)?;
-    manager.execute_hooks(initramfs_rust::HookPoint::Cleanup, &context)?;
+    manager.execute_hooks(HooksHookPoint::PreMount, &context)?;
+    manager.execute_hooks(HooksHookPoint::Mount, &context)?;
+    manager.execute_hooks(HooksHookPoint::Cleanup, &context)?;
 
     // Test built-in hooks
-    let builtin = initramfs_rust::builtin::get_default_hooks();
+    let builtin = builtin::get_default_hooks();
     assert!(!builtin.is_empty());
     
-    let minimal = initramfs_rust::builtin::get_minimal_hooks();
+    let minimal = builtin::get_minimal_hooks();
     assert!(!minimal.is_empty());
 
     Ok(())
@@ -227,8 +227,8 @@ async fn test_hook_system() -> Result<()> {
 
 #[tokio::test]
 async fn test_hook_script_generation() -> Result<()> {
-    let hooks = initramfs_rust::builtin::get_default_hooks();
-    let generator = initramfs_rust::HookScriptGenerator::new(hooks);
+    let hooks = builtin::get_default_hooks();
+    let generator = HookScriptGenerator::new(hooks);
     
     let temp_dir = TempDir::new()?;
     let output_dir = temp_dir.path().join("hooks");
@@ -309,7 +309,7 @@ async fn test_cpio_archive_creation() -> Result<()> {
 async fn test_windows_builder() -> Result<()> {
     #[cfg(target_os = "windows")]
     {
-        let builder = initramfs_rust::WindowsBuilder::new()?;
+        let builder = WindowsBuilder::new()?;
         println!("WSL available: {}", builder.has_wsl());
         println!("QEMU available: {}", builder.has_qemu());
         

@@ -273,6 +273,8 @@ impl WindowsBuilder {
 
 #[cfg(test)]
 mod tests {
+    use super::WindowsBuilder;
+    
     #[cfg(target_os = "windows")]
     #[test]
     fn test_windows_builder() {

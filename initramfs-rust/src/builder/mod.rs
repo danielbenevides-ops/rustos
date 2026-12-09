@@ -576,7 +576,7 @@ impl InitramfsBuilder {
         self.hook_manager.execute_hooks(point, &context)
     }
 
-    async fn create_cpio_archive(&self, output: &Path) -> Result<()> {
+    pub async fn create_cpio_archive(&self, output: &Path) -> Result<()> {
         // Create cpio archive using newc format (manual implementation)
         let mut archive_data = Vec::new();
         
