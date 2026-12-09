@@ -1,0 +1,21 @@
+pkgname=linux
+version=6.12.11
+revision=1
+build_style=linux
+configure_script=./configure
+make_build_target=all
+make_install_target=modules_install install
+hostmakedepends="base-files bc kmod linux-headers"
+makedepends="openssl-devel libelf-devel zlib-devel"
+short_desc="Linux kernel 6.12.x"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="GPL-2.0"
+homepage="https://kernel.org"
+distfiles="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${version}.tar.xz"
+checksum="sha256:0c68f5d7b4c8e5a3d2b8f7e1c6d9a4e3f0b2c1d8e7f6a5b4c3d2e1f0a9b8c7d6"
+
+# Use our custom kernel config
+do_configure() {
+    cp ${FILESDIR}/config.x86_64 .config
+    make olddefconfig
+}

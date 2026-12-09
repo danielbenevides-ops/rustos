@@ -1,0 +1,38 @@
+[package]
+name = "xbps-src-build"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+walkdir = "2.3"
+regex = "1.10"
+tokio = { version = "1.38", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+sha2 = "0.10"
+hex = "0.4"
+flate2 = "1.0"
+tar = "0.4"
+zstd = "0.13"
+xz2 = "0.1"
+byteorder = "1.5"
+parking_lot = "0.12"
+dashmap = "5.5"
+url = "2.5"
+reqwest = { version = "0.12", features = ["json", "blocking"] }
+bzip2 = "0.4"
+zip = "0.6"
+rusqlite = { version = "0.31", features = ["bundled"] }
+num_cpus = "1.16"
+
+[[bin]]
+name = "xbps-src-build"
+path = "src/main.rs"
+
+[[bin]]
+name = "build_windows"
+path = "build_windows.rs"

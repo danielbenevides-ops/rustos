@@ -1,0 +1,74 @@
+pkgname=base-files
+version=3.0.14
+revision=1
+build_style=meta
+short_desc="Void Linux base filesystem hierarchy"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="custom:base-files"
+homepage="https://voidlinux.org"
+
+depends="musl runit"
+
+do_install() {
+    # Create base directory structure
+    for d in \
+        bin boot dev etc home lib media mnt opt proc root run sbin srv sys tmp usr var \
+        usr/bin usr/lib usr/sbin usr/include usr/share usr/src \
+        var/cache var/lib var/log var/mail var/opt var/run var/spool var/tmp \
+        etc/runit etc/sv etc/xbps.d \
+    ; do
+        install -d -m 755 $DESTDIR/$d
+    done
+
+    # Create essential symlinks
+    ln -sf usr/bin $DESTDIR/bin
+    ln -sf usr/lib $DESTDIR/lib
+    ln -sf usr/sbin $DESTDIR/sbin
+
+    # Create /etc/passwd and /etc/group
+    echo "root:x:0:0:root:/root:/bin/sh" > $DESTDIR/etc/passwd
+    echo "root:x:0:" > $DESTDIR/etc/group
+
+    # Create /etc/fstab
+    cat > $DESTDIR/etc/fstab << 'EOF'
+# <file system> <dir> <type> <options> <dump> <pass>
+# tmpfs /tmp tmpfs defaults,nosuid,nodev 0 0
+# tmpfs /run tmpfs defaults,nosuid,nodev,mode=0755 0 0
+EOF
+
+    # Create /etc/hostname
+    echo "rustos" > $DESTDIR/etc/hostname
+
+    # Create /etc/hosts
+    cat > $DESTDIR/etc/hosts << 'EOF'
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   rustos.localdomain rustos
+EOF
+
+    # Create /etc/os-release
+    cat > $DESTDIR/etc/os-release << 'EOF'
+NAME="RUSTOS"
+PRETTY_NAME="RUSTOS (Void Linux derivative)"
+ID=rustos
+ID_LIKE=void
+VERSION_ID="2026.12"
+HOME_URL="https://rustos.org"
+SUPPORT_URL="https://github.com/rustos/rustos/issues"
+BUG_REPORT_URL="https://github.com/rustos/rustos/issues"
+EOF
+
+    # Create /etc/profile
+    cat > $DESTDIR/etc/profile << 'EOF'
+# System-wide profile
+export PATH="/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin"
+export PS1='\u@\h:\w\$ '
+umask 022
+EOF
+
+    # Create /etc/shells
+    cat > $DESTDIR/etc/shells << 'EOF'
+/bin/sh
+/usr/bin/sh
+EOF
+}

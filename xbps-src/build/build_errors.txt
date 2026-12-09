@@ -1,0 +1,443 @@
+warning: unused import: `Context`
+ --> src\main.rs:1:14
+  |
+1 | use anyhow::{Context, Result};
+  |              ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Path`
+ --> src\main.rs:3:17
+  |
+3 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+
+warning: unused import: `warn`
+ --> src\main.rs:4:21
+  |
+4 | use tracing::{info, warn, error};
+  |                     ^^^^
+
+warning: unused imports: `HashMap` and `VecDeque`
+ --> src\builder.rs:3:24
+  |
+3 | use std::collections::{HashMap, HashSet, VecDeque};
+  |                        ^^^^^^^           ^^^^^^^^
+
+warning: unused import: `debug`
+ --> src\builder.rs:7:15
+  |
+7 | use tracing::{debug, info, warn};
+  |               ^^^^^
+
+warning: unused import: `Source`
+ --> src\builder.rs:9:71
+  |
+9 | use crate::template::{Template, TemplateParser, TemplateParserConfig, Source};
+  |                                                                       ^^^^^^
+
+warning: unused imports: `RepoConfig` and `Repository`
+  --> src\builder.rs:11:19
+   |
+11 | use crate::repo::{Repository, RepoConfig};
+   |                   ^^^^^^^^^^  ^^^^^^^^^^
+
+warning: unused import: `Context`
+ --> src\chroot.rs:1:14
+  |
+1 | use anyhow::{Context, Result};
+  |              ^^^^^^^
+
+warning: unused import: `std::fs`
+  --> src\chroot.rs:10:5
+   |
+10 | use std::fs;
+   |     ^^^^^^^
+
+warning: unused imports: `Command` and `Stdio`
+  --> src\chroot.rs:14:20
+   |
+14 | use std::process::{Command, Stdio};
+   |                    ^^^^^^^  ^^^^^
+
+warning: unused import: `tokio::process::Command as TokioCommand`
+  --> src\chroot.rs:15:5
+   |
+15 | use tokio::process::Command as TokioCommand;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `debug`, `info`, and `warn`
+  --> src\chroot.rs:16:15
+   |
+16 | use tracing::{debug, info, warn};
+   |               ^^^^^  ^^^^  ^^^^
+
+warning: unused import: `Context`
+ --> src\repo.rs:1:14
+  |
+1 | use anyhow::{Context, Result};
+  |              ^^^^^^^
+
+warning: unused import: `debug`
+ --> src\repo.rs:7:15
+  |
+7 | use tracing::{debug, info, warn};
+  |               ^^^^^
+
+warning: unused import: `Context`
+ --> src\lint.rs:1:14
+  |
+1 | use anyhow::{Context, Result};
+  |              ^^^^^^^
+
+warning: unused import: `std::path::Path`
+ --> src\lint.rs:4:5
+  |
+4 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `Source`
+ --> src\lint.rs:6:33
+  |
+6 | use crate::template::{Template, Source};
+  |                                 ^^^^^^
+
+warning: unused imports: `TemplateParser` and `Template`
+  --> src\main.rs:12:16
+   |
+12 | use template::{Template, TemplateParser};
+   |                ^^^^^^^^  ^^^^^^^^^^^^^^
+
+warning: unused imports: `ChrootConfig` and `Chroot`
+  --> src\main.rs:14:14
+   |
+14 | use chroot::{Chroot, ChrootConfig};
+   |              ^^^^^^  ^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> src\builder.rs:815:13
+    |
+815 |         let mut checksum_idx = 0;
+    |             ----^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `target_dir`
+   --> src\builder.rs:480:13
+    |
+480 |         let target_dir = if let Some(ref target) = self.config.target {
+    |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_target_dir`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `template`
+   --> src\builder.rs:497:51
+    |
+497 |     async fn run_go_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    |                                                   ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_template`
+
+warning: unused variable: `template`
+   --> src\builder.rs:507:55
+    |
+507 |     async fn run_python_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    |                                                       ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_template`
+
+warning: unused variable: `template`
+   --> src\builder.rs:524:53
+    |
+524 |     async fn run_perl_build(&self, chroot: &Chroot, template: &Template) -> Result<()> {
+    |                                                     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_template`
+
+warning: unused variable: `checksum_idx`
+   --> src\builder.rs:815:13
+    |
+815 |         let mut checksum_idx = 0;
+    |             ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_checksum_idx`
+
+warning: unused variable: `fix`
+   --> src\lint.rs:888:66
+    |
+888 |     fn apply_fix(&self, lines: &mut [String], issue: &LintIssue, fix: &str) -> Result<()> {
+    |                                                                  ^^^ help: if this is intentional, prefix it with an underscore: `_fix`
+
+warning: variant `Failed` is never constructed
+  --> src\builder.rs:33:5
+   |
+30 | pub enum BuildResult {
+   |          ----------- variant in this enum
+...
+33 |     Failed(String),
+   |     ^^^^^^
+   |
+   = note: `BuildResult` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variants `Building`, `Built`, `Failed`, and `Skipped` are never constructed
+  --> src\builder.rs:40:5
+   |
+38 | enum BuildState {
+   |      ---------- variants in this enum
+39 |     Pending,
+40 |     Building,
+   |     ^^^^^^^^
+41 |     Built,
+   |     ^^^^^
+42 |     Failed,
+   |     ^^^^^^
+43 |     Skipped,
+   |     ^^^^^^^
+   |
+   = note: `BuildState` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `template` and `state` are never read
+  --> src\builder.rs:50:5
+   |
+48 | struct DepNode {
+   |        ------- fields in this struct
+49 |     pkgname: String,
+50 |     template: Template,
+   |     ^^^^^^^^
+...
+53 |     state: BuildState,
+   |     ^^^^^
+   |
+   = note: `DepNode` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `semaphore` is never read
+  --> src\builder.rs:62:5
+   |
+57 | pub struct Builder {
+   |            ------- field in this struct
+...
+62 |     semaphore: Arc<Semaphore>,
+   |     ^^^^^^^^^
+
+warning: fields `host_dir`, `repo_dir`, `target`, `arch`, and `template` are never read
+  --> src\chroot.rs:22:9
+   |
+20 | pub struct ChrootConfig {
+   |            ------------ fields in this struct
+21 |     pub build_dir: PathBuf,
+22 |     pub host_dir: PathBuf,
+   |         ^^^^^^^^
+23 |     pub repo_dir: PathBuf,
+   |         ^^^^^^^^
+24 |     pub target: Option<String>,
+   |         ^^^^^^
+25 |     pub arch: Option<String>,
+   |         ^^^^
+26 |     pub template: crate::template::Template,
+   |         ^^^^^^^^
+   |
+   = note: `ChrootConfig` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `destdir` and `entered` are never read
+  --> src\chroot.rs:32:5
+   |
+30 | pub struct Chroot {
+   |            ------ fields in this struct
+31 |     pub config: ChrootConfig,
+32 |     destdir: PathBuf,
+   |     ^^^^^^^
+33 |     entered: bool,
+   |     ^^^^^^^
+
+warning: struct `CrossCompiler` is never constructed
+   --> src\chroot.rs:359:12
+    |
+359 | pub struct CrossCompiler {
+    |            ^^^^^^^^^^^^^
+
+warning: multiple associated items are never used
+   --> src\chroot.rs:365:12
+    |
+364 | impl CrossCompiler {
+    | ------------------ associated items in this implementation
+365 |     pub fn new(target: String, sysroot: PathBuf) -> Self {
+    |            ^^^
+...
+369 |     pub fn cc(&self) -> String {
+    |            ^^
+...
+373 |     pub fn cxx(&self) -> String {
+    |            ^^^
+...
+377 |     pub fn ar(&self) -> String {
+    |            ^^
+...
+381 |     pub fn ranlib(&self) -> String {
+    |            ^^^^^^
+...
+385 |     pub fn strip(&self) -> String {
+    |            ^^^^^
+...
+389 |     pub fn pkg_config(&self) -> String {
+    |            ^^^^^^^^^^
+...
+393 |     pub fn env_vars(&self) -> Vec<(String, String)> {
+    |            ^^^^^^^^
+
+warning: methods `enter`, `destdir`, and `build_dir` are never used
+   --> src\chroot.rs:428:18
+    |
+411 | impl Chroot {
+    | ----------- methods in this implementation
+...
+428 |     pub async fn enter(&mut self) -> Result<()> {
+    |                  ^^^^^
+...
+432 |     pub fn destdir(&self) -> &Path {
+    |            ^^^^^^^
+...
+436 |     pub fn build_dir(&self) -> &Path {
+    |            ^^^^^^^^^
+
+warning: field `index` is never read
+  --> src\repo.rs:19:5
+   |
+17 | pub struct Repository {
+   |            ---------- field in this struct
+18 |     config: RepoConfig,
+19 |     index: HashMap<String, PackageIndexEntry>,
+   |     ^^^^^
+
+warning: methods `add_package`, `remove_package`, and `verify` are never used
+   --> src\repo.rs:367:18
+    |
+ 46 | impl Repository {
+    | --------------- methods in this implementation
+...
+367 |     pub async fn add_package(&self, pkg_path: &Path) -> Result<()> {
+    |                  ^^^^^^^^^^^
+...
+375 |     pub async fn remove_package(&self, pkgname: &str) -> Result<()> {
+    |                  ^^^^^^^^^^^^^^
+...
+393 |     pub async fn verify(&self) -> Result<()> {
+    |                  ^^^^^^
+
+warning: field `fix` is never read
+  --> src\lint.rs:11:9
+   |
+10 | pub struct LintConfig {
+   |            ---------- field in this struct
+11 |     pub fix: bool,
+   |         ^^^
+   |
+   = note: `LintConfig` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `config` is never read
+  --> src\lint.rs:57:5
+   |
+56 | pub struct Linter {
+   |            ------ field in this struct
+57 |     config: LintConfig,
+   |     ^^^^^^
+
+warning: struct `LintFixer` is never constructed
+   --> src\lint.rs:859:12
+    |
+859 | pub struct LintFixer {
+    |            ^^^^^^^^^
+
+warning: associated items `new`, `fix`, and `apply_fix` are never used
+   --> src\lint.rs:864:12
+    |
+863 | impl LintFixer {
+    | -------------- associated items in this implementation
+864 |     pub fn new(config: LintConfig) -> Self {
+    |            ^^^
+...
+869 |     pub fn fix(&self, template: &Template, issues: &[LintIssue]) -> Result<String> {
+    |            ^^^
+...
+888 |     fn apply_fix(&self, lines: &mut [String], issue: &LintIssue, fix: &str) -> Result<()> {
+    |        ^^^^^^^^^
+
+   Compiling xbps-src-build v0.1.0 (H:\rustos\xbps-src\build)
+warning: `xbps-src-build` (bin "xbps-src-build") generated 41 warnings (run `cargo fix --bin "xbps-src-build" -p xbps-src-build` to apply 26 suggestions)
+error: `self` parameter is only allowed in associated functions
+   --> build_windows.rs:843:19
+    |
+843 | fn create_package(&mut self, template: &Template, src_dir: &Path) -> Result<()> {
+    |                   ^^^^^^^^^ not semantically valid as function parameter
+    |
+    = note: associated functions are those in `impl` or `trait` definitions
+
+error: `self` parameter is only allowed in associated functions
+   --> build_windows.rs:906:18
+    |
+906 | fn collect_files(&self, dir: &Path, entries: &mut Vec<(PathBuf, String)>) -> Result<()> {
+    |                  ^^^^^ not semantically valid as function parameter
+    |
+    = note: associated functions are those in `impl` or `trait` definitions
+
+error: `self` parameter is only allowed in associated functions
+   --> build_windows.rs:922:28
+    |
+922 | fn create_package_metadata(&self, template: &Template, pkg_file: &Path) -> Result<()> {
+    |                            ^^^^^ not semantically valid as function parameter
+    |
+    = note: associated functions are those in `impl` or `trait` definitions
+
+warning: unused import: `anyhow`
+ --> build_windows.rs:4:14
+  |
+4 | use anyhow::{anyhow, bail, Context, Result};
+  |              ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `debug`
+  --> build_windows.rs:16:15
+   |
+16 | use tracing::{debug, error, info, warn};
+   |               ^^^^^
+
+error[E0599]: no method named `create_package` found for mutable reference `&mut PackageBuilder` in the current scope
+   --> build_windows.rs:523:14
+    |
+523 |         self.create_package(template, src_dir)?;
+    |              ^^^^^^^^^^^^^^ method not found in `&mut PackageBuilder`
+
+error[E0599]: no method named `mode` found for struct `std::fs::Metadata` in the current scope
+   --> build_windows.rs:880:38
+    |
+880 |             header.set_mode(metadata.mode());
+    |                                      ^^^^
+    |
+help: there is a method `modified` with a similar name
+    |
+880 -             header.set_mode(metadata.mode());
+880 +             header.set_mode(metadata.modified());
+    |
+
+warning: variable `in_patches` is assigned to, but never used
+   --> build_windows.rs:141:13
+    |
+141 |         let mut in_patches = false;
+    |             ^^^^^^^^^^^^^^
+    |
+    = note: consider using `_in_patches` instead
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `in_patches` is never read
+   --> build_windows.rs:189:25
+    |
+189 |                         in_patches = true;
+    |                         ^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `target`
+   --> build_windows.rs:793:25
+    |
+793 |             if let Some(target) = &self.config.target_triplet {
+    |                         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_target`
+
+For more information about this error, try `rustc --explain E0599`.
+warning: `xbps-src-build` (bin "build_windows") generated 5 warnings
+error: could not compile `xbps-src-build` (bin "build_windows") due to 5 previous errors; 5 warnings emitted

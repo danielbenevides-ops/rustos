@@ -1,0 +1,21 @@
+# Template file for 'initramfs'
+pkgname=initramfs
+version=20240301
+revision=1
+build_style=meta
+short_desc="Rust initramfs generator (dracut replacement)"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-2-Clause"
+homepage="https://rustos.org"
+depends="kmod"
+
+do_install() {
+    # Install initramfs binary
+    install -Dm755 initramfs "${DESTDIR}/usr/bin/initramfs"
+
+    # Install modules
+    install -Dm755 modules/* "${DESTDIR}/usr/lib/dracut/modules.d/"
+
+    # Install hooks
+    install -Dm755 hooks/* "${DESTDIR}/usr/lib/dracut/hooks/"
+}

@@ -1,0 +1,20 @@
+pkgname=xbps
+version=0.60.5
+revision=1
+build_style=meson
+short_desc="XBPS package manager"
+maintainer="RUSTOS Team <team@rustos.org>"
+license="BSD-2-Clause"
+homepage="https://github.com/void-linux/xbps"
+depends="libarchive openssl"
+hostmakedepends="meson pkgconf"
+distfiles="https://github.com/void-linux/xbps/archive/refs/tags/0.60.5.tar.gz"
+checksum="sha256:0c68f5d7b4c8e5a3d2b8f7e1c6d9a4e3f0b2c1d8e7f6a5b4c3d2e1f0a9b8c7d6"
+
+do_build() {
+    meson_build
+}
+
+do_install() {
+    meson_install
+}
