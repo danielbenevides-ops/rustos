@@ -104,7 +104,7 @@ jobs:
             binutils-riscv64-linux-gnu
 
       - name: Build xbps-src
-        working-directory: ./xbps-src/build
+        working-directory: xbps-src/build
         run: cargo build --release
 
       - name: Set up xbps-src environment
@@ -217,7 +217,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Build xbps-src
-        working-directory: ./xbps-src/build
+        working-directory: xbps-src/build
         run: cargo build --release
 
       - name: Lint all templates
