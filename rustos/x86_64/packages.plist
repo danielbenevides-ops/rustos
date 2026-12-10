@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>base-files</key>
+  <dict>
+    <key>version</key><string>3.0.14</string>
+    <key>revision</key><string>1</string>
+    <key>architecture</key><string>x86_64</string>
+    <key>short_desc</key><string>Void Linux base filesystem hierarchy</string>
+    <key>homepage</key><string>https://voidlinux.org</string>
+    <key>license</key><string>custom:base-files</string>
+    <key>maintainer</key><string>RUSTOS Team &lt;team@rustos.org&gt;</string>
+    <key>depends</key><string>musl,runit</string>
+    <key>provides</key><string></string>
+    <key>conflicts</key><string></string>
+    <key>replaces</key><string></string>
+    <key>build_options</key><string></string>
+    <key>filename</key><string>base-files-3.0.14_1.x86_64.xbps</string>
+    <key>size</key><integer>2489</integer>
+    <key>sha256</key><string>218197021a5c3c258fceb5e20c89b7db7596f1529b3c814aac4aec7e19f30c22</string>
+    <key>installed_size</key><integer>678</integer>
+    <key>build_date</key><integer>0</integer>
+  </dict>
+  <key>base-system</key>
+  <dict>
+    <key>version</key><string>1.0</string>
+    <key>revision</key><string>1</string>
+    <key>architecture</key><string>x86_64</string>
+    <key>short_desc</key><string>Void Linux base system meta-package</string>
+    <key>homepage</key><string>https://voidlinux.org</string>
+    <key>license</key><string>custom:meta</string>
+    <key>maintainer</key><string>RUSTOS Team &lt;team@rustos.org&gt;</string>
+    <key>depends</key><string>base-files,busybox,runit,runit-void,xbps,dhcpcd,udevd,linux,linux-firmware,grub,efibootmgr</string>
+    <key>provides</key><string></string>
+    <key>conflicts</key><string></string>
+    <key>replaces</key><string></string>
+    <key>build_options</key><string></string>
+    <key>filename</key><string>base-system-1.0_1.x86_64.xbps</string>
+    <key>size</key><integer>823</integer>
+    <key>sha256</key><string>fc39fc99bda500f043dc64bdcf4d7c66715df0245553aec6c9f8fa5dbad5b608</string>
+    <key>installed_size</key><integer>0</integer>
+    <key>build_date</key><integer>0</integer>
+  </dict>
+</dict>
+</plist>

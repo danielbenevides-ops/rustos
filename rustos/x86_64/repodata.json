@@ -1,0 +1,65 @@
+[
+  {
+    "pkgname": "base-files",
+    "version": "3.0.14",
+    "revision": "1",
+    "arch": "x86_64",
+    "short_desc": "Void Linux base filesystem hierarchy",
+    "long_desc": null,
+    "homepage": "https://voidlinux.org",
+    "license": [
+      "custom:base-files"
+    ],
+    "maintainer": "RUSTOS Team <team@rustos.org>",
+    "depends": [
+      "musl",
+      "runit"
+    ],
+    "provides": [],
+    "conflicts": [],
+    "replaces": [],
+    "build_options": [],
+    "filename": "base-files-3.0.14_1.x86_64.xbps",
+    "size": 2489,
+    "sha256": "218197021a5c3c258fceb5e20c89b7db7596f1529b3c814aac4aec7e19f30c22",
+    "installed_size": 678,
+    "build_date": 0,
+    "build_options_raw": ""
+  },
+  {
+    "pkgname": "base-system",
+    "version": "1.0",
+    "revision": "1",
+    "arch": "x86_64",
+    "short_desc": "Void Linux base system meta-package",
+    "long_desc": null,
+    "homepage": "https://voidlinux.org",
+    "license": [
+      "custom:meta"
+    ],
+    "maintainer": "RUSTOS Team <team@rustos.org>",
+    "depends": [
+      "base-files",
+      "busybox",
+      "runit",
+      "runit-void",
+      "xbps",
+      "dhcpcd",
+      "udevd",
+      "linux",
+      "linux-firmware",
+      "grub",
+      "efibootmgr"
+    ],
+    "provides": [],
+    "conflicts": [],
+    "replaces": [],
+    "build_options": [],
+    "filename": "base-system-1.0_1.x86_64.xbps",
+    "size": 823,
+    "sha256": "fc39fc99bda500f043dc64bdcf4d7c66715df0245553aec6c9f8fa5dbad5b608",
+    "installed_size": 0,
+    "build_date": 0,
+    "build_options_raw": ""
+  }
+]
