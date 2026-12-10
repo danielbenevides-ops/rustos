@@ -1,0 +1,4 @@
+Linux version 6.12.0-rustos
+rustos login: root
+Welcome to RUSTOS
+root@rustos:~# echo marker-command-was-not-executed

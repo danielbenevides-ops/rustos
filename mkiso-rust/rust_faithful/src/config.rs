@@ -24,60 +24,64 @@ pub struct GlobalConfig {
     /// Default architecture
     #[serde(default = "default_arch")]
     pub arch: String,
-    
+
     /// Default profile
     #[serde(default = "default_profile")]
     pub default_profile: String,
-    
+
     /// Repository URLs for xbps packages
     pub repositories: Vec<RepositoryConfig>,
-    
+
     /// Output directory
     #[serde(default = "default_output_dir")]
     pub output_dir: PathBuf,
-    
+
+    /// Explicit ISO file name; defaults to the architecture/date-based name.
+    #[serde(default)]
+    pub iso_name: Option<String>,
+
     /// Temporary directory
     #[serde(default = "default_temp_dir")]
     pub temp_dir: PathBuf,
-    
+
     /// GPG key ID for signing
     pub gpg_key: Option<String>,
-    
+
     /// GPG passphrase (or use gpg-agent)
     pub gpg_passphrase: Option<String>,
-    
+
     /// Number of parallel jobs
     #[serde(default = "default_jobs")]
     pub jobs: usize,
-    
+
     /// Verbose output
     #[serde(default)]
     pub verbose: bool,
-    
+
     /// Dry run mode
     #[serde(default)]
     pub dry_run: bool,
-    
+
     /// Keep temporary files on failure
     #[serde(default)]
     pub keep_temp: bool,
-    
+
     /// Source date epoch for reproducible builds (unix timestamp)
     #[serde(default)]
     pub source_date_epoch: Option<u64>,
-    
+
     /// Path to RUSTOS kernel
     #[serde(default = "default_kernel_path")]
     pub kernel_path: PathBuf,
-    
+
     /// Path to initramfs
     #[serde(default = "default_initramfs_path")]
     pub initramfs_path: PathBuf,
-    
+
     /// Path to yamiwall
     #[serde(default = "default_yamiwall_path")]
     pub yamiwall_path: PathBuf,
-    
+
     /// Path to desktop config files
     #[serde(default = "default_desktop_config_path")]
     pub desktop_config_path: PathBuf,
@@ -124,18 +128,18 @@ fn default_desktop_config_path() -> PathBuf {
 pub struct RepositoryConfig {
     /// Repository URL
     pub url: String,
-    
+
     /// Repository name/alias
     pub name: String,
-    
+
     /// Whether repository is enabled
     #[serde(default = "default_true")]
     pub enabled: bool,
-    
+
     /// Whether repository is signed
     #[serde(default)]
     pub signed: bool,
-    
+
     /// GPG key for verification
     pub gpg_key: Option<String>,
 }
@@ -150,87 +154,91 @@ pub struct Profile {
     /// Profile name (key in profiles map)
     #[serde(skip)]
     pub name: String,
-    
+
     /// Profile description
     pub description: String,
-    
+
     /// Base packages to install (from void-packages)
     pub packages: Vec<String>,
-    
+
     /// Additional packages (on top of base)
     #[serde(default)]
     pub extra_packages: Vec<String>,
-    
+
+    /// Prebuilt rootfs to stage instead of installing packages with XBPS.
+    #[serde(default)]
+    pub source_rootfs: Option<PathBuf>,
+
     /// Packages to exclude
     #[serde(default)]
     pub exclude_packages: Vec<String>,
-    
+
     /// Kernel package name (for xbps)
     #[serde(default = "default_kernel")]
     pub kernel: String,
-    
+
     /// Kernel parameters
     #[serde(default)]
     pub kernel_params: Vec<String>,
-    
+
     /// Initramfs modules to include
     #[serde(default)]
     pub initramfs_modules: Vec<String>,
-    
+
     /// Initramfs hostonly mode
     #[serde(default = "default_true")]
     pub initramfs_hostonly: bool,
-    
+
     /// Bootloader configuration
     pub bootloader: BootloaderConfig,
-    
+
     /// Overlay directories
     #[serde(default)]
     pub overlays: Vec<OverlayConfig>,
-    
+
     /// System configuration
     pub system: SystemConfig,
-    
+
     /// Services to enable (runit)
     #[serde(default)]
     pub services: Vec<String>,
-    
+
     /// Services to disable
     #[serde(default)]
     pub disabled_services: Vec<String>,
-    
+
     /// Users to create
     #[serde(default)]
     pub users: Vec<UserConfig>,
-    
+
     /// Repository configuration override for this profile
     #[serde(default)]
     pub repositories: Vec<RepositoryConfig>,
-    
+
     /// Groups to create
     #[serde(default)]
     pub groups: Vec<GroupConfig>,
-    
+
     /// Filesystem configuration
     #[serde(default)]
     pub filesystem: FilesystemConfig,
-    
+
     /// ISO label
     #[serde(default = "default_iso_label")]
     pub iso_label: String,
-    
+
     /// ISO publisher
     #[serde(default = "default_iso_publisher")]
     pub iso_publisher: String,
-    
+
     /// ISO application ID
     #[serde(default = "default_iso_application")]
     pub iso_application: String,
-    
+
     /// Whether to include desktop environment
     #[serde(default)]
     pub include_desktop: bool,
-    
+
     /// Whether to include development tools
     #[serde(default)]
     pub include_dev: bool,
@@ -258,29 +266,29 @@ pub struct BootloaderConfig {
     /// Enable GRUB for BIOS
     #[serde(default = "default_true")]
     pub grub_bios: bool,
-    
+
     /// Enable GRUB for UEFI
     #[serde(default = "default_true")]
     pub grub_efi: bool,
-    
+
     /// GRUB theme path
     pub grub_theme: Option<String>,
-    
+
     /// GRUB timeout (seconds)
     #[serde(default = "default_grub_timeout")]
     pub grub_timeout: u32,
-    
+
     /// Default boot entry
     pub default_entry: Option<String>,
-    
+
     /// Additional GRUB modules
     #[serde(default)]
     pub grub_modules: Vec<String>,
-    
+
     /// UEFI secure boot support
     #[serde(default)]
     pub secure_boot: bool,
-    
+
     /// EFI system partition size (MB)
     #[serde(default = "default_esp_size")]
     pub esp_size_mb: u32,
@@ -299,18 +307,18 @@ fn default_esp_size() -> u32 {
 pub struct OverlayConfig {
     /// Source directory
     pub source: PathBuf,
-    
+
     /// Destination path in rootfs (relative to /)
     pub destination: PathBuf,
-    
+
     /// Whether to preserve permissions
     #[serde(default = "default_true")]
     pub preserve_permissions: bool,
-    
+
     /// Whether to preserve ownership
     #[serde(default)]
     pub preserve_ownership: bool,
-    
+
     /// Files to exclude (glob patterns)
     #[serde(default)]
     pub exclude: Vec<String>,
@@ -322,30 +330,30 @@ pub struct SystemConfig {
     /// Hostname
     #[serde(default = "default_hostname")]
     pub hostname: String,
-    
+
     /// Timezone
     #[serde(default = "default_timezone")]
     pub timezone: String,
-    
+
     /// Locale
     #[serde(default = "default_locale")]
     pub locale: String,
-    
+
     /// Keymap
     #[serde(default = "default_keymap")]
     pub keymap: String,
-    
+
     /// Root password (hashed)
     pub root_password: Option<String>,
-    
+
     /// Root password hash algorithm
     #[serde(default = "default_hash_algo")]
     pub root_password_algo: String,
-    
+
     /// Enable sudo for wheel group
     #[serde(default = "default_true")]
     pub sudo_wheel: bool,
-    
+
     /// Network configuration
     pub network: NetworkConfig,
 }
@@ -376,17 +384,17 @@ pub struct NetworkConfig {
     /// Use DHCP
     #[serde(default = "default_true")]
     pub dhcp: bool,
-    
+
     /// Static IP configuration
     pub static_ip: Option<String>,
-    
+
     /// Gateway
     pub gateway: Option<String>,
-    
+
     /// DNS servers
     #[serde(default)]
     pub dns: Vec<String>,
-    
+
     /// Hostname
     pub hostname: Option<String>,
 }
@@ -396,37 +404,37 @@ pub struct NetworkConfig {
 pub struct UserConfig {
     /// Username
     pub name: String,
-    
+
     /// User ID (optional)
     pub uid: Option<u32>,
-    
+
     /// Primary group
     #[serde(default = "default_user_group")]
     pub group: String,
-    
+
     /// Additional groups
     #[serde(default)]
     pub groups: Vec<String>,
-    
+
     /// Home directory
     #[serde(default)]
     pub home: Option<PathBuf>,
-    
+
     /// Shell
     #[serde(default = "default_shell")]
     pub shell: String,
-    
+
     /// Password (hashed)
     pub password: Option<String>,
-    
+
     /// Password hash algorithm
     #[serde(default = "default_hash_algo")]
     pub password_algo: String,
-    
+
     /// SSH authorized keys
     #[serde(default)]
     pub ssh_keys: Vec<String>,
-    
+
     /// Sudo access
     #[serde(default)]
     pub sudo: bool,
@@ -445,10 +453,10 @@ fn default_shell() -> String {
 pub struct GroupConfig {
     /// Group name
     pub name: String,
-    
+
     /// Group ID (optional)
     pub gid: Option<u32>,
-    
+
     /// Group members
     #[serde(default)]
     pub members: Vec<String>,
@@ -460,23 +468,23 @@ pub struct FilesystemConfig {
     /// Root filesystem type
     #[serde(default = "default_fs_type")]
     pub fs_type: String,
-    
+
     /// Root filesystem size (MB, 0 = auto)
     #[serde(default)]
     pub fs_size_mb: u32,
-    
+
     /// Filesystem label
     #[serde(default = "default_fs_label")]
     pub fs_label: String,
-    
+
     /// Mount options
     #[serde(default)]
     pub mount_options: Vec<String>,
-    
+
     /// Compression for squashfs
     #[serde(default = "default_squashfs_comp")]
     pub squashfs_compression: String,
-    
+
     /// Squashfs block size
     #[serde(default = "default_squashfs_block")]
     pub squashfs_block_size: u32,
@@ -503,29 +511,30 @@ impl Config {
     pub fn from_file(path: &PathBuf) -> Result<Self> {
         let content = std::fs::read_to_string(path)
             .map_err(|e| MkisoError::Config(format!("Failed to read config file: {}", e)))?;
-        
+
         let mut config: Config = toml::from_str(&content)
             .map_err(|e| MkisoError::Config(format!("Failed to parse config file: {}", e)))?;
-        
+
         // Set profile names
         for (name, profile) in &mut config.profiles {
             profile.name = name.clone();
         }
-        
+
         Ok(config)
     }
-    
+
     /// Get a profile by name
     pub fn get_profile(&self, name: &str) -> Result<&Profile> {
-        self.profiles.get(name)
+        self.profiles
+            .get(name)
             .ok_or_else(|| MkisoError::InvalidProfile(format!("Profile '{}' not found", name)))
     }
-    
+
     /// Get the default profile
     pub fn default_profile(&self) -> Result<&Profile> {
         self.get_profile(&self.global.default_profile)
     }
-    
+
     /// Merge command-line overrides into config
     pub fn with_overrides(mut self, overrides: Overrides) -> Self {
         if let Some(arch) = overrides.arch {
@@ -575,7 +584,7 @@ impl Config {
                 profile.iso_label = iso_label;
             }
         }
-        
+
         self
     }
 }
@@ -602,298 +611,323 @@ pub struct Overrides {
 impl Default for Config {
     fn default() -> Self {
         let mut profiles = HashMap::new();
-        
+
         // Base profile - minimal RUSTOS system
-        profiles.insert("base".to_string(), Profile {
-            name: "base".to_string(),
-            description: "Base RUSTOS system with runit".to_string(),
-            packages: vec![
-                "base-files".to_string(),
-                "base-system".to_string(),
-                "bash".to_string(),
-                "coreutils".to_string(),
-                "findutils".to_string(),
-                "grep".to_string(),
-                "sed".to_string(),
-                "gawk".to_string(),
-                "diffutils".to_string(),
-                "tar".to_string(),
-                "gzip".to_string(),
-                "bzip2".to_string(),
-                "xz".to_string(),
-                "zstd".to_string(),
-                "less".to_string(),
-                "vim".to_string(),
-                "runit".to_string(),
-                "runit-void".to_string(),
-                "xbps".to_string(),
-                "busybox".to_string(),
-                "linux-firmware".to_string(),
-                "grub".to_string(),
-                "efibootmgr".to_string(),
-            ],
-            extra_packages: Vec::new(),
-            exclude_packages: Vec::new(),
-            kernel: "linux".to_string(),
-            kernel_params: vec!["quiet".to_string()],
-            initramfs_modules: Vec::new(),
-            initramfs_hostonly: true,
-            bootloader: BootloaderConfig::default(),
-            overlays: Vec::new(),
-            system: SystemConfig::default(),
-            services: vec!["dhcpcd".to_string(), "sshd".to_string(), "udevd".to_string()],
-            disabled_services: Vec::new(),
-            users: Vec::new(),
-            groups: Vec::new(),
-            filesystem: FilesystemConfig::default(),
-            iso_label: "RUSTOS_BASE".to_string(),
-            iso_publisher: "RUSTOS Project".to_string(),
-            iso_application: "RUSTOS Base Live".to_string(),
-            include_desktop: false,
-            include_dev: false,
-            repositories: Vec::new(),
-        });
-        
+        profiles.insert(
+            "base".to_string(),
+            Profile {
+                name: "base".to_string(),
+                description: "Base RUSTOS system with runit".to_string(),
+                packages: vec![
+                    "base-files".to_string(),
+                    "base-system".to_string(),
+                    "bash".to_string(),
+                    "coreutils".to_string(),
+                    "findutils".to_string(),
+                    "grep".to_string(),
+                    "sed".to_string(),
+                    "gawk".to_string(),
+                    "diffutils".to_string(),
+                    "tar".to_string(),
+                    "gzip".to_string(),
+                    "bzip2".to_string(),
+                    "xz".to_string(),
+                    "zstd".to_string(),
+                    "less".to_string(),
+                    "vim".to_string(),
+                    "runit".to_string(),
+                    "runit-void".to_string(),
+                    "xbps".to_string(),
+                    "busybox".to_string(),
+                    "linux-firmware".to_string(),
+                    "grub".to_string(),
+                    "efibootmgr".to_string(),
+                ],
+                extra_packages: Vec::new(),
+                source_rootfs: None,
+                exclude_packages: Vec::new(),
+                kernel: "linux".to_string(),
+                kernel_params: vec!["quiet".to_string()],
+                initramfs_modules: Vec::new(),
+                initramfs_hostonly: true,
+                bootloader: BootloaderConfig::default(),
+                overlays: Vec::new(),
+                system: SystemConfig::default(),
+                services: vec![
+                    "dhcpcd".to_string(),
+                    "sshd".to_string(),
+                    "udevd".to_string(),
+                ],
+                disabled_services: Vec::new(),
+                users: Vec::new(),
+                groups: Vec::new(),
+                filesystem: FilesystemConfig::default(),
+                iso_label: "RUSTOS_BASE".to_string(),
+                iso_publisher: "RUSTOS Project".to_string(),
+                iso_application: "RUSTOS Base Live".to_string(),
+                include_desktop: false,
+                include_dev: false,
+                repositories: Vec::new(),
+            },
+        );
+
         // Desktop profile - full desktop environment
-        profiles.insert("desktop".to_string(), Profile {
-            name: "desktop".to_string(),
-            description: "RUSTOS with niri, waybar, foot, and yamiwall".to_string(),
-            packages: vec![
-                "base-files".to_string(),
-                "base-system".to_string(),
-                "bash".to_string(),
-                "coreutils".to_string(),
-                "findutils".to_string(),
-                "grep".to_string(),
-                "sed".to_string(),
-                "gawk".to_string(),
-                "diffutils".to_string(),
-                "tar".to_string(),
-                "gzip".to_string(),
-                "bzip2".to_string(),
-                "xz".to_string(),
-                "zstd".to_string(),
-                "less".to_string(),
-                "vim".to_string(),
-                "runit".to_string(),
-                "runit-void".to_string(),
-                "xbps".to_string(),
-                "busybox".to_string(),
-                "linux-firmware".to_string(),
-                "grub".to_string(),
-                "efibootmgr".to_string(),
-                // Wayland/desktop
-                "niri".to_string(),
-                "waybar".to_string(),
-                "foot".to_string(),
-                "wlroots".to_string(),
-                "libseat".to_string(),
-                "seatd".to_string(),
-                "pipewire".to_string(),
-                "wireplumber".to_string(),
-                "libpipewire".to_string(),
-                "gtk4".to_string(),
-                "gtk3".to_string(),
-                "adwaita-icon-theme".to_string(),
-                "fontconfig".to_string(),
-                "noto-fonts".to_string(),
-                "noto-fonts-emoji".to_string(),
-                "polkit".to_string(),
-                "dbus".to_string(),
-                "elogind".to_string(),
-                // Network
-                "networkmanager".to_string(),
-                "openssh".to_string(),
-                "sudo".to_string(),
-                // Utils
-                "curl".to_string(),
-                "wget".to_string(),
-                "git".to_string(),
-                "htop".to_string(),
-                "btop".to_string(),
-            ],
-            extra_packages: Vec::new(),
-            exclude_packages: Vec::new(),
-            kernel: "linux".to_string(),
-            kernel_params: vec!["quiet".to_string()],
-            initramfs_modules: Vec::new(),
-            initramfs_hostonly: true,
-            bootloader: BootloaderConfig::default(),
-            overlays: Vec::new(),
-            system: SystemConfig::default(),
-            services: vec![
-                "dhcpcd".to_string(),
-                "sshd".to_string(),
-                "udevd".to_string(),
-                "dbus".to_string(),
-                "seatd".to_string(),
-                "pipewire".to_string(),
-                "wireplumber".to_string(),
-                "NetworkManager".to_string(),
-                "elogind".to_string(),
-            ],
-            disabled_services: Vec::new(),
-            users: vec![UserConfig {
-                name: "rustos".to_string(),
-                uid: None,
-                group: "users".to_string(),
-                groups: vec!["wheel".to_string(), "video".to_string(), "audio".to_string(), "seat".to_string()],
-                home: None,
-                shell: "/bin/bash".to_string(),
-                password: None,
-                password_algo: "sha512".to_string(),
-                ssh_keys: Vec::new(),
-                sudo: true,
-            }],
-            groups: vec![GroupConfig {
-                name: "autologin".to_string(),
-                gid: None,
-                members: vec!["rustos".to_string()],
-            }],
-            filesystem: FilesystemConfig::default(),
-            iso_label: "RUSTOS_DESKTOP".to_string(),
-            iso_publisher: "RUSTOS Project".to_string(),
-            iso_application: "RUSTOS Desktop Live".to_string(),
-            include_desktop: true,
-            include_dev: false,
-            repositories: Vec::new(),
-        });
-        
+        profiles.insert(
+            "desktop".to_string(),
+            Profile {
+                name: "desktop".to_string(),
+                description: "RUSTOS with niri, waybar, foot, and yamiwall".to_string(),
+                packages: vec![
+                    "base-files".to_string(),
+                    "base-system".to_string(),
+                    "bash".to_string(),
+                    "coreutils".to_string(),
+                    "findutils".to_string(),
+                    "grep".to_string(),
+                    "sed".to_string(),
+                    "gawk".to_string(),
+                    "diffutils".to_string(),
+                    "tar".to_string(),
+                    "gzip".to_string(),
+                    "bzip2".to_string(),
+                    "xz".to_string(),
+                    "zstd".to_string(),
+                    "less".to_string(),
+                    "vim".to_string(),
+                    "runit".to_string(),
+                    "runit-void".to_string(),
+                    "xbps".to_string(),
+                    "busybox".to_string(),
+                    "linux-firmware".to_string(),
+                    "grub".to_string(),
+                    "efibootmgr".to_string(),
+                    // Wayland/desktop
+                    "niri".to_string(),
+                    "waybar".to_string(),
+                    "foot".to_string(),
+                    "wlroots".to_string(),
+                    "libseat".to_string(),
+                    "seatd".to_string(),
+                    "pipewire".to_string(),
+                    "wireplumber".to_string(),
+                    "libpipewire".to_string(),
+                    "gtk4".to_string(),
+                    "gtk3".to_string(),
+                    "adwaita-icon-theme".to_string(),
+                    "fontconfig".to_string(),
+                    "noto-fonts".to_string(),
+                    "noto-fonts-emoji".to_string(),
+                    "polkit".to_string(),
+                    "dbus".to_string(),
+                    "elogind".to_string(),
+                    // Network
+                    "networkmanager".to_string(),
+                    "openssh".to_string(),
+                    "sudo".to_string(),
+                    // Utils
+                    "curl".to_string(),
+                    "wget".to_string(),
+                    "git".to_string(),
+                    "htop".to_string(),
+                    "btop".to_string(),
+                ],
+                extra_packages: Vec::new(),
+                source_rootfs: None,
+                exclude_packages: Vec::new(),
+                kernel: "linux".to_string(),
+                kernel_params: vec!["quiet".to_string()],
+                initramfs_modules: Vec::new(),
+                initramfs_hostonly: true,
+                bootloader: BootloaderConfig::default(),
+                overlays: Vec::new(),
+                system: SystemConfig::default(),
+                services: vec![
+                    "dhcpcd".to_string(),
+                    "sshd".to_string(),
+                    "udevd".to_string(),
+                    "dbus".to_string(),
+                    "seatd".to_string(),
+                    "pipewire".to_string(),
+                    "wireplumber".to_string(),
+                    "NetworkManager".to_string(),
+                    "elogind".to_string(),
+                ],
+                disabled_services: Vec::new(),
+                users: vec![UserConfig {
+                    name: "rustos".to_string(),
+                    uid: None,
+                    group: "users".to_string(),
+                    groups: vec![
+                        "wheel".to_string(),
+                        "video".to_string(),
+                        "audio".to_string(),
+                        "seat".to_string(),
+                    ],
+                    home: None,
+                    shell: "/bin/bash".to_string(),
+                    password: None,
+                    password_algo: "sha512".to_string(),
+                    ssh_keys: Vec::new(),
+                    sudo: true,
+                }],
+                groups: vec![GroupConfig {
+                    name: "autologin".to_string(),
+                    gid: None,
+                    members: vec!["rustos".to_string()],
+                }],
+                filesystem: FilesystemConfig::default(),
+                iso_label: "RUSTOS_DESKTOP".to_string(),
+                iso_publisher: "RUSTOS Project".to_string(),
+                iso_application: "RUSTOS Desktop Live".to_string(),
+                include_desktop: true,
+                include_dev: false,
+                repositories: Vec::new(),
+            },
+        );
+
         // Dev profile - desktop + development tools
-        profiles.insert("dev".to_string(), Profile {
-            name: "dev".to_string(),
-            description: "RUSTOS with full development environment".to_string(),
-            packages: vec![
-                "base-files".to_string(),
-                "base-system".to_string(),
-                "bash".to_string(),
-                "coreutils".to_string(),
-                "findutils".to_string(),
-                "grep".to_string(),
-                "sed".to_string(),
-                "gawk".to_string(),
-                "diffutils".to_string(),
-                "tar".to_string(),
-                "gzip".to_string(),
-                "bzip2".to_string(),
-                "xz".to_string(),
-                "zstd".to_string(),
-                "less".to_string(),
-                "vim".to_string(),
-                "runit".to_string(),
-                "runit-void".to_string(),
-                "xbps".to_string(),
-                "busybox".to_string(),
-                "linux-firmware".to_string(),
-                "grub".to_string(),
-                "efibootmgr".to_string(),
-                // Wayland/desktop
-                "niri".to_string(),
-                "waybar".to_string(),
-                "foot".to_string(),
-                "wlroots".to_string(),
-                "libseat".to_string(),
-                "seatd".to_string(),
-                "pipewire".to_string(),
-                "wireplumber".to_string(),
-                "libpipewire".to_string(),
-                "gtk4".to_string(),
-                "gtk3".to_string(),
-                "adwaita-icon-theme".to_string(),
-                "fontconfig".to_string(),
-                "noto-fonts".to_string(),
-                "noto-fonts-emoji".to_string(),
-                "polkit".to_string(),
-                "dbus".to_string(),
-                "elogind".to_string(),
-                // Network
-                "networkmanager".to_string(),
-                "openssh".to_string(),
-                "sudo".to_string(),
-                // Utils
-                "curl".to_string(),
-                "wget".to_string(),
-                "git".to_string(),
-                "htop".to_string(),
-                "btop".to_string(),
-                // Development
-                "rust".to_string(),
-                "cargo".to_string(),
-                "rustfmt".to_string(),
-                "clippy".to_string(),
-                "rust-analyzer".to_string(),
-                "gcc".to_string(),
-                "make".to_string(),
-                "cmake".to_string(),
-                "pkg-config".to_string(),
-                "llvm".to_string(),
-                "lldb".to_string(),
-                "gdb".to_string(),
-                "valgrind".to_string(),
-                "strace".to_string(),
-                "ltrace".to_string(),
-            ],
-            extra_packages: Vec::new(),
-            exclude_packages: Vec::new(),
-            kernel: "linux".to_string(),
-            kernel_params: vec!["quiet".to_string()],
-            initramfs_modules: Vec::new(),
-            initramfs_hostonly: true,
-            bootloader: BootloaderConfig::default(),
-            overlays: Vec::new(),
-            system: SystemConfig::default(),
-            services: vec![
-                "dhcpcd".to_string(),
-                "sshd".to_string(),
-                "udevd".to_string(),
-                "dbus".to_string(),
-                "seatd".to_string(),
-                "pipewire".to_string(),
-                "wireplumber".to_string(),
-                "NetworkManager".to_string(),
-                "elogind".to_string(),
-            ],
-            disabled_services: Vec::new(),
-            users: vec![UserConfig {
-                name: "rustos".to_string(),
-                uid: None,
-                group: "users".to_string(),
-                groups: vec!["wheel".to_string(), "video".to_string(), "audio".to_string(), "seat".to_string()],
-                home: None,
-                shell: "/bin/bash".to_string(),
-                password: None,
-                password_algo: "sha512".to_string(),
-                ssh_keys: Vec::new(),
-                sudo: true,
-            }],
-            groups: vec![GroupConfig {
-                name: "autologin".to_string(),
-                gid: None,
-                members: vec!["rustos".to_string()],
-            }],
-            filesystem: FilesystemConfig::default(),
-            iso_label: "RUSTOS_DEV".to_string(),
-            iso_publisher: "RUSTOS Project".to_string(),
-            iso_application: "RUSTOS Dev Live".to_string(),
-            include_desktop: true,
-            include_dev: true,
-            repositories: Vec::new(),
-        });
-        
+        profiles.insert(
+            "dev".to_string(),
+            Profile {
+                name: "dev".to_string(),
+                description: "RUSTOS with full development environment".to_string(),
+                packages: vec![
+                    "base-files".to_string(),
+                    "base-system".to_string(),
+                    "bash".to_string(),
+                    "coreutils".to_string(),
+                    "findutils".to_string(),
+                    "grep".to_string(),
+                    "sed".to_string(),
+                    "gawk".to_string(),
+                    "diffutils".to_string(),
+                    "tar".to_string(),
+                    "gzip".to_string(),
+                    "bzip2".to_string(),
+                    "xz".to_string(),
+                    "zstd".to_string(),
+                    "less".to_string(),
+                    "vim".to_string(),
+                    "runit".to_string(),
+                    "runit-void".to_string(),
+                    "xbps".to_string(),
+                    "busybox".to_string(),
+                    "linux-firmware".to_string(),
+                    "grub".to_string(),
+                    "efibootmgr".to_string(),
+                    // Wayland/desktop
+                    "niri".to_string(),
+                    "waybar".to_string(),
+                    "foot".to_string(),
+                    "wlroots".to_string(),
+                    "libseat".to_string(),
+                    "seatd".to_string(),
+                    "pipewire".to_string(),
+                    "wireplumber".to_string(),
+                    "libpipewire".to_string(),
+                    "gtk4".to_string(),
+                    "gtk3".to_string(),
+                    "adwaita-icon-theme".to_string(),
+                    "fontconfig".to_string(),
+                    "noto-fonts".to_string(),
+                    "noto-fonts-emoji".to_string(),
+                    "polkit".to_string(),
+                    "dbus".to_string(),
+                    "elogind".to_string(),
+                    // Network
+                    "networkmanager".to_string(),
+                    "openssh".to_string(),
+                    "sudo".to_string(),
+                    // Utils
+                    "curl".to_string(),
+                    "wget".to_string(),
+                    "git".to_string(),
+                    "htop".to_string(),
+                    "btop".to_string(),
+                    // Development
+                    "rust".to_string(),
+                    "cargo".to_string(),
+                    "rustfmt".to_string(),
+                    "clippy".to_string(),
+                    "rust-analyzer".to_string(),
+                    "gcc".to_string(),
+                    "make".to_string(),
+                    "cmake".to_string(),
+                    "pkg-config".to_string(),
+                    "llvm".to_string(),
+                    "lldb".to_string(),
+                    "gdb".to_string(),
+                    "valgrind".to_string(),
+                    "strace".to_string(),
+                    "ltrace".to_string(),
+                ],
+                extra_packages: Vec::new(),
+                source_rootfs: None,
+                exclude_packages: Vec::new(),
+                kernel: "linux".to_string(),
+                kernel_params: vec!["quiet".to_string()],
+                initramfs_modules: Vec::new(),
+                initramfs_hostonly: true,
+                bootloader: BootloaderConfig::default(),
+                overlays: Vec::new(),
+                system: SystemConfig::default(),
+                services: vec![
+                    "dhcpcd".to_string(),
+                    "sshd".to_string(),
+                    "udevd".to_string(),
+                    "dbus".to_string(),
+                    "seatd".to_string(),
+                    "pipewire".to_string(),
+                    "wireplumber".to_string(),
+                    "NetworkManager".to_string(),
+                    "elogind".to_string(),
+                ],
+                disabled_services: Vec::new(),
+                users: vec![UserConfig {
+                    name: "rustos".to_string(),
+                    uid: None,
+                    group: "users".to_string(),
+                    groups: vec![
+                        "wheel".to_string(),
+                        "video".to_string(),
+                        "audio".to_string(),
+                        "seat".to_string(),
+                    ],
+                    home: None,
+                    shell: "/bin/bash".to_string(),
+                    password: None,
+                    password_algo: "sha512".to_string(),
+                    ssh_keys: Vec::new(),
+                    sudo: true,
+                }],
+                groups: vec![GroupConfig {
+                    name: "autologin".to_string(),
+                    gid: None,
+                    members: vec!["rustos".to_string()],
+                }],
+                filesystem: FilesystemConfig::default(),
+                iso_label: "RUSTOS_DEV".to_string(),
+                iso_publisher: "RUSTOS Project".to_string(),
+                iso_application: "RUSTOS Dev Live".to_string(),
+                include_desktop: true,
+                include_dev: true,
+                repositories: Vec::new(),
+            },
+        );
+
         Config {
             global: GlobalConfig {
                 arch: default_arch(),
                 default_profile: default_profile(),
-                repositories: vec![
-                    RepositoryConfig {
-                        url: "https://repo-default.voidlinux.org/current".to_string(),
-                        name: "void-repo".to_string(),
-                        enabled: true,
-                        signed: true,
-                        gpg_key: None,
-                    }
-                ],
+                repositories: vec![RepositoryConfig {
+                    url: "https://repo-default.voidlinux.org/current".to_string(),
+                    name: "void-repo".to_string(),
+                    enabled: true,
+                    signed: true,
+                    gpg_key: None,
+                }],
                 output_dir: default_output_dir(),
+                iso_name: None,
                 temp_dir: default_temp_dir(),
                 gpg_key: None,
                 gpg_passphrase: None,
@@ -920,7 +954,11 @@ impl Default for BootloaderConfig {
             grub_theme: None,
             grub_timeout: default_grub_timeout(),
             default_entry: None,
-            grub_modules: vec!["all_video".to_string(), "png".to_string(), "gfxterm".to_string()],
+            grub_modules: vec![
+                "all_video".to_string(),
+                "png".to_string(),
+                "gfxterm".to_string(),
+            ],
             secure_boot: false,
             esp_size_mb: default_esp_size(),
         }

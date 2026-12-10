@@ -1,0 +1,8 @@
+Linux version 6.12.0-rustos
+rustos login: root
+RUSTOS_QEMU_G4_SHELL_OK
+RUSTOS_QEMU_G5_RUNIT_OK
+RUSTOS_QEMU_G5_DHCP_OK
+xbps-install --dry-run enabled
+RUSTOS_QEMU_G6_XBPS_INSTALL_OK
+RUSTOS_QEMU_G6_XBPS_REMOVE_OK

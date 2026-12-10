@@ -11,19 +11,11 @@ arch = "x86_64"
 # Default profile to build
 default_profile = "desktop"
 
-# Repository configuration for xbps packages
-# These are Void Linux repositories used to install base packages
-[[global.repositories]]
-url = "https://repo-default.voidlinux.org/current"
-name = "void-repo"
-enabled = true
-signed = true
-
 # Output directory for generated ISOs
 output_dir = "."
 
 # Temporary directory for build artifacts
-temp_dir = "/tmp/rustos-mkiso"
+temp_dir = "/mnt/h/tmp/rustos-mkiso"
 
 # GPG key ID for signing ISOs (optional)
 gpg_key = ""
@@ -57,6 +49,16 @@ yamiwall_path = "/h/rustos/userspace/desktop-rice/yamiwall_port"
 
 # Path to desktop configuration files
 desktop_config_path = "/h/rustos/userspace/desktop-rice/.config"
+
+# Repository configuration for xbps packages.
+# This array-of-tables must come AFTER all scalar [global] keys; in TOML,
+# bare keys following [[global.repositories]] would otherwise belong to the
+# repository table rather than [global].
+[[global.repositories]]
+url = "https://repo-default.voidlinux.org/current"
+name = "void-repo"
+enabled = false
+signed = true
 
 # Profile definitions
 # Note: The actual package lists are defined in the package profiles in src/profile.rs
@@ -122,6 +124,65 @@ disabled_services = []
 users = []
 groups = []
 overlays = []
+
+
+# Boot the pinned reference rootfs without reinstalling or replacing packages.
+[profiles.staged]
+name = "staged"
+description = "Pinned reference rootfs with matching initramfs and BIOS+UEFI boot"
+source_rootfs = "/mnt/h/rustos/integration/work/rootfs"
+kernel = "linux"
+kernel_params = ["loglevel=3"]
+initramfs_modules = []
+initramfs_hostonly = true
+include_desktop = false
+include_dev = false
+iso_label = "RUSTOS_STAGED"
+iso_publisher = "RUSTOS Project"
+iso_application = "RUSTOS Staged Reference Live"
+packages = []
+extra_packages = []
+exclude_packages = []
+repositories = []
+services = ["dhcpcd", "agetty-ttyS0", "agetty-tty1"]
+disabled_services = []
+users = []
+groups = []
+overlays = []
+
+[profiles.staged.bootloader]
+grub_bios = true
+grub_efi = true
+grub_theme = ""
+grub_timeout = 2
+default_entry = ""
+grub_modules = ["all_video", "png", "gfxterm"]
+secure_boot = false
+esp_size_mb = 100
+
+[profiles.staged.system]
+hostname = "rustos"
+timezone = "UTC"
+locale = "en_US.UTF-8"
+keymap = "us"
+root_password = ""
+root_password_algo = "sha512"
+sudo_wheel = false
+
+[profiles.staged.system.network]
+dhcp = true
+static_ip = ""
+gateway = ""
+dns = []
+hostname = ""
+
+[profiles.staged.filesystem]
+fs_type = "squashfs"
+fs_size_mb = 0
+fs_label = "RUSTOS_ROOT"
+mount_options = []
+squashfs_compression = "zstd"
+squashfs_block_size = 262144
 
 
 [profiles.desktop]
@@ -342,14 +403,23 @@ iso_label = "RUSTOS_TEST_MINIMAL"
 iso_publisher = "RUSTOS Project"
 iso_application = "RUSTOS Minimal Test"
 packages = [
-    "testpkg-1.0_1"
+    "base-files",
+    "base-system",
+    "bash",
+    "coreutils",
+    "runit",
+    "runit-void",
+    "xbps",
+    "busybox",
+    "grub",
+    "efibootmgr",
 ]
 extra_packages = []
 exclude_packages = []
 
 # Override repositories to use local fixture repo
 repositories = [
-    { url = "file:///H:/rustos/reconstruction/xbps-pkgdb/analysis/fixture/repo/current", name = "test-fixture", enabled = true, signed = false }
+    { url = "file:///mnt/h/rustos/mkiso-rust/rust_faithful/test_rootfs/var/cache/xbps", name = "test-fixture", enabled = true, signed = false }
 ]
 
 [profiles.test-minimal.bootloader]

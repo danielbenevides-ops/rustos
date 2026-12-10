@@ -1,0 +1,5 @@
+# Acceptance run outputs (serial logs, result.json, summary.json) are preserved
+# on disk for evidence but are not source; keep them out of version control.
+artifacts/
+__pycache__/
+*.pyc

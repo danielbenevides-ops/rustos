@@ -8,7 +8,7 @@ use crate::util::verify_tools;
 pub fn execute(config: &Config) -> Result<()> {
     println!("Validating configuration...");
     println!();
-    
+
     // Check global config
     println!("Global configuration:");
     println!("  Arch: {}", config.global.arch);
@@ -21,20 +21,31 @@ pub fn execute(config: &Config) -> Result<()> {
     println!("  Keep temp: {}", config.global.keep_temp);
     println!("  Source date epoch: {:?}", config.global.source_date_epoch);
     println!("  Kernel path: {}", config.global.kernel_path.display());
-    println!("  Initramfs path: {}", config.global.initramfs_path.display());
+    println!(
+        "  Initramfs path: {}",
+        config.global.initramfs_path.display()
+    );
     println!("  Yamiwall path: {}", config.global.yamiwall_path.display());
-    println!("  Desktop config path: {}", config.global.desktop_config_path.display());
+    println!(
+        "  Desktop config path: {}",
+        config.global.desktop_config_path.display()
+    );
     println!();
-    
+
     // Check repositories
     println!("Repositories:");
     for repo in &config.global.repositories {
         if repo.enabled {
-            println!("  {} ({}) - {}", repo.name, repo.url, if repo.signed { "signed" } else { "unsigned" });
+            println!(
+                "  {} ({}) - {}",
+                repo.name,
+                repo.url,
+                if repo.signed { "signed" } else { "unsigned" }
+            );
         }
     }
     println!();
-    
+
     // Check profiles
     println!("Profiles:");
     let package_profiles = get_profiles();
@@ -50,14 +61,20 @@ pub fn execute(config: &Config) -> Result<()> {
         println!("    Groups: {}", profile.groups.len());
         println!("    Include desktop: {}", profile.include_desktop);
         println!("    Include dev: {}", profile.include_dev);
-        
+
         if let Some(pkg_profile) = pkg_profile {
-            println!("    Package profile packages: {}", pkg_profile.packages.len());
-            println!("    Package profile services: {}", pkg_profile.services.len());
+            println!(
+                "    Package profile packages: {}",
+                pkg_profile.packages.len()
+            );
+            println!(
+                "    Package profile services: {}",
+                pkg_profile.services.len()
+            );
         }
     }
     println!();
-    
+
     // Verify tools
     println!("Verifying required tools...");
     match verify_tools() {
@@ -68,7 +85,7 @@ pub fn execute(config: &Config) -> Result<()> {
         }
     }
     println!();
-    
+
     // Check paths
     println!("Checking paths...");
     let paths = [
@@ -77,7 +94,7 @@ pub fn execute(config: &Config) -> Result<()> {
         ("Yamiwall", &config.global.yamiwall_path),
         ("Desktop config", &config.global.desktop_config_path),
     ];
-    
+
     for (name, path) in &paths {
         if path.exists() {
             println!("  {}: {} (exists)", name, path.display());
@@ -86,7 +103,7 @@ pub fn execute(config: &Config) -> Result<()> {
         }
     }
     println!();
-    
+
     println!("Configuration validation complete!");
     Ok(())
 }

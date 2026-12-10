@@ -6,10 +6,10 @@ use crate::profile::get_profiles;
 
 pub fn execute(config: &Config) -> Result<()> {
     let profiles = get_profiles();
-    
+
     println!("Available profiles:");
     println!();
-    
+
     for (name, profile) in profiles {
         let is_default = name == config.global.default_profile;
         let marker = if is_default { " (default)" } else { "" };
@@ -19,6 +19,6 @@ pub fn execute(config: &Config) -> Result<()> {
         println!("    Services: {}", profile.services.len());
         println!();
     }
-    
+
     Ok(())
 }
