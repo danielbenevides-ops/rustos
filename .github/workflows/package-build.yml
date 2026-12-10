@@ -314,13 +314,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: packages-${{ matrix.arch }}
-          path: repo/
+          path: repo/packages-${{ matrix.arch }}
 
       - name: Download repository index
         uses: actions/download-artifact@v4
         with:
           name: repo-index-${{ matrix.arch }}
-          path: repo/
+          path: repo/repo-index-${{ matrix.arch }}
 
       - name: Download XBPS host tools
         uses: actions/download-artifact@v4
@@ -424,14 +424,14 @@ jobs:
         with:
           pattern: packages-*
           path: repo/
-          merge-multiple: true
+          merge-multiple: false
 
       - name: Download all repo indexes
         uses: actions/download-artifact@v4
         with:
           pattern: repo-index-*
           path: repo/
-          merge-multiple: true
+          merge-multiple: false
 
       - name: Download XBPS host tools
         uses: actions/download-artifact@v4
