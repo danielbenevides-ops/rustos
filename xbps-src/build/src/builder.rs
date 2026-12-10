@@ -281,6 +281,13 @@ impl Builder {
         env
     }
 
+    /// Turn a parsed shell function definition into an executable phase script.
+    /// Merely passing `do_install() { ...; }` to `sh -c` defines the function
+    /// and exits without running it.
+    fn phase_script(name: &str, definition: &str) -> String {
+        format!("{definition}\n{name}")
+    }
+
     /// Execute the actual build (chroot path, default).
     async fn do_build_chroot(
         &self,
@@ -301,12 +308,16 @@ impl Builder {
 
         // Run pre-build
         if let Some(ref script) = template.pre_build {
-            chroot.run_script(script).await?;
+            chroot
+                .run_script(&Self::phase_script("pre_build", script))
+                .await?;
         }
 
         // Phase 1: do_configure (overrides build-style configure)
         if let Some(ref script) = template.env.get("func_do_configure") {
-            chroot.run_script(script).await?;
+            chroot
+                .run_script(&Self::phase_script("do_configure", script))
+                .await?;
         } else {
             self.run_build_style_configure(chroot, template, &src_dir)
                 .await?;
@@ -314,7 +325,9 @@ impl Builder {
 
         // Phase 2: do_build (overrides build-style build)
         if let Some(ref script) = template.env.get("func_do_build") {
-            chroot.run_script(script).await?;
+            chroot
+                .run_script(&Self::phase_script("do_build", script))
+                .await?;
         } else {
             self.run_build_style_build(chroot, template, &src_dir)
                 .await?;
@@ -322,7 +335,9 @@ impl Builder {
 
         // Phase 3: do_install (overrides build-style install)
         if let Some(ref script) = template.env.get("func_do_install") {
-            chroot.run_script(script).await?;
+            chroot
+                .run_script(&Self::phase_script("do_install", script))
+                .await?;
         } else {
             self.run_build_style_install(chroot, template, &src_dir)
                 .await?;
@@ -330,12 +345,16 @@ impl Builder {
 
         // Phase 4: post_install (preserved as template.post_install by the parser).
         if let Some(ref script) = template.post_install {
-            chroot.run_script(script).await?;
+            chroot
+                .run_script(&Self::phase_script("post_install", script))
+                .await?;
         }
 
         // Run post-build
         if let Some(ref script) = template.post_build {
-            chroot.run_script(script).await?;
+            chroot
+                .run_script(&Self::phase_script("post_build", script))
+                .await?;
         }
 
         Ok(())
@@ -425,29 +444,29 @@ impl Builder {
         };
 
         if let Some(ref script) = template.pre_build {
-            run(script)?;
+            run(&Self::phase_script("pre_build", script))?;
         }
         if let Some(ref script) = template.env.get("func_do_configure") {
-            run(script)?;
+            run(&Self::phase_script("do_configure", script))?;
         } else {
             self.run_build_style_host_configure(template, &src_dir, &env)?;
         }
         if let Some(ref script) = template.env.get("func_do_build") {
-            run(script)?;
+            run(&Self::phase_script("do_build", script))?;
         } else {
             self.run_build_style_host_build(template, &src_dir, &env)?;
         }
         if let Some(ref script) = template.env.get("func_do_install") {
-            run(script)?;
+            run(&Self::phase_script("do_install", script))?;
         } else {
             self.run_build_style_host_install(template, &src_dir, destdir, &env)?;
         }
         // Phase 4: post_install (preserved as template.post_install by the parser).
         if let Some(ref script) = template.post_install {
-            run(script)?;
+            run(&Self::phase_script("post_install", script))?;
         }
         if let Some(ref script) = template.post_build {
-            run(script)?;
+            run(&Self::phase_script("post_build", script))?;
         }
 
         Ok(())
@@ -485,6 +504,12 @@ impl Builder {
     async fn do_build(&self, template: &Template) -> Result<()> {
         let build_dir = self.config.build_dir.join(&template.pkgname);
         std::fs::create_dir_all(&build_dir)?;
+        // Absolutize the build dir so that DESTDIR (exported to do_* scripts,
+        // which run with cwd = src_dir) and the destdir argument passed to
+        // xbps-create (which runs with cwd = repo_dir) both resolve to the same
+        // real directory regardless of each child process's working directory.
+        let build_dir = std::fs::canonicalize(&build_dir)
+            .with_context(|| format!("failed to resolve build dir: {}", build_dir.display()))?;
         let destdir = build_dir.join("destdir");
         std::fs::create_dir_all(&destdir)?;
         let filesdir = template
@@ -1739,6 +1764,54 @@ mod tests {
             .await
             .unwrap_err();
         assert!(format!("{err:#}").contains("missing-dep"), "{err:#}");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn host_build_invokes_parsed_phase_functions() {
+        let fx = Fixture::new("phase-invocation");
+        fx.add_template(
+            "app",
+            concat!(
+                "pre_build() {\n    printf pre > pre-build-ran\n}\n",
+                "do_configure() {\n    printf configure > configure-ran\n}\n",
+                "do_build() {\n    printf build > build-ran\n}\n",
+                "do_install() {\n",
+                "    install -d \"$DESTDIR/usr/bin\"\n",
+                "    printf installed > \"$DESTDIR/usr/bin/app\"\n",
+                "}\n",
+                "post_install() {\n    printf post > \"$DESTDIR/post-install-ran\"\n}\n",
+                "post_build() {\n    printf post > post-build-ran\n}\n",
+            ),
+        );
+        let builder = fx.builder().await;
+        let template = builder.load_template("app").await.unwrap();
+        let build_dir = fx.config.build_dir.join("app");
+        let destdir = build_dir.join("destdir");
+        let filesdir = fx.config.templates_dir.join("app/files");
+        fs::create_dir_all(&destdir).unwrap();
+
+        builder
+            .do_build_host(&template, &build_dir, &destdir, &filesdir)
+            .await
+            .unwrap();
+
+        for marker in [
+            "pre-build-ran",
+            "configure-ran",
+            "build-ran",
+            "post-build-ran",
+        ] {
+            assert!(build_dir.join(marker).is_file(), "missing {marker}");
+        }
+        assert_eq!(
+            fs::read_to_string(destdir.join("usr/bin/app")).unwrap(),
+            "installed"
+        );
+        assert_eq!(
+            fs::read_to_string(destdir.join("post-install-ran")).unwrap(),
+            "post"
+        );
     }
 
     #[tokio::test]

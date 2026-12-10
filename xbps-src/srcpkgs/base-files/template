@@ -12,7 +12,7 @@ depends="musl runit"
 do_install() {
     # Create base directory structure
     for d in \
-        bin boot dev etc home lib media mnt opt proc root run sbin srv sys tmp usr var \
+        boot dev etc home media mnt opt proc root run srv sys tmp usr var \
         usr/bin usr/lib usr/sbin usr/include usr/share usr/src \
         var/cache var/lib var/log var/mail var/opt var/run var/spool var/tmp \
         etc/runit etc/sv etc/xbps.d \
