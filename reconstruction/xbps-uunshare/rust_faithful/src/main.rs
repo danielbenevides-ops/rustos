@@ -40,7 +40,9 @@ fn main() {
 }
 
 fn run(cli: Cli) -> Result<()> {
-    let chroot_dir = cli.chroot_dir.ok_or_else(|| 
+    #[cfg(target_os = "linux")]
+    let bind_mounts = cli.bind_mounts();
+    let chroot_dir = cli.chroot_dir.ok_or_else(||
         XbpsUunshareError::InvalidArgument("missing chroot directory".to_string()))?;
     let cmd = cli.command.ok_or_else(|| 
         XbpsUunshareError::InvalidArgument("missing command".to_string()))?;
@@ -65,7 +67,7 @@ fn run(cli: Cli) -> Result<()> {
 
     #[cfg(target_os = "linux")]
     {
-        linux_impl::run_unshare(&chroot_dir, &cmd, &cmd_args, &cli.bind_mounts)
+        linux_impl::run_unshare(&chroot_dir, &cmd, &cmd_args, &bind_mounts)
     }
 
     #[cfg(not(target_os = "linux"))]

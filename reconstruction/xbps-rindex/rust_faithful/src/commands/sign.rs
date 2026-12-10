@@ -136,10 +136,10 @@ pub fn sign_pkgs(handle: &mut Handle, packages: &[PathBuf], privkey: Option<Path
             return Err(XbpsRindexError::IoError(std::io::Error::last_os_error()));
         }
 
-        let written = unsafe { libc::write(fd, sig.as_ptr() as *const c_void, siglen as libc::c_uint) };
+        let written = unsafe { libc::write(fd, sig.as_ptr() as *const c_void, siglen as usize) };
         unsafe { libc::close(fd) };
-        
-        if written != siglen as libc::c_int {
+
+        if written < 0 || (written as usize) != (siglen as usize) {
             return Err(XbpsRindexError::IoError(std::io::Error::new(std::io::ErrorKind::WriteZero, "short write")));
         }
 

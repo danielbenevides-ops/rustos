@@ -89,27 +89,39 @@ pub fn unpack_package(handle: &mut Handle, pkg_path: &Path, pkgver: &str) -> Res
             fs::create_dir_all(parent)?;
         }
         
-        // Extract based on file type
-        let header = entry.header();
-        let entry_type = header.entry_type();
-        
+        // Extract based on file type (header borrow ends immediately so entry can be copied)
+        let entry_type = entry.header().entry_type();
+
         if entry_type.is_file() {
+            // Read header metadata before taking a mutable borrow of entry for the copy.
+            #[cfg(unix)]
+            let (mode, uid, gid) = {
+                let header = entry.header();
+                (
+                    header.mode().map_err(|e| XbpsInstallError::TarError(e.to_string()))?,
+                    header.uid().map_err(|e| XbpsInstallError::TarError(e.to_string()))?,
+                    header.gid().map_err(|e| XbpsInstallError::TarError(e.to_string()))?,
+                )
+            };
             // Regular file
             let mut dest_file = fs::File::create(&dest_path)?;
             std::io::copy(&mut entry, &mut dest_file)?;
-            
+
             // Set permissions
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                let mode = header.mode().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
                 let perms = fs::Permissions::from_mode(mode);
                 fs::set_permissions(&dest_path, perms)?;
-                
+
                 // Set ownership (if running as root)
-                let uid = header.uid().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
-                let gid = header.gid().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
                 if uid != 0 || gid != 0 {
+                    let uid = u32::try_from(uid).map_err(|_| {
+                        XbpsInstallError::InvalidPackageFormat(format!("uid {uid} does not fit in u32"))
+                    })?;
+                    let gid = u32::try_from(gid).map_err(|_| {
+                        XbpsInstallError::InvalidPackageFormat(format!("gid {gid} does not fit in u32"))
+                    })?;
                     let _ = std::os::unix::fs::chown(&dest_path, Some(uid), Some(gid));
                 }
             }
@@ -123,6 +135,7 @@ pub fn unpack_package(handle: &mut Handle, pkg_path: &Path, pkgver: &str) -> Res
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
+                let header = entry.header();
                 let mode = header.mode().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
                 let perms = fs::Permissions::from_mode(mode);
                 fs::set_permissions(&dest_path, perms)?;
@@ -162,6 +175,7 @@ pub fn unpack_package(handle: &mut Handle, pkg_path: &Path, pkgver: &str) -> Res
             #[cfg(unix)]
             {
                 use std::os::unix::fs::MetadataExt;
+                let header = entry.header();
                 let mode = header.mode().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
                 unsafe {
                     libc::mkfifo(dest_path.to_string_lossy().as_ptr() as *const i8, mode);
@@ -172,8 +186,17 @@ pub fn unpack_package(handle: &mut Handle, pkg_path: &Path, pkgver: &str) -> Res
             #[cfg(unix)]
             {
                 use std::os::unix::fs::MetadataExt;
+                let header = entry.header();
                 let mode = header.mode().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
-                let rdev = header.device_id().map_err(|e| XbpsInstallError::TarError(e.to_string()))?;
+                let major = header.device_major()
+                    .map_err(|e| XbpsInstallError::TarError(e.to_string()))?
+                    .ok_or_else(|| XbpsInstallError::InvalidPackageFormat(
+                        format!("device entry {path} has no major number")))?;
+                let minor = header.device_minor()
+                    .map_err(|e| XbpsInstallError::TarError(e.to_string()))?
+                    .ok_or_else(|| XbpsInstallError::InvalidPackageFormat(
+                        format!("device entry {path} has no minor number")))?;
+                let rdev = libc::makedev(major, minor);
                 unsafe {
                     libc::mknod(dest_path.to_string_lossy().as_ptr() as *const i8, mode, rdev);
                 }

@@ -715,7 +715,7 @@ pub unsafe extern "C" fn xbps_repo_lock(repodir: *const c_char, arch: *const c_c
     let lock_file = std::fs::OpenOptions::new().create(true).write(true).open(&lock_path);
     match lock_file {
         Ok(f) => {
-            #[cfg(unix)] { use std::os::unix::prelude::*; if let Err(_) = f.lock_exclusive() { return -1; } }
+            #[cfg(unix)] { use fs2::FileExt; if f.lock_exclusive().is_err() { return -1; } }
             0
         }
         Err(_) => -1,

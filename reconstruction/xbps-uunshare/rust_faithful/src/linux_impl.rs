@@ -74,14 +74,16 @@ mod imp {
         chroot(".").map_err(|e| XbpsUunshareError::ChrootError(format!("Failed to chroot to {}: {}", chroot_dir.display(), e)))?;
 
         // Execute the command
-        let cmd_cstr = CString::new(cmd.as_str())?;
+        let cmd_cstr = CString::new(cmd)?;
         let args_cstr: Vec<CString> = std::iter::once(cmd_cstr.clone())
             .chain(cmd_args.iter().map(|a| CString::new(a.as_str()).unwrap()))
             .collect();
 
-        // Safety: execvp replaces the current process
-        let err = execvp(&cmd_cstr, &args_cstr);
-        Err(XbpsUunshareError::ExecError(format!("Failed to execute command {}: {}", cmd, err)))
+        // Safety: execvp replaces the current process; Ok is Infallible so only Err returns.
+        let errno = match execvp(&cmd_cstr, &args_cstr) {
+            Err(e) => e,
+        };
+        Err(XbpsUunshareError::ExecError(format!("Failed to execute command {}: {}", cmd, errno)))
     }
 
     fn setup_uid_gid_maps(uid: nix::unistd::Uid, gid: nix::unistd::Gid) -> Result<()> {
@@ -100,7 +102,8 @@ mod imp {
             .read(true)
             .write(true)
             .open("/proc/self/setgroups")
-            .and_then(|mut f| nix::unistd::write(f.as_raw_fd(), b"deny"));
+            .and_then(|f| nix::unistd::write(f.as_raw_fd(), b"deny")
+                .map_err(|e| std::io::Error::from_raw_os_error(e as i32)));
 
         // Write gid_map
         let gid_map = format!("{} {} 1\n", gid.as_raw(), gid.as_raw());
