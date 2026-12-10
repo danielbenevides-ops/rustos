@@ -416,6 +416,8 @@ jobs:
   publish-repo:
     name: Publish Repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     needs: [build-packages, lint-templates, test-package-install]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
     steps:
