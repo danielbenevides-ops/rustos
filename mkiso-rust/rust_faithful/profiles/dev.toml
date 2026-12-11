@@ -5,7 +5,7 @@
 name = "dev"
 description = "RUSTOS with full development environment"
 kernel = "linux"
-kernel_params = ["quiet"]
+kernel_params = ["quiet", "pti=on", "lockdown=integrity", "module.sig_enforce=1", "randomize_va_space=2"]
 initramfs_modules = []
 initramfs_hostonly = true
 include_desktop = true
@@ -104,7 +104,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -128,6 +128,7 @@ enabled = [
     "dhcpcd",
     "sshd",
     "udevd",
+    "nftables",
     "dbus",
     "seatd",
     "pipewire",
@@ -153,7 +154,7 @@ sudo = true
 [profile.groups]
 [[profile.groups.group]]
 name = "autologin"
-gid = 0
+gid = 1000
 members = ["rustos"]
 
 [profile.overlays]

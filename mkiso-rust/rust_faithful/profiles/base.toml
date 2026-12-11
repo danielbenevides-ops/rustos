@@ -5,7 +5,7 @@
 name = "base"
 description = "Base RUSTOS system with runit"
 kernel = "linux"
-kernel_params = ["quiet"]
+kernel_params = ["quiet", "pti=on", "lockdown=integrity", "module.sig_enforce=1", "randomize_va_space=2"]
 initramfs_modules = []
 initramfs_hostonly = true
 include_desktop = false
@@ -59,7 +59,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -79,7 +79,7 @@ squashfs_compression = "zstd"
 squashfs_block_size = 262144
 
 [profile.services]
-enabled = ["dhcpcd", "sshd", "udevd"]
+enabled = ["dhcpcd", "sshd", "udevd", "nftables"]
 disabled = []
 
 [profile.users]

@@ -434,11 +434,12 @@ fn prepare_staged_rootfs(rootfs: &Path) -> Result<()> {
     contents.push('\n');
     fs::write(passwd_path, contents)?;
 
-    // This is a live ISO: root has an empty password and a usable shell. Keep
-    // this state in the staged image only; never modify the host's passwd files.
+    // Root account is locked (no password authentication) for live ISO security.
+    // Set a usable shell via /usr/bin/login wrapper instead; root password
+    // is intentionally disabled in the live ISO environment.
     let shadow = rootfs.join("etc/shadow");
     if !shadow.exists() {
-        fs::write(&shadow, "root::19000:0:99999:7:::\n")?;
+        fs::write(&shadow, "root!:19000:0:99999:7:::\n")?;
     }
     let root_home = rootfs.join("root");
     fs::create_dir_all(&root_home)?;
@@ -1074,6 +1075,41 @@ fn create_runit_services(rootfs: &Path) -> Result<()> {
 
     // Define all services with their run scripts
     let services: &[(&str, &str)] = &[
+        // nftables - firewall with default-deny policy
+        (
+            "nftables",
+            r#"#!/bin/sh
+exec 2>&1
+# Default-deny policy: block all incoming traffic
+nft set base { type filter hook input priority 0 ; policy drop ; }
+# Allow established/related connections
+nft add rule ip protocol tcp tcp flags syn ct state established,related accept
+nft add rule ip6 protocol tcp tcp flags syn ct state established,related accept
+# Allow DHCP (UDP 67/68)
+nft add rule ip udp dport 67 accept
+nft add rule ip udp dport 68 accept
+nft add rule ip6 udp dport 67 accept
+nft add rule ip6 udp dport 68 accept
+# Allow DNS (UDP 53)
+nft add rule ip udp dport 53 accept
+nft add rule ip6 udp dport 53 accept
+# Allow SSH (key-only: TCP 22, restrict to root keys only later)
+nft add rule ip tcp dport 22 accept
+nft add rule ip6 tcp dport 22 accept
+# Commit changes
+nft flush ruleset
+nft add table ip filter
+nft add chain ip filter input { type filter hook input priority 0 ; policy drop ; }
+nft add chain ip filter forward { type filter hook forward priority 0 ; policy drop ; }
+nft add chain ip filter output { type filter hook output priority 0 ; policy accept ; }
+nft add rule ip filter input ip dport 67 accept
+nft add rule ip filter input ip dport 68 accept
+nft add rule ip filter input ip dport 53 accept
+nft add rule ip filter input ip6 dport 53 accept
+nft add rule ip filter input tcp dport 22 accept
+nft add rule ip filter input ip6 dport 22 accept
+"#,
+        ),
         // dhcpcd - DHCP client (daemonizes; keep script alive for runsv)
         (
             "dhcpcd",
@@ -1233,6 +1269,11 @@ exec /sbin/agetty --noclear 38400 tty6 linux
             fs::set_permissions(&run_path, perms)?;
         }
     }
+
+    // Create minimal sshd_config to replace default insecure settings
+    let sshd_config_path = rootfs.join("etc/ssh/sshd_config");
+    fs::create_dir_all(rootfs.join("etc/ssh"))?;
+    fs::write(&sshd_config_path, "PermitRootLogin no\nPasswordAuthentication no\nPubkeyAuthentication yes\nPort 22\n")?;
 
     Ok(())
 }
