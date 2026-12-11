@@ -83,7 +83,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 

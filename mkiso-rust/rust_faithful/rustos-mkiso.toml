@@ -100,7 +100,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -165,7 +165,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = false
 
@@ -226,7 +226,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -268,7 +268,7 @@ sudo = true
 
 [[profiles.desktop.groups]]
 name = "autologin"
-gid = 0
+gid = 1000
 members = ["rustos"]
 
 [[profiles.desktop.overlays]]
@@ -330,7 +330,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -372,7 +372,7 @@ sudo = true
 
 [[profiles.dev.groups]]
 name = "autologin"
-gid = 0
+gid = 1000
 members = ["rustos"]
 
 [[profiles.dev.overlays]]
@@ -437,7 +437,7 @@ hostname = "rustos-test"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 

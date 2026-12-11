@@ -49,12 +49,12 @@ packages = [
 extra_packages = []
 exclude_packages = []
 kernel = "linux"
-kernel_params = ["quiet"]
+kernel_params = ["quiet", "pti=on", "lockdown=integrity", "module.sig_enforce=1", "randomize_va_space=2"]
 initramfs_modules = []
 initramfs_hostonly = true
 overlays = []
-services = []
-disabled_services = []
+services = [\ nftables\]
+disabled_services = [\ nftables\]
 users = []
 groups = []
 iso_label = "RUSTOS_BASE"
@@ -82,7 +82,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -172,11 +172,11 @@ packages = [
 extra_packages = []
 exclude_packages = []
 kernel = "linux"
-kernel_params = ["quiet"]
+kernel_params = ["quiet", "pti=on", "lockdown=integrity", "module.sig_enforce=1", "randomize_va_space=2"]
 initramfs_modules = []
 initramfs_hostonly = true
-services = []
-disabled_services = []
+services = [\ nftables\]
+disabled_services = [\ nftables\]
 iso_label = "RUSTOS_DEV"
 iso_publisher = "RUSTOS Project"
 iso_application = "RUSTOS Dev Live"
@@ -216,7 +216,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -246,7 +246,7 @@ sudo = true
 
 [[profiles.dev.groups]]
 name = "autologin"
-gid = 0
+gid = 1000
 members = ["rustos"]
 
 [profiles.dev.filesystem]
@@ -313,11 +313,11 @@ packages = [
 extra_packages = []
 exclude_packages = []
 kernel = "linux"
-kernel_params = ["quiet"]
+kernel_params = ["quiet", "pti=on", "lockdown=integrity", "module.sig_enforce=1", "randomize_va_space=2"]
 initramfs_modules = []
 initramfs_hostonly = true
-services = []
-disabled_services = []
+services = [\ nftables\]
+disabled_services = [\ nftables\]
 iso_label = "RUSTOS_DESKTOP"
 iso_publisher = "RUSTOS Project"
 iso_application = "RUSTOS Desktop Live"
@@ -357,7 +357,7 @@ hostname = "rustos"
 timezone = "UTC"
 locale = "en_US.UTF-8"
 keymap = "us"
-root_password = ""
+root_password = "!"
 root_password_algo = "sha512"
 sudo_wheel = true
 
@@ -387,7 +387,7 @@ sudo = true
 
 [[profiles.desktop.groups]]
 name = "autologin"
-gid = 0
+gid = 1000
 members = ["rustos"]
 
 [profiles.desktop.filesystem]
