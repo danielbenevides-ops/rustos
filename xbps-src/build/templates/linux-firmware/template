@@ -1,5 +1,5 @@
 pkgname=linux-firmware
-version=20240315
+version=20240312
 revision=1
 build_style=meta
 short_desc="Linux firmware files"
@@ -8,8 +8,8 @@ license="custom:linux-firmware"
 homepage="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
 depends="linux"
 
-distfiles="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/snapshot/linux-firmware-${version}.tar.gz"
-checksum="sha256:7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c"
+distfiles="https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-${version}.tar.gz"
+checksum="sha256:e9c37d640e21d27a62d543978e496a56d3ca3730c7141a7b10c0be146e0829c6"
 
 do_install() {
     # Install firmware to /usr/lib/firmware

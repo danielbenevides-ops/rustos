@@ -9,7 +9,7 @@ homepage="https://www.gnu.org/software/grub/"
 depends="freetype gettext device-mapper"
 hostmakedepends="autoconf automake bison flex gettext-devel texinfo"
 distfiles="https://ftp.gnu.org/gnu/grub/grub-${version}.tar.xz"
-checksum="sha256:1c10793e7a8a8b2e5e7d9c6e5c5b8d8a9f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2"
+checksum="sha256:f3c97391f7c4eaa677a78e090c7e97e6dc47b16f655f04683ebd37bef7fe0faa"
 
 configure_args="
 	--enable-grub-mkfont
