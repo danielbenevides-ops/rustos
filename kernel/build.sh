@@ -117,11 +117,18 @@ apply_config() {
 
     cp "$CONFIG_FILE" "$KERNEL_DIR/.config"
 
-    # Apply RustOS config fragment if present
+    # Apply RustOS config fragment if present (with dedup to avoid repeats)
     RUSTOS_FRAGMENT="/h/rustos/kernel/arch/x86_64/config.rustos"
     if [ -f "$RUSTOS_FRAGMENT" ]; then
         log_info "Applying RustOS config fragment..."
-        cat "$RUSTOS_FRAGMENT" >> "$KERNEL_DIR/.config"
+        # Avoid duplicating fragment entries if build.sh is re-run
+        # by checking if fragment marker is already in .config
+        if grep -q "^# RustOS fragment applied$" "$KERNEL_DIR/.config" 2>/dev/null; then
+            log_info "Fragment already applied, skipping..."
+        else
+            cat "$RUSTOS_FRAGMENT" >> "$KERNEL_DIR/.config"
+            echo "# RustOS fragment applied" >> "$KERNEL_DIR/.config"
+        fi
     fi
 
     # Update config with current kernel version
