@@ -9,6 +9,9 @@ on:
       - 'mkiso-rust/**'
       - 'boot/**'
       - 'xbps-src/**'
+      - 'scripts/qemu/**'
+      - 'tests/qemu/acceptance/**'
+      - '.github/workflows/qemu-test.yml'
   pull_request:
     branches: [main, develop]
     paths:
@@ -17,6 +20,9 @@ on:
       - 'mkiso-rust/**'
       - 'boot/**'
       - 'xbps-src/**'
+      - 'scripts/qemu/**'
+      - 'tests/qemu/acceptance/**'
+      - '.github/workflows/qemu-test.yml'
   workflow_dispatch:
     inputs:
       profile:
@@ -46,16 +52,51 @@ on:
           - x86_64
           - aarch64
           - riscv64
+      gate:
+        description: 'Acceptance gate (G4 serial shell, G5 runit+DHCP, G6 real XBPS install/remove)'
+        required: false
+        default: 'G4'
+        type: choice
+        options:
+          - G4
+          - G5
+          - G6
+      xbps-package:
+        description: 'Package to install/remove for G6 (ignored for G4/G5)'
+        required: false
+        default: ''
+        type: string
+      xbps-repository:
+        description: 'Repository for G6 isolated root install/remove (ignored for G4/G5)'
+        required: false
+        default: ''
+        type: string
 
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
   RUST_BACKTRACE: 1
+  RUSTOS_QEMU_LOGIN_PASSWORD: ${{ secrets.QEMU_LOGIN_PASSWORD }}
 
 jobs:
+  harness-self-test:
+    name: Acceptance harness self-tests (fake logs/runner, no QEMU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run portable harness tests
+        run: python -m unittest discover -s tests/qemu/acceptance -p 'test_*.py' -v
+
   build-iso:
     name: Build ISO (${{ github.event.inputs.profile || 'base' }}, ${{ github.event.inputs.arch || 'x86_64' }})
     runs-on: ubuntu-latest
+    needs: harness-self-test
     timeout-minutes: 60
     outputs:
       iso-path: ${{ steps.build.outputs.iso-path }}
@@ -120,7 +161,9 @@ jobs:
 
       - name: Build all components
         run: |
-          cargo build --release --workspace --exclude rustos-qemu-controller
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            (cd "$crate" && cargo build --release) || exit 1
+          done
 
       - name: Build ISO
         id: build
@@ -160,25 +203,13 @@ jobs:
     name: QEMU UEFI Test (${{ github.event.inputs.profile || 'base' }}, ${{ github.event.inputs.arch || 'x86_64' }})
     runs-on: ubuntu-latest
     needs: build-iso
-    if: github.event.inputs.firmware != 'bios'
+    if: (github.event.inputs.firmware || 'both') != 'bios' && (github.event.inputs.arch || 'x86_64') == 'x86_64'
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        test-scenario:
-          - name: "Boot to login prompt"
-            timeout: 120
-            expect: "login:"
-          - name: "Boot to shell"
-            timeout: 180
-            expect: "# "
-            cmd: "init=/bin/sh"
-          - name: "Boot with kernel params"
-            timeout: 120
-            expect: "login:"
-            kernel_params: "console=ttyS0 loglevel=7"
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download ISO artifact
         uses: actions/download-artifact@v4
         with:
@@ -188,117 +219,45 @@ jobs:
       - name: Set up QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 qemu-system-aarch64 qemu-system-riscv64 ovmf expect
+          sudo apt-get install -y qemu-system-x86 ovmf
 
-      - name: Run QEMU UEFI test
+      - name: Run QEMU UEFI acceptance test
         id: qemu-test
         run: |
           ISO_FILE=$(ls iso/rustos-*.iso | head -1)
-          ARCH=${{ github.event.inputs.arch || 'x86_64' }}
-          SCENARIO="${{ matrix.test-scenario.name }}"
-          EXPECT="${{ matrix.test-scenario.expect }}"
-          TIMEOUT="${{ matrix.test-scenario.timeout }}"
-          KERNEL_PARAMS="${{ matrix.test-scenario.kernel_params }}"
-          
-          case $ARCH in
-            x86_64)
-              QEMU="qemu-system-x86_64"
-              UEFI_CODE="/usr/share/OVMF/OVMF_CODE.fd"
-              UEFI_VARS="/usr/share/OVMF/OVMF_VARS.fd"
-              MACHINE="q35,accel=kvm"
-              CPU="host"
-              ;;
-            aarch64)
-              QEMU="qemu-system-aarch64"
-              UEFI_CODE="/usr/share/AAVMF/AAVMF_CODE.fd"
-              UEFI_VARS="/usr/share/AAVMF/AAVMF_VARS.fd"
-              MACHINE="virt,accel=kvm"
-              CPU="cortex-a72"
-              ;;
-            riscv64)
-              QEMU="qemu-system-riscv64"
-              UEFI_CODE="/usr/lib/riscv64-linux-gnu/opensbi/generic/fw_jump.elf"
-              UEFI_VARS=""
-              MACHINE="virt,accel=kvm"
-              CPU="rv64,v=true"
-              ;;
-          esac
-          
-          # Create a copy of UEFI vars for this test run
-          cp "$UEFI_VARS" /tmp/OVMF_VARS_${{ github.run_id }}_${{ matrix.test-scenario.name }}.fd 2>/dev/null || true
-          
-          # Build QEMU command
-          QEMU_CMD=(
-            "$QEMU"
-            -machine "$MACHINE"
-            -cpu "$CPU"
-            -m 2G
-            -smp 2
-            -nographic
-            -serial mon:stdio
-            -no-reboot
-            -watchdog i6300esb
-          )
-          
-          if [ -n "$UEFI_CODE" ] && [ -f "$UEFI_CODE" ]; then
-            QEMU_CMD+=(-drive "if=pflash,format=raw,readonly=on,file=$UEFI_CODE")
-            if [ -f /tmp/OVMF_VARS_${{ github.run_id }}_${{ matrix.test-scenario.name }}.fd ]; then
-              QEMU_CMD+=(-drive "if=pflash,format=raw,file=/tmp/OVMF_VARS_${{ github.run_id }}_${{ matrix.test-scenario.name }}.fd")
-            fi
-          fi
-          
-          QEMU_CMD+=(-drive "file=$ISO_FILE,format=raw,if=virtio,media=cdrom")
-          QEMU_CMD+=(-netdev user,id=net0 -device virtio-net-pci,netdev=net0)
-          
-          if [ -n "$KERNEL_PARAMS" ]; then
-            QEMU_CMD+=(-append "$KERNEL_PARAMS")
-          fi
-          
-          echo "Running: ${QEMU_CMD[*]}"
-          
-          # Run with expect to wait for prompt
-          cat > /tmp/qemu_test.exp << 'EOF'
-          spawn ${QEMU_CMD[@]}
-          set timeout $TIMEOUT
-          expect {
-            "$EXPECT" { 
-              send "echo 'TEST_PASSED'\r"
-              expect "TEST_PASSED"
-              exit 0
-            }
-            timeout { 
-              puts "TIMEOUT: Expected '$EXPECT' not found"
-              exit 1
-            }
-            eof { 
-              puts "EOF: QEMU exited unexpectedly"
-              exit 1
-            }
-          }
-          EOF
-          expect -f /tmp/qemu_test.exp
-          
-          echo "QEMU UEFI test '$SCENARIO' PASSED"
+          TIMEOUT=300
+
+          python3 scripts/qemu/qemu_runner.py \
+            --iso "${ISO_FILE}" \
+            --gate "${{ github.event.inputs.gate || 'G4' }}" \
+            --xbps-package "${{ github.event.inputs.xbps-package }}" \
+            --xbps-repository "${{ github.event.inputs.xbps-repository }}" \
+            --firmware uefi \
+            --timeout "${TIMEOUT}" \
+            --login-timeout 45 \
+            --artifact-dir "${{ runner.temp }}/qemu-results/uefi" \
+            --summary-json "${{ runner.temp }}/qemu-results/uefi.json"
+
+      - name: Upload QEMU UEFI acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-uefi-acceptance-${{ github.run_id }}
+          path: ${{ runner.temp }}/qemu-results/uefi/
+          if-no-files-found: error
+          retention-days: 30
 
   qemu-bios-test:
     name: QEMU BIOS Test (${{ github.event.inputs.profile || 'base' }}, ${{ github.event.inputs.arch || 'x86_64' }})
     runs-on: ubuntu-latest
     needs: build-iso
-    if: github.event.inputs.firmware != 'uefi' && github.event.inputs.arch == 'x86_64'
+    if: (github.event.inputs.firmware || 'both') != 'uefi' && (github.event.inputs.arch || 'x86_64') == 'x86_64'
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        test-scenario:
-          - name: "BIOS boot to login"
-            timeout: 120
-            expect: "login:"
-          - name: "BIOS boot with serial"
-            timeout: 120
-            expect: "login:"
-            kernel_params: "console=ttyS0,115200"
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download ISO artifact
         uses: actions/download-artifact@v4
         with:
@@ -308,177 +267,139 @@ jobs:
       - name: Set up QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 expect
+          sudo apt-get install -y qemu-system-x86
 
-      - name: Run QEMU BIOS test
+      - name: Run QEMU BIOS acceptance test
         run: |
           ISO_FILE=$(ls iso/rustos-*.iso | head -1)
-          SCENARIO="${{ matrix.test-scenario.name }}"
-          EXPECT="${{ matrix.test-scenario.expect }}"
-          TIMEOUT="${{ matrix.test-scenario.timeout }}"
-          KERNEL_PARAMS="${{ matrix.test-scenario.kernel_params }}"
-          
-          QEMU_CMD=(
-            qemu-system-x86_64
-            -machine pc-q35-7.1,accel=kvm
-            -cpu host
-            -m 2G
-            -smp 2
-            -nographic
-            -serial mon:stdio
-            -no-reboot
-            -watchdog i6300esb
-            -drive "file=$ISO_FILE,format=raw,if=virtio,media=cdrom"
-            -netdev user,id=net0 -device virtio-net-pci,netdev=net0
-          )
-          
-          if [ -n "$KERNEL_PARAMS" ]; then
-            QEMU_CMD+=(-append "$KERNEL_PARAMS")
-          fi
-          
-          echo "Running: ${QEMU_CMD[*]}"
-          
-          cat > /tmp/qemu_bios_test.exp <<EOF
-          spawn ${QEMU_CMD[@]}
-          set timeout $TIMEOUT
-          expect {
-            "$EXPECT" { 
-              send "echo 'TEST_PASSED'\r"
-              expect "TEST_PASSED"
-              exit 0
-            }
-            timeout { 
-              puts "TIMEOUT: Expected '$EXPECT' not found"
-              exit 1
-            }
-            eof { 
-              puts "EOF: QEMU exited unexpectedly"
-              exit 1
-            }
-          }
-            EOF
-          expect -f /tmp/qemu_bios_test.exp
-          
-          echo "QEMU BIOS test '$SCENARIO' PASSED"
+          TIMEOUT=300
 
-  qemu-headless-test:
-    name: QEMU Headless Test (${{ github.event.inputs.profile || 'base' }}, ${{ github.event.inputs.arch || 'x86_64' }})
-    runs-on: ubuntu-latest
-    needs: build-iso
-    timeout-minutes: 20
-    steps:
-      - name: Download ISO artifact
-        uses: actions/download-artifact@v4
+          python3 scripts/qemu/qemu_runner.py \
+            --iso "${ISO_FILE}" \
+            --gate "${{ github.event.inputs.gate || 'G4' }}" \
+            --xbps-package "${{ github.event.inputs.xbps-package }}" \
+            --xbps-repository "${{ github.event.inputs.xbps-repository }}" \
+            --firmware bios \
+            --timeout "${TIMEOUT}" \
+            --login-timeout 45 \
+            --artifact-dir "${{ runner.temp }}/qemu-results/bios" \
+            --summary-json "${{ runner.temp }}/qemu-results/bios.json"
+
+      - name: Upload QEMU BIOS acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: iso-${{ github.event.inputs.profile || 'base' }}-${{ github.event.inputs.arch || 'x86_64' }}
-          path: iso/
-
-      - name: Run headless boot test
-        run: |
-          ISO_FILE=$(ls iso/rustos-*.iso | head -1)
-          ARCH=${{ github.event.inputs.arch || 'x86_64' }}
-          
-          case $ARCH in
-            x86_64)
-              QEMU="qemu-system-x86_64"
-              UEFI_CODE="/usr/share/OVMF/OVMF_CODE.fd"
-              MACHINE="q35,accel=kvm"
-              CPU="host"
-              ;;
-            aarch64)
-              QEMU="qemu-system-aarch64"
-              UEFI_CODE="/usr/share/AAVMF/AAVMF_CODE.fd"
-              MACHINE="virt,accel=kvm"
-              CPU="cortex-a72"
-              ;;
-            riscv64)
-              QEMU="qemu-system-riscv64"
-              UEFI_CODE="/usr/lib/riscv64-linux-gnu/opensbi/generic/fw_jump.elf"
-              MACHINE="virt,accel=kvm"
-              CPU="rv64,v=true"
-              ;;
-          esac
-          
-          # Quick headless test - just verify kernel boots
-          timeout 60 $QEMU \
-            -machine $MACHINE \
-            -cpu $CPU \
-            -m 1G \
-            -smp 1 \
-            -nographic \
-            -serial mon:stdio \
-            -no-reboot \
-            -drive "if=pflash,format=raw,readonly=on,file=$UEFI_CODE" \
-            -drive "file=$ISO_FILE,format=raw,if=virtio,media=cdrom" \
-            -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
-            -append "console=ttyS0 quiet" \
-            2>&1 | head -100
-          
-          echo "Headless boot test completed"
+          name: qemu-bios-acceptance-${{ github.run_id }}
+          path: ${{ runner.temp }}/qemu-results/bios/
+          if-no-files-found: error
+          retention-days: 30
 
   qemu-kvm-self-hosted:
     name: QEMU KVM Test (Self-Hosted)
     runs-on: [self-hosted, linux, kvm]
     needs: build-iso
-    if: github.event.repository.owner.login == 'rustos' && github.event_name != 'pull_request'
+    if: github.event.repository.owner.login == 'rustos' && github.event_name != 'pull_request' && (github.event.inputs.arch || 'x86_64') == 'x86_64'
     timeout-minutes: 45
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download ISO artifact
         uses: actions/download-artifact@v4
         with:
           name: iso-${{ github.event.inputs.profile || 'base' }}-${{ github.event.inputs.arch || 'x86_64' }}
           path: iso/
 
-      - name: Run KVM-accelerated tests
+      - name: Run KVM-accelerated acceptance tests
         run: |
           ISO_FILE=$(ls iso/rustos-*.iso | head -1)
-          
-          # Test with KVM acceleration
-          qemu-system-x86_64 \
-            -machine q35,accel=kvm \
-            -cpu host \
-            -m 4G \
-            -smp 4 \
-            -nographic \
-            -serial mon:stdio \
-            -no-reboot \
-            -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd" \
-            -drive "file=$ISO_FILE,format=raw,if=virtio,media=cdrom" \
-            -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
-            -append "console=ttyS0" \
-            -daemonize \
-            -pidfile /tmp/qemu.pid
-          
-          # Wait for SSH
-          for i in {1..60}; do
-            if nc -z localhost 2222; then
-              echo "SSH ready"
-              break
-            fi
-            sleep 2
-          done
-          
-          # Run commands via SSH
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 root@localhost \
-            "uname -a && xbps-query -l && runit-init 0" || true
-          
-          # Cleanup
-          kill $(cat /tmp/qemu.pid) 2>/dev/null || true
-          
-          echo "KVM test completed"
+
+          python3 scripts/qemu/qemu_runner.py \
+            --iso "${ISO_FILE}" \
+            --gate "${{ github.event.inputs.gate || 'G4' }}" \
+            --xbps-package "${{ github.event.inputs.xbps-package }}" \
+            --xbps-repository "${{ github.event.inputs.xbps-repository }}" \
+            --firmware uefi \
+            --qemu-binary qemu-system-x86_64 \
+            --accel kvm \
+            --timeout 300 \
+            --login-timeout 45 \
+            --artifact-dir "${{ runner.temp }}/qemu-results/kvm-self-hosted" \
+            --summary-json "${{ runner.temp }}/qemu-results/kvm-self-hosted.json"
+
+      - name: Upload QEMU KVM acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-kvm-${{ github.run_id }}
+          path: ${{ runner.temp }}/qemu-results/kvm-self-hosted/
+          if-no-files-found: error
+          retention-days: 30
+
+  qemu-g7-summary:
+    name: G7 BIOS+UEFI acceptance summary
+    runs-on: ubuntu-latest
+    needs: [qemu-uefi-test, qemu-bios-test]
+    if: (github.event.inputs.firmware || 'both') == 'both' && (github.event.inputs.arch || 'x86_64') == 'x86_64'
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download UEFI acceptance evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: qemu-uefi-acceptance-${{ github.run_id }}
+          path: uefi-evidence
+
+      - name: Download BIOS acceptance evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: qemu-bios-acceptance-${{ github.run_id }}
+          path: bios-evidence
+
+      - name: Require both firmware acceptance results to pass
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          results = {}
+          for label, directory in (("uefi", Path("uefi-evidence")), ("bios", Path("bios-evidence"))):
+              result = directory / "result.json"
+              serial = directory / "serial.log"
+              if not result.is_file():
+                  print(f"ERROR: missing acceptance result: {result}", file=sys.stderr)
+                  sys.exit(1)
+              if not serial.is_file():
+                  print(f"ERROR: missing serial evidence: {serial}", file=sys.stderr)
+                  sys.exit(1)
+              data = json.loads(result.read_text(encoding="utf-8"))
+              results[label] = data
+
+          failures = [label for label, data in results.items() if not data.get("passed")]
+          if failures:
+              print("G7 FAILED: BIOS and UEFI acceptance did not both pass: " + ", ".join(failures), file=sys.stderr)
+              sys.exit(1)
+
+          print("G7 PASSED: BIOS and UEFI guest acceptance both passed")
+          PY
 
   notify-failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
-    needs: [build-iso, qemu-uefi-test, qemu-bios-test, qemu-headless-test, qemu-kvm-self-hosted]
+    needs: [harness-self-test, build-iso, qemu-uefi-test, qemu-bios-test, qemu-kvm-self-hosted, qemu-g7-summary]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: QEMU Test Automation
-          job: ${{ needs.[build-iso, qemu-uefi-test, qemu-bios-test, qemu-headless-test, qemu-kvm-self-hosted].result }}
-          message: "QEMU tests failed for ${{ github.event.inputs.profile || 'base' }}/${{ github.event.inputs.arch || 'x86_64' }}"
+          job: ${{ toJSON(needs) }}
+          message: "QEMU tests failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

@@ -37,16 +37,21 @@ jobs:
             ubuntu-cargo-audit-
 
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
+        run: cargo install cargo-audit
 
       - name: Run cargo audit
-        run: cargo audit --deny warnings
+        run: |
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            (cd "$crate" && cargo audit --deny warnings) || exit 1
+          done
 
       - name: Run cargo audit (all targets)
         run: |
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu riscv64gc-unknown-linux-gnu x86_64-pc-windows-msvc x86_64-apple-darwin aarch64-apple-darwin; do
-            rustup target add $target 2>/dev/null || true
-            cargo audit --target $target --deny warnings || true
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu riscv64gc-unknown-linux-gnu x86_64-pc-windows-msvc x86_64-apple-darwin aarch64-apple-darwin; do
+              rustup target add $target 2>/dev/null || true
+              (cd "$crate" && cargo audit --target $target --deny warnings || true)
+            done
           done
 
   cargo-clippy:
@@ -71,9 +76,6 @@ jobs:
           key: ubuntu-cargo-clippy-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ubuntu-cargo-clippy-
-
-      - name: Run clippy (workspace)
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
       - name: Run clippy (per crate with strict lints)
         run: |
@@ -119,16 +121,21 @@ jobs:
             ubuntu-cargo-deny-
 
       - name: Install cargo-deny
-        run: cargo install cargo-deny --locked
+        run: cargo install cargo-deny
 
       - name: Run cargo deny check
-        run: cargo deny check advisories licenses bans sources
+        run: |
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            cargo deny --manifest-path "$crate/Cargo.toml" check advisories licenses bans sources || exit 1
+          done
 
       - name: Run cargo deny check (all targets)
         run: |
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
-            rustup target add $target 2>/dev/null || true
-            cargo deny check advisories licenses bans sources --target $target || true
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+              rustup target add $target 2>/dev/null || true
+              cargo deny --manifest-path "$crate/Cargo.toml" check advisories licenses bans sources --target $target || true
+            done
           done
 
   cargo-outdated:
@@ -153,16 +160,24 @@ jobs:
             ubuntu-cargo-outdated-
 
       - name: Install cargo-outdated
-        run: cargo install cargo-outdated --locked
+        run: cargo install cargo-outdated
 
       - name: Check for outdated dependencies
-        run: cargo outdated --workspace --root-deps-only --format json > outdated.json || true
+        run: |
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            name="${crate//\//-}"
+            if [ "$crate" = kernel ]; then
+              (cd "$crate" && cargo outdated --workspace --root-deps-only --format json > "${{ github.workspace }}/outdated-$name.json") || true
+            else
+              (cd "$crate" && cargo outdated --root-deps-only --format json > "${{ github.workspace }}/outdated-$name.json") || true
+            fi
+          done
 
       - name: Upload outdated report
         uses: actions/upload-artifact@v4
         with:
           name: outdated-dependencies
-          path: outdated.json
+          path: outdated-*.json
           retention-days: 30
 
   secrets-scan:
@@ -199,28 +214,24 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install cargo-sbom
-        run: cargo install cargo-sbom --locked
+        run: cargo install cargo-sbom
 
-      - name: Generate SBOM (CycloneDX)
-        run: cargo sbom --workspace --format cyclonedx-json --output sbom.cdx.json
-
-      - name: Generate SBOM (SPDX)
-        run: cargo sbom --workspace --format spdx-json --output sbom.spdx.json
+      - name: Generate SBOMs per crate
+        run: |
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            name="${crate//\//-}"
+            (cd "$crate" && cargo sbom --format cyclonedx-json --output "${{ github.workspace }}/sbom-$name.cdx.json") || true
+            (cd "$crate" && cargo sbom --format spdx-json --output "${{ github.workspace }}/sbom-$name.spdx.json") || true
+          done
 
       - name: Upload SBOM artifacts
         uses: actions/upload-artifact@v4
         with:
           name: sbom
           path: |
-            sbom.cdx.json
-            sbom.spdx.json
+            sbom-*.cdx.json
+            sbom-*.spdx.json
           retention-days: 90
-
-      - name: Upload SBOM to GitHub
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: sbom.cdx.json
-          category: sbom
 
   notify-failure:
     name: Notify on Failure
@@ -228,12 +239,14 @@ jobs:
     needs: [cargo-audit, cargo-clippy, cargo-deny, cargo-outdated, secrets-scan, sbom-generation]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Security Scan
-          job: ${{ needs.[cargo-audit, cargo-clippy, cargo-deny, cargo-outdated, secrets-scan, sbom-generation].result }}
-          message: "Security scan failed - check workflow for details"
+          job: ${{ toJSON(needs) }}
+          message: "Security scan failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

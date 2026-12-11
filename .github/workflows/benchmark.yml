@@ -166,42 +166,50 @@ jobs:
         id: bench
         run: |
           BENCHMARK="${{ matrix.benchmark }}"
-          RUNS="${{ github.event.inputs.runs || '10' }}"
+          ITERATIONS="${{ github.event.inputs.runs || '10' }}"
+          OUTPUT_DIR="${{ github.workspace }}/benchmarks/results-${BENCHMARK}"
+          mkdir -p "$OUTPUT_DIR"
           
           cd benchmarks
           
-          # Run the specific benchmark
+          # Run the specific benchmark (subcommands match the rustos-benchmarks CLI)
           case $BENCHMARK in
             boot-time)
-              ./target/release/rustos-benchmarks boot-time --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks BootTime --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             package-operations)
-              ./target/release/rustos-benchmarks package-ops --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks PackageMgmt --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             memory-usage)
-              ./target/release/rustos-benchmarks memory --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks MemoryUsage --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             disk-io)
-              ./target/release/rustos-benchmarks disk-io --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks DiskIo --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             network-throughput)
-              ./target/release/rustos-benchmarks network --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks Network --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             kernel-syscalls)
-              ./target/release/rustos-benchmarks syscalls --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks Cpu --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             initramfs-generation)
-              ./target/release/rustos-benchmarks initramfs --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks All --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
             iso-build-time)
-              ./target/release/rustos-benchmarks iso-build --runs $RUNS --output results.json
+              ./target/release/rustos-benchmarks All --iterations $ITERATIONS --output-dir "$OUTPUT_DIR"
               ;;
           esac
           
-          # Extract key metrics
-          MEAN=$(jq -r '.mean // .median // .avg' results.json)
-          MEDIAN=$(jq -r '.median // .mean // .avg' results.json)
-          STDDEV=$(jq -r '.stddev // .stdev // "0"' results.json)
+          # Extract key metrics from the timestamped JSON result files
+          RESULT_FILE=$(ls -t "$OUTPUT_DIR"/benchmarks_*.json 2>/dev/null | head -1)
+          if [ -z "$RESULT_FILE" ]; then
+            echo "::error::No benchmark result JSON found in $OUTPUT_DIR"
+            exit 1
+          fi
+
+          MEAN=$(jq -r '.mean // .median // "N/A"' "$RESULT_FILE")
+          MEDIAN=$(jq -r '.median // .mean // "N/A"' "$RESULT_FILE")
+          STDDEV=$(jq -r '.stddev // "0"' "$RESULT_FILE")
           
           echo "mean=$MEAN" >> $GITHUB_OUTPUT
           echo "median=$MEDIAN" >> $GITHUB_OUTPUT
@@ -211,7 +219,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-results-${{ matrix.benchmark }}
-          path: benchmarks/results.json
+          path: benchmarks/results-${{ matrix.benchmark }}/
           retention-days: 90
 
   compare-baseline:
@@ -309,13 +317,12 @@ jobs:
           |-----------|------|--------|--------|------|
           EOF
           
-          for file in benchmark-results/results.json; do
+          for file in $(find benchmark-results -name "benchmarks_*.json" 2>/dev/null); do
             if [ -f "$file" ]; then
-              # Extract benchmark name from directory
-              BENCH_NAME=$(basename $(dirname "$file"))
+              BENCH_NAME=$(basename "$(dirname "$file")")
               MEAN=$(jq -r '.mean // .median // "N/A"' "$file")
               MEDIAN=$(jq -r '.median // .mean // "N/A"' "$file")
-              STDDEV=$(jq -r '.stddev // .stdev // "N/A"' "$file")
+              STDDEV=$(jq -r '.stddev // "N/A"' "$file")
               UNIT=$(jq -r '.unit // "ms"' "$file")
               echo "| $BENCH_NAME | $MEAN | $MEDIAN | $STDDEV | $UNIT |" >> pr-comment.md
             fi
@@ -342,12 +349,14 @@ jobs:
     needs: [build-benchmarks, run-benchmarks, compare-baseline, benchmark-ci-comment]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Performance Benchmarks
-          job: ${{ needs.[build-benchmarks, run-benchmarks, compare-baseline, benchmark-ci-comment].result }}
-          message: "Benchmarks failed for ${{ matrix.benchmark }}"
+          job: ${{ toJSON(needs) }}
+          message: "Benchmarks failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

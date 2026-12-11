@@ -110,8 +110,7 @@ jobs:
         working-directory: ./repo/server
         run: cargo test --target ${{ matrix.rust_target }}
 
-      - name: Run unit tests (all workspace)
-        run: cargo test --target ${{ matrix.rust_target }} --workspace --exclude rustos-qemu-controller
+
 
   integration-tests:
     name: Integration Tests (Linux x86_64)
@@ -231,7 +230,11 @@ jobs:
           sudo apt-get install -y qemu-system-x86 ovmf xorriso mtools dosfstools
 
       - name: Build release binaries
-        run: cargo build --release --workspace --exclude rustos-qemu-controller
+        shell: bash
+        run: |
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            (cd "$crate" && cargo build --release) || exit 1
+          done
 
       - name: Run xbps smoke tests
         working-directory: ./xbps-src/build
@@ -245,7 +248,7 @@ jobs:
         working-directory: ./initramfs-rust
         run: |
           ./target/release/initramfs-gen --help
-          ./target/release/initramfs-gen list --help
+          ./target/release/initramfs-gen list-modules --help
 
       - name: Run mkiso-rust smoke tests
         working-directory: ./mkiso-rust/rust_faithful
@@ -264,12 +267,14 @@ jobs:
     needs: [unit-tests, integration-tests, smoke-tests]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Test
-          job: ${{ needs.[unit-tests, integration-tests, smoke-tests].result }}
-          message: "Tests failed for ${{ matrix.os }}/${{ matrix.arch }}"
+          job: ${{ toJSON(needs) }}
+          message: "Tests failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

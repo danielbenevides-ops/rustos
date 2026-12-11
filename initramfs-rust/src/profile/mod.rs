@@ -97,6 +97,10 @@ pub struct BuildConfig {
     pub verbose: bool,
     pub dry_run: bool,
     pub keep_temp: bool,
+    /// Host/rootfs roots searched for binaries, libraries, and configs. Empty
+    /// means the builder default (`/`); configured roots make builds portable
+    /// instead of relying on hard-coded host paths.
+    pub source_roots: Vec<String>,
 }
 
 impl Default for Profile {
@@ -202,6 +206,7 @@ impl Default for BuildConfig {
             verbose: false,
             dry_run: false,
             keep_temp: false,
+            source_roots: Vec::new(),
         }
     }
 }

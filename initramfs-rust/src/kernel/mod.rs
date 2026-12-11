@@ -4,8 +4,8 @@
 
 use anyhow::{Context, Result};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
 #[derive(Debug, Clone)]
@@ -20,30 +20,33 @@ pub struct ModuleDep {
 #[derive(Debug, Default)]
 pub struct ModulesDep {
     pub modules: HashMap<String, ModuleDep>,
+    /// Modules marked built-in by `modules.builtin`; never copied as files.
+    pub builtin_modules: HashSet<String>,
     pub kernel_version: String,
 }
 
 impl ModulesDep {
     pub fn load(kernel_version: &str) -> Result<Self> {
+        Self::load_from_dirs(kernel_version, &["/lib/modules", "/usr/lib/modules"])
+    }
+
+    /// Load dependency metadata using only the configured module search roots.
+    /// Missing module directories produce empty metadata so profiles without
+    /// loadable kernel modules can still be built.
+    pub fn load_from_dirs<P: AsRef<Path>>(kernel_version: &str, module_dirs: &[P]) -> Result<Self> {
         let mut deps = Self::default();
         deps.kernel_version = kernel_version.to_string();
 
-        // Try to find module directory, but don't fail if not found (for testing)
-        let module_dir = match Self::find_module_dir(kernel_version) {
+        let module_dir = match Self::find_module_dir_in(kernel_version, module_dirs) {
             Ok(dir) => dir,
-            Err(_) => {
-                // Return empty deps for testing or when kernel modules not available
-                return Ok(deps);
-            }
+            Err(_) => return Ok(deps),
         };
-        
-        let dep_file = module_dir.join("modules.dep");
 
+        let dep_file = module_dir.join("modules.dep");
         if dep_file.exists() {
             deps.parse_dep_file(&dep_file)?;
         }
 
-        // Also parse modules.alias, modules.builtin, etc.
         deps.parse_alias_file(&module_dir.join("modules.alias"))?;
         deps.parse_builtin_file(&module_dir.join("modules.builtin"))?;
         deps.parse_firmware_file(&module_dir.join("modules.firmware"))?;
@@ -51,36 +54,33 @@ impl ModulesDep {
         Ok(deps)
     }
 
-    fn find_module_dir(kernel_version: &str) -> Result<PathBuf> {
-        // Common locations
-        let candidates = [
-            format!("/lib/modules/{}", kernel_version),
-            format!("/usr/lib/modules/{}", kernel_version),
-            format!("/lib/modules/{}/kernel", kernel_version),
-            // Windows/project-specific locations
-            format!("H:/rustos/target/kernel/{}", kernel_version),
-            format!("H:/rustos/target/kernel/{}/kernel", kernel_version),
-            format!("{}/target/kernel/{}", env!("CARGO_MANIFEST_DIR"), kernel_version),
-            format!("{}/target/kernel/{}/kernel", env!("CARGO_MANIFEST_DIR"), kernel_version),
-        ];
+    pub fn find_module_dir(kernel_version: &str) -> Result<PathBuf> {
+        Self::find_module_dir_in(kernel_version, &["/lib/modules", "/usr/lib/modules"])
+    }
 
-        for candidate in &candidates {
-            let path = PathBuf::from(candidate);
-            if path.exists() {
-                return Ok(path);
+    /// Find a kernel module directory beneath explicit search roots. A root may
+    /// also point directly at the versioned directory.
+    pub fn find_module_dir_in<P: AsRef<Path>>(
+        kernel_version: &str,
+        module_dirs: &[P],
+    ) -> Result<PathBuf> {
+        for root in module_dirs {
+            let root = root.as_ref();
+            let versioned = root.join(kernel_version);
+            if versioned.is_dir() {
+                return Ok(versioned);
+            }
+            if root.file_name().and_then(|name| name.to_str()) == Some(kernel_version)
+                && root.is_dir()
+            {
+                return Ok(root.to_path_buf());
             }
         }
 
-        // Try to find from /proc/modules or uname
-        if let Ok(output) = std::process::Command::new("uname").arg("-r").output() {
-            let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            let path = PathBuf::from(format!("/lib/modules/{}", version));
-            if path.exists() {
-                return Ok(path);
-            }
-        }
-
-        anyhow::bail!("Could not find kernel module directory for version: {}", kernel_version)
+        anyhow::bail!(
+            "Could not find kernel module directory for version {} in configured roots",
+            kernel_version
+        )
     }
 
     fn parse_dep_file(&mut self, path: &Path) -> Result<()> {
@@ -97,18 +97,19 @@ impl ModulesDep {
             if let Some((module, deps)) = line.split_once(':') {
                 let module = module.trim();
                 let module_name = Self::path_to_module_name(module);
-                let dep_list: Vec<String> = deps
-                    .split_whitespace()
-                    .map(|d| Self::path_to_module_name(d.trim()))
-                    .collect();
+                let dep_list: Vec<String> =
+                    deps.split_whitespace().map(|d| Self::path_to_module_name(d.trim())).collect();
 
-                self.modules.entry(module_name.clone()).or_insert_with(|| ModuleDep {
-                    name: module_name.clone(),
-                    path: PathBuf::from(module),
-                    dependencies: Vec::new(),
-                    firmware: Vec::new(),
-                    aliases: Vec::new(),
-                }).dependencies = dep_list;
+                self.modules
+                    .entry(module_name.clone())
+                    .or_insert_with(|| ModuleDep {
+                        name: module_name.clone(),
+                        path: PathBuf::from(module),
+                        dependencies: Vec::new(),
+                        firmware: Vec::new(),
+                        aliases: Vec::new(),
+                    })
+                    .dependencies = dep_list;
             }
         }
 
@@ -152,6 +153,7 @@ impl ModulesDep {
             let module = line.trim();
             if !module.is_empty() {
                 let module_name = Self::path_to_module_name(module);
+                self.builtin_modules.insert(module_name.clone());
                 self.modules.entry(module_name.clone()).or_insert_with(|| ModuleDep {
                     name: module_name.clone(),
                     path: PathBuf::from(module),
@@ -190,8 +192,10 @@ impl ModulesDep {
 
     fn path_to_module_name(path: &str) -> String {
         // Convert kernel/drivers/char/random.ko -> random
-        path.strip_prefix("kernel/").unwrap_or(path)
-            .strip_suffix(".ko").unwrap_or(path)
+        path.strip_prefix("kernel/")
+            .unwrap_or(path)
+            .strip_suffix(".ko")
+            .unwrap_or(path)
             .split('/')
             .last()
             .unwrap_or(path)
@@ -312,11 +316,7 @@ pub fn scan_kernel_modules(kernel_version: &str) -> Result<Vec<ModuleDep>> {
 
 fn extract_module_info(path: &Path) -> Result<ModuleDep> {
     // Use modinfo to extract module information
-    let output = std::process::Command::new("modinfo")
-        .arg("-F")
-        .arg("depends")
-        .arg(path)
-        .output();
+    let output = std::process::Command::new("modinfo").arg("-F").arg("depends").arg(path).output();
 
     let dependencies = if let Ok(out) = output {
         let depends = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -330,11 +330,8 @@ fn extract_module_info(path: &Path) -> Result<ModuleDep> {
     };
 
     // Extract firmware
-    let fw_output = std::process::Command::new("modinfo")
-        .arg("-F")
-        .arg("firmware")
-        .arg(path)
-        .output();
+    let fw_output =
+        std::process::Command::new("modinfo").arg("-F").arg("firmware").arg(path).output();
 
     let firmware = if let Ok(out) = fw_output {
         String::from_utf8_lossy(&out.stdout)
@@ -347,11 +344,8 @@ fn extract_module_info(path: &Path) -> Result<ModuleDep> {
     };
 
     // Extract aliases
-    let alias_output = std::process::Command::new("modinfo")
-        .arg("-F")
-        .arg("alias")
-        .arg(path)
-        .output();
+    let alias_output =
+        std::process::Command::new("modinfo").arg("-F").arg("alias").arg(path).output();
 
     let aliases = if let Ok(out) = alias_output {
         String::from_utf8_lossy(&out.stdout)
@@ -363,19 +357,9 @@ fn extract_module_info(path: &Path) -> Result<ModuleDep> {
         Vec::new()
     };
 
-    let name = path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("unknown")
-        .to_string();
+    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("unknown").to_string();
 
-    Ok(ModuleDep {
-        name,
-        path: path.to_path_buf(),
-        dependencies,
-        firmware,
-        aliases,
-    })
+    Ok(ModuleDep { name, path: path.to_path_buf(), dependencies, firmware, aliases })
 }
 
 #[cfg(test)]

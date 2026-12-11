@@ -64,7 +64,7 @@ jobs:
       - name: Build benchmarks
         working-directory: tests/integration/benchmarks
         run: |
-          cargo build --release --locked
+          cargo build --release
 
       - name: Download ISO
         run: |

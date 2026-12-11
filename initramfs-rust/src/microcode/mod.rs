@@ -3,8 +3,8 @@
 //! Handles Intel and AMD microcode loading for early CPU microcode updates
 
 use anyhow::{Context, Result};
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -117,6 +117,10 @@ impl MicrocodeCollector {
     fn scan_intel_directory(&self, dir: &Path) -> Result<Vec<MicrocodeFile>> {
         let mut files = Vec::new();
 
+        if !dir.exists() {
+            return Ok(files);
+        }
+
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
@@ -140,6 +144,10 @@ impl MicrocodeCollector {
 
     fn scan_amd_directory(&self, dir: &Path) -> Result<Vec<MicrocodeFile>> {
         let mut files = Vec::new();
+
+        if !dir.exists() {
+            return Ok(files);
+        }
 
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
@@ -206,9 +214,8 @@ impl MicrocodeCollector {
 
     fn parse_intel_microcode(&self, path: &Path) -> Result<(String, String, Vec<String>)> {
         // Use iucode_tool if available, otherwise parse manually
-        if let Ok(output) = std::process::Command::new("iucode_tool")
-            .args(["-l", &path.to_string_lossy()])
-            .output()
+        if let Ok(output) =
+            std::process::Command::new("iucode_tool").args(["-l", &path.to_string_lossy()]).output()
         {
             let output_str = String::from_utf8_lossy(&output.stdout);
             return self.parse_iucode_tool_output(&output_str);
@@ -240,11 +247,7 @@ impl MicrocodeCollector {
             let version = u32::from_le_bytes([data[4], data[5], data[6], data[7]]);
             let date = u32::from_le_bytes([data[8], data[9], data[10], data[11]]);
 
-            return Ok((
-                format!("0x{:08x}", version),
-                format!("{:08x}", date),
-                Vec::new(),
-            ));
+            return Ok((format!("0x{:08x}", version), format!("{:08x}", date), Vec::new()));
         }
 
         Ok(("unknown".to_string(), "unknown".to_string(), Vec::new()))
@@ -271,7 +274,7 @@ impl MicrocodeCollector {
 
     pub fn create_combined_initrd(&self, output: &Path) -> Result<()> {
         let microcode_files = self.collect()?;
-        
+
         if microcode_files.is_empty() {
             anyhow::bail!("No microcode files found");
         }
@@ -292,8 +295,9 @@ impl MicrocodeCollector {
                 fs::create_dir_all(parent)
                     .with_context(|| format!("Failed to create directory {}", parent.display()))?;
             }
-            fs::copy(&mc.source_path, &dest)
-                .with_context(|| format!("Failed to copy {} to {}", mc.source_path.display(), dest.display()))?;
+            fs::copy(&mc.source_path, &dest).with_context(|| {
+                format!("Failed to copy {} to {}", mc.source_path.display(), dest.display())
+            })?;
         }
         Ok(())
     }
@@ -336,7 +340,7 @@ pub fn detect_cpu_vendor() -> Option<MicrocodeVendor> {
 // Generate early initramfs with microcode
 pub fn generate_early_initramfs(output: &Path, vendor: Option<MicrocodeVendor>) -> Result<()> {
     let collector = MicrocodeCollector::new();
-    
+
     let vendor = vendor.or_else(detect_cpu_vendor);
     let collector = match vendor {
         Some(MicrocodeVendor::Intel) => collector.force_vendor(MicrocodeVendor::Intel),

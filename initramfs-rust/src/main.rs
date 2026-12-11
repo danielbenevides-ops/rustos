@@ -167,6 +167,9 @@ async fn build_initramfs(
     let kernel_ver = kernel_version.unwrap_or_else(|| kernel::detect_kernel_version().unwrap_or_default());
 
     let mut builder = InitramfsBuilder::new(&profile, &kernel_ver)?;
+    if !profile.build.source_roots.is_empty() {
+        builder.set_source_roots(profile.build.source_roots.iter().map(std::path::PathBuf::from).collect());
+    }
 
     if let Some(algo) = compression {
         builder.set_compression(algo.into());

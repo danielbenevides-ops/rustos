@@ -4,18 +4,18 @@
 
 use anyhow::{Context, Result};
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 use std::fs;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 use walkdir::WalkDir;
 
-use crate::module::{ModuleRegistry, ModuleCategory};
-use crate::kernel::ModulesDep;
+use crate::compression::{Algorithm, Compressor};
 use crate::firmware::{FirmwareCollector, FirmwareFile};
-use crate::compression::{Compressor, Algorithm};
-use crate::microcode::{MicrocodeCollector, MicrocodeFile, detect_cpu_vendor, MicrocodeVendor};
-use crate::hooks::{HookManager, HookContext, builtin, HookScriptGenerator, HookPoint};
+use crate::hooks::{builtin, HookContext, HookManager, HookPoint, HookScriptGenerator};
+use crate::kernel::ModulesDep;
+use crate::microcode::{detect_cpu_vendor, MicrocodeCollector, MicrocodeFile, MicrocodeVendor};
+use crate::module::{ModuleCategory, ModuleRegistry};
 use crate::profile::Profile;
 
 pub struct InitramfsBuilder {
@@ -30,6 +30,10 @@ pub struct InitramfsBuilder {
     compression: Algorithm,
     compression_level: Option<i32>,
     hook_manager: HookManager,
+    /// Root filesystems used to resolve binaries, libraries, and configs.
+    source_roots: Vec<PathBuf>,
+    /// Explicit opt-out for fixture/archive tests; production builds fail closed.
+    allow_missing_files: bool,
 }
 
 impl InitramfsBuilder {
@@ -52,11 +56,13 @@ impl InitramfsBuilder {
             compression: Algorithm::default(),
             compression_level: None,
             hook_manager: HookManager::new(),
+            source_roots: vec![PathBuf::from("/")],
+            allow_missing_files: false,
         };
 
         // Set compression from profile
-        builder.compression = Algorithm::from_extension(&profile.compression.algorithm)
-            .unwrap_or(Algorithm::Zstd);
+        builder.compression =
+            Algorithm::from_extension(&profile.compression.algorithm).unwrap_or(Algorithm::Zstd);
         builder.compression_level = profile.compression.level;
 
         // Add built-in hooks
@@ -67,11 +73,31 @@ impl InitramfsBuilder {
 
     fn create_base_dirs(root: &Path) -> Result<()> {
         let dirs = [
-            "bin", "sbin", "etc", "lib", "lib64", "usr/bin", "usr/sbin", "usr/lib", "usr/lib64",
-            "proc", "sys", "dev", "run", "tmp", "var", "root",
-            "etc/modprobe.d", "etc/modules-load.d", "etc/udev/rules.d",
-            "lib/firmware", "lib/modules", "kernel/x86/microcode",
-            "etc/initramfs/hooks/pre-mount", "etc/initramfs/hooks/mount", "etc/initramfs/hooks/cleanup",
+            "bin",
+            "sbin",
+            "etc",
+            "lib",
+            "lib64",
+            "usr/bin",
+            "usr/sbin",
+            "usr/lib",
+            "usr/lib64",
+            "proc",
+            "sys",
+            "dev",
+            "run",
+            "tmp",
+            "var",
+            "root",
+            "etc/modprobe.d",
+            "etc/modules-load.d",
+            "etc/udev/rules.d",
+            "lib/firmware",
+            "lib/modules",
+            "kernel/x86/microcode",
+            "etc/initramfs/hooks/pre-mount",
+            "etc/initramfs/hooks/mount",
+            "etc/initramfs/hooks/cleanup",
         ];
 
         for dir in &dirs {
@@ -83,7 +109,7 @@ impl InitramfsBuilder {
 
     fn add_builtin_hooks(&mut self) -> Result<()> {
         let hook_names = &self.profile.hooks.builtin;
-        
+
         for name in hook_names {
             let hooks = match name.as_str() {
                 "default" => builtin::get_default_hooks(),
@@ -94,7 +120,7 @@ impl InitramfsBuilder {
                 "overlay" => self.get_overlay_hooks(),
                 _ => continue,
             };
-            
+
             self.hook_manager.add_hooks(hooks);
         }
 
@@ -104,15 +130,15 @@ impl InitramfsBuilder {
             let mut hook = crate::hooks::Hook::new(&custom.name, point, &custom.command)
                 .with_args(custom.args.clone())
                 .with_timeout(custom.timeout.unwrap_or(30));
-            
+
             if !custom.required {
                 hook = hook.optional();
             }
-            
+
             for (k, v) in &custom.environment {
                 hook = hook.with_env(k, v);
             }
-            
+
             self.hook_manager.add_hook(hook);
         }
 
@@ -120,12 +146,10 @@ impl InitramfsBuilder {
     }
 
     fn get_raid_hooks(&self) -> Vec<crate::hooks::Hook> {
-        vec![
-            crate::hooks::Hook::new("mdadm-assemble", HookPoint::PreMount, "mdadm")
-                .with_args(vec!["--assemble".to_string(), "--scan".to_string()])
-                .with_description("Assemble RAID arrays")
-                .optional(),
-        ]
+        vec![crate::hooks::Hook::new("mdadm-assemble", HookPoint::PreMount, "mdadm")
+            .with_args(vec!["--assemble".to_string(), "--scan".to_string()])
+            .with_description("Assemble RAID arrays")
+            .optional()]
     }
 
     fn get_lvm_hooks(&self) -> Vec<crate::hooks::Hook> {
@@ -141,21 +165,22 @@ impl InitramfsBuilder {
     }
 
     fn get_crypto_hooks(&self) -> Vec<crate::hooks::Hook> {
-        vec![
-            crate::hooks::Hook::new("cryptsetup-luks", HookPoint::PreMount, "cryptsetup")
-                .with_args(vec!["luksOpen".to_string()])
-                .with_description("Open LUKS encrypted devices")
-                .optional(),
-        ]
+        vec![crate::hooks::Hook::new("cryptsetup-luks", HookPoint::PreMount, "cryptsetup")
+            .with_args(vec!["luksOpen".to_string()])
+            .with_description("Open LUKS encrypted devices")
+            .optional()]
     }
 
     fn get_overlay_hooks(&self) -> Vec<crate::hooks::Hook> {
-        vec![
-            crate::hooks::Hook::new("setup-overlay", HookPoint::Mount, "mount")
-                .with_args(vec!["-t".to_string(), "overlay".to_string(), "overlay".to_string(), "/sysroot".to_string()])
-                .with_description("Mount overlay filesystem")
-                .optional(),
-        ]
+        vec![crate::hooks::Hook::new("setup-overlay", HookPoint::Mount, "mount")
+            .with_args(vec![
+                "-t".to_string(),
+                "overlay".to_string(),
+                "overlay".to_string(),
+                "/sysroot".to_string(),
+            ])
+            .with_description("Mount overlay filesystem")
+            .optional()]
     }
 
     pub fn set_compression(&mut self, algorithm: Algorithm) {
@@ -164,6 +189,31 @@ impl InitramfsBuilder {
 
     pub fn set_compression_level(&mut self, level: i32) {
         self.compression_level = Some(level);
+    }
+
+    /// Replace the source roots used for host/rootfs file discovery.
+    pub fn set_source_roots(&mut self, roots: Vec<PathBuf>) {
+        self.source_roots = roots;
+    }
+
+    /// Allow missing files only for explicit fixture or archive-generation tests.
+    pub fn set_allow_missing_files(&mut self, allow: bool) {
+        self.allow_missing_files = allow;
+    }
+
+    fn missing_file(&self, kind: &str, name: &str) -> Result<()> {
+        if self.allow_missing_files {
+            tracing::warn!("{} not found: {}", kind, name);
+            return Ok(());
+        }
+
+        let roots = self
+            .source_roots
+            .iter()
+            .map(|root| root.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        anyhow::bail!("Required {} not found: {} (source roots: {})", kind, name, roots)
     }
 
     /// Build the complete initramfs
@@ -188,8 +238,8 @@ impl InitramfsBuilder {
         // 6. Generate init script with hooks
         self.generate_init_script().await?;
 
-        // 7. Execute pre-mount hooks
-        self.execute_hooks(HookPoint::PreMount).await?;
+        // 7. Execute pre-mount hooks (DISABLED - hooks run at boot time, not build time)
+        // self.execute_hooks(HookPoint::PreMount).await?;
 
         // 8. Create cpio archive
         self.create_cpio_archive(output).await?;
@@ -203,7 +253,7 @@ impl InitramfsBuilder {
 
     async fn collect_modules(&mut self) -> Result<()> {
         let registry = ModuleRegistry::load_default()?;
-        
+
         // Get modules from profile
         let mut module_names = self.profile.modules.include.clone();
         module_names.extend(self.profile.modules.categories.iter().flat_map(|c| {
@@ -238,11 +288,12 @@ impl InitramfsBuilder {
     }
 
     async fn resolve_kernel_modules(&mut self) -> Result<()> {
-        let deps = ModulesDep::load(&self.kernel_version)?;
+        let deps =
+            ModulesDep::load_from_dirs(&self.kernel_version, &self.profile.kernel.module_dirs)?;
 
         // Get kernel modules from profile
         let mut kernel_modules = self.profile.kernel.builtin_modules.clone();
-        
+
         // Add kernel modules from selected modules
         let registry = ModuleRegistry::load_default()?;
         for module_name in &self.modules {
@@ -274,7 +325,9 @@ impl InitramfsBuilder {
 
         // Add firmware packages
         for pkg in &self.profile.firmware.packages {
-            if let Some(files) = crate::firmware::known_firmware::get_firmware_packages().get(pkg.as_str()) {
+            if let Some(files) =
+                crate::firmware::known_firmware::get_firmware_packages().get(pkg.as_str())
+            {
                 for pattern in files {
                     collector.include_firmware(pattern);
                 }
@@ -395,28 +448,29 @@ impl InitramfsBuilder {
     }
 
     fn copy_binary(&self, name: &str) -> Result<()> {
-        // Search in PATH and common locations
-        let paths = [
-            format!("/usr/bin/{}", name),
-            format!("/bin/{}", name),
-            format!("/usr/sbin/{}", name),
-            format!("/sbin/{}", name),
-            format!("/usr/local/bin/{}", name),
-            // Windows fixtures for testing
-            format!("H:/rustos/fixtures/usr/bin/{}", name),
-            format!("H:/rustos/fixtures/bin/{}", name),
-            format!("H:/rustos/fixtures/usr/sbin/{}", name),
-            format!("H:/rustos/fixtures/sbin/{}", name),
-        ];
+        let relative = Path::new(name.strip_prefix('/').unwrap_or(name));
+        let file_name =
+            relative.file_name().ok_or_else(|| anyhow::anyhow!("Invalid binary path: {}", name))?;
 
-        for path in &paths {
-            let src = Path::new(path);
-            if src.exists() {
-                let dest = self.root_dir.join("bin").join(name);
-                fs::copy(src, &dest)
-                    .with_context(|| format!("Failed to copy {} to {}", src.display(), dest.display()))?;
-                
-                // Make executable
+        for root in &self.source_roots {
+            let candidates = if relative.components().count() > 1 {
+                vec![root.join(relative)]
+            } else {
+                ["usr/bin", "bin", "usr/sbin", "sbin", "usr/local/bin"]
+                    .iter()
+                    .map(|dir| root.join(dir).join(relative))
+                    .collect()
+            };
+
+            for src in candidates {
+                if !src.is_file() {
+                    continue;
+                }
+                let dest = self.root_dir.join("bin").join(file_name);
+                fs::copy(&src, &dest).with_context(|| {
+                    format!("Failed to copy {} to {}", src.display(), dest.display())
+                })?;
+
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
@@ -428,104 +482,81 @@ impl InitramfsBuilder {
             }
         }
 
-        // Try which command
-        if let Ok(output) = std::process::Command::new("which").arg(name).output() {
-            let path_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if !path_str.is_empty() {
-                let src = Path::new(&path_str);
-                let dest = self.root_dir.join("bin").join(name);
-                fs::copy(src, &dest)?;
-                return Ok(());
-            }
-        }
-
-        tracing::warn!("Binary not found: {}", name);
-        Ok(())
+        self.missing_file("binary", name)
     }
 
     fn copy_library(&self, name: &str) -> Result<()> {
-        let paths = [
-            format!("/usr/lib/{}", name),
-            format!("/lib/{}", name),
-            format!("/usr/lib64/{}", name),
-            format!("/lib64/{}", name),
-            format!("/usr/local/lib/{}", name),
-            // Windows fixtures for testing
-            format!("H:/rustos/fixtures/usr/lib/{}", name),
-            format!("H:/rustos/fixtures/lib/{}", name),
-            format!("H:/rustos/fixtures/usr/lib64/{}", name),
-            format!("H:/rustos/fixtures/lib64/{}", name),
-        ];
+        let relative = Path::new(name.strip_prefix('/').unwrap_or(name));
+        let file_name = relative
+            .file_name()
+            .ok_or_else(|| anyhow::anyhow!("Invalid library path: {}", name))?;
 
-        for path in &paths {
-            let src = Path::new(path);
-            if src.exists() {
-                let dest = self.root_dir.join("lib").join(name);
-                fs::copy(src, &dest)
-                    .with_context(|| format!("Failed to copy {} to {}", src.display(), dest.display()))?;
+        for root in &self.source_roots {
+            let candidates = if relative.components().count() > 1 {
+                vec![root.join(relative)]
+            } else {
+                [
+                    "usr/lib",
+                    "lib",
+                    "usr/lib64",
+                    "lib64",
+                    "usr/local/lib",
+                    "usr/lib/x86_64-linux-gnu",
+                    "lib/x86_64-linux-gnu",
+                ]
+                .iter()
+                .map(|dir| root.join(dir).join(relative))
+                .collect()
+            };
+
+            for src in candidates {
+                if !src.is_file() {
+                    continue;
+                }
+                // Keep the historical /lib layout, and also satisfy glibc
+                // builds whose interpreter is /lib64/ld-linux-x86-64.so.2 and
+                // whose default library search path is /usr/lib64. An initramfs
+                // normally has no ld.so.cache, so /lib alone is not sufficient.
+                for directory in ["lib", "lib64", "usr/lib64"] {
+                    let dest = self.root_dir.join(directory).join(file_name);
+                    fs::copy(&src, &dest).with_context(|| {
+                        format!("Failed to copy {} to {}", src.display(), dest.display())
+                    })?;
+                }
                 return Ok(());
             }
         }
 
-        // Try ldconfig
-        if let Ok(output) = std::process::Command::new("ldconfig").arg("-p").output() {
-            let output_str = String::from_utf8_lossy(&output.stdout);
-            for line in output_str.lines() {
-                if line.contains(name) {
-                    if let Some(path) = line.split("=>").nth(1) {
-                        let path = path.trim();
-                        if path != "not found" {
-                            let src = Path::new(path);
-                            let dest = self.root_dir.join("lib").join(name);
-                            fs::copy(src, &dest)?;
-                            return Ok(());
-                        }
-                    }
-                }
-            }
-        }
-
-        tracing::warn!("Library not found: {}", name);
-        Ok(())
+        self.missing_file("library", name)
     }
 
     fn copy_config(&self, path: &str) -> Result<()> {
-        // First try the absolute path as-is
-        let src = Path::new(path);
-        if !src.exists() {
-            // Try fixture paths for Windows testing
-            let fixture_path = Path::new("H:/rustos/fixtures").join(path.strip_prefix('/').unwrap_or(path));
-            if fixture_path.exists() {
-                let src = fixture_path;
-                let dest = self.root_dir.join(path.strip_prefix('/').unwrap_or(path));
-                
-                if src.is_dir() {
-                    self.copy_dir_recursive(&src, &dest)?;
-                } else {
-                    if let Some(parent) = dest.parent() {
-                        fs::create_dir_all(parent)?;
-                    }
-                    fs::copy(&src, &dest)?;
-                }
-                return Ok(());
+        let relative = Path::new(path.strip_prefix('/').unwrap_or(path));
+        if relative.as_os_str().is_empty() {
+            anyhow::bail!("Invalid empty config path");
+        }
+
+        for root in &self.source_roots {
+            let src = root.join(relative);
+            if !src.exists() {
+                continue;
             }
-            
-            tracing::warn!("Config not found: {}", path);
+
+            let dest = self.root_dir.join(relative);
+            if src.is_dir() {
+                self.copy_dir_recursive(&src, &dest)?;
+            } else {
+                if let Some(parent) = dest.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                fs::copy(&src, &dest).with_context(|| {
+                    format!("Failed to copy {} to {}", src.display(), dest.display())
+                })?;
+            }
             return Ok(());
         }
 
-        let dest = self.root_dir.join(path.strip_prefix('/').unwrap_or(path));
-        
-        if src.is_dir() {
-            self.copy_dir_recursive(src, &dest)?;
-        } else {
-            if let Some(parent) = dest.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::copy(src, &dest)?;
-        }
-
-        Ok(())
+        self.missing_file("config", path)
     }
 
     fn copy_dir_recursive(&self, src: &Path, dest: &Path) -> Result<()> {
@@ -545,39 +576,99 @@ impl InitramfsBuilder {
     }
 
     fn copy_kernel_modules(&self) -> Result<()> {
-        let deps = ModulesDep::load(&self.kernel_version)?;
+        let deps =
+            ModulesDep::load_from_dirs(&self.kernel_version, &self.profile.kernel.module_dirs)?;
+
+        let module_dir = match ModulesDep::find_module_dir_in(
+            &self.kernel_version,
+            &self.profile.kernel.module_dirs,
+        ) {
+            Ok(dir) => dir,
+            Err(_) => {
+                if self.kernel_modules.is_empty() {
+                    return Ok(());
+                }
+                return self.missing_file("kernel module directory", &self.kernel_version);
+            }
+        };
 
         for module_name in &self.kernel_modules {
-            if let Some(module) = deps.modules.get(module_name) {
-                let src = &module.path;
-                let dest = self.root_dir.join("lib/modules").join(&self.kernel_version).join(&module.path);
-                
-                if let Some(parent) = dest.parent() {
-                    fs::create_dir_all(parent)?;
+            if deps.builtin_modules.contains(module_name) {
+                continue;
+            }
+
+            match deps.modules.get(module_name) {
+                Some(module) => {
+                    let Some(src) = Self::resolve_module_file(&module_dir, &module.path) else {
+                        return self.missing_file("kernel module", module_name);
+                    };
+
+                    let rel_path = src
+                        .strip_prefix(&module_dir)
+                        .map_err(|_| anyhow::anyhow!("Module path outside module directory"))?;
+                    let dest =
+                        self.root_dir.join("lib/modules").join(&self.kernel_version).join(rel_path);
+
+                    if let Some(parent) = dest.parent() {
+                        fs::create_dir_all(parent)?;
+                    }
+                    fs::copy(&src, &dest).with_context(|| {
+                        format!("Failed to copy {} to {}", src.display(), dest.display())
+                    })?;
                 }
-                fs::copy(src, &dest)?;
+                None if self.profile.kernel.builtin_modules.contains(module_name) => {}
+                None => return self.missing_file("kernel module", module_name),
             }
         }
 
-        // Copy modules.dep and related files
-        let module_dir = deps.modules.values().next()
-            .map(|m| m.path.parent().unwrap().to_path_buf())
-            .unwrap_or_else(|| PathBuf::from(format!("/lib/modules/{}", self.kernel_version)));
-
-        for file in ["modules.dep", "modules.alias", "modules.builtin", "modules.firmware", "modules.order"] {
-            let src = module_dir.join(file);
-            if src.exists() {
-                let dest = self.root_dir.join("lib/modules").join(&self.kernel_version).join(file);
-                fs::copy(&src, &dest)?;
+        // Copy metadata only when loadable kernel modules were actually requested.
+        if !self.kernel_modules.is_empty() {
+            for file in [
+                "modules.dep",
+                "modules.alias",
+                "modules.builtin",
+                "modules.firmware",
+                "modules.order",
+            ] {
+                let src = module_dir.join(file);
+                if src.exists() {
+                    let dest =
+                        self.root_dir.join("lib/modules").join(&self.kernel_version).join(file);
+                    if let Some(parent) = dest.parent() {
+                        fs::create_dir_all(parent)?;
+                    }
+                    fs::copy(&src, &dest)?;
+                }
             }
         }
 
         Ok(())
     }
 
+    fn resolve_module_file(module_dir: &Path, relative: &Path) -> Option<PathBuf> {
+        // modules.dep usually records uncompressed `.ko` paths; distribution
+        // kernels often ship compressed `.ko.zst`, `.ko.xz`, or `.ko.gz`.
+        let relative_str = relative.to_string_lossy();
+        let base = relative_str.strip_suffix(".ko").unwrap_or(&relative_str);
+        let mut candidates = vec![module_dir.join(relative)];
+        for suffix in [".ko.zst", ".ko.xz", ".ko.gz", ".ko"] {
+            candidates.push(module_dir.join(format!("{}{}", base, suffix)));
+        }
+
+        for src in candidates {
+            if src.is_file() {
+                return Some(src);
+            }
+        }
+
+        None
+    }
+
     async fn generate_init_script(&self) -> Result<()> {
         // Generate hook scripts
-        let hook_gen = HookScriptGenerator::new(self.hook_manager.list_all_hooks().into_iter().cloned().collect());
+        let hook_gen = HookScriptGenerator::new(
+            self.hook_manager.list_all_hooks().into_iter().cloned().collect(),
+        );
         hook_gen.generate_hook_scripts(&self.root_dir)?;
 
         // Generate main init script
@@ -599,7 +690,12 @@ impl InitramfsBuilder {
     async fn execute_hooks(&mut self, point: HookPoint) -> Result<()> {
         let context = HookContext::new(&self.root_dir, &self.kernel_version)
             .with_modules(self.kernel_modules.clone())
-            .with_firmware(self.firmware_files.iter().map(|f| f.destination.to_string_lossy().to_string()).collect());
+            .with_firmware(
+                self.firmware_files
+                    .iter()
+                    .map(|f| f.destination.to_string_lossy().to_string())
+                    .collect(),
+            );
 
         self.hook_manager.execute_hooks(point, &context)
     }
@@ -607,7 +703,7 @@ impl InitramfsBuilder {
     pub async fn create_cpio_archive(&self, output: &Path) -> Result<()> {
         // Create cpio archive using newc format (manual implementation)
         let mut archive_data = Vec::new();
-        
+
         // Walk the root directory and add all files
         for entry in WalkDir::new(&self.root_dir).into_iter().filter_map(|e| e.ok()) {
             let path = entry.path();
@@ -617,7 +713,7 @@ impl InitramfsBuilder {
 
             let relative = path.strip_prefix(&self.root_dir).unwrap();
             let relative_str = relative.to_string_lossy();
-            
+
             if path.is_dir() {
                 // Directories are created implicitly by files
                 continue;
@@ -625,13 +721,13 @@ impl InitramfsBuilder {
 
             let data = fs::read(path)?;
             let metadata = fs::metadata(path)?;
-            
+
             // Write cpio newc header
             Self::write_cpio_header(&mut archive_data, &relative_str, &data, &metadata)?;
-            
+
             // Write file data
             archive_data.write_all(&data)?;
-            
+
             // Pad to 4-byte boundary
             let padding = (4 - (data.len() % 4)) % 4;
             archive_data.write_all(&vec![0u8; padding])?;
@@ -643,6 +739,13 @@ impl InitramfsBuilder {
         // Pad final archive to 512-byte boundary (traditional)
         let padding = (512 - (archive_data.len() % 512)) % 512;
         archive_data.write_all(&vec![0u8; padding])?;
+
+        // Ensure parent directory exists
+        if let Some(parent) = output.parent() {
+            fs::create_dir_all(parent).with_context(|| {
+                format!("Failed to create parent directory {}", parent.display())
+            })?;
+        }
 
         fs::write(output, archive_data)
             .with_context(|| format!("Failed to write cpio archive to {}", output.display()))?;
@@ -659,16 +762,16 @@ impl InitramfsBuilder {
         #[cfg(unix)]
         {
             use std::os::unix::fs::MetadataExt;
-            
+
             let name_bytes = name.as_bytes();
             let name_len = name_bytes.len() + 1; // +1 for null terminator
-            
+
             // newc header fields (all hex ASCII, 8 chars each except magic which is 6)
             let magic = "070701";
             let ino = 1u64;
             let mode = metadata.mode() as u64;
-            let uid = metadata.uid();
-            let gid = metadata.gid();
+            let uid = metadata.uid() as u64;
+            let gid = metadata.gid() as u64;
             let nlink = metadata.nlink() as u64;
             let mtime = metadata.mtime() as u64;
             let filesize = data.len() as u64;
@@ -705,12 +808,12 @@ impl InitramfsBuilder {
 
             Ok(())
         }
-        
+
         #[cfg(not(unix))]
         {
             let name_bytes = name.as_bytes();
             let name_len = name_bytes.len() + 1; // +1 for null terminator
-            
+
             // newc header fields (all hex ASCII, 8 chars each except magic which is 6)
             let magic = "070701";
             let ino = 1u64;
@@ -812,9 +915,16 @@ impl InitramfsBuilder {
             return Ok(());
         }
 
+        // Ensure parent directory exists
+        if let Some(parent) = output.parent() {
+            fs::create_dir_all(parent).with_context(|| {
+                format!("Failed to create parent directory {}", parent.display())
+            })?;
+        }
+
         let data = fs::read(output)?;
         let compressor = Compressor::new(self.compression);
-        
+
         if let Some(level) = self.compression_level {
             let compressor = compressor.with_level(level);
             let compressed = compressor.compress(&data)?;
@@ -867,5 +977,101 @@ mod tests {
         let mut builder = InitramfsBuilder::new(&profile, "6.5.0-test").unwrap();
         builder.collect_modules().await.unwrap();
         assert!(builder.modules.contains(&"base".to_string()));
+    }
+
+    #[test]
+    fn test_required_files_fail_closed_without_explicit_opt_out() {
+        let source = TempDir::new().unwrap();
+        let mut profile = templates::minimal();
+        profile.kernel.module_dirs = vec![source.path().to_string_lossy().into_owned()];
+        let mut builder = InitramfsBuilder::new(&profile, "6.5.0-test").unwrap();
+        builder.set_source_roots(vec![source.path().to_path_buf()]);
+        builder.kernel_modules.push("missing".to_string());
+
+        for (kind, error) in [
+            ("binary", builder.copy_binary("missing-tool").unwrap_err()),
+            ("library", builder.copy_library("libmissing.so").unwrap_err()),
+            ("config", builder.copy_config("etc/missing.conf").unwrap_err()),
+            ("kernel module directory", builder.copy_kernel_modules().unwrap_err()),
+        ] {
+            let message = error.to_string();
+            assert!(
+                message.contains(&format!("Required {kind} not found")),
+                "unexpected error: {message}"
+            );
+        }
+
+        builder.set_allow_missing_files(true);
+        builder.copy_binary("missing-tool").unwrap();
+        builder.copy_library("libmissing.so").unwrap();
+        builder.copy_config("etc/missing.conf").unwrap();
+        builder.copy_kernel_modules().unwrap();
+    }
+
+    #[test]
+    fn test_binary_uses_configured_source_root() {
+        let source = TempDir::new().unwrap();
+        fs::create_dir_all(source.path().join("usr/bin")).unwrap();
+        fs::write(source.path().join("usr/bin/test-tool"), b"fixture").unwrap();
+
+        let profile = templates::minimal();
+        let mut builder = InitramfsBuilder::new(&profile, "6.5.0-test").unwrap();
+        builder.set_source_roots(vec![source.path().to_path_buf()]);
+        builder.copy_binary("test-tool").unwrap();
+
+        let copied = builder.root_dir.join("bin/test-tool");
+        assert_eq!(fs::read(copied).unwrap(), b"fixture");
+    }
+
+    #[test]
+    fn test_library_covers_glibc_loader_search_paths() {
+        let source = TempDir::new().unwrap();
+        fs::create_dir_all(source.path().join("usr/lib64")).unwrap();
+        fs::write(source.path().join("usr/lib64/libfixture.so"), b"fixture").unwrap();
+
+        let profile = templates::minimal();
+        let mut builder = InitramfsBuilder::new(&profile, "6.5.0-test").unwrap();
+        builder.set_source_roots(vec![source.path().to_path_buf()]);
+        builder.copy_library("libfixture.so").unwrap();
+
+        for directory in ["lib", "lib64", "usr/lib64"] {
+            let copied = builder.root_dir.join(directory).join("libfixture.so");
+            assert_eq!(fs::read(copied).unwrap(), b"fixture");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_configured_modules_and_compressed_dependencies() {
+        let source = TempDir::new().unwrap();
+        let module_dir = source.path().join("6.5.0-test");
+        let drivers = module_dir.join("kernel/drivers/demo");
+        fs::create_dir_all(&drivers).unwrap();
+        fs::write(
+            module_dir.join("modules.dep"),
+            "kernel/drivers/demo/demo.ko: kernel/drivers/demo/dep.ko\n\
+             kernel/drivers/demo/dep.ko:\n",
+        )
+        .unwrap();
+        fs::write(drivers.join("demo.ko.zst"), b"zstd fixture").unwrap();
+        fs::write(drivers.join("dep.ko.xz"), b"xz fixture").unwrap();
+
+        let mut profile = templates::minimal();
+        profile.kernel.module_dirs = vec![source.path().to_string_lossy().into_owned()];
+        profile.kernel.builtin_modules = vec!["demo".to_string()];
+        let mut builder = InitramfsBuilder::new(&profile, "6.5.0-test").unwrap();
+        builder.resolve_kernel_modules().await.unwrap();
+        assert_eq!(builder.kernel_modules, ["dep", "demo"]);
+
+        builder.copy_kernel_modules().unwrap();
+        let copied_modules = builder.root_dir.join("lib/modules/6.5.0-test");
+        assert_eq!(
+            fs::read(copied_modules.join("kernel/drivers/demo/demo.ko.zst")).unwrap(),
+            b"zstd fixture"
+        );
+        assert_eq!(
+            fs::read(copied_modules.join("kernel/drivers/demo/dep.ko.xz")).unwrap(),
+            b"xz fixture"
+        );
+        assert!(copied_modules.join("modules.dep").is_file());
     }
 }

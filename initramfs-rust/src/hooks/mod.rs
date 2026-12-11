@@ -203,6 +203,17 @@ impl HookManager {
     }
 }
 
+/// Command that does nothing and exits successfully on the host under test.
+/// Used by tests so required hooks do not depend on Unix utilities like `true`
+/// being available on Windows.
+pub fn noop_command() -> (&'static str, Vec<&'static str>) {
+    if cfg!(windows) {
+        ("cmd", vec!["/C", "exit", "0"])
+    } else {
+        ("true", Vec::new())
+    }
+}
+
 impl Default for HookManager {
     fn default() -> Self {
         Self::new()
@@ -467,8 +478,11 @@ mod tests {
     #[test]
     fn test_hook_manager() {
         let mut manager = HookManager::new();
-        manager.add_hook(Hook::new("hook1", HookPoint::PreMount, "true"));
-        manager.add_hook(Hook::new("hook2", HookPoint::Mount, "true"));
+        let (command, args) = noop_command();
+        manager.add_hook(Hook::new("hook1", HookPoint::PreMount, command)
+            .with_args(args.iter().map(|arg| arg.to_string()).collect()));
+        manager.add_hook(Hook::new("hook2", HookPoint::Mount, command)
+            .with_args(args.iter().map(|arg| arg.to_string()).collect()));
 
         let context = HookContext::new(Path::new("/tmp"), "6.5.0");
         manager.execute_hooks(HookPoint::PreMount, &context).unwrap();

@@ -140,8 +140,9 @@ jobs:
       - name: Configure cross-compilation (Linux)
         if: runner.os == 'Linux' && matrix.arch != 'x86_64'
         run: |
-          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> $GITHUB_ENV
-          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_RUNNER=qemu-${{ matrix.arch }}-static" >> $GITHUB_ENV
+          TARGET_UPPER=$(printf '%s' '${{ matrix.rust_target }}' | tr '[:lower:]-' '[:upper:]_')
+          echo "CARGO_TARGET_${TARGET_UPPER}_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_${TARGET_UPPER}_RUNNER=qemu-${{ matrix.arch }}-static" >> "$GITHUB_ENV"
 
       - name: Build kernel
         working-directory: ./kernel
@@ -169,14 +170,20 @@ jobs:
         working-directory: ./benchmarks
         run: cargo build --release --target ${{ matrix.rust_target }}
 
-      - name: Build all workspace crates
-        run: cargo build --release --workspace --target ${{ matrix.rust_target }} --exclude rustos-qemu-controller
-
       - name: Verify binaries exist
+        shell: bash
         run: |
-          ls -la target/${{ matrix.rust_target }}/release/
-          test -f target/${{ matrix.rust_target }}/release/rustos-mkiso${{ matrix.os == 'windows-latest' && '.exe' || '' }}
-          test -f target/${{ matrix.rust_target }}/release/xbps-src-build${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          ls -la kernel/target/${{ matrix.rust_target }}/release/
+          ls -la initramfs-rust/target/${{ matrix.rust_target }}/release/
+          ls -la xbps-src/build/target/${{ matrix.rust_target }}/release/
+          ls -la mkiso-rust/rust_faithful/target/${{ matrix.rust_target }}/release/
+          ls -la repo/server/target/${{ matrix.rust_target }}/release/
+          ls -la benchmarks/target/${{ matrix.rust_target }}/release/
+          test -f initramfs-rust/target/${{ matrix.rust_target }}/release/initramfs-gen${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          test -f xbps-src/build/target/${{ matrix.rust_target }}/release/xbps-src-build${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          test -f mkiso-rust/rust_faithful/target/${{ matrix.rust_target }}/release/rustos-mkiso${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          test -f repo/server/target/${{ matrix.rust_target }}/release/rustos-repo-server${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          test -f benchmarks/target/${{ matrix.rust_target }}/release/rustos-benchmarks${{ matrix.os == 'windows-latest' && '.exe' || '' }}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -198,12 +205,14 @@ jobs:
     needs: build
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Build
-          job: Build (${{ matrix.os }}, ${{ matrix.arch }})
-          message: "Build failed for ${{ matrix.os }}/${{ matrix.arch }}"
+          job: ${{ toJSON(needs) }}
+          message: "Build failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

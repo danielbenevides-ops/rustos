@@ -198,11 +198,15 @@ jobs:
       - name: Configure cross-compilation (Linux)
         if: runner.os == 'Linux' && matrix.arch != 'x86_64'
         run: |
-          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> $GITHUB_ENV
-          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_RUNNER=qemu-${{ matrix.arch }}-static" >> $GITHUB_ENV
+          TARGET_UPPER=$(printf '%s' '${{ matrix.rust_target }}' | tr '[:lower:]-' '[:upper:]_')
+          echo "CARGO_TARGET_${TARGET_UPPER}_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_${TARGET_UPPER}_RUNNER=qemu-${{ matrix.arch }}-static" >> "$GITHUB_ENV"
 
       - name: Build all components
-        run: cargo build --release --workspace --target ${{ matrix.rust_target }} --exclude rustos-qemu-controller
+        run: |
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            (cd "$crate" && cargo build --release --target ${{ matrix.rust_target }}) || exit 1
+          done
 
       - name: Build ISOs (Linux only)
         if: runner.os == 'Linux'
@@ -250,7 +254,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.artifact_name }}
-          path: dist/*.tar.gz
+          path: |
+            rustos-*.tar.gz
+            rustos-*.zip
+            rustos-*.sha256sum.txt
           retention-days: 90
 
   generate-changelog:
@@ -292,7 +299,7 @@ jobs:
   sign-artifacts:
     name: Sign Artifacts
     runs-on: ubuntu-latest
-    needs: [build-release, generate-changelog]
+    needs: [validate-version, build-release, generate-changelog]
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry-run == 'false'
     steps:
       - name: Download all release artifacts
@@ -431,7 +438,7 @@ jobs:
   notify-release:
     name: Notify Release
     runs-on: ubuntu-latest
-    needs: [create-github-release, publish-container-images]
+    needs: [validate-version, create-github-release, publish-container-images]
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry-run == 'false'
     steps:
       - name: Send notification
@@ -478,12 +485,14 @@ jobs:
     needs: [validate-version, build-release, generate-changelog, sign-artifacts, create-github-release, publish-container-images, notify-release]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Release Automation
-          job: ${{ needs.[validate-version, build-release, generate-changelog, sign-artifacts, create-github-release, publish-container-images, notify-release].result }}
-          message: "Release failed for ${{ needs.validate-version.outputs.tag }}"
+          job: ${{ toJSON(needs) }}
+          message: "Release failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

@@ -89,12 +89,12 @@ jobs:
       - name: Build integration test runner
         working-directory: tests/integration
         run: |
-          cargo build --release --locked
+          cargo build --release
 
       - name: Build benchmarks
         working-directory: tests/integration/benchmarks
         run: |
-          cargo build --release --locked
+          cargo build --release
 
       - name: Upload test runner artifacts
         uses: actions/upload-artifact@v4
@@ -135,9 +135,9 @@ jobs:
         run: |
           if [ ! -e /dev/kvm ]; then
             echo "KVM not available, tests will run with TCG (slower)"
-            export USE_KVM=false
+            echo "USE_KVM=false" >> "$GITHUB_ENV"
           else
-            export USE_KVM=true
+            echo "USE_KVM=true" >> "$GITHUB_ENV"
           fi
 
       - name: Run boot tests
@@ -184,9 +184,9 @@ jobs:
       - name: Check KVM availability
         run: |
           if [ ! -e /dev/kvm ]; then
-            export USE_KVM=false
+            echo "USE_KVM=false" >> "$GITHUB_ENV"
           else
-            export USE_KVM=true
+            echo "USE_KVM=true" >> "$GITHUB_ENV"
           fi
 
       - name: Run XBPS tests
@@ -234,9 +234,9 @@ jobs:
       - name: Check KVM availability
         run: |
           if [ ! -e /dev/kvm ]; then
-            export USE_KVM=false
+            echo "USE_KVM=false" >> "$GITHUB_ENV"
           else
-            export USE_KVM=true
+            echo "USE_KVM=true" >> "$GITHUB_ENV"
           fi
 
       - name: Run desktop tests
@@ -284,9 +284,9 @@ jobs:
       - name: Check KVM availability
         run: |
           if [ ! -e /dev/kvm ]; then
-            export USE_KVM=false
+            echo "USE_KVM=false" >> "$GITHUB_ENV"
           else
-            export USE_KVM=true
+            echo "USE_KVM=true" >> "$GITHUB_ENV"
           fi
 
       - name: Run network tests
@@ -334,9 +334,9 @@ jobs:
       - name: Check KVM availability
         run: |
           if [ ! -e /dev/kvm ]; then
-            export USE_KVM=false
+            echo "USE_KVM=false" >> "$GITHUB_ENV"
           else
-            export USE_KVM=true
+            echo "USE_KVM=true" >> "$GITHUB_ENV"
           fi
 
       - name: Run persistence tests
@@ -384,9 +384,9 @@ jobs:
       - name: Check KVM availability
         run: |
           if [ ! -e /dev/kvm ]; then
-            export USE_KVM=false
+            echo "USE_KVM=false" >> "$GITHUB_ENV"
           else
-            export USE_KVM=true
+            echo "USE_KVM=true" >> "$GITHUB_ENV"
           fi
 
       - name: Run benchmarks

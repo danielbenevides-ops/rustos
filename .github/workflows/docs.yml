@@ -163,10 +163,17 @@ jobs:
           done
 
       - name: Build API Reference
-        working-directory: ./documentation/handbook
         run: |
-          cargo doc --workspace --no-deps --document-private-items
-          cp -r ../target/doc api-reference/
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            (cd "$crate" && cargo doc --no-deps --document-private-items) || true
+          done
+          mkdir -p documentation/handbook/api-reference
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            if [ -d "$crate/target/doc" ]; then
+              name="${crate//\//-}"
+              cp -r "$crate/target/doc" "documentation/handbook/api-reference/$name"
+            fi
+          done
 
       - name: Create documentation index
         run: |
@@ -320,11 +327,13 @@ jobs:
     needs: [build-docs, deploy-docs, deploy-docs-preview]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: Documentation Deployment
-          job: ${{ needs.[build-docs, deploy-docs, deploy-docs-preview].result }}
+          job: ${{ toJSON(needs) }}
           message: "Documentation build/deploy failed"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

@@ -127,13 +127,24 @@ jobs:
       - name: Configure cross-compilation
         if: matrix.arch != 'x86_64'
         run: |
-          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> $GITHUB_ENV
-          echo "CARGO_TARGET_${{ matrix.arch | upper }}_UNKNOWN_LINUX_GNU_RUNNER=qemu-${{ matrix.arch }}-static" >> $GITHUB_ENV
+          case "${{ matrix.arch }}" in
+            aarch64) RUST_TARGET="aarch64-unknown-linux-gnu" ;;
+            riscv64) RUST_TARGET="riscv64gc-unknown-linux-gnu" ;;
+          esac
+          TARGET_UPPER=$(printf '%s' "$RUST_TARGET" | tr '[:lower:]-' '[:upper:]_')
+          echo "CARGO_TARGET_${TARGET_UPPER}_LINKER=${{ matrix.arch }}-linux-gnu-gcc" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_${TARGET_UPPER}_RUNNER=qemu-${{ matrix.arch }}-static" >> "$GITHUB_ENV"
 
       - name: Build all components
         run: |
-          TARGET="${{ matrix.arch }}-unknown-linux-gnu"
-          cargo build --release --target $TARGET --workspace --exclude rustos-qemu-controller
+          case "${{ matrix.arch }}" in
+            x86_64)  TARGET="x86_64-unknown-linux-gnu" ;;
+            aarch64) TARGET="aarch64-unknown-linux-gnu" ;;
+            riscv64) TARGET="riscv64gc-unknown-linux-gnu" ;;
+          esac
+          for crate in kernel initramfs-rust xbps-src/build mkiso-rust/rust_faithful repo/server benchmarks; do
+            (cd "$crate" && cargo build --release --target "$TARGET") || exit 1
+          done
 
       - name: Build ISO
         id: build
@@ -141,7 +152,11 @@ jobs:
         run: |
           PROFILE="${{ matrix.profile }}"
           ARCH="${{ matrix.arch }}"
-          TARGET="${{ matrix.arch }}-unknown-linux-gnu"
+          case "$ARCH" in
+            x86_64)  TARGET="x86_64-unknown-linux-gnu" ;;
+            aarch64) TARGET="aarch64-unknown-linux-gnu" ;;
+            riscv64) TARGET="riscv64gc-unknown-linux-gnu" ;;
+          esac
           
           ./target/$TARGET/release/rustos-mkiso build --profile $PROFILE --arch $ARCH
           
@@ -285,10 +300,9 @@ jobs:
           retention-days: 90
 
   test-iso-boot:
-    name: Test ISO Boot (${{ matrix.profile }}, ${{ matrix.arch }})
+    name: Test ISO Boot (${{ matrix.profile }}, x86_64)
     runs-on: ubuntu-latest
     needs: build-iso
-    if: matrix.arch == 'x86_64'
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -306,7 +320,7 @@ jobs:
       - name: Download ISO artifact
         uses: actions/download-artifact@v4
         with:
-          name: iso-${{ matrix.profile }}-${{ matrix.arch }}
+          name: iso-${{ matrix.profile }}-x86_64
           path: iso/
 
       - name: Set up QEMU
@@ -408,12 +422,14 @@ jobs:
     needs: [build-iso, test-iso-boot, publish-iso]
     if: failure()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - uses: ./.github/actions/notify
         with:
           status: failure
           workflow: ISO Build
-          job: ${{ needs.[build-iso, test-iso-boot, publish-iso].result }}
-          message: "ISO build failed for ${{ matrix.profile }}/${{ matrix.arch }}"
+          job: ${{ toJSON(needs) }}
+          message: "ISO build failed - check workflow run for details"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
