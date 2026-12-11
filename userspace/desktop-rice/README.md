@@ -1,6 +1,6 @@
-# rustos desktop-rice
+# NulaOS desktop-rice
 
-A complete, production-ready desktop environment configuration for **rustos** featuring glassmorphism aesthetics, vim-style keybindings, and multi-theme support (Catppuccin, Dracula, Nord).
+A complete, production-ready desktop environment configuration for **nulaos** featuring glassmorphism aesthetics, vim-style keybindings, and multi-theme support (Catppuccin, Dracula, Nord).
 
 ## ✨ Features
 
@@ -126,6 +126,35 @@ chmod +x ~/.local/bin/*
 sudo ./scripts/deploy-overlay.sh /path/to/iso/overlay
 ```
 
+### Nula Light: ultra-light classic taskbar
+
+The optional `profiles/nula-light` profile leaves the existing desktop/dev rice
+unchanged. It provides three persistent niri workspaces, vim-like keys, and a
+36px bottom Waybar with a Start button/menu, three pinned launchers, native
+window task buttons/titles, tray, and clock. Animations, blur, shadows,
+yamiwall, and polling-based bar modules are disabled or omitted.
+
+It uses only components already referenced by this rice: niri, Waybar, foot,
+fuzzel, mako, and the existing thunar/firefox launchers. Nothing is built or
+installed by the profile itself.
+
+The installer only stages an ISO-style overlay in a deliberately marked
+fixture; it never targets the live host:
+
+```bash
+fixture="$(mktemp -d)"
+touch "$fixture/.nula-light-fixture-root"
+./profiles/nula-light/install.sh --root "$fixture" --dry-run
+./profiles/nula-light/install.sh --root "$fixture"
+# Staged user config: $fixture/etc/skel/.config
+./tests/test-nula-light.sh
+rm -rf "$fixture"
+```
+
+For ISO integration, use `profiles/nula-light/overlay/etc/skel/.config` as the
+source for an mkiso `/etc/skel/.config` overlay. `Super+D` opens the Start menu,
+`Super+Return` opens foot, and `Super+1` through `Super+3` select workspaces.
+
 ### 3. Enable Services
 
 ```bash
@@ -235,10 +264,10 @@ Features:
 
 ## 📦 mkiso Integration
 
-Add to your rustos profile:
+Add to your nulaos profile:
 
 ```lua
--- profiles/rustos-desktop.lua
+-- profiles/nulaos-desktop.lua
 overlay_dirs = {
     "userspace/desktop-rice/overlay"
 }
@@ -261,7 +290,7 @@ packages = {
 
 Then build:
 ```bash
-mkiso build rustos-desktop
+mkiso build nulaos-desktop
 ```
 
 ## 🛠️ Customization
@@ -344,4 +373,4 @@ MIT License - See LICENSE file for details.
 
 ---
 
-**Built with ❤️ for rustos** - A modern, secure, and beautiful desktop experience.
+**Built with ❤️ for nulaos** - A modern, secure, and beautiful desktop experience.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build and deployment script for rustos desktop-rice
+# Build and deployment script for nulaos desktop-rice
 # Usage: ./make.sh [target]
 
 set -euo pipefail
@@ -226,7 +226,7 @@ case "${1:-help}" in
         ;;
     help|*)
         cat <<EOF
-rustos desktop-rice Build Script
+nulaos desktop-rice Build Script
 
 Usage: ./make.sh [target]
 

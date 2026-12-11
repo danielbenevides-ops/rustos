@@ -64,7 +64,7 @@ while true; do
     # Simple RMS calculation using od and awk
     rms=$(echo "$raw_data" | od -An -tu2 -w2 | awk '
         {sum += $1 * $1; count++}
-        END {if (count > 0) print int(sqrt(sum/count) / 32768 * 8); else print 0}
+        END {if (count > 0) print int(sum/count / 32768 * 8); else print 0}
     ')
 
     # Clamp to 0-7

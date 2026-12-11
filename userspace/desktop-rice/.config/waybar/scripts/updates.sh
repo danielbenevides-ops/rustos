@@ -1,6 +1,7 @@
 #!/bin/bash
 # System Updates Checker for Waybar
 # Checks pacman/AUR/Flatpak updates
+# Note: checkuprequires pacman-contrib; yay/flatpak optional
 
 set -euo pipefail
 

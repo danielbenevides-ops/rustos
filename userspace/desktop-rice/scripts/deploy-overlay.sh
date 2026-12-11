@@ -1,6 +1,6 @@
 #!/bin/bash
 # Deploy desktop-rice configurations via mkiso overlay system
-# This script prepares the overlay structure for inclusion in rustos ISO
+# This script prepares the overlay structure for inclusion in nulaos ISO
 
 set -euo pipefail
 
@@ -83,7 +83,7 @@ main() {
     log_info "Creating environment.d..."
     mkdir -p "$DEST_DIR/etc/environment.d"
     cat > "$DEST_DIR/etc/environment.d/99-rustos-rice.conf" <<'EOF'
-# rustos desktop-rice environment variables
+# nulaos desktop-rice environment variables
 EDITOR=nvim
 VISUAL=nvim
 TERMINAL=foot
@@ -211,7 +211,7 @@ EOF
     # Create manifest
     log_info "Creating manifest..."
     cat > "$DEST_DIR/MANIFEST.txt" <<EOF
-rustos desktop-rice overlay
+nulaos desktop-rice overlay
 ===========================
 Generated: $(date)
 Version: 1.0.0

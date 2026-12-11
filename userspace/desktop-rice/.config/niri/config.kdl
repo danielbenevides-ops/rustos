@@ -307,7 +307,6 @@ bind "$mod+2" { switch-to-workspace 2 }
 bind "$mod+3" { switch-to-workspace 3 }
 bind "$mod+4" { switch-to-workspace 4 }
 bind "$mod+5" { switch-to-workspace 5 }
-bind "$mod+5" { switch-to-workspace 5 }
 bind "$mod+6" { switch-to-workspace 6 }
 bind "$mod+7" { switch-to-workspace 7 }
 bind "$mod+8" { switch-to-workspace 8 }
@@ -315,8 +314,7 @@ bind "$mod+9" { switch-to-workspace 9 }
 bind "$mod+0" { switch-to-workspace 10 }
 
 # Next/Previous workspace
-bind "$mod+Right" { switch-to-next-workspace }
-bind "$mod+Left" { switch-to-prev-workspace }
+# (workspace switching handled by $mod_shift+Left/Right; vim focus via h,j,k,l)
 
 # Send to workspace and follow
 bind "$mod_alt+1" { move-to-workspace 1; switch-to-workspace 1 }
@@ -337,8 +335,7 @@ bind "$mod_alt+0" { move-to-workspace 10; switch-to-workspace 10 }
 bind "$mod+space" { toggle-layout }
 bind "$mod_shift+space" { cycle-layout }
 
-# Split direction
-bind "$mod+Return" { open-terminal }
+# Split direction (terminal spawn uses $mod+Return; see Terminal section below)
 bind "$mod_shift+Return" { open-terminal float=true }
 
 # Split horizontal/vertical

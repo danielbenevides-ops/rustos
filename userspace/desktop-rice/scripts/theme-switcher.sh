@@ -1,5 +1,5 @@
 #!/bin/bash
-# Theme Switcher for rustos desktop-rice
+# Theme Switcher for nulaos desktop-rice
 # Supports: Catppuccin (Mocha, Latte, Frappe, Macchiato), Dracula, Nord
 # Applies theme to: niri, waybar, foot, alacritty, kitty, fuzzel, wofi, rofi,
 # mako, swaync, swaylock, nvim, helix, vscode, gtk, qt, cursor

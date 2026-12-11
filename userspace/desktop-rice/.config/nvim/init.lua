@@ -1,5 +1,5 @@
 -- Neovim Configuration - Catppuccin Theme with Modern Lua Setup
--- Optimized for rustos desktop-rice
+-- Optimized for nulaos desktop-rice
 
 -- =============================================================================
 -- BOOTSTRAP LAZY.NVIM
