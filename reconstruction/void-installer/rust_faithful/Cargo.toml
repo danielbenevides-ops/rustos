@@ -2,10 +2,8 @@
 resolver = "2"
 
 members = [
-    "installer-core",
-    "installer-tui",
-    "installer-cli",
-    "installer-netboot",
+    "nula-installer",
+    "tests/installer/unit",
 ]
 
 [workspace.package]
@@ -58,14 +56,3 @@ codegen-units = 1
 [profile.dev]
 opt-level = 0
 debug = true
-
-[features]
-default = ["tui", "encryption", "btrfs", "lvm", "raid"]
-tui = ["installer-tui"]
-cli = ["installer-cli"]
-netboot = ["installer-netboot"]
-encryption = []
-btrfs = []
-lvm = []
-raid = []
-zfs = []

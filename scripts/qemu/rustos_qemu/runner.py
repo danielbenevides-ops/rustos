@@ -177,12 +177,23 @@ def run_acceptance(
                     raise _RunFailure("guest rejected the supplied login credentials")
                 assert shell.match is not None
                 cursor = shell.match.end
+
+        # Small stabilization delay after shell prompt to ensure shell is fully initialized
+        # before sending guest script commands (fixes G4 race condition where marker
+        # was sent before shell was ready)
+        time.sleep(2.0)
+
         elif not access.match.excerpt.endswith(("#", "$")):
             # Automatic login and boot banners can provide interaction access
             # before the shell is ready. Never inject commands into that gap.
             prompt = wait(("shell_prompt",), since=cursor, limit=options.login_timeout)
             assert prompt.match is not None
             cursor = prompt.match.end
+
+        # Small stabilization delay after shell prompt to ensure shell is fully initialized
+        # before sending guest script commands (fixes G4 race condition where marker
+        # was sent before shell was ready)
+        time.sleep(2.0)
 
         for line in options.guest_script.splitlines():
             monitor.send_line(line)
