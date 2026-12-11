@@ -1,4 +1,4 @@
-# RUSTOS Reconstruction Status
+# NULAOS Reconstruction Status
 
 ## Component Tracking
 
@@ -74,6 +74,7 @@ All 18 XBPS components have been faithfully reconstructed in pure Rust and build
 | **Quota** | ✅ 324 RPM | 36 RPM × 9 keys |
 | **Concurrent** | ✅ 27 | 3 × 9 keys |
 | **Models** | ✅ 28 Available | Including vision & 1M context |
+| **reference-integration** | 🔄 integration/** | Pinned Void manifest (40 pkgs), download+checksum, file:// slices, orchestrate.sh; dry-run vs real xbps-install.exe OK (40/40); real Linux install blocked on xbps-dgraph `File::lock_exclusive` (E0599 @ xbps_impl.rs:609) — see analysis/swarm/reference-integration.md |
 
 ## Agent Assignments (9 Keys)
 

@@ -1,4 +1,4 @@
-# RUSTOS
+# NULAOS
 
 **Engenharia reversa, mapeamento e reconstrução progressiva do Void Linux em Rust**
 
@@ -9,7 +9,7 @@ Este projeto visa investigar profundamente o sistema operacional Void Linux e de
 ## Estrutura do Projeto
 
 ```
-rustos/
+nulaos/
 ├── research/
 │   ├── inventory/         # Inventário de componentes
 │   ├── architecture/      # Análise arquitetural

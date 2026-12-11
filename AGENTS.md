@@ -1,4 +1,4 @@
-# RUSTOS — regras para agentes (OpenCode)
+# NULAOS — regras para agentes (OpenCode)
 
 Comece lendo `HANDOFF_OPENCODE.md` (estado atual, padrão de reconstrução, o que falta) e `RECONSTRUCTION_STATUS.md`.
 

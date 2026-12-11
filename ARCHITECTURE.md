@@ -1,8 +1,8 @@
-# ARQUITETURA DO RUSTOS
+# ARQUITETURA DO NULAOS
 
 ## Visão Geral da Arquitetura Alvo
 
-O RUSTOS será uma evolução Rust-first do ecossistema Linux, mantendo:
+O NULAOS será uma evolução Rust-first do ecossistema Linux, mantendo:
 1. **Kernel Linux** - Preservado, com subsistemas/drivers progressivamente reescritos em Rust (via Rust-for-Linux)
 2. **Userspace** - Componentes críticos reescritos em Rust (init, gerenciador de pacotes, serviços, ferramentas admin)
 3. **Compatibilidade** - ABI Linux, POSIX, glibc, ELF, Vulkan, Wayland, Steam/Proton/Wine
